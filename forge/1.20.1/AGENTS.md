@@ -28,13 +28,26 @@ Decision: 本规则集是否适用？
 → IF 项目中存在 src/main/resources/META-INF/mods.toml
     → IF mods.toml 中 modLoader = "javafml"
         → IF build.gradle 中 minecraft = "1.20.1"
-            → 继续加载本规则集
+            → 继续加载本规则集（Forge 1.20.1）
         → ELSE → 跳转到对应版本的 forge/版本号/AGENTS.md
     → ELSE → 不是 Forge，跳转到 fabric/ 或 neoforge/ 对应版本
 → ELSE IF 项目中存在 src/main/resources/fabric.mod.json
     → 跳转到 fabric/对应版本/AGENTS.md
 → ELSE → 询问用户确认平台和版本
 ```
+
+### 本规则集的 IDE 加载优先级
+
+各 AI 助手会优先读取自己对应的配置目录（零修改复刻自 Cursor）：
+
+| AI 助手 | 读取路径 |
+|---------|---------|
+| Cursor | `.cursor/rules/*.mdc` + `.cursor/skills/` |
+| Claude Desktop | `.claude/rules/*.mdc` + `.claude/commands/` |
+| Continue.dev | `.continue/rules/*.mdc` + `.continue/skills/` |
+| Trae AI | `.trae/rules/*.mdc` + `.trae/skills/` |
+
+当上述路径不存在时，会降级读取本文件（`AGENTS.md`）和 `.cursor/` 目录。
 
 ---
 
@@ -54,6 +67,7 @@ Decision: 本规则集是否适用？
 | 07 | `07-datagen.mdc` | 生成数据包时 |
 | 08 | `08-client-server.mdc` | 涉及客户端渲染或服务端逻辑分离时 |
 | 09 | `09-anti-patterns.mdc` | 遇到错误或不确定最佳实践时 |
+| 10 | `10-gui.mdc` | GUI、Menu、Screen 开发时 |
 
 ---
 
