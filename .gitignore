@@ -1,0 +1,51 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+gradle-*.zip
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.omo/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# MCP server
+mcp-server/node_modules/
+mcp-server/dist/
+release/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+
+# Local-only audit / scratch artefacts
+mcp-server/audit-*.txt
+mcp-server/scripts/_temp/
+agent-tools/
+check-sources.txt
+临时文件*.md
+
+# Java / Minecraft
+*.class
+# Keep mapping zips / yarn jars under data/ tracked; ignore elsewhere
+*.jar
+!data/**/*.jar
+*.zip
+!data/**/*.zip
+run/
+run-data/
+src/generated/
+eclipse/
+out/
+
+# Environment
+.env
+.env.local
+
+mcp-server/_temp_tool_probe/
