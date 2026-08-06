@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-block
 description: Minecraft Forge 方块开发。创建方块、方块实体、方块状态属性、实体方块接口。触发词：方块、Block、BlockEntity、EntityBlock、BlockBehaviour.Properties、方块实体
 platform: forge
@@ -56,7 +56,7 @@ BlockBehaviour.Properties.of(Material.WOOD)
 IF 方块在创意模式标签中有对应物品
   → 注册同名 ItemBlock（Forge 自动关联显示）
 
-IF 方块不应出现在物品栏（如空气，光源方块）
+IF 方块不应出现在物品栏（如空气、光源方块）
   → 不注册 ItemBlock
 ```
 
@@ -152,7 +152,7 @@ public class MyMachineBlockEntity extends BlockEntity {
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-registry` | 方块注册后方块实体类型需要引用方块类型 |
 | `mc-datagen` | 方块注册后可生成方块状态和模型 JSON |
 | `mc-capability` | 方块实体可附加 Capability 存储数据 |

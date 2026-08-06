@@ -104,3 +104,166 @@ IF 实现进度/成就触发
   → 使用 Advancement / CriteriaTriggers
   → 不需要自定义网络包
 ```
+
+---
+
+## 示例：消息类定义
+
+```java
+// messages/MyMessage.java
+public class MyMessage implements IMessage {
+    private int value;
+    private ResourceLocation targetId;
+
+    public MyMessage() {}  // 必须有无参构造函数
+
+    public MyMessage(int value, ResourceLocation targetId) {
+        this.value = value;
+        this.targetId = targetId;
+    }
+
+    @Override
+    public void toBytes(PacketBuffer buf) {
+        buf.writeInt(value);
+        buf.writeResourceLocation(targetId);
+    }
+
+    @Override
+    public void fromBytes(PacketBuffer buf) {
+        this.value = buf.readInt();
+        this.targetId = buf.readResourceLocation();
+    }
+}
+```
+
+## 示例：消息处理器（服务端→客户端，单向）
+
+```java
+// messages/MyMessageHandler.java
+// 处理器是 BiConsumer<MSG, Supplier<NetworkEvent.Context>>，无需实现接口
+public static void handle(MyMessage msg, Supplier<NetworkEvent.Context> ctx) {
+    // 从网络上下文获取逻辑端
+    ctx.get().enqueueWork(() -> {
+        // 始终检查逻辑端
+        if (ctx.get().getDirection().getReceptionSide().isServer()) {
+            // 这是服务端收到消息的处理器
+            ServerPlayerEntity sender = ctx.get().getSender();
+            if (sender != null) {
+                // 服务端处理逻辑
+            }
+        }
+    });
+    ctx.get().setPacketHandled(true);
+}
+```
+
+## 示例：注册和发送
+
+```java
+// network/NetworkHandler.java
+public class NetworkHandler {
+    public static final int OPEN_GUI_ID = 0;
+    public static final int SYNC_DATA_ID = 1;
+
+    public static SimpleNetworkWrapper INSTANCE;
+    public static final String PROTOCOL_VERSION = "1.0";
+
+    public static void register() {
+        INSTANCE = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(ExampleMod.MOD_ID, "main"),
+            () -> PROTOCOL_VERSION,
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals
+        );
+
+        // 注册消息，指定消息类、处理器类、消息方向
+        INSTANCE.registerMessage(
+            OPEN_GUI_ID,
+            MyOpenGuiMessage.class,
+            MyOpenGuiMessage::toBytes,
+            MyOpenGuiMessage::new,
+            MyOpenGuiHandler::handle
+        );
+
+        INSTANCE.registerMessage(
+            SYNC_DATA_ID,
+            MySyncDataMessage.class,
+            MySyncDataMessage::toBytes,
+            MySyncDataMessage::new,
+            MySyncDataHandler::handle
+        );
+    }
+
+    // 服务端发送消息给指定玩家
+    public static void sendTo(ServerPlayerEntity player, MyOpenGuiMessage message) {
+        INSTANCE.sendTo(message, player);
+    }
+
+    // 服务端广播消息给所有玩家
+    public static void sendToAll(MyOpenGuiMessage message) {
+        INSTANCE.sendToAll(message);
+    }
+}
+```
+
+## 示例：客户端发送消息
+
+```java
+// 在客户端代码中（玩家输入等触发）
+NetworkHandler.INSTANCE.sendToServer(new MyOpenGuiMessage(targetId, value));
+```
+
+## 示例：服务端广播消息
+
+```java
+// 在服务端逻辑中广播给所有玩家
+NetworkHandler.INSTANCE.sendToAll(new MyBroadcastMessage(data));
+```
+
+> 重要：收到消息后**永远不要**直接修改世界或实体。必须用 `enqueueWork()` 将操作排队到主线程执行。
+> 注意：`DistExecutor.unsafeRunWhenOn` 用于服务端发往客户端的单向消息（BiConsumer 直接引用客户端类，避免跨物理端类加载）。
+
+## 示例：双向 Reply 模式
+
+```java
+// 请求消息（客户端→服务端）
+public class MyRequest implements IMessage {
+    private int data;
+    public MyRequest(int data) { this.data = data; }
+    public MyRequest() {}
+    public void toBytes(PacketBuffer buf) { buf.writeInt(data); }
+    public void fromBytes(PacketBuffer buf) { data = buf.readInt(); }
+}
+
+// 回复消息（服务端→客户端）
+public class MyReply implements IMessage {
+    private boolean success;
+    private int resultValue;
+    public MyReply() {}
+    public MyReply(boolean success, int resultValue) {
+        this.success = success;
+        this.resultValue = resultValue;
+    }
+    public void toBytes(PacketBuffer buf) {
+        buf.writeBoolean(success);
+        buf.writeInt(resultValue);
+    }
+    public void fromBytes(PacketBuffer buf) {
+        success = buf.readBoolean();
+        resultValue = buf.readInt();
+    }
+}
+
+// 处理器
+public static void handleRequest(MyRequest msg, Supplier<NetworkEvent.Context> ctx) {
+    ctx.get().enqueueWork(() -> {
+        ServerPlayerEntity player = ctx.get().getSender();
+        if (player != null) {
+            int result = processOnServer(player, msg.data);
+            // 回复客户端
+            NetworkHandler.INSTANCE.sendTo(new MyReply(true, result), player);
+        }
+    });
+    ctx.get().setPacketHandled(true);
+}
+```

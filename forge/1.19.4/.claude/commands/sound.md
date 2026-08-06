@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-sound
 description: Minecraft Forge 声音开发。SoundEvent 注册、sounds.json、SoundType、播放声音。触发词：SoundEvent、SoundType、SoundSource、sounds.json、playSound
 platform: forge
@@ -93,6 +93,42 @@ level.playSound(
 );
 ```
 
+三个 overload 的行为：
+
+| 方法 | 行为 |
+|------|------|
+| `playSound(Player, BlockPos, ...)` | 同上，坐标自动 +0.5 |
+| `playSound(Player, double x, y, z, ...)` | 坐标固定，排除 player 玩家 |
+| `entity.playSound(SoundEvent, vol, pitch)` | 从实体位置播放给所有人（不含实体本身） |
+
+### 服务端播放给特定玩家
+
+```java
+// 用 Networking（见 mc-networking Skill）发自定义包到客户端触发声音
+```
+
+### 客户端播放本地声音
+
+```java
+// ClientLevel 上调用，仅本地玩家听到
+clientLevel.playLocalSound(x, y, z, sound, source, vol, pitch, distanceDelay);
+```
+
+## SoundSource 枚举值
+
+| 值 | 用途 |
+|----|------|
+| `MASTER` | 主音量 |
+| `MUSIC` | 背景音乐 |
+| `RECORDS` | 唱片机/音符盒 |
+| `WEATHER` | 雨/雷 |
+| `BLOCKS` | 方块交互 |
+| `HOSTILE` | 敌对生物 |
+| `NEUTRAL` | 中立生物 |
+| `PLAYERS` | 玩家动作 |
+| `AMBIENT` | 环境音 |
+| `VOICE` | 语音 |
+
 ## Decision: 选择播放方式
 
 ```
@@ -118,11 +154,12 @@ IF 客户端触发、仅本地玩家听到
 
 - 官方文档：https://docs.minecraftforge.net/en/1.19.4/gameeffects/sounds
 - sounds.json 规范：https://minecraft.wiki/w/Sounds.json
+- DataGen 生成：https://docs.minecraftforge.net/en/1.19.4/datagen/client/sounds/
 
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-blockentity` | 机器方块工作时播放音效 |
 | `mc-networking` | 触发远程玩家的声音 |
 | `mc-entity` | 生物死亡/攻击时播放音效 |

@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-entity
 description: Minecraft Forge 实体开发。创建生物、实体属性、AI 目标、实体渲染器。触发词：实体、Entity、LivingEntity、EntityType、MobCategory、EntityRenderer
 platform: forge
@@ -29,7 +29,7 @@ public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPE
 ENTITY_TYPES.register(modEventBus);
 ```
 
-> **注意**：1.19.4 使用 `MobCategory`，1.20.7+ 重命名为 `SpawnGroup`。两者功能完全相同。
+> **注意**：1.19.4 使用 `MobCategory` 作为生物分类枚举，1.20.7+ 重命名为 `SpawnGroup`。
 
 ## 实体类基础结构
 
@@ -150,7 +150,7 @@ this.entityData.set(DATA_HEALTH, 50); // 设置（自动同步）
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-registry` | 实体类型通过 DeferredRegister 注册 |
 | `mc-capability` | 实体可附加 Capability（AttachCapabilitiesEvent） |
 | `mc-datagen` | 实体注册后可生成实体战利品表 JSON |

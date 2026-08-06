@@ -1,10 +1,10 @@
----
+﻿---
 name: mc-particle
 description: Minecraft Forge 粒子效果开发。ParticleType 注册、ParticleProvider、particles.json、SpriteSet、渲染。触发词：Particle、ParticleType、ParticleProvider、RegisterParticleProvidersEvent、ParticleRenderType
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # 粒子开发（Forge 1.17.1）
@@ -68,12 +68,6 @@ public class ParticleProviders {
             ModParticles.MY_SIMPLE_PARTICLE.get(),
             MySingleTextureParticle::new
         );
-
-        // 完全自定义（无 sprite）
-        event.registerSpecial(
-            ModParticles.MY_CUSTOM_PARTICLE.get(),
-            new MyCustomParticleProvider()
-        );
     }
 }
 ```
@@ -134,7 +128,6 @@ level.sendParticles(
 | `TERRAIN_SHEET` | 使用方块纹理（方块破碎粒子等） |
 | `PARTICLE_SHEET_OPAQUE` | 不透明粒子纹理（常规粒子） |
 | `PARTICLE_SHEET_TRANSLUCENT` | 半透明粒子纹理（需要深度排序） |
-| `PARTICLE_SHEET_LIT` | 无粒子着色器的 opaque 粒子 |
 | `CUSTOM` | 自定义混合/深度遮罩（在 `Particle#render` 中自行实现） |
 | `NO_RENDER` | 不渲染（逻辑粒子） |
 
@@ -175,7 +168,6 @@ IF 服务端触发、仅特定玩家看到
 ## 参考资料
 
 - 官方文档：https://docs.minecraftforge.net/en/1.17.1/gameeffects/particles/
-- DataGen 生成：https://docs.minecraftforge.net/en/1.17.1/datagen/client/particles/
 
 ## 扩展点
 

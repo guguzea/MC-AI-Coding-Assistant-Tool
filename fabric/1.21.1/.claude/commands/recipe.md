@@ -1,38 +1,62 @@
-# 配方开发命令
+﻿---
+name: mc-recipe
+description: Fabric 配方系统。ShapedRecipeJsonBuilder、ShapelessRecipeJsonBuilder。触发词：配方、Recipe、ShapedRecipe、ShapelessRecipe
+platform: fabric
+version: "1.21.1"
+dependencies: []
+mappings: yarn
+---
 
-适用版本：Fabric 1.21.1
+# 配方系统（Fabric 1.21.1）
 
-## 配方生成
+## 快速开始
+
+通过 DataGen 生成配方（推荐），或手动注册。
+
+### 通过 DataGen（推荐）
 
 ```java
+// 在 DataGeneratorInitializer 中
 public class MyRecipeProvider implements DataStreamOutputSupplier.Writer {
     @Override
     public void generate(RegistryWrapper.WrapperLookup registries,
                          DataGenerator.GeneratorOutput output,
                          ExistingFileHelper existingFileHelper) {
-        ShapedRecipeJsonBuilder.create(
-                RecipeProvider.getItemConvertible(MY_ITEM.get()), 1)
-            .pattern("AAA")
-            .pattern("BBB")
-            .pattern("CCC")
-            .input('A', Items.DIAMOND)
-            .input('B', Items.GOLD_INGOT)
-            .input('C', Items.IRON_INGOT)
-            .criterion(hasItem(Items.DIAMOND),
-                conditionsFromItem(Items.DIAMOND))
-            .offerTo(exporter);
+        offerShapedRecipe(output, "my_recipe", MY_ITEM.get(), """
+            AAA
+            A A
+            AAA
+            """,
+            Map.of('A', Registries.ITEM.getId(Items.DIAMOND))
+        );
     }
 }
 ```
 
-## 常见问题
+### 手动注册（不推荐）
 
-### Q: 配方不生效
-A: 检查 JSON 格式是否正确，pattern 字符是否对齐。
+```java
+// 在 onInitialize() 中
+@Override
+public void onInitialize() {
+    // 手动注册（通常不推荐，数据包更灵活）
+}
+```
 
-### Q: 配方条件不满足
-A: 检查 criterion 中引用的物品/条件是否正确。
+## Decision: 选择方式
 
-## 相关文件
+```
+IF 使用配方数据
+  → DataGen 生成配方 JSON
 
-- rules/07-datagen.mdc
+IF 在代码中动态创建配方
+  → 手动注册（仅用于自定义逻辑）
+```
+
+## 扩展点
+
+| 配合 Skill | 协作说明 |
+|-----------|---------|
+| `mc-datagen` | DataGen 生成配方 |
+| `mc-item` | 配方产出物品 |
+| `mc-registry` | 配方引用已注册物品 |

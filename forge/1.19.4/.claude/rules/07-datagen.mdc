@@ -11,6 +11,7 @@
 - 数据生成（DataGen）在 Gradle 任务 `./gradlew runData` 或 `build` 期间执行
 - **禁止**在运行时修改数据生成器输出
 - 生成的 JSON 文件放在 `src/main/data/`（数据包）或 `src/main/assets/`（资源包）
+- **pack_format**：1.19.4 使用 `pack_format = 9`
 
 ### 目录结构
 

@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-fabric-api
 description: Fabric API 模块系统。fabric-command-api、fabric-item-api、fabric-screen-api等20+模块。触发词：Fabric API、fabric-api、modImplementation、fabric-networking
 platform: fabric
@@ -23,10 +23,10 @@ dependencies {
 
 // 或选择性引入单个模块
 dependencies {
-    modImplementation "net.fabric.sdk:fabric-api-base:0.4.29+1.19.4"
-    modImplementation "net.fabric.sdk:fabric-command-api-v2:2.2.11+1.19.4"
-    modImplementation "net.fabric.sdk:fabric-networking-api-v1:1.3.8+1.19.4"
-    modImplementation "net.fabric.sdk:fabric-screen-api-v1:2.2.7+1.19.4"
+    modImplementation "net.fabric.sdk:fabric-api-base:0.4.29+1.20.1"
+    modImplementation "net.fabric.sdk:fabric-command-api-v2:2.2.11+1.20.1"
+    modImplementation "net.fabric.sdk:fabric-networking-api-v1:1.3.8+1.20.1"
+    modImplementation "net.fabric.sdk:fabric-screen-api-v1:2.2.7+1.20.1"
 }
 ```
 
@@ -62,13 +62,13 @@ if (FabricItemApi.INSTANCE.canStack(ItemStack.EMPTY, inventory)) {
 ### fabric-screen-api-v1（Screen API）
 
 ```groovy
-modImplementation "net.fabric.sdk:fabric-screen-api-v1:9.1.1+1.19.4"
+modImplementation "net.fabric.sdk:fabric-screen-api-v1:9.1.1+1.20.1"
 ```
 
 ### fabric-networking-api-v1（网络 API）
 
 ```groovy
-modImplementation "net.fabric.sdk:fabric-networking-api-v1:1.3.8+1.19.4"
+modImplementation "net.fabric.sdk:fabric-networking-api-v1:1.3.8+1.20.1"
 ```
 
 ### fabric-object-builder-api-v1（对象构建器）
@@ -89,7 +89,7 @@ public class MyBuilder {
 ### fabric-loot-api-v2（Loot Table API）
 
 ```groovy
-modImplementation "net.fabric.sdk:fabric-loot-api-v2:2.1.0+1.19.4"
+modImplementation "net.fabric.sdk:fabric-loot-api-v2:2.1.0+1.20.1"
 ```
 
 ### fabric-registry-sync-v0（Registry 同步）
@@ -99,23 +99,23 @@ modImplementation "net.fabric.sdk:fabric-loot-api-v2:2.1.0+1.19.4"
 ### fabric-keybindings-api-v1（快捷键 API）
 
 ```groovy
-modImplementation "net.fabric.sdk:fabric-key-bindings-v0:1.0.0+1.19.4"
+modImplementation "net.fabric.sdk:fabric-key-bindings-v0:1.0.0+1.20.1"
 ```
 
 ## 模块版本参考（1.20.1）
 
 | 模块 | 版本 | 用途 |
 |------|------|------|
-| fabric-api-base | 0.4.29+1.19.4 | 基础工具类 |
-| fabric-command-api-v2 | 2.2.11+1.19.4 | 命令注册 |
-| fabric-networking-api-v1 | 1.3.8+1.19.4 | 网络通信 |
-| fabric-screen-api-v1 | 2.2.7+1.19.4 | Screen 扩展 |
-| fabric-item-api-v1 | 1.5.3+1.19.4 | 物品 API |
-| fabric-object-builder-api-v1 | 1.0.1+1.19.4 | 对象构建器 |
-| fabric-loot-api-v2 | 2.1.0+1.19.4 | Loot Table |
+| fabric-api-base | 0.4.29+1.20.1 | 基础工具类 |
+| fabric-command-api-v2 | 2.2.11+1.20.1 | 命令注册 |
+| fabric-networking-api-v1 | 1.3.8+1.20.1 | 网络通信 |
+| fabric-screen-api-v1 | 2.2.7+1.20.1 | Screen 扩展 |
+| fabric-item-api-v1 | 1.5.3+1.20.1 | 物品 API |
+| fabric-object-builder-api-v1 | 1.0.1+1.20.1 | 对象构建器 |
+| fabric-loot-api-v2 | 2.1.0+1.20.1 | Loot Table |
 | fabric-datagen-api-v0 | 4.2.1+1.19.4 | 数据生成 |
-| fabric-rendering-v0 | 1.1.33+1.19.4 | 渲染基础 |
-| fabric-renderer-api-v1 | 2.2.0+1.19.4 | 渲染 API |
+| fabric-rendering-v0 | 1.1.33+1.20.1 | 渲染基础 |
+| fabric-renderer-api-v1 | 2.2.0+1.20.1 | 渲染 API |
 
 ## 常见错误
 

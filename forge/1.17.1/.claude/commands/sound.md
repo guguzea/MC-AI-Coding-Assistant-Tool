@@ -1,10 +1,10 @@
----
+﻿---
 name: mc-sound
 description: Minecraft Forge 声音开发。SoundEvent 注册、sounds.json、SoundType、播放声音。触发词：SoundEvent、SoundType、SoundSource、sounds.json、playSound
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # 声音开发（Forge 1.17.1）
@@ -65,11 +65,11 @@ SOUNDS.register(modEventBus);
 public static final SoundType MY_BLOCK_SOUNDS = new SoundType(
     1.0f,   // volume
     1.0f,   // pitch
-    Sounds.MY_BREAK.get(),    // breakSound
-    Sounds.MY_STEP.get(),     // stepSound
-    Sounds.MY_PLACE.get(),    // placeSound
-    Sounds.MY_HIT.get(),      // hitSound
-    Sounds.MY_FALL.get()      // fallSound
+    Sounds.DIRT_BREAK.get(),    // breakSound
+    Sounds.DIRT_STEP.get(),     // stepSound
+    Sounds.DIRT_PLACE.get(),    // placeSound
+    Sounds.DIRT_HIT.get(),      // hitSound
+    Sounds.DIRT_FALL.get()      // fallSound
 );
 
 // 使用
@@ -127,7 +127,7 @@ clientLevel.playLocalSound(x, y, z, sound, source, vol, pitch, distanceDelay);
 | `NEUTRAL` | 中立生物 |
 | `PLAYERS` | 玩家动作 |
 | `AMBIENT` | 环境音 |
-| `VOICE` | 语音（1.19+） |
+| `VOICE` | 语音 |
 
 ## Decision: 选择播放方式
 
@@ -154,7 +154,6 @@ IF 客户端触发、仅本地玩家听到
 
 - 官方文档：https://docs.minecraftforge.net/en/1.17.1/gameeffects/sounds
 - sounds.json 规范：https://minecraft.wiki/w/Sounds.json
-- DataGen 生成：https://docs.minecraftforge.net/en/1.17.1/datagen/client/sounds/
 
 ## 扩展点
 

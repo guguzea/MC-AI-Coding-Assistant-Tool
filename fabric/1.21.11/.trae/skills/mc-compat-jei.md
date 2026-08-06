@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-compat-jei
 description: Fabric JEI/REI 兼容。REI（Roughly Enough Items）插件开发。触发词：JEI、REI、RoughlyEnoughItems、Plugin
 platform: fabric
@@ -17,7 +17,7 @@ Fabric 主要使用 **REI（Roughly Enough Items）** 作为物品管理器。JE
 
 ```groovy
 dependencies {
-    modImplementation "com.github.shedaniel:RoughlyEnoughItems:21.1.2+1.21.11"
+    modImplementation "com.github.shedaniel:RoughlyEnoughItems:16.0.762+1.21"
 }
 ```
 
@@ -40,7 +40,7 @@ public class MyModPlugin implements REIPluginClient {
     "rei_client": ["com.example.examplemod.MyModPlugin"]
   },
   "depends": {
-    "roughlyenoughitems": ">=21.1.2"
+    "roughlyenoughitems": ">=16.0.762"
   }
 }
 ```

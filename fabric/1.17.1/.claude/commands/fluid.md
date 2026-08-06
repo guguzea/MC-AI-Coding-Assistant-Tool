@@ -1,66 +1,50 @@
-# Fabric 流体开发命令参考
+﻿---
+name: mc-fluid
+description: Fabric 流体开发。Fluid、FluidType、FlowableFluid。触发词：流体、Fluid、FluidType
+platform: fabric
+version: "1.17.1"
+dependencies: []
+mappings: yarn
+---
 
-本文件描述 Fabric 1.17.1 平台上进行流体（Fluid）开发时所需掌握的核心 API 和常用命令。
+# 流体开发（Fabric 1.17.1）
 
-## 核心概念
-
-流体是 Minecraft 中表示液体和气体的特殊方块/实体组合。每个流体由两部分组成：`Fluid`（流体实例）和对应的方块。
-
-**⚠️ 1.17.x 没有 `FluidType` 类**，直接使用 `StillFluid` 和 `FlowingFluid`。
-
-## 流体注册命令
-
-### StillFluid / FlowingFluid 命令
+## 快速开始
 
 ```java
-// ✅ 1.17.x 使用 Registry.FLUID
+// 1. 创建流体
+// ⚠️ 1.17.x 使用 Registry.FLUID
 private static final Fluid MY_FLUID = Registry.register(
     Registry.FLUID,
     new Identifier(MOD_ID, "my_fluid"),
-    new StillFluid(
-        FabricFluidAttributes.builder(
-            new Identifier("minecraft", "block/water_still"),
-            new Identifier("minecraft", "block/water_flow")
-        )
-            .density(1000)
-            .viscosity(5)
-    )
+    new FabricFlowableFluid.Settings()
+        .slopeFindDistance(3)
+        .levelDecreasePerBlock(1)
+        .tickRate(5)
 );
+
+// 2. 注册对应的方块状态
+Registry.register(Registry.FLUID, new Identifier(MOD_ID, "my_fluid"), MY_FLUID);
 ```
 
-### 流动流体命令
+## Decision: 选择流体类型
 
-```java
-// 流动流体
-private static final Fluid FLOWING_MY_FLUID = Registry.register(
-    Registry.FLUID,
-    new Identifier(MOD_ID, "flowing_my_fluid"),
-    new FlowingFluid(
-        FabricFluidAttributes.builder(
-            new Identifier("minecraft", "block/water_still"),
-            new Identifier("minecraft", "block/water_flow")
-        )
-            .density(1000)
-            .viscosity(5)
-    )
-);
+```
+IF 可流动的液体
+  → FabricFlowableFluid
+
+IF 静态流体（岩浆等）
+  → StillFluid
 ```
 
-## 流体方块命令
+## 常见错误
 
-```java
-private static final Block MY_FLUID_BLOCK = Registry.register(
-    Registry.BLOCK,
-    new Identifier(MOD_ID, "my_fluid_block"),
-    new FluidBlock(MY_FLUID, AbstractBlock.Settings.copy(Blocks.WATER))
-);
-```
+- ❌忘记注册 Fluid 和对应的方块 — 流体不显示
+- ❌Fluid 和 Block 使用不同 ID — 状态映射失败
 
-## 注意事项
+## 扩展点
 
-1.17.1 的流体 API 与 1.20.x 差异很大：
-- **没有 `FluidType` 类**
-- 直接继承 `StillFluid` / `FlowingFluid`
-- **没有 `FluidBucketItem`** - 需要手动注册普通 `Item`
-
-参考 Minecraft 1.17.1 原版源码中的水/岩浆实现。
+| 配合 Skill | 协作说明 |
+|-----------|---------|
+| `mc-registry` | 流体通过 Registry.register() 注册 |
+| `mc-block` | 流体需要对应的方块 |

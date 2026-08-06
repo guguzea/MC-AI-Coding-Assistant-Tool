@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-blockentity
 description: Minecraft Forge 方块实体开发。BlockEntity 注册、Ticker、ContainerData/Menu 联动、BlockEntityRenderer。触发词：BlockEntity、BlockEntityType、EntityBlock、getTicker、saveAdditional、load、getUpdateTag、getUpdatePacket
 platform: forge
@@ -93,6 +93,53 @@ counter++;
 this.setChanged();
 ```
 
+## 三种数据同步方式
+
+### 方式 1：Chunk 加载时同步（getUpdateTag）
+
+适用于少量静态数据（与 Menu 无关）：
+
+```java
+// BE 端
+@Override
+public CompoundTag getUpdateTag() {
+    CompoundTag tag = super.getUpdateTag();  // 必须先调 super
+    tag.putInt("counter", counter);
+    return tag;
+}
+
+// 客户端收到时（可选重写）
+@Override
+public void handleUpdateTag(CompoundTag tag) {
+    super.handleUpdateTag(tag);
+    counter = tag.getInt("counter");
+}
+```
+
+### 方式 2：方块更新时同步（getUpdatePacket）
+
+适用于需要即时同步的动态数据：
+
+```java
+// BE 端
+@Override
+public CompoundTag getUpdateTag() {
+    return saveWithoutMetadata();
+}
+
+@Override
+public Packet<ClientGamePacketListener> getUpdatePacket() {
+    return ClientboundBlockEntityDataPacket.create(this);
+}
+
+// 服务端通知更新（任何地方调用）
+level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+```
+
+### 方式 3：自定义网络包（最优方案）
+
+适用于大数据量或高频同步。参见 `mc-networking` Skill，使用 `SimpleChannel` + `PacketDistributor`。
+
 ## BlockEntity 与 Container/Menu 联动
 
 BlockEntity 持有 `SimpleContainerData`，通过 Menu 的 MenuProvider 注入：
@@ -113,7 +160,19 @@ public class MyMenu extends AbstractContainerMenu {
         this.addDataSlots(be.getData());              // 共享同一个 data 实例
     }
 }
+
+// MenuProvider
+public class MyMenuProvider implements MenuProvider {
+    private final BlockEntity be;
+    // ...
+    @Override
+    public AbstractContainerMenu createMenu(int windowId, Inventory inv, Player player) {
+        return new MyMenu(windowId, inv, player, be);
+    }
+}
 ```
+
+> `be.getData()` 与 Menu 的 `addDataSlots(data)` 共享同一实例，数据变化自动同步到客户端。无需手动同步。
 
 ## BlockEntityRenderer（BER，客户端）
 
@@ -131,6 +190,23 @@ public class ClientSetup {
     }
 }
 ```
+
+```java
+public class MyBER extends BlockEntityRenderer<MyBE> {
+    public MyBER(EntityRendererProvider.Context context) {
+        super(context);
+    }
+
+    @Override
+    public void render(MyBE be, float partialTick, PoseStack poseStack,
+                       MultiBufferSource buffer, int combinedLight, int combinedOverlay) {
+        // poseStack.translate/rotate 定位
+        // VertexConsumer 绘制
+    }
+}
+```
+
+> 不需要在 BER 类上加 `@OnlyIn(Dist.CLIENT)` —— `RegisterRenderers` 事件只在客户端触发。
 
 ## Decision: 选择同步方式
 
@@ -164,7 +240,7 @@ IF 数据属于 Container/Menu 展示用
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-gui` | Container/Menu 与 BlockEntity 通过 SimpleContainerData 联动 |
 | `mc-networking` | 高频同步使用自定义网络包方案 |
 | `mc-registry` | BlockEntityType 通过 DeferredRegister 注册 |

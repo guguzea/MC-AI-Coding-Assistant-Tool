@@ -10,7 +10,7 @@
 
 - 方块类必须继承 `Block`（`net.minecraft.world.level.block.Block`）
 - 推荐使用 `BlockBehaviour.Properties.of(Material)` 创建属性
-- 禁止重写 `use`、`onDestroyedByPlayer` 等与物理交互相关的旧版方法
+- 禁止重写 `use`、`onDestroyedByPlayer` 等与物理交互相关的旧版方法（Forge 1.19.x 已在大部分方法上标注 `@Deprecated`）
 
 ### BlockBehaviour.Properties 常用配置
 
@@ -140,6 +140,7 @@ public class MyBlock extends Block {
     @Override
     public void wasExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
         // 方块被爆炸破坏时的逻辑
+        // 注意：1.19.4 用 wasExploded，不是旧的 onBlockExploded
     }
 }
 ```
@@ -151,6 +152,13 @@ public static final DeferredRegister<Block> BLOCKS =
 
 public static final RegistryObject<Block> MY_BLOCK =
     BLOCKS.register("my_block", MyBlock::new);
+```
+
+```java
+// ❌ 错误示例：setRegistryName + 直接 new（已过时）
+event.getRegistry().register(
+    new MyBlock().setRegistryName(new ResourceLocation(MOD_ID, "my_block"))
+);
 ```
 
 ## 示例：带 BlockEntity 的方块

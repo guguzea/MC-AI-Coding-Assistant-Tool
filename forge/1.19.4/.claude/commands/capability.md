@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-capability
 description: Minecraft Forge Capability 系统。AttachCapabilitiesEvent、ICapabilitySerializable、getCapability 存储和查询模式。触发词：Capability、IStorage、ICapabilitySerializable、AttachCapabilitiesEvent、LazyOptional、getCapability
 platform: forge
@@ -126,7 +126,7 @@ player.getCapability(ForgeCapabilities.ENERGY)
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-registry` | Capability 附加到注册后的实体或方块实体 |
 | `mc-item` | ItemStack 可通过 initCapabilities 附加 Capability |
 | `mc-networking` | Capability 数据可通过数据包同步到客户端 |

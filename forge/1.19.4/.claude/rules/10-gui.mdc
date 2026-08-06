@@ -1,7 +1,5 @@
 # Client-Server separation and GUI (Forge 1.19.4)
 
-## Physical Side vs Logical Side
-
 | Side | Meaning |
 |------|---------|
 | Physical CLIENT | The game process rendering the world |
@@ -158,9 +156,19 @@ public class MyBlock extends Block {
     public MenuProvider getMenuProvider(BlockState state, Level level,
             BlockPos pos) {
         return new SimpleMenuProvider(
-            (windowId, inv, player) -> new MyMenu(windowId, inv, player),
+            (windowId, inv, player) -> new MyMenu(windowId, inv, InvMenu.noGlobalStd()), // wrong
             Component.literal("My Menu")
         );
+        // Better: use IContainerFactory with the registered MenuType
+        return new MenuProvider() {
+            @Override public Component getDisplayName() {
+                return Component.literal("My Menu");
+            }
+            @Override public AbstractContainerMenu createMenu(int windowId,
+                    Inventory inv, Player player) {
+                return new MyMenu(windowId, inv, player);
+            }
+        };
     }
 }
 ```

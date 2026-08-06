@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-fabric-api
 description: Fabric API 模块系统。fabric-command-api、fabric-item-api、fabric-screen-api等20+模块。触发词：Fabric API、fabric-api、modImplementation、fabric-networking
 platform: fabric
@@ -24,9 +24,9 @@ dependencies {
 // 或选择性引入单个模块
 dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api-base:0.200.1+build.3"
-    modImplementation "net.fabricmc.fabric-api:fabric-command-api-v2:2.2.11+build.58"
-    modImplementation "net.fabricmc.fabric-api:fabric-networking-api-v1:1.3.8+build.14"
-    modImplementation "net.fabricmc.fabric-api:fabric-screen-api-v1:2.2.7+build.5"
+    modImplementation "net.fabricmc.fabric-api:fabric-command-api-v2:0.200.1+build.3"
+    modImplementation "net.fabricmc.fabric-api:fabric-networking-api-v1:0.200.1+build.3"
+    modImplementation "net.fabricmc.fabric-api:fabric-screen-api-v1:0.200.1+build.3"
 }
 ```
 
@@ -62,13 +62,13 @@ if (FabricItemApi.INSTANCE.canStack(ItemStack.EMPTY, inventory)) {
 ### fabric-screen-api-v1（Screen API）
 
 ```groovy
-modImplementation "net.fabricmc.fabric-api:fabric-screen-api-v1:2.2.7+build.5"
+modImplementation "net.fabricmc.fabric-api:fabric-screen-api-v1:0.200.1+build.3"
 ```
 
 ### fabric-networking-api-v1（网络 API）
 
 ```groovy
-modImplementation "net.fabricmc.fabric-api:fabric-networking-api-v1:1.3.8+build.14"
+modImplementation "net.fabricmc.fabric-api:fabric-networking-api-v1:0.200.1+build.3"
 ```
 
 ### fabric-object-builder-api-v1（对象构建器）
@@ -89,7 +89,7 @@ public class MyBuilder {
 ### fabric-loot-api-v2（Loot Table API）
 
 ```groovy
-modImplementation "net.fabricmc.fabric-api:fabric-loot-api-v2:2.1.0+build.33"
+modImplementation "net.fabricmc.fabric-api:fabric-loot-api-v2:0.200.1+build.3"
 ```
 
 ### fabric-registry-sync-v0（Registry 同步）
@@ -99,7 +99,7 @@ modImplementation "net.fabricmc.fabric-api:fabric-loot-api-v2:2.1.0+build.33"
 ### fabric-keybindings-api-v1（快捷键 API）
 
 ```groovy
-modImplementation "net.fabricmc.fabric-api:fabric-keybindings-api-v1:1.0.0+build.2"
+modImplementation "net.fabricmc.fabric-api:fabric-key-bindings-v0:0.200.1+build.3"
 ```
 
 ## 模块版本参考（1.21.11）
@@ -107,15 +107,15 @@ modImplementation "net.fabricmc.fabric-api:fabric-keybindings-api-v1:1.0.0+build
 | 模块 | 版本 | 用途 |
 |------|------|------|
 | fabric-api-base | 0.200.1+build.3 | 基础工具类 |
-| fabric-command-api-v2 | 2.2.11+build.58 | 命令注册 |
-| fabric-networking-api-v1 | 1.3.8+build.14 | 网络通信 |
-| fabric-screen-api-v1 | 2.2.7+build.5 | Screen 扩展 |
-| fabric-item-api-v1 | 1.5.3+build.7 | 物品 API |
-| fabric-object-builder-api-v1 | 1.0.1+build.8 | 对象构建器 |
-| fabric-loot-api-v2 | 2.1.0+build.33 | Loot Table |
-| fabric-datagen-api-v0 | 4.2.1+build.14 | 数据生成 |
-| fabric-rendering-v0 | 1.1.33+build.9 | 渲染基础 |
-| fabric-renderer-api-v1 | 2.2.0+build.5 | 渲染 API |
+| fabric-command-api-v2 | 0.200.1+build.3 | 命令注册 |
+| fabric-networking-api-v1 | 0.200.1+build.3 | 网络通信 |
+| fabric-screen-api-v1 | 0.200.1+build.3 | Screen 扩展 |
+| fabric-item-api-v1 | 0.200.1+build.3 | 物品 API |
+| fabric-object-builder-api-v1 | 0.200.1+build.3 | 对象构建器 |
+| fabric-loot-api-v2 | 0.200.1+build.3 | Loot Table |
+| fabric-datagen-api-v0 | 0.200.1+build.3 | 数据生成 |
+| fabric-rendering-v0 | 0.200.1+build.3 | 渲染基础 |
+| fabric-renderer-api-v1 | 0.200.1+build.3 | 渲染 API |
 
 ## 常见错误
 

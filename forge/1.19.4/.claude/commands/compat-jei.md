@@ -1,10 +1,6 @@
----
+﻿---
 name: mc-compat-jei
 description: Minecraft Forge JEI/EMI 兼容层。让 JEI/EMI 自动读取 DataGen 配方，或使用现代 API 添加自定义显示。触发词：JEI、EMI、RecipeCategory、jei_plugins、EMI、emi
-platform: forge
-version: "1.19.4"
-dependencies: []
-mappings: parchment
 ---
 
 # JEI/EMI 兼容（Forge 1.19.4）
@@ -16,7 +12,7 @@ IF 配方已通过 DataGen 生成
   → JEI/EMI 自动读取 DataPack JSON，无需额外代码（推荐）
 
 IF 需要自定义配方 UI（如 2x2 合成网格、多输入槽）
-  → 使用 EMI（EMI 1.0+ 是 JEI 12.x 的现代替代，API 简洁）
+  → 使用 EMI（EMI 是 JEI 的现代替代，API 简洁）
   → 或使用 JEI 内置的 CategoryExtension
 
 IF 需要显示子类（sub-categories）
@@ -36,14 +32,32 @@ generator.addProvider(true, new ModRecipeProvider(output, registries));
 
 ## 方案 B：使用 EMI（现代推荐）
 
-EMI 是 JEI 12.x 的现代替代品，API 简洁，在 Fabric/Forge 社区更流行。
+EMI 是 JEI 的现代替代品，API 简洁，在 Fabric/NeoForge 社区更流行。
 
 ### 添加 EMI 依赖
 
 在 `build.gradle` 中：
 ```groovy
-loom {
-    fg.deobf "dev.emi:EMI:0.10.3+1.19.4"
+repositories {
+    maven { url = 'https://maven.impactdev.net/repository/development/' }
+}
+
+dependencies {
+    fg.deobf "dev.emi:EMI:0.8.0+1.19.4"
+}
+```
+
+### 注册 EMI 配方
+
+```java
+@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public class EMIPlugin {
+    @SubscribeEvent
+    public static void onSetup(EMIModPluginInitEvent event) {
+        // EMI 自动读取 DataGen 配方
+        // 如需自定义子类：
+        event.addCategory(MyEMIRecipeCategory.CATEGORY);
+    }
 }
 ```
 
@@ -80,6 +94,24 @@ public class MyEMIRecipeCategory implements EMIRecipeProvider<MyEMIRecipe> {
 }
 ```
 
+## 方案 C：JEI 插件（传统方式）
+
+JEI 通过 DataPack 机制工作，如需自定义显示推荐使用 EMI。
+
+### JEI 插件注册
+
+```java
+@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+public class JEIPlugin {
+    // JEI 自动读取 DataGen 生成的配方 JSON
+    // 如需在 JEI 中隐藏/分类配方，使用-jei 的 HideableRecipeCategory 事件
+    @SubscribeEvent
+    public static void onJEIInit(JeiInitializedEvent event) {
+        // JEI 自动读取 DataGen 生成的配方 JSON
+    }
+}
+```
+
 ## FluidIngredient（流体配方）
 
 ```java
@@ -91,7 +123,7 @@ FluidIngredient.of(FluidTags.WATER, 1000)
 
 ## 常见错误
 
-- ❌ 手动实现 `IRecipeCategory`/`IRecipeWrapper`（JEI 12.x 已废弃）
+- ❌ 手动实现 `IRecipeCategory`/`IRecipeWrapper`（JEI 已废弃）
 - ❌ 在服务端（`Dist.DEDICATED_SERVER`）注册 JEI/EMI（必须 `Dist.CLIENT`）
 - ❌ 配方 JSON 放在错误路径（应在 `data/{modid}/recipes/`）
 - ❌ DataGen 运行后未刷新 IDE 资源（`./gradlew runData` 后刷新项目）
@@ -105,6 +137,6 @@ FluidIngredient.of(FluidTags.WATER, 1000)
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-datagen` | DataGen 生成的配方 JSON 自动被 JEI/EMI 读取，无需额外代码 |
 | `mc-registry` | 自定义配方类需要注册表引用配方物品/方块 |

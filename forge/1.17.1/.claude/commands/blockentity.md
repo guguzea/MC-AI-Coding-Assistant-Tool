@@ -1,10 +1,10 @@
----
+﻿---
 name: mc-blockentity
-description: Minecraft Forge 方块实体开发。BlockEntity 注册、Ticker、ContainerData/Menu 联动、BlockEntityRenderer。触发词：BlockEntity、BlockEntityType、EntityBlock、getTicker、saveAdditional、load、getUpdateTag、getUpdatePacket
+description: Minecraft Forge 方块实体开发。BlockEntity 注册、Ticker、ContainerData/Menu 联动、BlockEntityRenderer。触发词：BlockEntity、BlockEntityType、EntityBlock、getTicker、saveAdditional、load、getUpdateTag
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # 方块实体开发（Forge 1.17.1）
@@ -12,11 +12,17 @@ mappings: mcp
 ## 快速开始
 
 ```java
-// 注册 BlockEntityType（用 RegistryEvent）
+// 注册 BlockEntityType（用 DeferredRegister）
+public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+    DeferredRegister.create(ForgeRegistries.BLOCK_ENTITIES, MOD_ID);
+
 public static final RegistryObject<BlockEntityType<MyBE>> MY_BE =
-    BLOCK_ENTITY_TYPES.register("mybe",
+    BLOCK_ENTITIES.register("mybe",
         () -> BlockEntityType.Builder.of(MyBE::new, validBlocks).build(null)
     );
+
+// 在 mod 构造函数中
+BLOCK_ENTITIES.register(modEventBus);
 ```
 
 `validBlocks` 是持有此 BlockEntity 的 Block 实例集合：`Set.of(MyBlock.INSTANCE)` 或 `ImmutableSet.of(...)`。
@@ -87,11 +93,9 @@ counter++;
 this.setChanged();
 ```
 
-## 三种数据同步方式
+## 数据同步方式（getUpdateTag）
 
-### 方式 1：Chunk 加载时同步（getUpdateTag）
-
-适用于少量静态数据（与 Menu 无关）：
+适用于少量静态数据：
 
 ```java
 // BE 端
@@ -109,31 +113,6 @@ public void handleUpdateTag(CompoundTag tag) {
     counter = tag.getInt("counter");
 }
 ```
-
-### 方式 2：方块更新时同步（getUpdatePacket）
-
-适用于需要即时同步的动态数据：
-
-```java
-// BE 端
-@Override
-public CompoundTag getUpdateTag() {
-    return saveWithoutMetadata();
-}
-
-@Nullable
-@Override
-public Packet<?> getUpdatePacket() {
-    return ClientboundBlockEntityDataPacket.create(this);
-}
-
-// 服务端通知更新（任何地方调用）
-level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
-```
-
-### 方式 3：自定义网络包（最优方案）
-
-适用于大数据量或高频同步。参见 `mc-networking` Skill，使用 `SimpleChannel` + `PacketDistributor`。
 
 ## BlockEntity 与 Container/Menu 联动
 
@@ -153,6 +132,16 @@ public class MyMenu extends AbstractContainerMenu {
         super(MY_MENU.get(), windowId);
         BlockEntity be = extraData.readBlockPos()...;  // 读取位置
         this.addDataSlots(be.getData());              // 共享同一个 data 实例
+    }
+}
+
+// MenuProvider
+public class MyMenuProvider implements MenuProvider {
+    private final BlockEntity be;
+    // ...
+    @Override
+    public AbstractContainerMenu createMenu(int windowId, Inventory inv, Player player) {
+        return new MyMenu(windowId, inv, player, be);
     }
 }
 ```
@@ -198,9 +187,6 @@ public class MyBER extends BlockEntityRenderer<MyBE> {
 ```
 IF 数据量小、静态（每次打开 GUI 不变）
   → getUpdateTag / handleUpdateTag（Chunk 加载时同步）
-
-IF 需要实时动态同步
-  → getUpdatePacket / ClientboundBlockEntityDataPacket（方块更新时同步）
 
 IF 高频或大数据量
   → 自定义网络包（见 mc-networking Skill）

@@ -10,7 +10,7 @@
 
 - 方块类必须继承 `Block`（`net.minecraft.world.level.block.Block`）
 - 推荐使用 `BlockBehaviour.Properties.of(Material)` 创建属性
-- 禁止重写 `use`、`onDestroyedByPlayer` 等与物理交互相关的旧版方法
+- 禁止重写 `use`、`onDestroyedByPlayer` 等与物理交互相关的旧版方法（Forge 1.17.x 已在大部分方法上标注 `@Deprecated`）
 
 ### BlockBehaviour.Properties 常用配置
 
@@ -28,7 +28,7 @@ BlockBehaviour.Properties.of(Material material)
 ### 注册约束
 
 - **禁止**通过 `new Block(...)` 构造后直接 `public static final` 使用
-- 必须通过 `RegistryEvent.Register<Block>` 注册（参见 `01-registry.mdc`）
+- 必须通过 `DeferredRegister<Block>` 注册（参见 `01-registry.mdc`）
 - 注册名称必须全小写
 - ItemBlock 需要单独注册（与方块使用相同 registry name）
 
@@ -36,7 +36,7 @@ BlockBehaviour.Properties.of(Material material)
 
 - 有状态或需要持久化的方块必须使用 BlockEntity（而非仅靠 Block）
 - BlockEntity 必须在方块类中重写 `newBlockEntity()` 方法
-- BlockEntity 的 `saveAdditional`/`load` 方法处理 NBT 序列化（使用 `CompoundTag`，不是 `CompoundNBT`）
+- BlockEntity 的 `saveAdditional`/`load` 方法处理 NBT 序列化（使用 `CompoundTag`，不是 `NBTTagCompound`）
 - **禁止**在 `load()` 中直接读取世界数据（会导致 NPE）
 
 ### BlockState 配置
@@ -110,7 +110,7 @@ IF 需要存储玩家数据（容器内容、熔炉燃料/物品）
 
 IF 需要每 tick 逻辑（自动机、计时器）
   → 必须使用 BlockEntity + ITickable<BlockEntity>
-  → 在注册类中注册 BlockEntityType 时关联 Block
+  → 在 ModBlocks 中注册 BlockEntityType 时关联 Block
 
 IF 只需要静态方块（装饰、完整方块）
   → 普通 Block 即可，不需要 BlockEntity
@@ -145,25 +145,19 @@ public class MyBlock extends Block {
 ```
 
 ```java
-// Registration using RegistryEvent
-public static Block MY_BLOCK;
+// Registration using DeferredRegister (recommended)
+public static final DeferredRegister<Block> BLOCKS =
+    DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
 
-@SubscribeEvent
-public static void register(RegistryEvent.Register<Block> event) {
-    MY_BLOCK = new MyBlock();
-    MY_BLOCK.setRegistryName(new ResourceLocation(MOD_ID, "my_block"));
-    event.getRegistry().register(MY_BLOCK);
-}
+public static final RegistryObject<Block> MY_BLOCK =
+    BLOCKS.register("my_block", MyBlock::new);
 ```
 
 ```java
-// ItemBlock registration
-@SubscribeEvent
-public static void registerItems(RegistryEvent.Register<Item> event) {
-    Item item = new BlockItem(MY_BLOCK, new Item.Properties());
-    item.setRegistryName(new ResourceLocation(MOD_ID, "my_block"));
-    event.getRegistry().register(item);
-}
+// ❌ 错误示例：setRegistryName + 直接 new（已过时）
+event.getRegistry().register(
+    new MyBlock().setRegistryName(new ResourceLocation(MOD_ID, "my_block"))
+);
 ```
 
 ## 示例：带 BlockEntity 的方块
@@ -177,7 +171,7 @@ public class MyBlockEntityBlock extends Block {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return ModBlockEntities.MY_BLOCK_ENTITY.get().create(pos, state);
+        return new MyBlockEntity(pos, state);
     }
 
     @Override

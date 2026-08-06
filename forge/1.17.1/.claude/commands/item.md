@@ -1,10 +1,10 @@
----
+﻿---
 name: mc-item
 description: Minecraft Forge 物品开发。创建物品、工具（剑/镐/斧）、盔甲、食物、附魔。触发词：物品、Item、ItemStack、Item.Properties、Tier、SwordItem、DiggerItem、ArmorItem
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # 物品开发（Forge 1.17.1）
@@ -36,7 +36,7 @@ IF 盔甲
 IF 可食用
   → Item + .food(FoodProperties.Builder)
 
-IF 可在创造模式标签中找到
+IF 可在创意模式标签中找到
   → 注册到 CreativeModeTab（参见 mc-registry Skill）
 ```
 
@@ -67,10 +67,10 @@ public enum MyTier implements Tier {
 ## 剑（SwordItem）
 
 ```java
-// 正确：4 参数构造函数（来源：MCP 层 / Parchment 1.17.1）
-// 参数：(Tier tier, int attackDamageModifier, float attackSpeedModifier, Item.Properties)
+// 正确：4 参数构造函数（来源：Parchment 层 / Forge 1.17.1）
+// 参数：(Tier tier, float attackDamageModifier, float attackSpeedModifier, Item.Properties)
 public static final RegistryObject<Item> COPPER_SWORD = ITEMS.register("copper_sword",
-    () -> new SwordItem(MyTier.COPPER, 3, 1.6f, new Item.Properties()
+    () -> new SwordItem(MyTier.COPPER, 3.0f, 1.6f, new Item.Properties()
         .tab(CreativeModeTab.TAB_COMBAT)
         .durability(1561)
     )
@@ -78,17 +78,16 @@ public static final RegistryObject<Item> COPPER_SWORD = ITEMS.register("copper_s
 ```
 
 **攻击伤害计算：**
-- `attackDamageModifier` 是基础加成（内部转为 float）
+- `attackDamageModifier` 是基础加成
 - **最终攻击伤害 = attackDamageModifier + 3.0f（剑类内置固定加成）**
-- 例如：传 `3` → 最终伤害 = 3 + 3.0 = **6.0**
+- 例如：传 `3.0f` → 最终伤害 = 3.0 + 3.0 = **6.0**
 
 **攻击速度参考值：** 钻石剑默认 1.6f
 
 ## 挖掘工具（DiggerItem）
 
 ```java
-// 镐：public DiggerItem(float attackDamageBonus, float attackSpeed, Tier, TagKey<Block>, Properties)
-// 斧：同 DiggerItem
+// 镐：public DiggerItem(float attackDamage, float attackSpeed, Tier, TagKey<Block>, Properties)
 public static final RegistryObject<Item> COPPER_PICKAXE = ITEMS.register("copper_pickaxe",
     () -> new PickaxeItem(MyTier.COPPER, 1.0f, -2.8f,
         new Item.Properties().tab(CreativeModeTab.TAB_TOOLS))
@@ -122,11 +121,10 @@ public static final RegistryObject<Item> GOLDEN_APPLE = ITEMS.register("golden_a
         .food(new FoodProperties.Builder()
             .nutrition(4)
             .saturationMod(1.2f)
-            .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 100, 1), 1.0f)
             .effect(() -> new MobEffectInstance(MobEffects.ABSORPTION, 2400, 0), 1.0f)
-            .alwaysEat()       // 不消耗饱食度
-            .fast()            // 快速食用
-            .meat()            // 肉类（可喂食狼）
+            .alwaysEat()
+            .fast()
+            .meat()
             .build())
         )
     )
@@ -149,7 +147,7 @@ public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity atta
 ## 常见错误
 
 - ❌ `SwordItem(Tier, Item.Properties)` — Forge 1.17.1 **只有 4 参数版本**，不存在 2 参数版本
-- ❌ `SwordItem(Tier, float attackDamage, float attackSpeed, Properties)` — `attackDamage` 类型应为 `int`，不是 `float`
+- ❌ `SwordItem(Tier, float attackDamage, float attackSpeed, Properties)` — `attackDamage` 类型应为 `float`
 - ❌ `Tier.getAttackDamageBonus()` 返回值含工具类型加成（剑已内置 +3.0f）
 - ❌ 忘记 `durability` 在 Item.Properties 中设置（默认 Integer.MAX_VALUE）
 - ❌ `MobEffects.JUMP_BOOST`（Fabric Yarn 名）→ Forge 用 `MobEffects.JUMP`

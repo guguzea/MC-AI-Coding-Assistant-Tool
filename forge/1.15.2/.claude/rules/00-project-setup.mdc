@@ -57,7 +57,7 @@
 - Forge 1.15.2 默认使用 **MCP**
 - `gradle.properties` 中的 `mappings_version` 对应 MCP 版本
 - **禁止**在 `build.gradle` 中切换到 `yarn` 或 `parchment`（除非用户明确要求且项目已适配）
-- MCP 映射将混淆的 Minecraft 方法映射为可读名称
+- MCP 映射将混淆的 Minecraft 方法映射为可读名称，如 `func_12345_a` → `getHealth`
 
 ### 项目目录结构（强制规范）
 
@@ -122,6 +122,119 @@ IF 报错包含 "Could not find net.minecraftforge:forge"
   → 确认 build.gradle 中 minecraft_version 和 forge_version 版本匹配
   → Forge 版本对应关系：1.15.2 → 31.2.x
 
+IF 报错包含 "No resource bundling found"
+  → 这是正常的（非客户端打包时），可忽略
+
 IF 以上都不匹配
   → 将完整报错信息提供给用户，并指出可能的解决方向
 ```
+
+---
+
+## 示例：正确的 build.gradle 结构（Forge 1.15.2）
+
+```groovy
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[4.1.4,4.2)'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+minecraft {
+    version = "${minecraft_version}-${forge_version}"
+    runDir = "run"
+    mappings channel: 'snapshot', version: "${mapping_version}"
+    makeObfSourceJar = false
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "mcversion", project.minecraft_version
+
+    from(sourceSets.main.resources.srcDirs) {
+        include 'META-INF/mods.toml'
+        expand 'version':project.version, 'mcversion':project.minecraft_version
+    }
+
+    from(sourceSets.main.resources.srcDirs) {
+        exclude 'META-INF/mods.toml'
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+            'Specification-Title'     : mod_id,
+            'Specification-Vendor'    : mod_authors,
+            'Specification-Version'   : '1',
+            'Implementation-Title'   : project.name,
+            'Implementation-Version'  : project.jar.archiveVersion,
+            'Implementation-Vendor'   : mod_authors,
+            'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+```
+
+---
+
+## mods.toml 字段说明
+
+生成或修改 `mods.toml` 时，关注以下字段：
+
+```toml
+[[mods]]
+modId = "examplemod"          # 必需：必须小写，无横杠
+version = "${mod_version}"    # 必需：建议使用 gradle 占位符
+displayName = "Example Mod"   # 必需
+description = '''多行描述'''  # 必需
+
+# 可选字段
+authors = "YourNameHere"      # 可选，作者列表
+license = "MIT"               # 可选，许可证
+
+# dependencies 块（可选但推荐）
+[[dependencies.examplemod]]
+modId = "forge"               # 必需
+mandatory = true              # 必需
+versionRange = "[31,)"        # 必需：Forge 版本范围
+ordering = "NONE"             # 可选：NONE / BEFORE / AFTER
+side = "BOTH"                 # 可选：BOTH / CLIENT / SERVER
+
+[[dependencies.examplemod]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.15.2,1.16)"
+ordering = "NONE"
+side = "BOTH"
+```
+
+- `modId` 禁止包含 `-`，必须全小写
+- `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
+- `[[dependencies.xxx]]` 的 `modId` 必须与外层 `modId` 一致
+- `loaderVersion` 的格式：`"[31,)"` 表示 Forge 31 及以上
