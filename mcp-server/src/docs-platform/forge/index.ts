@@ -16,6 +16,8 @@ import * as z from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { ForgeDocStore, DocNotFoundError, VersionNotFoundError } from "./store.js";
 import { createDocStore, resolvePlatformDataDir, type IDocStore, type Platform } from "../store.js";
+import { createFabricDocStore } from "../fabric/store.js";
+import { resolveDataDir } from "../../utils/path.js";
 
 const store = new ForgeDocStore(resolvePlatformDataDir("forge"));
 
@@ -78,7 +80,7 @@ export const listForgeVersionsSchema = {
 export async function listForgeVersions(): Promise<CallToolResult> {
   const versions = store.getAvailableVersions();
   return {
-    content: [{ type: "text", text: JSON.stringify({ platform: "forge", versions }, null, 2) }],
+    content: [{ type: "text", text: JSON.stringify({ ok: true, platform: "forge", versions }, null, 2) }],
   };
 }
 
@@ -122,7 +124,7 @@ export async function searchForgeDocs(
   args: z.infer<typeof searchForgeDocsSchema.inputSchema>,
 ): Promise<CallToolResult> {
   try {
-    const result = store.searchIndex(
+    const detailed = store.searchIndexDetailed(
       args.query,
       args.version,
       args.tags,
@@ -133,11 +135,17 @@ export async function searchForgeDocs(
           type: "text",
           text: JSON.stringify(
             {
+              ok: true,
               query: args.query,
               version: args.version,
+              resolvedVersion: detailed.resolvedVersion,
+              versionFallback: detailed.versionFallback,
+              warning: detailed.versionFallback
+                ? `请求版本 ${args.version} 无独立文档，已降级到 ${detailed.resolvedVersion}`
+                : undefined,
               tags: args.tags,
-              total: result.length,
-              results: result,
+              total: detailed.results.length,
+              results: detailed.results,
             },
             null,
             2,
@@ -153,7 +161,9 @@ export async function searchForgeDocs(
             type: "text",
             text: JSON.stringify(
               {
+                ok: false,
                 error: e.message,
+                code: "VERSION_NOT_FOUND",
                 hint: `请使用支持的版本：${e.availableVersions.join(", ") || "未知"}`,
               },
               null,
@@ -167,7 +177,7 @@ export async function searchForgeDocs(
       content: [
         {
           type: "text",
-          text: JSON.stringify({ error: (e as Error).message }, null, 2),
+          text: JSON.stringify({ ok: false, error: (e as Error).message }, null, 2),
         },
       ],
     };
@@ -532,7 +542,8 @@ export const searchDocsSchema = {
   - query: 搜索关键词
   - version: Minecraft 版本（必填）
   - platform: 平台，默认 forge
-  - tags: 可选标签过滤`,
+  - tags: 可选标签过滤
+  - source: 仅 platform=fabric 时有效：fabric-docs（默认）/ fabric-wiki / all`,
   inputSchema: z.object({
     query: z.string().describe("搜索关键词（支持 | OR 分组、class:/event:/method: 前缀）"),
     version: z.string().min(1, "版本号不能为空").describe("Minecraft 版本（必填）。请先用 list_doc_versions 查询可用版本。"),
@@ -542,6 +553,10 @@ export const searchDocsSchema = {
       .default("forge")
       .describe("平台，默认 forge"),
     tags: z.array(z.string()).optional().describe("标签过滤"),
+    source: z
+      .enum(["fabric-docs", "fabric-wiki", "all"])
+      .optional()
+      .describe("仅 platform=fabric：数据源，默认 fabric-docs"),
   }),
 } as const;
 
@@ -549,21 +564,99 @@ export async function searchDocs(
   args: z.infer<typeof searchDocsSchema.inputSchema>,
 ): Promise<CallToolResult> {
   try {
-    const store = getGenericStore(args.platform ?? "forge");
+    const platform = args.platform ?? "forge";
+    const fabricSource = args.source ?? "fabric-docs";
+
+    if (platform === "fabric") {
+      const dataRoot = resolveDataDir();
+      let results: Array<Record<string, unknown>>;
+      let resolvedVersion = args.version;
+      let versionFallback = false;
+
+      if (fabricSource === "all") {
+        const docs = createFabricDocStore(args.version, "fabric-docs", dataRoot)
+          .searchIndexDetailed(args.query, args.version, args.tags);
+        const wiki = createFabricDocStore(args.version, "fabric-wiki", dataRoot)
+          .searchIndexDetailed(args.query, args.version, args.tags);
+        const merged = [
+          ...docs.results.map((r) => ({ ...r, _source: "fabric-docs" as const })),
+          ...wiki.results.map((r) => ({ ...r, _source: "fabric-wiki" as const })),
+        ];
+        merged.sort((a, b) => ((b as { score?: number }).score ?? 0) - ((a as { score?: number }).score ?? 0));
+        results = merged.slice(0, 20) as Array<Record<string, unknown>>;
+        resolvedVersion = docs.resolvedVersion;
+        versionFallback = docs.versionFallback || wiki.versionFallback;
+      } else {
+        const detailed = createFabricDocStore(args.version, fabricSource, dataRoot)
+          .searchIndexDetailed(args.query, args.version, args.tags);
+        results = detailed.results as unknown as Array<Record<string, unknown>>;
+        resolvedVersion = detailed.resolvedVersion;
+        versionFallback = detailed.versionFallback;
+      }
+
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              {
+                ok: true,
+                query: args.query,
+                version: args.version,
+                resolvedVersion,
+                versionFallback,
+                warning: versionFallback
+                  ? `请求版本 ${args.version} 无独立文档，已降级到 ${resolvedVersion}`
+                  : undefined,
+                platform,
+                source: fabricSource,
+                tags: args.tags,
+                total: results.length,
+                results,
+              },
+              null,
+              2,
+            ),
+          },
+        ],
+      };
+    }
+
+    const store = getGenericStore(platform);
     const result = store.searchIndex(
       args.query,
       args.version,
       args.tags,
     );
+    const meta =
+      typeof (store as unknown as { getLastSearchMeta?: () => {
+        resolvedVersion: string;
+        versionFallback: boolean;
+        requestedVersion: string;
+      } | null }).getLastSearchMeta === "function"
+        ? (store as unknown as { getLastSearchMeta: () => {
+            resolvedVersion: string;
+            versionFallback: boolean;
+            requestedVersion: string;
+          } | null }).getLastSearchMeta()
+        : null;
+    const resolvedVersion = meta?.resolvedVersion ?? args.version;
+    const versionFallback = meta?.versionFallback ?? false;
     return {
       content: [
         {
           type: "text",
           text: JSON.stringify(
             {
+              ok: true,
               query: args.query,
               version: args.version,
-              platform: args.platform ?? "forge",
+              resolvedVersion,
+              versionFallback,
+              warning: versionFallback
+                ? `请求版本 ${args.version} 无独立文档，已降级到 ${resolvedVersion}`
+                : undefined,
+              platform,
               tags: args.tags,
               total: result.length,
               results: result,
