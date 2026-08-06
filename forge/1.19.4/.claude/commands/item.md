@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-item
 description: Minecraft Forge 物品开发。创建物品、工具（剑/镐/斧）、盔甲、食物、附魔。触发词：物品、Item、ItemStack、Item.Properties、Tier、SwordItem、DiggerItem、ArmorItem
 platform: forge
@@ -66,7 +66,7 @@ public enum MyTier implements Tier {
 ## 剑（SwordItem）
 
 ```java
-// 正确：4 参数构造函数（来源：MCP 层 / Parchment 1.19.4）
+// 正确：4 参数构造函数（来源：Parchment 1.19.4）
 // 参数：(Tier tier, int attackDamageModifier, float attackSpeedModifier, Item.Properties)
 public static final RegistryObject<Item> COPPER_SWORD = ITEMS.register("copper_sword",
     () -> new SwordItem(MyTier.COPPER, 3, 1.6f, new Item.Properties()
@@ -86,7 +86,6 @@ public static final RegistryObject<Item> COPPER_SWORD = ITEMS.register("copper_s
 
 ```java
 // 镐：public DiggerItem(float attackDamageBonus, float attackSpeed, Tier, TagKey<Block>, Properties)
-// 斧：同 DiggerItem
 public static final RegistryObject<Item> COPPER_PICKAXE = ITEMS.register("copper_pickaxe",
     () -> new PickaxeItem(MyTier.COPPER, 1.0f, -2.8f,
         new Item.Properties())
@@ -159,7 +158,7 @@ public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity atta
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-registry` | 物品通过 DeferredRegister 注册，BlockItem 需要方块引用 |
 | `mc-datagen` | 物品注册后可生成物品模型 JSON |
 | `mc-capability` | 物品可附加 Capability（initCapabilities） |

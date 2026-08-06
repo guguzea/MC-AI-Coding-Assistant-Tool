@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-mixin
 description: Minecraft Forge Mixin 注入。安全使用 @Mixin、@Inject、@At、@ModifyVariable。触发词：Mixin、@Inject、@At、mixins.json、AccessWidener、ASM
 platform: forge
@@ -9,9 +9,9 @@ mappings: parchment
 
 # Mixin 注入（Forge 1.19.4）
 
-## 快速开始
-
 Mixin 通过修改已编译的字节码实现运行时注入。Forge 使用 Mixin 框架。
+
+## 快速开始
 
 ### 1. 添加依赖（build.gradle）
 
@@ -99,6 +99,48 @@ public class MixinPlayer {
 | `INVOKE` | 特定指令调用 |
 | `NEW` | new 指令 |
 
+## @ModifyVariable 用法
+
+```java
+@Mixin(Entity.class)
+public class MixinEntity {
+    @ModifyVariable(
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isGlowing()Z", ordinal = 0),
+        method = "isCurrentlyGlowing()Z"
+    )
+    private boolean modifyGlowing(boolean original) {
+        return original || MyMod.hasGlowingEffect(this);
+    }
+}
+```
+
+## @Inject 取消注入
+
+```java
+@Inject(
+    at = @At("HEAD"),
+    method = "someMethod()V",
+    cancellable = true    // 允许通过 CallbackInfo.cancel() 取消原方法执行
+)
+public void someMethod(CallbackInfo ci) {
+    if (someCondition) {
+        ci.cancel();  // 取消原方法
+    }
+}
+```
+
+## @ModifyArg（修改参数）
+
+```java
+@ModifyArg(
+    at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;damage(III)V"),
+    index = 0
+)
+private int modifyDamageAmount(int amount) {
+    return Math.min(amount, 10);
+}
+```
+
 ## @Shadow（引用目标类字段/方法）
 
 ```java
@@ -113,9 +155,19 @@ public abstract class MixinPlayer {
 }
 ```
 
-## Access Widener（替代 Mixin 的轻量方案）
+## Access Widener（替代 Mixin 的轻量方案，与 Mixin 是完全不同的独立技术）
 
 Access Widener 开放 `private`/`protected` 成员为 `public`，无需字节码注入。当 Mixin 过于复杂时使用此方案。
+
+### 与 Mixin 的区别
+
+| | Mixin | Access Widener |
+|--|-------|----------------|
+| 作用 | 在方法/字段中注入新逻辑 | 直接改变成员可见性 |
+| 配置位置 | `mixin {}` 块 + `mixins.json` | `minecraft { accessTransformers }` |
+| 运行时机 | 运行时字节码注入 | 编译时重映射 |
+
+### 配置 Access Widener
 
 文件：`src/main/resources/META-INF/accesstransformer.cfg`
 ```
@@ -125,12 +177,14 @@ public net.minecraft.world.entity.Entity getHealth()V
 public net.minecraft.world.entity.Entity health F
 ```
 
-build.gradle 中启用：
+build.gradle 中启用（**不是 `mixin {}` 块，而是 `minecraft {}` 块**）：
 ```gradle
 minecraft {
     accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
 }
 ```
+
+plugins 中**不需要** `org.spongepowered.mixin` 插件。Access Widener 只需要 ForgeGradle 内置支持。
 
 ## 常见错误
 
@@ -148,5 +202,5 @@ minecraft {
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-registry` | Access Widener 开放注册类的 private 成员供 Mixin 访问 |

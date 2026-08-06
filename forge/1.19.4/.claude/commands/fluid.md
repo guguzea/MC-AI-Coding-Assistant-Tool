@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-fluid
 description: Minecraft Forge 流体开发。创建流体 Fluid、FluidType、FlowingFluid、桶物品。触发词：Fluid、FluidType、FlowingFluid、BucketItem、桶、bucket、流体
 platform: forge
@@ -88,7 +88,7 @@ public static final RegistryObject<LiquidBlock> MY_FLUID_BLOCK =
 ### 6. 注册桶物品
 
 ```java
-public static final RegistryObject<BUCKET_ITEM> MY_BUCKET =
+public static final RegistryObject<Item> MY_BUCKET =
     ITEMS.register("my_fluid_bucket",
         () -> new BucketItem(MY_FLUID_SOURCE.get(),
             new Item.Properties()
@@ -107,6 +107,36 @@ public static final RegistryObject<BUCKET_ITEM> MY_BUCKET =
 | `Block` | `ForgeRegistries.BLOCKS` | 用 `LiquidBlock` |
 | `Item` | `ForgeRegistries.ITEMS` | 用 `BucketItem` |
 
+## FluidType 核心属性
+
+```java
+new FluidType(Properties.create()
+    .density(1000)              // > 0 下沉，< 0 上浮（岩浆密度 3000，虚空空气 0）
+    .viscosity(1000)           // 影响流动速度和下落速度
+    .temperature(300)          // 300K = ~27°C，岩浆约 1300K
+    .lightLevel(0)             // 0-15，影响水下光照
+    .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
+    .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
+    .sound(SoundActions.STEP, SoundEvents.WATER_STEP)        // 可选
+    .descriptionId("fluid." + MOD_ID + ".my_fluid")           // 可选
+)
+```
+
+## 资源文件
+
+### 流体 JSON（可选，用于高级渲染）
+
+文件：`assets/{modid}/textures/fluid/my_fluid.png`（至少需要纹理）
+
+### 语言文件
+
+```json
+{
+  "fluid." + MOD_ID + ".my_fluid": "My Fluid",
+  "item." + MOD_ID + ".my_fluid_bucket": "My Fluid Bucket"
+}
+```
+
 ## 常见错误
 
 - ❌ 只注册 `Fluid` 而不注册 `FluidType` → 流体无法加载
@@ -114,11 +144,12 @@ public static final RegistryObject<BUCKET_ITEM> MY_BUCKET =
 - ❌ `BucketItem` 引用了未注册的 `Fluid` → 桶无法装填
 - ❌ `LiquidBlock` 使用 `Material.WATER` 但未设置 `noDrops()` → 挖掘时掉落水桶物品
 - ❌ 密度/黏度设为 0 → 流体行为异常
+- ❌ 在服务端初始化流体相关资源 → 纹理等客户端资源必须客户端加载
 
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-registry` | FluidType 用专用注册表键，Fluid/Block/Item 用标准注册表 |
 | `mc-datagen` | 流体可生成方块状态 JSON 和语言文件 |
 | `mc-block` | 流体方块本质是 LiquidBlock，与普通方块注册相同 |

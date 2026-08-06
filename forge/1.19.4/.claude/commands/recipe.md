@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-recipe
 description: Minecraft Forge 自定义配方开发。RecipeType、RecipeSerializer、自定义配方实现、Datagen。触发词：Recipe、RecipeType、RecipeSerializer、RecipeProvider、ProcessingRecipe、Ingredient
 platform: forge
@@ -80,9 +80,53 @@ public static final RegistryObject<RecipeSerializer<MyRecipe>> MY_SERIALIZER =
     RECIPE_SERIALIZERS.register("my_recipe",
         () -> MyRecipeSerializer.INSTANCE
     );
+
+// MyRecipeSerializer.java
+public class MyRecipeSerializer implements RecipeSerializer<MyRecipe> {
+    public static final MyRecipeSerializer INSTANCE = new MyRecipeSerializer();
+
+    @Override
+    public MyRecipe fromJson(ResourceLocation id, JsonObject json) {
+        Ingredient input = Ingredient.fromJson(JsonHelpers.getAsArray(json, "input"));
+        ItemStack output = CraftingHelper.getItemStack(
+            JsonHelpers.getAsObject(json, "output"), true
+        );
+        int time = JsonHelpers.getAsInt(json, "processingTime", 200);
+        return new MyRecipe(id, input, output, time);
+    }
+
+    @Override
+    public MyRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buf) {
+        Ingredient input = Ingredient.STREAM_CODEC.fromNetwork(buf);
+        ItemStack output = buf.readItem();
+        int time = buf.readInt();
+        return new MyRecipe(id, input, output, time);
+    }
+
+    @Override
+    public void toNetwork(FriendlyByteBuf buf, MyRecipe recipe) {
+        recipe.input().toNetwork(buf);
+        buf.writeItem(recipe.output());
+        buf.writeInt(recipe.processingTime());
+    }
+}
 ```
 
-## 4. 配方 JSON 格式
+> `Ingredient.fromJson` 接收的 JSON 必须是**数组**：`[{ "item": "minecraft:diamond" }]`，不是 `{ "item": "..." }`。
+
+## 4. 在 mod 初始化时调用注册
+
+```java
+public class MyMod {
+    public MyMod() {
+        // 静态注册（static 块或构造函数）
+        ModRecipes.register();        // 注册 RecipeType
+        ModRecipeSerializers.register(); // 注册 RecipeSerializer
+    }
+}
+```
+
+## 5. 配方 JSON 格式
 
 ```json
 {
@@ -95,6 +139,70 @@ public static final RegistryObject<RecipeSerializer<MyRecipe>> MY_SERIALIZER =
 
 - `"type"` 必须与 `RecipeSerializer` 注册名一致
 - `"input"` 必须是数组
+
+## 6. DataGen（自定义 Serializer）
+
+> 注意：官方文档未覆盖自定义 Serializer 的 DataGen 流程，以下方案基于社区最佳实践。
+
+```java
+public class MyRecipeProvider extends RecipeProvider {
+    public MyRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries,
+                            CompletableFuture<HolderLookup.Provider> builtins) {
+        super(output, registries);
+    }
+
+    @Override
+    protected void buildRecipes(Consumer<FinishedRecipe> consumer) {
+        // 手动构造 FinishedRecipe
+        ShapedRecipePattern pattern = ShapedRecipePattern.of(
+            Ingredient.of(Items.DIAMOND), 1,
+            "", "",
+            "", ""
+        );
+        ShapedRecipeBuilder.shaped(result, pattern)
+            .unlockedBy("has_diamond", has(Items.DIAMOND))
+            .save(consumer, MOD_ID + ":my_recipe");
+    }
+}
+```
+
+对于自定义 Serializer，需要手动实现 `FinishedRecipe`：
+
+```java
+public class MyFinishedRecipe implements FinishedRecipe {
+    private final ResourceLocation id;
+    private final Ingredient input;
+    private final ItemStack output;
+    private final int time;
+
+    public MyFinishedRecipe(ResourceLocation id, Ingredient input, ItemStack output, int time) {
+        this.id = id;
+        this.input = input;
+        this.output = output;
+        this.time = time;
+    }
+
+    @Override
+    public void serializeRecipeData(JsonObject json) {
+        json.add("input", input.toJson());
+        json.addProperty("output", BuiltInRegistries.ITEM.getKey(output.getItem()).toString());
+        json.addProperty("count", output.getCount());
+        json.addProperty("processingTime", time);
+    }
+
+    @Override
+    public ResourceLocation id() { return id; }
+
+    @Override
+    public RecipeSerializer<?> type() { return MyRecipeSerializer.INSTANCE; }
+
+    @Override
+    public JsonObject advancement() { return null; }
+
+    @Override
+    public void serializeAdvancement(JsonObject advancement) {}
+}
+```
 
 ## Decision: 选择配方方式
 
@@ -115,15 +223,18 @@ IF 配方数量多、固定格式
 - ❌ `assemble` / `getResultItem` 返回原对象而非副本 → 多个配方实例共享同一 ItemStack
 - ❌ `RecipeType` 写在 DeferredRegister 中 → 不支持，必须用 `RecipeType.register()`
 - ❌ `RecipeSerializer` 忘了在 mod 初始化时调用 → 配方无法被加载
+- ❌ `RecipeProvider` 中硬编码数据 → 使用 `FinishedRecipe` 接口自定义序列化
 
 ## 参考资料
 
 - 官方文档：https://docs.minecraftforge.net/en/1.19.4/resources/server/recipes/
+- 非数据包配方：https://docs.minecraftforge.net/en/1.19.4/resources/server/recipes/incode/
+- DataGen：https://docs.minecraftforge.net/en/1.19.4/datagen/server/recipes/
 
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-datagen` | DataGen 生成配方 JSON |
 | `mc-networking` | 配方相关网络同步 |
 | `mc-blockentity` | 机器方块内处理配方的 tick 逻辑 |

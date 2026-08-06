@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-networking
 description: Minecraft Forge 网络通信。注册网络通道、发送数据包、C2S/S2C 消息、SimpleChannel。触发词：网络、消息、Network、SimpleChannel、PacketDistributor、IMessage
 platform: forge
@@ -114,7 +114,7 @@ public static void broadcast(MyBroadcastMessage msg) {
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-registry` | 注册表数据可通过网络同步 |
 | `mc-capability` | Capability 数据可通过数据包同步 |
 | `mc-entity` | 实体数据同步基于网络消息机制 |

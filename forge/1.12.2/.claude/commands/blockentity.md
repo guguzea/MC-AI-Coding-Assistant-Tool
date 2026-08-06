@@ -1,8 +1,18 @@
+﻿---
+name: mc-blockentity
+description: Minecraft Forge TileEntity 开发。TileEntity 注册、Ticker、NBT 序列化。触发词：TileEntity、TileEntityType、ITickable、writeToNBT、readFromNBT
+platform: forge
+version: "1.12.2"
+dependencies: []
+mappings: mcp
+---
+
 # TileEntity 开发（Forge 1.12.2）
 
 ## 快速开始
 
 ```java
+// 注册 TileEntity
 @Mod.EventBusSubscriber(modid = MOD_ID)
 public class ModTileEntities {
     @SubscribeEvent
@@ -18,7 +28,9 @@ public class ModTileEntities {
 public class MyTileEntity extends TileEntity implements ITickable {
     private int counter = 0;
 
-    public MyTileEntity() { super(); }
+    public MyTileEntity() {
+        super();
+    }
 
     @Override
     public void update() {
@@ -48,7 +60,9 @@ public class MyTileEntity extends TileEntity implements ITickable {
 ```java
 public class MyTileBlock extends Block {
     @Override
-    public boolean hasTileEntity(IBlockState state) { return true; }
+    public boolean hasTileEntity(IBlockState state) {
+        return true;
+    }
 
     @Override
     public TileEntity createTileEntity(World world, IBlockState state) {
@@ -56,6 +70,10 @@ public class MyTileBlock extends Block {
     }
 }
 ```
+
+## NBT 序列化注意
+
+> **保留字段名**：`id`、`x`、`y`、`z`、`ForgeData` 不能用作自己的 key。
 
 ## 常见错误
 
@@ -66,3 +84,11 @@ public class MyTileBlock extends Block {
 ## 参考资料
 
 - 详细示例：参见 `02-block.mdc`
+
+## 扩展点
+
+| 配合 Skill | 协作说明 |
+|------------|---------|
+| `mc-gui` | Container 与 TileEntity 联动 |
+| `mc-networking` | TileEntity 数据同步 |
+| `mc-registry` | TileEntity 通过 RegistryEvent 注册 |

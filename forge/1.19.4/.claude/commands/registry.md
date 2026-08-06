@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-registry
 description: Minecraft Forge 注册系统。注册方块、物品、实体、方块实体等。触发词：注册、register、RegistryObject、DeferredRegister、ForgeRegistries、@Mod
 platform: forge
@@ -134,7 +134,7 @@ protected void registerAttributes() {
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-block` | 方块注册后方块实体注册需要先有方块类型 |
 | `mc-item` | 物品注册后方块物品（BlockItem）需要先有方块 |
 | `mc-entity` | 实体注册后方块实体类型引用实体类型 |

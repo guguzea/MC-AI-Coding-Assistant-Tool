@@ -88,13 +88,16 @@ IF 在 Mod init 中直接注册属性（不使用 DeferredRegister）
 IF 使用 DeferredRegister + modEventBus
   → ✅ 正确：在 mod 构造函数中通过 modEventBus 完成
   → 属性系统已在 modEventBus 阶段就绪
+
+IF 在 FMLCommonSetupEvent.enqueueWork() 中注册
+  → ⚠️ 可用但不推荐：已有 DeferredRegister 方案更简洁
 ```
 
 ### Decision: 渲染器选择
 
 ```
 IF 基础实体（无自定义模型）
-  → 使用 RenderingRegistry 或直接注册空的 EntityRenderer
+  → 使用 RenderRegistry 或直接注册空的 EntityRenderer
 
 IF 覆盖默认 Steve 模型
   → 覆盖 PlayerRenderer
@@ -104,3 +107,152 @@ IF 自定义模型（Biped、Quadruped 等）
   → 在 BakedModel 中实现自定义模型
   → 需要提供 .json 模型文件和材质贴图
 ```
+
+---
+
+## 示例：定义实体属性
+
+```java
+// init/ModAttributes.java
+public class ModAttributes {
+    // 推荐：使用 DeferredRegister（需 modEventBus）
+    public static final DeferredRegister<Attribute> ATTRIBUTES =
+        DeferredRegister.create(ForgeRegistries.ATTRIBUTES, ExampleMod.MOD_ID);
+
+    public static final RegistryObject<Attribute> EXAMPLE_HEALTH =
+        ATTRIBUTES.register("example.health",
+            () -> new RangedAttribute("attribute.examplemod.health", 100.0, 1.0, 1024.0).setShouldWatch(true));
+
+    public static final RegistryObject<Attribute> EXAMPLE_DAMAGE =
+        ATTRIBUTES.register("example.damage",
+            () -> new RangedAttribute("attribute.examplemod.damage", 2.0, 0.0, 1024.0).setShouldWatch(true));
+
+    public static void register(IEventBus eventBus) {
+        ATTRIBUTES.register(eventBus);
+    }
+}
+```
+
+```java
+// ExampleMod.java 构造函数中
+public ExampleMod() {
+    IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+    ModAttributes.register(modEventBus);
+    // ... 其他注册
+}
+```
+
+> 注意：`ForgeRegistries.ATTRIBUTES` 是注册表，`DeferredRegister.create()` 需要传入 `IRegistry` 而非直接的 `Attribute`。属性注册在 mod 构造函数中通过 modEventBus 完成，而不是在 `FMLCommonSetupEvent` 中。
+
+## 示例：实体类
+
+```java
+// entities/MyEntity.java
+public class MyEntity extends LivingEntity {
+    private int attackCooldown = 0;
+
+    protected MyEntity(EntityType<? extends MyEntity> type, World world) {
+        super(type, world);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        this.goalSelector.addGoal(0, new SwimGoal(this));           // 游泳
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0, true));  // 近战攻击
+        this.goalSelector.addGoal(2, new WaterAvoidingRandomWalkingGoal(this, 1.0));
+        this.goalSelector.addGoal(3, new LookAtGoal(this, PlayerEntity.class, 8.0f));
+        this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+
+        this.targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, PlayerEntity.class, true));
+    }
+
+    @Override
+    protected void registerAttributes() {
+        super.registerAttributes();
+        this.getAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(20.0);
+        this.getAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.3);
+        this.getAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(3.0);
+    }
+}
+```
+
+## 示例：实体注册
+
+```java
+// registry/ModEntities.java
+public class ModEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+        DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
+
+    public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY =
+        ENTITY_TYPES.register("my_entity", () ->
+            EntityType.Builder.create(MyEntity::new, MobCategory.CREATURE)
+                .size(0.6f, 1.8f)
+                .trackerTrackingRange(8)
+                .updateInterval(3)
+                .fireImmune()
+                .build(MOD_ID + ":my_entity")
+        );
+
+    public static void register(IEventBus eventBus) {
+        ENTITY_TYPES.register(eventBus);
+    }
+}
+```
+
+```java
+// ExampleMod.java 构造函数中
+public ExampleMod() {
+    IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+    ModEntities.register(modEventBus);
+}
+```
+
+```java
+// ❌ 错误示例：setRegistryName + 直接 new（已过时）
+event.getRegistry().register(
+    EntityType.Builder.create(MyEntity::new, MobCategory.CREATURE)
+        ...
+        .build("my_mod:my_entity")
+);
+type.setRegistryName(new ResourceLocation(MOD_ID, "my_entity"));
+```
+
+## 示例：客户端渲染器注册
+
+```java
+// client/ClientSetup.java
+@Mod.EventBusSubscriber(modid = ExampleMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public class ClientSetup {
+    @SubscribeEvent
+    public static void init(FMLClientSetupEvent event) {
+        // 渲染器通过 RenderingRegistry.registerEntityRenderingHandler 注册
+        RenderingRegistry.registerEntityRenderingHandler(
+            ModEntities.MY_ENTITY.get(),
+            MyEntityRenderer::new
+        );
+    }
+}
+```
+
+## 示例：渲染器
+
+```java
+// client/rendering/MyEntityRenderer.java
+public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityModel<MyEntity>> {
+    public MyEntityRenderer(EntityRendererManager manager) {
+        super(manager, new MyEntityModel<>(), 0.5f);
+    }
+
+    @Override
+    public ResourceLocation getEntityTexture(MyEntity entity) {
+        return new ResourceLocation(ExampleMod.MOD_ID, "textures/entity/my_entity.png");
+    }
+}
+```
+
+> 注意：
+> 1. `RenderingRegistry` 在 Forge 1.15.2 中用于注册实体渲染器
+> 2. 纹理文件路径：`textures/entity/my_entity.png`（对应 `assets/{modid}/textures/entity/my_entity.png`）
+> 3. 实体模型需要通过 `EntityModelLayer` 注册模型层

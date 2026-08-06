@@ -1,10 +1,10 @@
----
+﻿---
 name: mc-block
 description: Minecraft Forge 方块开发。创建方块、方块实体、方块状态属性、实体方块接口。触发词：方块、Block、BlockEntity、EntityBlock、BlockBehaviour.Properties、方块实体
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # 方块开发（Forge 1.17.1）
@@ -46,7 +46,6 @@ BlockBehaviour.Properties.of(Material.WOOD)
     .isViewBlocking(...)                // 阻挡视角
     .hasPostProcess(...)               // 后处理效果
     .emissiveRendering(...)            // 自发光
-    .noLootTablePoolsBuilder()         // 无掉落表
 ```
 
 ## Decision: 物品形态（ItemBlock）
@@ -99,6 +98,8 @@ public class MyMachineBlockEntity extends BlockEntity {
     }
 
     // 同步（服务端 → 客户端）
+    // 1.17.1 推荐直接实现 getUpdateTag() / handleUpdateTag()
+    // Forge 会自动处理数据包同步，无需手动 override getUpdatePacket()
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag nbt = super.getUpdateTag();
@@ -140,7 +141,7 @@ public class MyMachineBlockEntity extends BlockEntity {
 - ❌ `BlockEntity.newBlockEntity()` 返回 null（必须返回新实例）
 - ❌ 在 BlockEntity 构造函数中访问 world（world 可能为 null）
 - ❌ `getTicker()` 在客户端返回非 null（tick 只应在服务端执行）
-- ❌忘记 `requiresCorrectToolForDrops()` 导致任何物品都能掉落
+- ❌ 忘记 `requiresCorrectToolForDrops()` 导致任何物品都能掉落
 
 ## 参考资料
 

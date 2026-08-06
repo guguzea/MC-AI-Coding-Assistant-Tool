@@ -1,10 +1,10 @@
----
+﻿---
 name: mc-gui
 description: Minecraft Forge GUI/菜单开发。创建自定义 ContainerMenu、Screen、DataSlot 数据同步。触发词：Screen、Menu、ContainerMenu、MenuType、MenuScreens、quickMoveStack、IContainerFactory、ContainerData、DataSlot
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # GUI/菜单开发（Forge 1.17.1）
@@ -28,7 +28,7 @@ IF 需要物品栏槽位（多格容器）
 
 ```java
 public static final DeferredRegister<MenuType<?>> MENUS =
-    DeferredRegister.create(ForgeRegistries.MENU_TYPES, MOD_ID);
+    DeferredRegister.create(ForgeRegistries.CONTAINERS, MOD_ID);
 
 public static final RegistryObject<MenuType<MyMenu>> MY_MENU =
     MENUS.register("my_menu",
@@ -190,10 +190,6 @@ this.menu.getData().set(0, newValue); // 自动同步到客户端
 // 客户端读取（Screen 中）
 int value = this.menu.getData().get(0);
 ```
-
-## DataSlot（槽位级别同步，已过时）
-
-Forge 1.17.1 推荐使用 `ContainerData`/`SimpleContainerData` 而非 `DataSlot`。
 
 ## 常见错误
 

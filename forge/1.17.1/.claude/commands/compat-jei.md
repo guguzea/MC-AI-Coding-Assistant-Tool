@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-compat-jei
 description: Minecraft Forge JEI/EMI 兼容层。让 JEI/EMI 自动读取 DataGen 配方，或使用现代 API 添加自定义显示。触发词：JEI、EMI、RecipeCategory、jei_plugins、EMI、emi
 ---

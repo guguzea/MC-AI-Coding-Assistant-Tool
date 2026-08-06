@@ -220,11 +220,20 @@ public static void onAttachEntityCapabilities(AttachCapabilitiesEvent<Entity> ev
             new ResourceLocation(ExampleMod.MOD_ID, "my_capability"),
             new ICapabilityProvider<>() {
                 private final MyCapability instance = new MyCapability();
-                private final LazyOptional<MyCapability> opt = LazyOptional.of(() -> instance);
 
                 @Override
-                public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-                    return cap == ModCapabilities.EXAMPLE_DATA ? opt.cast() : LazyOptional.empty();
+                public CompoundTag serializeNBT() {
+                    return instance.saveNBT();
+                }
+
+                @Override
+                public void deserializeNBT(CompoundTag nbt) {
+                    instance.loadNBT(nbt);
+                }
+
+                @Override
+                public boolean invalid() {
+                    return false;
                 }
             }
         );

@@ -8,7 +8,7 @@
 
 ### Java 版本
 
-- **必须使用 Java 17**（Forge 1.19.4 要求）
+- **必须使用 Java 17**（Forge 1.19.4 要求；Java 21 仅在 Minecraft 1.20.6+ 才需要）
 - `build.gradle` 中声明 `sourceCompatibility = JavaVersion.VERSION_17` 或通过 toolchain `java.toolchain.languageVersion = JavaLanguageVersion.of(17)`
 - Gradle Wrapper 版本不低于 **Gradle 8.4**
 - IDE（IDEA / VSCode）需配置相同的 JDK 版本
@@ -44,7 +44,7 @@
   ```properties
   minecraft_version=1.19.4
   forge_version=43.2.0
-  mapping_version=1.19.4-2023.04.04
+  mappings_version=1.19.4-2023.04.04
   loader_version=43.2.0
   ```
   > 注意：
@@ -54,11 +54,10 @@
 
 ### Mappings 约束
 
-- Forge 1.19.4 推荐使用 **Parchment**（带参数名和 javadoc 的非官方映射）
-- `gradle.properties` 中的 `mapping_version` 对应 Parchment 版本
-- Parchment 官方源：`https://maven.parchmentmc.org`
-- **禁止**在 `build.gradle` 中切换到 `yarn`（Fabric 专属）或 `official`（无文档）
-- Parchment 映射将混淆的 Minecraft 方法映射为可读名称，如 `func_12345_a` → `getHealth`
+- Forge 1.19.4 推荐使用 **Parchment**（带参数名和 javadoc）
+- `gradle.properties` 中的 `mappings_version` 对应 Parchment 版本
+- **禁止**在 `build.gradle` 中切换到 `yarn`（除非用户明确要求且项目已适配）
+- Parchment 映射将混淆的 Minecraft 方法映射为可读名称，并提供参数名
 
 ### 项目目录结构（强制规范）
 
@@ -76,7 +75,7 @@ src/main/java/
 src/main/resources/
 ├── META-INF/
 │   └── mods.toml       # Forge 元数据（必需）
-├── pack.mcmeta         # 资源包标识（必需）
+├── pack.mcmeta         # 资源包标识（必需，1.19.4 使用 pack_format=9）
 └── assets/
     └── {modid}/        # 资源文件
         ├── lang/
@@ -117,7 +116,7 @@ IF 报错包含 "Could not resolve net.minecraftforge"
   → 检查 gradle.properties 中 forge_version 是否有效
 
 IF 报错包含 "Incompatible Java version"
-  → 确认使用 Java 17
+  → 确认使用 Java 17，不兼容 Java 8 或 Java 21（仅 1.20.6+ 才需要 21）
 
 IF 报错包含 "Could not find net.minecraftforge:forge"
   → 确认 build.gradle 中 minecraft_version 和 forge_version 版本匹配
@@ -153,7 +152,7 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 minecraft {
-    mappings channel: mapping_channel, version: mapping_version
+    mappings channel: 'parchment', version: mapping_version
     copyIdeResources = true
 
     runs {
@@ -213,7 +212,7 @@ tasks.named('jar').configure {
             'Specification-Title'     : mod_id,
             'Specification-Vendor'    : mod_authors,
             'Specification-Version'   : '1',
-            'Implementation-Title'    : project.name,
+            'Implementation-Title'   : project.name,
             'Implementation-Version'  : project.jar.archiveVersion,
             'Implementation-Vendor'   : mod_authors,
             'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
@@ -245,7 +244,7 @@ modId = "forge"               # 必需
 mandatory = true              # 必需
 versionRange = "[43,)"        # 必需：Forge 版本范围
 ordering = "NONE"             # 可选：NONE / BEFORE / AFTER
-side = "BOTH"                 # 可选：BOTH / CLIENT / SERVER
+side = "BOTH"                # 可选：BOTH / CLIENT / SERVER
 
 [[dependencies.examplemod]]
 modId = "minecraft"

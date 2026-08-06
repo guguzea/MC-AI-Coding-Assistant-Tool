@@ -1,10 +1,10 @@
----
+﻿---
 name: mc-fluid
 description: Minecraft Forge 流体开发。创建流体 Fluid、FluidType、FlowingFluid、桶物品。触发词：Fluid、FluidType、FlowingFluid、BucketItem、桶、bucket、流体
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # 流体开发（Forge 1.17.1）
@@ -38,7 +38,7 @@ public static final ForgeFlowingFluid.Properties FLUID_PROPERTIES =
 
 ```java
 public static final DeferredRegister<FluidType> FLUID_TYPES =
-    DeferredRegister.create(ForgeRegistries.Keys.FLUID_TYPES, MOD_ID);
+    DeferredRegister.create(ForgeRegistries.FLUID_TYPES, MOD_ID);
 
 public static final RegistryObject<FluidType> MY_FLUID_TYPE =
     FLUID_TYPES.register("my_fluid_type",
@@ -102,7 +102,7 @@ public static final RegistryObject<BUCKET_ITEM> MY_BUCKET =
 
 | 类型 | 注册表 | 备注 |
 |------|--------|------|
-| `FluidType` | `ForgeRegistries.Keys.FLUID_TYPES` | 必须先注册 |
+| `FluidType` | `ForgeRegistries.FLUID_TYPES` | 必须先注册 |
 | `Fluid`（Source） | `ForgeRegistries.FLUIDS` | Source 用 `new ForgeFlowingFluid.Source()` |
 | `Fluid`（Flowing） | `ForgeRegistries.FLUIDS` | Flowing 用 `new ForgeFlowingFluid.Flowing()` |
 | `Block` | `ForgeRegistries.BLOCKS` | 用 `LiquidBlock` |
@@ -118,7 +118,6 @@ new FluidType(Properties.create()
     .lightLevel(0)             // 0-15，影响水下光照
     .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
     .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
-    .sound(SoundActions.STEP, SoundEvents.WATER_STEP)        // 可选
     .descriptionId("fluid." + MOD_ID + ".my_fluid")           // 可选
 )
 ```
@@ -141,11 +140,10 @@ new FluidType(Properties.create()
 ## 常见错误
 
 - ❌ 只注册 `Fluid` 而不注册 `FluidType` → 流体无法加载
-- ❌ `FluidType` 在 `ForgeRegistries.FLUIDS` 中注册 → 必须在 `ForgeRegistries.Keys.FLUID_TYPES` 中注册
+- ❌ `FluidType` 在 `ForgeRegistries.FLUIDS` 中注册 → 必须在 `ForgeRegistries.FLUID_TYPES` 中注册
 - ❌ `BucketItem` 引用了未注册的 `Fluid` → 桶无法装填
 - ❌ `LiquidBlock` 使用 `Material.WATER` 但未设置 `noDrops()` → 挖掘时掉落水桶物品
 - ❌ 密度/黏度设为 0 → 流体行为异常
-- ❌ 在服务端初始化流体相关资源 → 纹理等客户端资源必须客户端加载
 
 ## 扩展点
 

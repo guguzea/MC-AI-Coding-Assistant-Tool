@@ -1,22 +1,24 @@
-# Fabric 数据生成命令参考
+﻿---
+name: mc-datagen
+description: Fabric 数据生成器。DataGeneratorInitializer、fabric-datagen-api。触发词：DataGen、DataGenerator、RecipeProvider
+platform: fabric
+version: "1.17.1"
+dependencies: []
+mappings: yarn
+---
 
-本文件描述 Fabric 1.17.1 平台上进行数据生成时所需掌握的核心 API 和常用命令。
+# 数据生成器（Fabric 1.17.1）
 
-## 基础配置命令
+## 概述
 
-> ⚠️ **推荐**：1.17.1 的 DataGen API 较繁琐且实验性强，**推荐直接手写 JSON 文件**而非使用 DataGen。
+> ⚠️ **推荐**：1.17.1 的 DataGen API 较繁琐且实验性强，**推荐直接手写 JSON 文件**到 `src/main/resources/` 目录。
 
-### 手动生成资源 JSON（推荐）
+## 直接手写 JSON（推荐）
 
-对于方块模型、物品模型、配方、语言文件等，推荐直接在 `src/main/resources/` 目录下创建 JSON 文件。文件路径示例：
-- `assets/{modid}/models/item/my_item.json` — 物品模型
-- `assets/{modid}/models/block/my_block.json` — 方块模型
-- `data/{modid}/recipes/my_recipe.json` — 配方
-- `assets/{modid}/lang/en_us.json` — 语言文件
-
-### 物品模型 JSON 示例
+### 生成物品模型 JSON
 
 ```json
+// src/main/resources/assets/examplemod/models/item/my_item.json
 {
   "parent": "minecraft:item/generated",
   "textures": {
@@ -25,20 +27,10 @@
 }
 ```
 
-### 方块模型 JSON 示例
+### 生成配方 JSON
 
 ```json
-{
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "examplemod:block/my_block"
-  }
-}
-```
-
-### 配方 JSON 示例
-
-```json
+// src/main/resources/data/examplemod/recipes/my_recipe.json
 {
   "type": "minecraft:crafting_shaped",
   "pattern": ["AAA", "A A", " AAA"],
@@ -47,34 +39,56 @@
 }
 ```
 
-### 语言文件 JSON 示例
+### 生成语言文件
 
 ```json
+// src/main/resources/assets/examplemod/lang/en_us.json
 {
   "item.examplemod.my_item": "My Item",
   "block.examplemod.my_block": "My Block"
 }
 ```
 
-### DataGen 依赖（如必须使用）
+## Decision: 选择生成方式
+
+```
+IF 生成 物品/方块模型、配方、语言文件
+  → 推荐直接手写 JSON 到 src/main/resources/
+  → 避免复杂的 DataGen 配置
+
+IF 必须使用 DataGen（保持代码驱动）
+  → 引入 fabric-datagen-api-v0
+  → ⚠️ 1.17.1 DataGen API 是实验性的
+```
+
+## DataGen（可选）
 
 ```groovy
+// build.gradle
 dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-datagen-api-v0:0.7.3+1.17.1"
 }
 ```
 
-### fabric.mod.json 配置
-
 ```json
+// fabric.mod.json
 {
   "entrypoints": {
-    "main": ["com.example.ExampleMod"],
-    "init": ["com.example.MyDatagen"]  // 1.17.x 用 "init"
+    "init": ["com.example.examplemod.MyDatagen"]
   }
 }
 ```
 
-## 注意事项
+## 常见错误
 
-1.17.1 的 DataGen API 文档较少，与 1.20.x 差异很大。**推荐直接手写 JSON 文件**以确保稳定性和可维护性。
+- ❌忘记在 `fabric.mod.json` 中注册 `init` — DataGen 不执行
+- ❌手动编辑 DataGen 输出目录 — 文件会被重新生成覆盖
+- ❌忘记添加 datagen 依赖 — DataGenerator 接口不存在
+
+## 扩展点
+
+| 配合 Skill | 协作说明 |
+|-----------|---------|
+| `mc-item` | 手写物品模型 JSON |
+| `mc-block` | 手写方块模型和掉落表 JSON |
+| `mc-registry` | 配方引用已注册的物品 |

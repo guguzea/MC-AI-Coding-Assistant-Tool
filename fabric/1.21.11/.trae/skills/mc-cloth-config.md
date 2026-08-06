@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-cloth-config
 description: Fabric Cloth Config 配置系统。ConfigBuilder、ConfigCategory、ConfigEntryBuilder。触发词：Cloth Config、ConfigBuilder、ConfigEntryBuilder、ConfigScreen
 platform: fabric
@@ -18,7 +18,7 @@ Cloth Config 是 Fabric 官方推荐的配置库，提供类型安全的配置�
 ```groovy
 // build.gradle
 dependencies {
-    modApi "me.shedaniel.cloth:cloth-config-fabric:15.0.130+1.21.11" {
+    modApi "me.shedaniel.cloth:cloth-config-fabric:15.0.131+1.21" {
         exclude group: "net.fabricmc.fabric-api"
     }
 }

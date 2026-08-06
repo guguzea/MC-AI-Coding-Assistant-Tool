@@ -1,4 +1,4 @@
----
+﻿---
 name: mc-particle
 description: Minecraft Forge 粒子效果开发。ParticleType 注册、ParticleProvider、particles.json、SpriteSet、渲染。触发词：Particle、ParticleType、ParticleProvider、RegisterParticleProvidersEvent、ParticleRenderType
 platform: forge
@@ -62,9 +62,23 @@ public class ParticleProviders {
             ModParticles.MY_PARTICLE.get(),
             MyParticle::new
         );
+
+        // 单纹理粒子，无需 JSON
+        event.registerSprite(
+            ModParticles.MY_SIMPLE_PARTICLE.get(),
+            MySingleTextureParticle::new
+        );
+
+        // 完全自定义（无 sprite）
+        event.registerSpecial(
+            ModParticles.MY_CUSTOM_PARTICLE.get(),
+            new MyCustomParticleProvider()
+        );
     }
 }
 ```
+
+> `RegisterParticleProvidersEvent` 只在客户端触发，不需要额外 `@OnlyIn` 隔离。
 
 ### 4. particles/*.json（多纹理粒子）
 
@@ -79,6 +93,9 @@ public class ParticleProviders {
   ]
 }
 ```
+
+- `mymod:particle/sparkle_1` → `assets/mymod/textures/particle/sparkle_1.png`
+- `TextureSheetParticle.setSpriteFromAge(sprites)` 可让粒子在生命周期内逐渐切换纹理
 
 ## 生成粒子
 
@@ -110,6 +127,30 @@ level.sendParticles(
 
 > 服务端调用 `addParticle` 不会产生任何效果。
 
+## ParticleRenderType
+
+| 值 | 说明 |
+|----|------|
+| `TERRAIN_SHEET` | 使用方块纹理（方块破碎粒子等） |
+| `PARTICLE_SHEET_OPAQUE` | 不透明粒子纹理（常规粒子） |
+| `PARTICLE_SHEET_TRANSLUCENT` | 半透明粒子纹理（需要深度排序） |
+| `PARTICLE_SHEET_LIT` | 无粒子着色器的 opaque 粒子 |
+| `CUSTOM` | 自定义混合/深度遮罩（在 `Particle#render` 中自行实现） |
+| `NO_RENDER` | 不渲染（逻辑粒子） |
+
+## Decision: 选择粒子注册方式
+
+```
+IF 粒子有多个纹理、需要随时间切换
+  → registerSpriteSet + particles/*.json + setSpriteFromAge
+
+IF 粒子只有单一纹理
+  → registerSprite（无需 JSON）
+
+IF 粒子无纹理（纯数学渲染）
+  → registerSpecial
+```
+
 ## Decision: 选择生成方式
 
 ```
@@ -134,11 +175,12 @@ IF 服务端触发、仅特定玩家看到
 ## 参考资料
 
 - 官方文档：https://docs.minecraftforge.net/en/1.19.4/gameeffects/particles/
+- DataGen 生成：https://docs.minecraftforge.net/en/1.19.4/datagen/client/particles/
 
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-blockentity` | 方块工作时在 tick 中生成粒子 |
 | `mc-entity` | 生物死亡/攻击时生成粒子 |
 | `mc-networking` | 服务端广播粒子到指定玩家 |

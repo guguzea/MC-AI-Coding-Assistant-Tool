@@ -79,16 +79,27 @@ IF 监听玩家登录/登出
   → PlayerEvent.PlayerLoggedOutEvent
   → PlayerEvent.PlayerRespawnEvent
 
+IF 监听玩家数据保存/加载
+  → PlayerEvent.SaveToFile / LoadFromFile
+
+IF 监听方块放置/破坏
+  → BlockEvent.BreakEvent
+  → BlockEvent.PlaceEvent
+
 IF 监听配方解锁（合成/烧炼/烟熏等）
   → FurnaceSmeltEvent（物品被烧炼时）
   → 优先使用数据生成器注册配方，而非监听事件
+
+IF 监听数据包加载
+  → GatherDataEvent
+  → 仅在 DataGenerator 运行期间
 
 IF 监听 Tick（每帧逻辑）
   → TickEvent.ServerTickEvent / WorldTickEvent
   → 注意：不要在 Tick 中做重操作，会导致卡顿
 
 IF 监听 Capability 附加
-  → AttachCapabilitiesEvent<Entity / TileEntity / Item>
+  → AttachCapabilitiesEvent<Entity / Block / Item / Chunk>
 
 IF 监听服务端/客户端启动
   → FMLCommonSetupEvent
@@ -126,3 +137,99 @@ IF 不确定
 | 监听烧炼 | `FurnaceSmeltEvent` | 熔炉烧炼时触发 |
 | 监听药水效果 | `PotionEvent` | 多个子事件 |
 | 监听实体生成 | `EntityJoinWorldEvent` | 注意不要做重操作 |
+| 修改物品 NBT | `AnvilUpdateEvent` | |
+
+---
+
+## 示例：事件订阅类结构
+
+```java
+// init/ModEvents.java
+@Mod.EventBusSubscriber(modid = ExampleMod.MOD_ID, bus = Bus.FORGE)
+public class ModEvents {
+
+    @SubscribeEvent
+    public static void onPlayerInteract(PlayerInteractEvent.RightClickBlock event) {
+        // 玩家右键方块
+        if (event.getWorld().isRemote) return; // 确保服务端
+        // ...
+    }
+
+    @SubscribeEvent
+    public static void onLivingDeath(LivingDeathEvent event) {
+        // 生物死亡
+        if (event.getEntity().world.isRemote) return;
+        // ...
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        // 玩家登录
+        // ...
+    }
+}
+```
+
+## 示例：FMLCommonSetupEvent（服务端初始化）
+
+```java
+@Mod.EventBusSubscriber(modid = ExampleMod.MOD_ID, bus = Bus.MOD)
+public class ModSetup {
+    @SubscribeEvent
+    public static void onCommonSetup(FMLCommonSetupEvent event) {
+        // 在这里注册属性（不是 Entity 构造函数）
+        ModAttributes.registerAll();
+
+        // 在这里设置网络消息
+        NetworkHandler.register();
+
+        // 任何仅运行一次的初始化逻辑
+    }
+}
+```
+
+## 示例：FMLClientSetupEvent（客户端初始化）
+
+```java
+// 注意：必须在 @OnlyIn(Dist.CLIENT) 标记的类或方法中
+@Mod.EventBusSubscriber(modid = ExampleMod.MOD_ID, bus = Bus.MOD, value = Dist.CLIENT)
+public class ClientSetup {
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        // KeyBinding 在 ClientRegistry 中注册
+    }
+}
+```
+
+## 示例：Capability 附加事件
+
+```java
+@SubscribeEvent
+public static void onAttachEntityCapabilities(AttachCapabilitiesEvent<Entity> event) {
+    if (event.getObject() instanceof PlayerEntity player) {
+        event.addCapability(
+            new ResourceLocation(ExampleMod.MOD_ID, "my_capability"),
+            new ICapabilityProvider<>() {
+                private final MyCapability instance = new MyCapability();
+
+                @Override
+                public NBTTagCompound serializeNBT() {
+                    return instance.saveNBT();
+                }
+
+                @Override
+                public void deserializeNBT(NBTTagCompound nbt) {
+                    instance.loadNBT(nbt);
+                }
+
+                @Override
+                public boolean isInvalid() {
+                    return false;
+                }
+            }
+        );
+    }
+}
+```
+
+> 关键点：`AttachCapabilitiesEvent` 可以在 Entity、Block、TileEntity、ItemStack 上附加 Capability，每个只能附加一次（ID 唯一）。`deserializeNBT` 在 `isInvalid()` 返回 true 时不会被调用。

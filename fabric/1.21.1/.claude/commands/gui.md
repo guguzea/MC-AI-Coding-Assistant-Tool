@@ -1,10 +1,34 @@
-# GUI / Screen 开发命令
+﻿---
+name: mc-gui
+description: Fabric GUI/Screen 开发。Screen、HandledScreens、ScreenHandler。触发词：GUI、Screen、HandledScreens、ScreenHandler
+platform: fabric
+version: "1.21.1"
+dependencies: []
+mappings: yarn
+---
 
-适用版本：Fabric 1.21.1
+# GUI 开发（Fabric 1.21.1）
 
-## 创建基本 Screen
+## 快速开始
 
 ```java
+// 服务端：ScreenHandler
+public class MyScreenHandler extends ScreenHandler {
+    public MyScreenHandler(int syncId, PlayerInventory playerInventory) {
+        super(ModScreenHandlers.MY_SCREEN, syncId);
+        // ...
+    }
+}
+
+// 注册 ScreenHandler
+private static final RegistrySupplier<ScreenHandlerType<MyScreenHandler>> MY_SCREEN =
+    Registry.register(
+        Registries.MENU,
+        new Identifier(MOD_ID, "my_screen"),
+        new ScreenHandlerType<>(MyScreenHandler::new)
+    );
+
+// 客户端：Screen
 public class MyScreen extends Screen {
     public MyScreen(Text title) {
         super(title);
@@ -12,38 +36,43 @@ public class MyScreen extends Screen {
 
     @Override
     protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal("OK"), btn -> this.close())
-            .dimensions(width / 2 - 50, height / 2, 100, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("OK"),
+            btn -> this.close()).dimensions(width/2-50, height/2, 100, 20).build());
     }
+}
 
+// 客户端：注册 Screen
+public class ExampleModClient implements ClientModInitializer {
     @Override
-    public void render(DrawContext matrices, int mouseX, int mouseY, float delta) {
-        this.renderBackground(matrices);
-        super.render(matrices, mouseX, mouseY, delta);
+    public void onInitializeClient() {
+        HandledScreens.register(MY_SCREEN.get(), MyScreen::new);
     }
 }
 ```
 
-## 注册 ScreenHandler
+## Decision: 选择 GUI 类型
 
-```java
-public static final RegistrySupplier<ScreenHandlerType<MyScreenHandler>> MY_SCREEN =
-    Registry.register(
-        Registries.SCREEN_HANDLER,
-        new Identifier(MOD_ID, "my_screen"),
-        new ScreenHandlerType<>(MyScreenHandler::new)
-    );
+```
+IF 简单界面（按钮、文本）
+  → Screen + TextFieldWidget
+
+IF 容器型界面（箱子）
+  → ScreenHandler + HandledScreens
+
+IF 需要服务端数据同步
+  → TypedScreenHandlerFactory
 ```
 
-## 常见问题
+## 常见错误
 
-### Q: 服务端启动崩溃
-A: 检查是否在 ClientModInitializer 而非 onInitialize() 中注册 HandledScreens。
+- ❌在 `onInitialize()` 中注册 `HandledScreens` — 服务端崩溃
+- ❌在 Screen 中直接修改服务端数据 — 通过 ScreenHandler 同步
+- ❌忘记 `super.render()` — 背景和子元素不渲染
 
-### Q: Screen 不响应点击
-A: 检查按钮是否在 addDrawableChild() 中正确添加。
+## 扩展点
 
-## 相关文件
-
-- rules/10-gui.mdc
-- rules/08-client-server.mdc
+| 配合 Skill | 协作说明 |
+|-----------|---------|
+| `mc-registry` | ScreenHandler 通过 Registry.register() 注册 |
+| `mc-block` | 方块实体提供 ScreenHandler |
+| `mc-networking` | 网络包用于打开/关闭 GUI |

@@ -1,10 +1,6 @@
----
+﻿---
 name: mc-datagen
 description: Minecraft Forge 数据生成器。生成方块状态、物品模型、配方、战利品表、标签、进度、语言文件。触发词：DataGen、DataGenerator、LootTables、Recipes、BlockStates、TagProvider、AdvancementProvider、LanguageProvider
-platform: forge
-version: "1.19.4"
-dependencies: []
-mappings: parchment
 ---
 
 # 数据生成器（Forge 1.19.4）
@@ -40,8 +36,8 @@ public class DataGenerators {
         }
 
         if (event.includeClient()) {
-            generator.addProvider(true, new ModBlockStatesProvider(output, event.getLookupProvider(), event.getExistingFileHelper()));
-            generator.addProvider(true, new ModItemModelProvider(output, event.getExistingFileHelper()));
+            generator.addProvider(true, new ModBlockStatesProvider(output, MOD_ID, event.getExistingFileHelper()));
+            generator.addProvider(true, new ModItemModelProvider(output, MOD_ID, event.getExistingFileHelper()));
             generator.addProvider(true, new ModLanguageProvider(output, "en_us"));
         }
     }
@@ -66,8 +62,8 @@ public class DataGenerators {
 
 ```java
 public class ModRecipeProvider extends RecipeProvider {
-    public ModRecipeProvider(PackOutput output) {
-        super(output);
+    public ModRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+        super(output, registries);
     }
 
     @Override
@@ -120,8 +116,8 @@ generator.addProvider(true, new ModBlockStatesProvider(output, MOD_ID, event.get
 ```java
 // ItemModelProvider
 public class ModItemModelsProvider extends ItemModelProvider {
-    public ModItemModelsProvider(PackOutput output, ExistingFileHelper helper) {
-        super(output, MOD_ID, helper);
+    public ModItemModelsProvider(PackOutput output, String modid, ExistingFileHelper helper) {
+        super(output, modid, helper);
     }
 
     @Override
@@ -188,7 +184,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
 // ItemTagsProvider
 public class ModItemTagsProvider extends ItemTagsProvider {
     public ModItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider,
-            CompletableFuture<HolderLookup.Provider> blockLookupProvider) {
+            CompletableFuture<TagLookup<Block>> blockLookupProvider) {
         super(output, lookupProvider, blockLookupProvider, MOD_ID);
     }
 
@@ -198,6 +194,32 @@ public class ModItemTagsProvider extends ItemTagsProvider {
             .add(ModItems.MY_INGOT.get());
     }
 }
+```
+
+## 语言生成（ModLanguageProvider）
+
+```java
+public class ModLanguageProvider extends LanguageProvider {
+    public ModLanguageProvider(PackOutput output, String locale) {
+        super(output, MOD_ID, locale);
+    }
+
+    @Override
+    protected void addTranslations() {
+        // 添加翻译键值对
+        add("item." + MOD_ID + ".my_item", "My Item");
+        add("block." + MOD_ID + ".my_block", "My Block");
+        add("advancement." + MOD_ID + ".custom.root.title", "First Steps");
+        add("advancement." + MOD_ID + ".custom.root.description", "Obtain your first item");
+    }
+}
+```
+
+在 `GatherDataEvent` 中注册：
+```java
+generator.addProvider(true, new ModLanguageProvider(output, "en_us"));
+// 如需其他语言（如中文）：
+generator.addProvider(true, new ModLanguageProvider(output, "zh_cn"));
 ```
 
 ## 常见错误
@@ -214,6 +236,6 @@ public class ModItemTagsProvider extends ItemTagsProvider {
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|-----------|---------|
+|-------------|-----------|
 | `mc-registry` | 注册完成后方可生成对应标签和配方 |
 | `mc-compat-jei` | DataGen 生成的配方自动被 JEI/EMI 读取 |

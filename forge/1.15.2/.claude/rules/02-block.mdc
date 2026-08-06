@@ -10,7 +10,7 @@
 
 - 方块类必须继承 `Block`（`net.minecraft.block.Block`）
 - 推荐使用 `Block.Properties.create(Material)` 创建属性
-- 禁止重写 `use`、`onBlockActivated` 等与物理交互相关的旧版方法
+- 禁止重写 `use`、`onBlockActivated` 等与物理交互相关的旧版方法（Forge 1.15.2 已在大部分方法上标注 `@Deprecated`）
 
 ### Block.Properties 常用配置
 
@@ -59,7 +59,7 @@ IF 需要可放置物品、不可交互的基础方块
 IF 需要存储数据（箱子、熔炉等）
   → 方块实体方块（Block + TileEntity）
   → 需要在方块类重写 createTileEntity()
-  → 需要注册 BlockEntityType
+  → 需要注册 TileEntityType
   → 需要在 mods.toml 中添加 blockEntity 字段
 
 IF 需要可交互（右键打开 GUI、触发事件）
@@ -69,6 +69,12 @@ IF 需要可交互（右键打开 GUI、触发事件）
 IF 需要流体
   → 使用 Forge 专用流体系统
   → 注册 Fluid + FluidType 两个类型
+  → 参考 05-events.mdc 中的流体相关事件
+
+IF 需要特殊渲染（多面材质、透明度、动画）
+  → 使用 IBucketMenu 相关的流体方块
+  → 或自定义 BlockState + BakedQuad
+  → 参考 08-client-server.mdc 中的渲染规则
 ```
 
 ### Decision: 方块属性（Material）选择
@@ -99,13 +105,105 @@ IF 液体
 IF 需要存储玩家数据（容器内容、熔炉燃料/物品）
   → 必须使用 TileEntity
   → 在方块类重写 createTileEntity()
-  → 注册时先注册方块再注册 BlockEntityType
+  → 注册时先注册方块再注册 TileEntityType
 
 IF 需要每 tick 逻辑（自动机、计时器）
   → 必须使用 TileEntity + ITickableTileEntity
-  → 在 ModBlocks 中注册 BlockEntityType 时关联 Block
+  → 在 ModBlocks 中注册 TileEntityType 时关联 Block
 
 IF 只需要静态方块（装饰、完整方块）
   → 普通 Block 即可，不需要 TileEntity
   → 减少内存占用和复杂度
 ```
+
+---
+
+## 示例：基础方块（带 ItemBlock）
+
+```java
+// blocks/MyBlock.java
+public class MyBlock extends Block {
+    public MyBlock() {
+        super(Properties.create(Material.STONE)
+            .hardnessAndResistance(1.5f, 6.0f)
+            .harvestTool(ToolType.PICKAXE)
+            .harvestLevel(0)
+        );
+    }
+
+    @Override
+    public void onBlockAdded(BlockState state, World world, BlockPos pos, BlockState oldState, boolean isMoving) {
+        // 方块放置时的逻辑
+    }
+
+    @Override
+    public void onBlockDestroyedByPlayer(BlockState state, World world, BlockPos pos, BlockState newState) {
+        // 方块被破坏时的逻辑
+    }
+}
+```
+
+```java
+// Registration using DeferredRegister (recommended)
+public static final DeferredRegister<Block> BLOCKS =
+    DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
+
+public static final RegistryObject<Block> MY_BLOCK =
+    BLOCKS.register("my_block", MyBlock::new);
+```
+
+```java
+// ❌ 错误示例：setRegistryName + 直接 new（已过时）
+event.getRegistry().register(
+    new MyBlock().setRegistryName(new ResourceLocation(MOD_ID, "my_block"))
+);
+```
+
+## 示例：带 TileEntity 的方块
+
+```java
+// blocks/MyTileEntityBlock.java
+public class MyTileEntityBlock extends Block {
+    public MyTileEntityBlock() {
+        super(Properties.create(Material.WOOD).notSolid());
+    }
+
+    @Override
+    public boolean hasTileEntity(BlockState state) {
+        return true;
+    }
+
+    @Override
+    public TileEntity createTileEntity(BlockState state, IBlockReader world) {
+        return ModTileEntities.MY_TILE_ENTITY.get().create();
+    }
+}
+```
+
+```java
+// tiles/MyTileEntity.java
+public class MyTileEntity extends TileEntity {
+    private NBTTagCompound data = new NBTTagCompound();
+
+    public MyTileEntity() {
+        super(ModTileEntities.MY_TILE_ENTITY.get());
+    }
+
+    @Override
+    public NBTTagCompound write(NBTTagCompound compound) {
+        super.write(compound);
+        compound.put("data", data.copy());
+        return compound;
+    }
+
+    @Override
+    public void read(NBTTagCompound compound) {
+        super.read(compound);
+        if (compound.contains("data", Constants.NBT.TAG_COMPOUND)) {
+            this.data = compound.getCompound("data");
+        }
+    }
+}
+```
+
+> 注意：`read()` 中读取 NBT 是安全的，但你**不能**在 `read()` 中读取世界数据。如需基于世界的逻辑，在 `onLoad()` 或 `markDirty()` 中处理。

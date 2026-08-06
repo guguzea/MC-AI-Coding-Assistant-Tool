@@ -1,42 +1,44 @@
----
+﻿---
 name: mc-registry
 description: Minecraft Forge 注册系统。注册方块、物品、实体、方块实体等。触发词：注册、register、RegistryObject、DeferredRegister、ForgeRegistries、@Mod
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # Registry 注册系统（Forge 1.17.1）
 
 ## 快速开始
 
-**使用 RegistryEvent 进行注册**，这是 Forge 1.17.1 的标准注册方式：
+**始终使用 DeferredRegister**，这是 Forge 1.17.1 官方推荐的注册方式：
 
 ```java
-// 1. 在 RegistryEvent.Register 事件中注册
-@SubscribeEvent
-public static void register(RegistryEvent.Register<Block> event) {
-    event.getRegistry().register(new Block(
-        BlockBehaviour.Properties.of(Material.STONE)
-    ).setRegistryName(new ResourceLocation(MOD_ID, "my_block")));
-}
+// 1. 创建 DeferredRegister（通常在 mod 主类或单独的注册类中）
+public static final DeferredRegister<Block> BLOCKS =
+    DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
+
+// 2. 创建 RegistryObject 持有引用
+public static final RegistryObject<Block> MY_BLOCK = BLOCKS.register("my_block",
+    () -> new Block(BlockBehaviour.Properties.of(Material.STONE))
+);
+
+// 3. 在 mod 构造函数中注册到 modEventBus
+BLOCKS.register(modEventBus);
 ```
 
 ## Decision: 选择注册方式
 
 ```
-IF 注册 方块/物品/实体/Biomes/SoundEvents 等
-  → 使用 RegistryEvent.Register<T> + setRegistryName()
+IF 注册方块/物品/实体/Biomes/SoundEvents 等
+  → 使用 DeferredRegister<T> + RegistryObject<T>
 
-IF 注册自定义 Registry
-  → 使用 RegistryEvent.NewRegistry
+IF 注册自定义 Registry（全新注册表）
+  → 使用 RegistryEvent.NewRegistry + DeferredRegister.create(ResourceKey)
 
-IF 平台 = Fabric
-  → 跳转 fabric/1.17.1/AGENTS.md（Fabric 使用 Registry.register() in onInitialize）
-
-IF 平台 = NeoForge (1.20.4+)
-  → 跳转 neoforge/1.20.4/AGENTS.md（NeoForge 使用相同的 DeferredRegister）
+IF 需要在 mod constructor 执行前引用已注册对象
+  → ❌ 禁止：在静态字段初始化中引用另一个 DeferredRegister 的 RegistryObject
+  → ✅ 正确：在 RegistryObject 的 lambda 内部使用 .get() 获取
 ```
 
 ## Decision: 常用注册表
@@ -82,6 +84,9 @@ public class MyBlock extends Block implements EntityBlock {
 }
 
 // 注册 BlockEntityType
+public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+    DeferredRegister.create(ForgeRegistries.BLOCK_ENTITIES, MOD_ID);
+
 public static final RegistryObject<BlockEntityType<MyBlockEntity>> MY_BLOCK_ENTITY =
     BLOCK_ENTITIES.register("my_block",
         () -> BlockEntityType.Builder.of(MyBlockEntity::new, EXAMPLE_BLOCK.get())
@@ -92,11 +97,17 @@ public static final RegistryObject<BlockEntityType<MyBlockEntity>> MY_BLOCK_ENTI
 ## 注册实体属性
 
 ```java
-// 在 mod 构造函数中注册
+// 在 mod 构造函数中注册（非 FMLCommonSetupEvent）
+public static final DeferredRegister<Attribute> ATTRIBUTES =
+    DeferredRegister.create(ForgeRegistries.ATTRIBUTES, MOD_ID);
+
 public static final RegistryObject<Attribute> MY_ATTRIBUTE =
     ATTRIBUTES.register("my_attribute",
         () -> new RangedAttribute("attribute.modid.my_attribute", 100.0, 1.0, 1024.0)
     );
+
+// 在 mod 构造函数中
+ATTRIBUTES.register(modEventBus);
 
 // 实体上使用属性
 @Override

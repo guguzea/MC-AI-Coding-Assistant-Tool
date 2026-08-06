@@ -1,10 +1,10 @@
----
+﻿---
 name: mc-entity
 description: Minecraft Forge 实体开发。创建生物、实体属性、AI 目标、实体渲染器。触发词：实体、Entity、LivingEntity、EntityType、MobCategory、EntityRenderer
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # 实体开发（Forge 1.17.1）
@@ -73,7 +73,7 @@ public class MyEntity extends LivingEntity {
 | 场景 | 基类 |
 |------|------|
 | 基础生物（动物/怪物） | `Animal`（支持繁殖） |
-| 站立型实体（村民、村民） | `LivingEntity` |
+| 站立型实体（村民） | `LivingEntity` |
 | 投掷物（雪球、末影珍珠） | `Projectile` |
 | 物品实体 | `ItemEntity` |
 | 矿车/船只 | `AbstractMinecart` / `Boat` |
@@ -94,7 +94,7 @@ public class ClientSetup {
 // 渲染器
 public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityModel<MyEntity>> {
     public MyEntityRenderer(EntityRendererProvider.Context context) {
-        super(context, new MyEntityModel<>(context.bakeLayer(MyEntityModel.LAYER_LOCATION)), 0.5f);
+        super(context, new MyEntityModel<>(context.bakeLayer(MyEntityModel.LAYER_LOCATION)), 0.5 f);
         // 添加层（如 ItemInHandLayer）
         this.addLayer(new ItemInHandLayer<>(this,
             context.getItemRenderer(), context.getBlockRenderer()));

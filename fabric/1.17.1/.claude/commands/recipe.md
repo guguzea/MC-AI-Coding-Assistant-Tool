@@ -1,66 +1,71 @@
-# Fabric 配方系统命令参考
+﻿---
+name: mc-recipe
+description: Fabric 配方系统。手写 JSON 配方文件。触发词：配方、Recipe、ShapedRecipe、ShapelessRecipe
+platform: fabric
+version: "1.17.1"
+dependencies: []
+mappings: yarn
+---
 
-本文件描述 Fabric 1.17.1 平台上进行配方（Recipe）系统开发时所需掌握的核心 API 和常用命令。
+# 配方系统（Fabric 1.17.1）
 
-## 配方概述
+## 快速开始
 
-> ⚠️ **推荐**：1.17.1 中推荐直接手写 JSON 配方文件。DataGen API 在 1.17.x 中较繁琐且实验性强。
+> ⚠️ **推荐**：在 1.17.1 中直接手写 JSON 配方文件，而非使用 DataGen。
 
-## 手动生成配方 JSON（推荐）
-
-### 有形配方
+### 手写配方 JSON
 
 ```json
 // src/main/resources/data/examplemod/recipes/my_recipe.json
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": ["AAA", "A A", " AAA"],
-  "key": { "A": { "item": "minecraft:diamond" } },
-  "result": { "item": "examplemod:my_item", "count": 1 }
+  "pattern": [
+    "AAA",
+    "A A",
+    " AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "item": "examplemod:my_item",
+    "count": 1
+  }
 }
 ```
 
-### 无形配方
+### 无序配方
 
 ```json
+// src/main/resources/data/examplemod/recipes/my_shapeless_recipe.json
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
     { "item": "minecraft:diamond" },
     { "item": "minecraft:stick" }
   ],
-  "result": { "item": "examplemod:my_item", "count": 1 }
+  "result": {
+    "item": "examplemod:my_item",
+    "count": 1
+  }
 }
 ```
 
-### 熔炉配方
+## Decision: 选择方式
 
-```json
-{
-  "type": "minecraft:smelting",
-  "ingredient": { "item": "minecraft:raw_iron" },
-  "result": "minecraft:iron_ingot",
-  "experience": 0.7,
-  "cookingtime": 200
-}
+```
+IF 使用配方数据
+  → 手写 JSON 到 src/main/resources/data/{modid}/recipes/
+
+IF 在代码中动态创建配方
+  → 几乎不需要，通常使用 JSON
 ```
 
-### 形状规则
+## 扩展点
 
-有形配方规则：
-- 最多 3 行，每行最多 3 个字符
-- 相同字符表示相同材料
-- 空格表示空位
-- 配方会自动镜像
-
-## DataGen（如必须使用）
-
-### 依赖配置
-
-```groovy
-dependencies {
-    modImplementation "net.fabricmc.fabric-api:fabric-datagen-api-v0:0.7.3+1.17.1"
-}
-```
-
-> ⚠️ **1.17.1 DataGen API 与 1.20.x 差异很大**，参考 Minecraft 原版源码和 Fabric API 源码了解具体用法。
+| 配合 Skill | 协作说明 |
+|-----------|---------|
+| `mc-item` | 配方产出物品 |
+| `mc-registry` | 配方引用已注册物品 |

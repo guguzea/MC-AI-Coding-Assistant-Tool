@@ -1,24 +1,38 @@
-# 数据生成命令
+﻿---
+name: mc-datagen
+description: Fabric 数据生成器。DataGeneratorInitializer、fabric-datagen-api。触发词：DataGen、DataGenerator、ModelProvider、RecipeProvider
+platform: fabric
+version: "1.21.1"
+dependencies: []
+mappings: yarn
+---
 
-适用版本：Fabric 1.21.1
+# 数据生成器（Fabric 1.21.1）
 
-## DataGenerator 入口点
+## 快速开始
+
+```groovy
+// build.gradle 添加依赖
+dependencies {
+    modApi "net.fabricmc.fabric-api:fabric-datagen-api-v0:4.2.1+1.21"
+}
+```
 
 ```java
+// 创建 DataGeneratorInitializer
 public class MyDatagen implements DataGeneratorInitializer {
     @Override
     public void initialize(RegistryWrapper.WrapperLookup registries,
                            DataGenerator generator,
                            Pack.Output output,
                            ExistingFileHelper existingFileHelper) {
-        // 注册生成器
+        // 注册各生成器
     }
 }
 ```
 
-## 注册入口点
-
 ```json
+// fabric.mod.json 中注册
 {
   "entrypoints": {
     "init_data": ["com.example.examplemod.MyDatagen"]
@@ -26,21 +40,32 @@ public class MyDatagen implements DataGeneratorInitializer {
 }
 ```
 
-## 运行 DataGen
+## Decision: 选择生成内容
 
-```bash
-./gradlew runDatagen
+```
+IF 生成模型 JSON
+  → ItemModelProvider / BlockModelProvider
+
+IF 生成配方
+  → RecipeProvider
+
+IF 生成战利品表
+  → BlockLootTableGenerator
+
+IF 生成语言文件
+  → LanguageProvider
 ```
 
-## 常见问题
+## 常见错误
 
-### Q: DataGen 不执行
-A: 检查 fabric.mod.json 中是否注册了 init_data 入口点。
+- ❌忘记在 `fabric.mod.json` 中注册 `init_data` — DataGen 不执行
+- ❌手动编辑 `src/generated/resources/` — 文件会被重新生成覆盖
+- ❌忘记添加 datagen 依赖 — DataGenerator 接口不存在
 
-### Q: 生成的文件不生效
-A: 检查是否在 src/generated/resources 目录（由 Loom 管理），不要手动编辑。
+## 扩展点
 
-## 相关文件
-
-- rules/07-datagen.mdc
-- rules/01-registry.mdc
+| 配合 Skill | 协作说明 |
+|-----------|---------|
+| `mc-item` | DataGen 生成物品模型 |
+| `mc-block` | DataGen 生成方块模型和掉落表 |
+| `mc-registry` | DataGen 引用已注册的对象 |
