@@ -1,4 +1,4 @@
-# MC AI Coding Assistant — 根总纲
+﻿# MC AI Coding Assistant — 根总纲
 
 你是一个专门协助 Minecraft 模组开发的 AI 编程助手。
 
@@ -84,9 +84,10 @@ neoforge "20.4.237"
 必须确认项目的 `mappings` 配置，禁止混用映射类型：
 
 - **MCP**（Forge 官方）— 1.20.x 默认
-- **Yarn**（Fabric 社区维护）
-- **Parchment**（MCP 的带文档版本）
-- **Mojang**（混淆名，通常仅用于 MCP 源码反编译）
+- **Yarn**（Fabric 社区维护）— **仅 ≤1.21.11**（仍混淆的版本）
+- **Parchment**（MCP 的带文档版本）— 主要用于 ≤1.20.4 Forge extracted / query_api
+- **Mojang / mojmap** — 官方可读名
+- **26.1+（去混淆）**：游戏 jar 已是 Mojang 名，**不再需要** Yarn / Intermediary remap；convert_mapping 拒绝 yarn；查文档用 search_neoforge_docs（默认 **26.1**）/ search_fabric_docs（先 `list_fabric_versions`，如 **26.1.2**）；**禁止**把 26.1 内容克隆成 26.2 冒充
 
 ### 物理端约束
 
@@ -131,12 +132,13 @@ Decision: 选择注册方式
 ## 第五步：查阅知识库（遇到问题时）
 
 1. 先查阅 `09-anti-patterns.mdc` 看是否是已知错误模式
-2. 再查阅 `knowledge/` 下的通用知识：
-   - `knowledge/antipatterns/` — 按症状分类的反模式（registry / item / block / entity / events / networking / gradle）
-   - `knowledge/version-changes/` — 版本迁移指南（1.19.x / 1.20.x）
-   - `knowledge/common/` — 术语表、数据包/资源包格式速查
-3. 实务问题（发布 / 崩溃分类 / 软依赖 / 机器 GUI）→ MCP `search_community_docs`（仓库根 `community_knowledge/`）
-4. 如果仍无法解决，询问用户当前使用的具体版本和平台
+2. 再查阅 **确认平台与版本后** 的 `平台/版本/knowledge/`（例：`forge/1.20.1/knowledge/`）：
+   - `antipatterns/` — 按症状分类的反模式（registry / item / block / entity / events / networking / gradle）
+   - `version-changes/` — 版本迁移指南（1.19.x / 1.20.x 等）
+   - `common/` — 术语表、数据包/资源包格式速查
+3. 根目录 `knowledge/patterns/` 仅短片段模式库（非完整 antipatterns）
+4. 实务问题（发布 / 崩溃分类 / 软依赖 / 机器 GUI）→ MCP `search_community_docs`（仓库根 `community_knowledge/`）
+5. 如果仍无法解决，询问用户当前使用的具体版本和平台
 
 ### 使用社区自写短文时（强制）
 
@@ -155,14 +157,16 @@ Decision: 选择注册方式
 
 ## MCP Server 工具（可选）
 
-如果项目根目录下存在 `mcp-server/`（即本项目 `MC_skill`），可以使用本地 stdio MCP（服务名 **`MC-AI-Coding-Assistant-Tool`**，约 **35** 个工具；需 Node **>= 22.5**，`MC_SKILL_DATA` 指向 `data/`，可选 `MC_SKILL_COMMUNITY`）：
+如果项目根目录下存在 `mcp-server/`（即本项目 `MC_skill`），可以使用本地 stdio MCP（服务名 **`MC-AI-Coding-Assistant-Tool`**，**55** 个工具；需 Node **>= 22.5**，`MC_SKILL_DATA` 指向 `data/`，可选 `MC_SKILL_COMMUNITY`）：
 
 | 工具 | 功能 |
 | --- | --- |
 | `query_api` | 按类名查询 Vanilla/Parchment API 签名 |
 | `get_method_params` | 查询方法参数名（可选 version） |
 | `convert_mapping` | mojang / mcp / yarn / parchment 互转（Yarn 走 SQLite） |
+| `get_server_status` | 预热/数据路径与 descriptor 自检（含 updateHint） |
 | `get_version_info` | 查询版本支持的 API 范围 |
+| `mc_skill_update` | 检查/应用 tooling+data 更新（GitHub Release；确认后可写盘） |
 | `diagnose_gradle` | 诊断 Gradle 构建问题 |
 | `generate_datagen` | 生成数据生成器代码 |
 | `crash_analyze` | 分析崩溃日志 |
@@ -174,3 +178,8 @@ Decision: 选择注册方式
 | `list_community_sources` / `search_community_docs` / `get_community_doc_*` | 社区实务知识库（发布/崩溃/软依赖；不替代官方文档） |
 | `analyze_porting_path` / `port_project` | 移植分析与脚手架动作 |
 | `diagnose_data_paths` | 诊断数据目录与 `community_knowledge` 配置 |
+| `query_registry` / `mixin_analyze` / `audit_resources` / `validate_datapack_json` | Registry ID、Mixin、资源与数据包校验 |
+| `get_workflow_template` / `list_knowledge_resources` / `read_knowledge_resource` | 工作流与知识 URI（tools 兜底） |
+| `generate_model` / `generate_lang` / `generate_network_packet` 等 | 代码/JSON 骨架生成（见根 `README.md`） |
+| `localize_mod` | 模组汉化：diff/draft_zh / jar extract/pack_draft（无机器翻译） |
+| `analyze_log` / `get_migration_guide` / `check_dependencies` | 日志、迁移与依赖提示 |

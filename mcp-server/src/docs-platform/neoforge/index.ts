@@ -92,7 +92,7 @@ export const listNeoForgeVersionsSchema = {
   description:
     "返回 data 目录下所有已加载的 NeoForge 文档版本列表（如 [\"26.1\", \"1.21.11\", \"1.20.4\", ...]）。" +
     "注意：1.20.1 版本使用 Forge 1.20.1 数据（100% API 兼容）。" +
-    "26.2 暂未收录，使用 26.1 数据。",
+    "官方主文档当前最新多为 26.1；26.2 主站未发布时请用 26.1 + primer 26.2（勿把 26.1 克隆成 26.2）。",
   inputSchema: z.object({}),
 } as const;
 

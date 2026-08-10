@@ -27,9 +27,21 @@ npm-debug.log*
 # Local-only audit / scratch artefacts
 mcp-server/audit-*.txt
 mcp-server/scripts/_temp/
+mcp-server/_temp_localize_test/
 agent-tools/
 check-sources.txt
 临时文件*.md
+
+# Local jar scratch (do not commit)
+temp/
+temp/mod-jars/
+
+# Mapping build leftovers / large Mojang downloads (re-fetched by extractor)
+data/**/yarn-mappings.sqlite.tmp*
+data/**/mappings/test-build*.sqlite
+data/**/mappings/client.txt
+data/**/mappings/mojang-client.txt
+data/**/mappings/client-mappings-*.txt
 
 # Java / Minecraft
 *.class
@@ -49,3 +61,8 @@ out/
 .env.local
 
 mcp-server/_temp_tool_probe/
+
+# SQLite journals (never commit)
+data/**/*.sqlite-journal
+data/**/*-journal
+
