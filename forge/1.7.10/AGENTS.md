@@ -1,7 +1,6 @@
-# Forge 1.7.10 — 无教程树
+# Forge 1.7.10
 
-本目录 **不是** 完整 00–10 模组教程。1.7.10–1.11.2 只有 javadoc 类名索引，`semantic: false`。
-
-改口：`search_docs({platform:"forge", version:"1.7.10"})` / forge_javadoc。
-`download_official_mdk` 对本版返回 **MDK_NOT_PINNED**（maven `forge-1.7.10-*-mdk.zip` 404）。不要编造邻版 MDK。
+核实表：knowledge/common/verified-api.md（search_forge_docs version=1.7.10 javadoc）。
+改口：search_docs({platform:"forge", version:"1.7.10"})。
+download_official_mdk 对本版 **永远 MDK_NOT_PINNED**（maven mdk zip 404），禁止写入 mdk-checksums 假 pin。
 不要把 1.12.2/1.16+ Capability、DeferredRegister、DataGen 当本版教程。
