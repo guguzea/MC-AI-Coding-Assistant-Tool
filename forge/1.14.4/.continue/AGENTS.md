@@ -1,101 +1,160 @@
-# MC AI Coding Assistant — Forge 1.14.4
+# Forge 1.14.4 — Agent 总纲
 
-你是一个专门协助 Minecraft Forge 1.14.4 模组开发的 AI 编程助手。
+> 本规则集适用于 **Forge 1.14.4**，推荐使用 `DeferredRegister` 注册模式。
+> 如果你判断用户的项目是其他版本或平台，请返回根目录 `AGENTS.md` 重新判断。
 
-## 环境约束
+> ⚠️ 使用 MCP Server 文档工具前，必须先用 `list_forge_versions` 查询当前有哪些版本。
+> 不要依赖硬编码默认值，每次对话开始时主动探查。
 
-| 组件 | 版本 | 备注 |
-|------|------|------|
-| Minecraft | 1.14.4 | |
-| Forge | 28.2.3 | |
-| ForgeGradle | 3.x | `[3.0.0,3.2)` |
-| Gradle | 5.6.4 | 禁止 Gradle 7+ |
-| Java | **Java 8** | 禁止 Java 11+ |
-| Mappings | snapshot_20190719 | Mojang 混淆名 |
+---
 
-## 核心差异 vs 1.20.1
+## 基本信息
 
-| 特性 | Forge 1.14.4 | Forge 1.20.1 |
-|------|-------------|-------------|
-| 注册方式 | `RegistryEvent.Register<T>` | `DeferredRegister<T>` |
-| 方块属性 | `Block.Properties.create()` | `BlockBehaviour.Properties.of()` |
-| NBT 类 | `NBTTagCompound` | `CompoundTag` |
-| 网络 | `SimpleNetworkWrapper` | `SimpleChannel` |
-| 缓冲区 | `PacketBuffer` | `PacketByteBuf` |
-| 逻辑端判断 | `world.isRemote` | `level.isClientSide` |
-| DistExecutor | `runWhenOn` | `unsafeRunWhenOn` |
-| TileEntity | `TileEntity` | `BlockEntity` |
-| 容器 | `Container` + `IInventory` | `AbstractContainerMenu` + `ContainerData` |
-| ContainerType | `IForgeContainerType.create()` | `MenuType` 构造函数 |
-| 流体 | `FlowingFluid`（无 FluidType） | `FluidType` + `FlowingFluid` |
-| 实体属性 | `SharedMonsterAttributes` | `Attributes` |
-| GUI 打开 | `NetworkHooks.openGui()` | `NetworkHooks.openScreen()` |
-| Screen 注册 | `ScreenManager` | `MenuScreens` |
-| KeyBinding | `ClientRegistry.registerKeyBind(KeyBinding)` | `RegisterKeyMappingsEvent` |
-| 粒子注册 | `RenderingRegistry.registerEntityRenderingHandler` | `EntityRenderersEvent.RegisterRenderers` |
-| DataGen | 极其有限（大部分需手动 JSON） | 完整支持 |
-| Mixin compatibilityLevel | `JAVA_8` | `JAVA_17` |
-| pack_format | **4** | 15 |
+| 项目 | 值 |
+|------|-----|
+| 平台 | Forge |
+| Minecraft 版本 | 1.14.4 |
+| 注册模式 | `DeferredRegister`（推荐）/ `RegistryEvent.Register`（备选） |
+| Java 版本 | **Java 8**（Forge 1.14.4 官方要求） |
+| Gradle | Gradle 4.9 + ForgeGradle 3.+（官方 1.14.4 MDK 组合） |
+| Mappings | **MCP**（`minecraft "1.14.4"` 下默认） |
+| 构建工具 | ForgeGradle（`build.gradle`） |
 
-## 关键陷阱
+---
 
-- **Java 8**：Forge 1.14.4 必须使用 Java 8，**禁止**使用 Java 11+
-- **Gradle 5.x**：ForgeGradle 3.x 不兼容 Gradle 7+，必须用 Gradle 5.6.4
-- **RegistryEvent**：DeferredRegister 在 1.14.4 功能有限，主要使用 `RegistryEvent.Register<T>`
-- **FluidType 不存在**：1.14.4 没有 FluidType，流体属性直接在 `FlowingFluid.Properties` 中配置
-- **NBTTagCompound**：不是 `CompoundTag`，注意包名和类名
-- **SimpleNetworkWrapper**：不是 `SimpleChannel`，`PacketBuffer` 不是 `PacketByteBuf`
+## Decision Flow：确认规则集适用性
 
-## 注册流程
+在加载本规则集之前，先确认以下条件：
 
 ```
-RegistryEvent.Register<Block> → .setRegistryName() → items.toml 中注册
+Decision: 本规则集是否适用？
+→ IF 项目中存在 src/main/resources/META-INF/mods.toml
+    → IF mods.toml 中 modLoader = "javafml"
+        → IF build.gradle 中 minecraft = "1.14.4"
+            → 继续加载本规则集（Forge 1.14.4）
+        → ELSE → 跳转到对应版本的 forge/版本号/AGENTS.md
+    → ELSE → 不是 Forge，跳转到 fabric/ 或 neoforge/ 对应版本
+→ ELSE IF 项目中存在 src/main/resources/fabric.mod.json
+    → 跳转到 fabric/对应版本/AGENTS.md
+→ ELSE → 询问用户确认平台和版本
 ```
 
-## 文件结构
+### 本规则集的 IDE 加载优先级
+
+各 AI 助手会优先读取自己对应的配置目录（零修改复刻自 Cursor）：
+
+| AI 助手 | 读取路径 |
+|---------|---------|
+| Cursor | `.cursor/rules/*.mdc` + `.cursor/skills/` |
+| Claude Desktop | `.claude/rules/*.mdc` + `.claude/commands/` |
+| Continue.dev | `.continue/rules/*.mdc` + `.continue/skills/` |
+| Trae AI | `.trae/rules/*.mdc` + `.trae/skills/` |
+| OpenCode | `AGENTS.md` + `.opencode/skills/` |
+| Codex | `AGENTS.md` + `.agents/skills/` |
+| ZCode | `AGENTS.md` + `.zcode/skills/` |
+| Pi | `.pi/rules/*.md`（+ `AGENTS.md`） |
+
+当上述路径不存在时，会降级读取本文件（`AGENTS.md`）和 `.cursor/` 目录。
+
+
+---
+
+## 规则文件索引
+
+按以下顺序加载，编号越大越专精：
+
+| 编号 | 文件 | 何时阅读 |
+|------|------|----------|
+| 00 | `00-project-setup.mdc` | 首次接触项目时必读 |
+| 01 | `01-registry.mdc` | 任何涉及注册的操作必读（**最重要**） |
+| 02 | `02-block.mdc` | 创建或修改方块时 |
+| 03 | `03-item.mdc` | 创建或修改物品时 |
+| 04 | `04-entity.mdc` | 创建或修改实体时 |
+| 05 | `05-events.mdc` | 监听游戏事件时 |
+| 06 | `06-networking.mdc` | 实现客户端/服务端通信时 |
+| 07 | `07-datagen.mdc` | 生成数据包时 |
+| 08 | `08-client-server.mdc` | 涉及客户端渲染或服务端逻辑分离时 |
+| 09 | `09-anti-patterns.mdc` | 遇到错误或不确定最佳实践时 |
+| 10 | `10-gui.mdc` | GUI、Menu、Screen 开发时 |
+
+---
+
+## Mod ID 规范
+
+本规则集强制约束：
+
+- **必须**与 `mods.toml` 中的 `modId` 完全一致
+- 全部**小写**
+- 仅使用字母和下划线（`[a-z0-9_]`）
+- 禁止使用 `-`，否则 Forge 会拒绝加载
+- 推荐格式：`yourmodid` 或 `your_mod_id`
+
+---
+
+## 目录结构约定
+
+Forge 1.14.4 标准项目的包结构：
 
 ```
-src/main/java/com/example/examplemod/
-    ├── ExampleMod.java              ← @Mod 主类
-    ├── RegistryEvents.java          ← RegistryEvent 处理
-    └── ...
-src/main/resources/
-    ├── META-INF/
-    │   └── mods.toml
-    └── assets/examplemod/
-        ├── blockstates/
-        ├── models/
-        ├── textures/
-        └── lang/
+src/main/java/
+└── com/example/mod/
+    ├── ExampleMod.java        # @Mod 入口类
+    ├── registry/              # 注册相关
+    │   ├── ModBlocks.java
+    │   ├── ModItems.java
+    │   ├── ModEntities.java
+    │   └── ModMessages.java   # 网络包
+    ├── blocks/                 # 方块
+    │   └── MyBlock.java
+    ├── items/                  # 物品
+    │   └── MyItem.java
+    ├── entities/               # 实体
+    │   └── MyEntity.java
+    ├── init/                   # 事件订阅
+    │   └── ModEvents.java
+    └── client/                  # 客户端专用
+        ├── ClientSetup.java
+        └── rendering/
+            └── MyBlockRenderer.java
 ```
 
-## Mappings 约束
+---
 
-必须使用 **MCP**（Mojang 混淆名）。禁止混用 Parchment/Yarn。
+## 常见陷阱（必读）
 
-## 物理端约束
+1. **DeferredRegister 已可用**：`DeferredRegister` 自 Forge 1.14 起引入并可用，1.14.4 完全支持
+2. **不要用 Mixin 的 `@Inject` 在构造函数里修改 final 字段**：会导致游戏崩溃
+3. **不要在 `server` 包里放 `@OnlyIn(Dist.CLIENT)` 的代码**：客户端类会被服务端打包进 jar，导致混淆问题
+4. **不要忘记 `mods.toml` 中的 `dependencies`**：任何对 Forge API 的依赖必须声明
+5. **不要在 `FMLClientSetupEvent` 里直接执行游戏逻辑**：只用于注册 KeyBinding 和渲染器
 
-```java
-// 客户端专用代码
-@OnlyIn(Dist.CLIENT)
-private void doClientThing() { ... }
+---
 
-// 服务端专用代码
-@OnlyIn(Dist.DEDICATED_SERVER)
-private void doServerThing() { ... }
-```
+## 扩展新内容时的流程
 
-禁止在服务端线程调用客户端方法，禁止在客户端线程直接修改服务端数据。
+1. 先读 `01-registry.mdc` 确认注册方式
+2. 再读对应主题的规则文件（如 `02-block.mdc`）
+3. 检查 `09-anti-patterns.mdc` 确认没有踩坑
+4. 最后运行 `validate_project` 自查（Phase 1.5 CLI 工具）
 
-## Registry 约束
+---
 
-禁止通过构造函数 `new` 方式注册任何内容。所有注册必须通过 `RegistryEvent` 或对应平台的注册 API。
+## 关于 1.14.4 与其他版本的差异
 
-## Mod ID 约束
+| 功能 | 1.14.4 Forge | 1.20.1+ Forge | 备注 |
+|------|---------------|----------------|------|
+| 注册方式 | `DeferredRegister` | `DeferredRegister` | 一致（均推荐） |
+| Java 版本 | Java 11 | Java 17+ | 1.14.4 要求 Java 11 |
+| pack_format | 5 | 15 | 1.20.x 用 15 |
+| DataGen | 有 | 有 | API 有差异 |
+| BlockEntity | 旧版签名 | 相同 | - |
 
-- 必须全小写
-- 禁止包含 `-`（用 `_` 替代）
-- 必须与 `mods.toml` 中的 `modId` 一致
+如果你发现用户的代码与本规则集描述不符，先询问 Minecraft 版本。
+
+## 配置（不落盘树级 mc-config）
+
+不要为本档新写 `mc-config` Skill。配置走仓库根 `knowledge/libs/all-platforms/mc-config/SKILL.md` + `generate_config`（工作流 `mc-config`）。LiteLoader / Rift / ModLoader / 基岩不要套 Cloth / ForgeConfigSpec。
+
 <!-- MC_SKILL_WORKFLOW_NOTE -->
 
 ## 工作流提醒（人在环）
