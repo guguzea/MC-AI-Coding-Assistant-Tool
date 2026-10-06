@@ -1,4 +1,4 @@
-﻿---
+---
 name: mc-gui
 description: Minecraft Forge GUI/菜单开发。创建自定义 ContainerMenu、Screen、DataSlot 数据同步。触发词：Screen、Menu、ContainerMenu、MenuType、MenuScreens、quickMoveStack、IContainerFactory、ContainerData、DataSlot
 platform: forge
@@ -32,7 +32,7 @@ public static final DeferredRegister<MenuType<?>> MENUS =
 
 public static final RegistryObject<MenuType<MyMenu>> MY_MENU =
     MENUS.register("my_menu",
-        () -> new MenuType<>(MyMenu::new, FeatureFlags.DEFAULT_FLAGS)
+        () -> IForgeMenuType.create(MyMenu::new)
     );
 
 // 在 mod 构造函数中
@@ -113,7 +113,7 @@ public class MyBlock extends Block implements EntityBlock {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             MenuProvider p = state.getMenuProvider(level, pos);
             if (p != null) {
-                NetworkHooks.openScreen(serverPlayer, p);
+                NetworkHooks.openGui(serverPlayer, p);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -124,7 +124,7 @@ public class MyBlock extends Block implements EntityBlock {
 ### 4. 客户端 Screen 注册
 
 ```java
-@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     @SubscribeEvent
     public static void init(FMLClientSetupEvent event) {

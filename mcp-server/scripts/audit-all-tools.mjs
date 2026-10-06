@@ -2,12 +2,15 @@
  * Direct (in-process) audit of MCP tool handlers. No stdio framing.
  * Read-only product audit — writes _audit-findings.json
  */
-import { writeFileSync } from "fs";
+import { writeFileSync, existsSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const REPO = join(__dirname, "..");
+// 仓库根（本文件在 mcp-server/scripts/）：data/ 与 community_knowledge/ 都在根上。
+// 写成 join(__dirname,"..") 会指到 mcp-server/，于是 MC_SKILL_DATA 与 scaffold
+// fixture 双双指向不存在的目录，而断言只是「查不到就算过」——整段静默空转。
+const REPO = join(__dirname, "..", "..");
 process.env.MC_SKILL_DATA ??= join(REPO, "data");
 process.env.MC_SKILL_COMMUNITY ??= join(REPO, "community_knowledge");
 
@@ -88,6 +91,14 @@ async function main() {
   r = unwrap(await docs.searchForgeDocs({ query: "DeferredRegister", version: "1.20.1" }));
   if (!(r.total > 0)) note("warn", "search_forge_docs", "DeferredRegister no hits", safe(r));
 
+  try {
+    r = unwrap(await docs.searchForgeDocs({ query: "constructor", version: "1.12.2" }));
+    if (!Array.isArray(r.results) && r.error) note("error", "search_forge_docs", "constructor query failed", safe(r));
+    else note("info", "search_forge_docs", "constructor query ok", { total: r.total, semantic: r.semantic });
+  } catch (e) {
+    note("error", "search_forge_docs", "constructor must not throw (Object.prototype)", String(e.message || e));
+  }
+
   r = unwrap(await docs.searchForgeDocs({ query: "registry", version: "9.9.9" }));
   const used = r.results?.[0]?.version;
   if (r.error) {
@@ -117,12 +128,21 @@ async function main() {
   r = unwrap(await docs.listFabricVersions());
   r = unwrap(await docs.searchFabricDocs({ query: "item", version: "1.20.1" }));
   if (!(r.total > 0 || r.results?.length)) note("warn", "search_fabric_docs", "empty", safe(r));
-  const fabId = r.results?.[0]?.id;
-  if (fabId) {
-    unwrap(await docs.getFabricDocSummary({ id: fabId, version: "1.20.1" }));
-    const full = unwrap(await docs.getFabricDocFull({ id: fabId, version: "1.20.1" }));
-    if (!full.content && full.error) note("warn", "get_fabric_doc_full", "error", safe(full));
-    unwrap(await docs.getFabricDocRelated({ id: fabId, version: "1.20.1" }));
+  const fabHit = r.results?.[0];
+  if (fabHit?.id) {
+    // 1.20.1 等档的 fabric-docs 是空树，search 兜底到 fabric-wiki；取正文必须回填该 source
+    if (!fabHit.source) note("warn", "search_fabric_docs", "results[].source missing → get_* handoff unusable", safe(fabHit));
+    const fabSrc = fabHit.source ?? "fabric-docs";
+    const fabId = fabHit.id;
+    const sum = unwrap(await docs.getFabricDocSummary({ id: fabId, version: "1.20.1", source: fabSrc }));
+    if (!sum.firstParagraph && !sum.sections?.length) {
+      note("warn", "get_fabric_doc_summary", "search id not resolvable via summary", safe(sum));
+    }
+    const full = unwrap(await docs.getFabricDocFull({ id: fabId, version: "1.20.1", source: fabSrc }));
+    if (!full.content && full.error) {
+      note("warn", "get_fabric_doc_full", "search id not resolvable via full", safe(full));
+    }
+    unwrap(await docs.getFabricDocRelated({ id: fabId, version: "1.20.1", source: fabSrc }));
   }
 
   // NeoForge
@@ -212,24 +232,35 @@ async function main() {
     evidence: "yarn→mojang=cpn vs mojang→yarn accepts net.minecraft.world.level.block.Block",
   });
 
-  // version
+  // version（getVersionInfo 是 async 导出：漏 await 时 r 是 Promise，
+  // 「weak」恒报、「constructor」恒误报 ERROR，另两条检查则永远看不到值）
   step("get_version_info");
-  r = getVersionInfo({ version: "1.20.1", action: "注册方块" });
+  r = await getVersionInfo({ version: "1.20.1", action: "注册方块", platform: "forge" });
   if (!r.recommendation) note("warn", "get_version_info", "weak", safe(r));
-  r = getVersionInfo({ version: "99.0", action: "注册方块" });
+  r = await getVersionInfo({ version: "99.0", action: "注册方块", platform: "forge" });
   if (r.recommendation && !r.error && !r.unknown) {
     note("warn", "get_version_info", "unknown MC version still recommends without error flag", safe(r));
+  }
+  r = await getVersionInfo({ version: "constructor", action: "register", platform: "forge" });
+  if (r.forgeVersion !== "unknown" || typeof r.recommendation !== "string" || /undefined。注册流程/.test(r.recommendation)) {
+    note("error", "get_version_info", "constructor must not hit Object.prototype", safe(r));
+  }
+  r = await getVersionInfo({ version: "1.12.2", action: "register", platform: "forge" });
+  if (/创建 DeferredRegister/.test(r.recommendation || "")) {
+    note("error", "get_version_info", "1.12.2 register must not append DeferredRegister flow", safe(r));
   }
 
   // crash
   step("crash_analyze");
   r = analyzeCrash({
+    version: "1.20.1",
     crashReport:
       "---- Minecraft Crash Report ----\nFile: crash-2024-01-01_12.00.00-fml.txt\nMissing or unsupported mandatory dependencies: foo\n",
   });
   if (r.crashKind !== "fml") note("warn", "crash_analyze", "expected fml", safe(r));
 
   r = analyzeCrash({
+    version: "1.20.1",
     crashReport:
       '---- Minecraft Crash Report ----\njava.lang.NullPointerException: Cannot invoke "net.minecraft.world.level.block.entity.BlockEntity.getBlockState()" because "be" is null\n',
   });
@@ -241,7 +272,7 @@ async function main() {
     note("info", "crash_analyze", "BE-null ok", r.probableCause);
   }
 
-  r = analyzeCrash({ crashReport: "hello world" });
+  r = analyzeCrash({ crashReport: "hello world", version: "1.20.1" });
   note("info", "crash_analyze", "garbage input", safe(r));
 
   // gradle
@@ -262,7 +293,7 @@ dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.2.0' }`,
 
   // datagen
   step("generate_datagen");
-  r = generateDatagen({ providerType: "recipe", modId: "TestMod", targetName: "My-Block", version: "1.20.1" });
+  r = generateDatagen({ providerType: "recipe", modId: "TestMod", targetName: "My-Block", version: "1.20.1", platform: "forge" });
   const code = r.code ?? r.content ?? JSON.stringify(r);
   if (/TestMod/.test(code) || /My-Block/.test(code)) {
     note("warn", "generate_datagen", "accepts invalid modId (uppercase) and registry name with hyphen", {
@@ -298,12 +329,21 @@ dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.2.0' }`,
 
   // porting
   step("analyze_porting_path");
+  // fixture 不存在 → 工具 ok:false → routeSteps 空 → 下面 4 条断言全部「查不到就算过」。
+  // 空转必须是 ERROR，不能继续算通过。
+  const scaffold = join(REPO, "forge", "1.20.1", "scaffold");
+  if (!existsSync(scaffold)) {
+    note("error", "audit-self", "porting fixture missing → porting checks are vacuous", { scaffold });
+  }
   const analysisRaw = await analyzePortingPath({
-    projectPath: join(REPO, "forge", "1.20.1", "scaffold"),
+    projectPath: scaffold,
     targetPlatform: "fabric",
     targetVersion: "1.20.1",
   });
   const analysis = typeof analysisRaw === "string" ? JSON.parse(analysisRaw) : unwrap(analysisRaw);
+  if (analysis.ok === false) {
+    note("error", "audit-self", "analyze_porting_path fixture failed → porting checks are vacuous", analysis.error);
+  }
   const a = analysis.analysis ?? analysis;
   if (a?.target?.mappings === "mojmaps") {
     note("warn", "analyze_porting_path", "fabric target mappings default mojmaps; KB versions.json omits yarn for 1.20.1", a.target);
@@ -322,8 +362,25 @@ dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.2.0' }`,
     note("warn", "analyze_porting_path", "referenceLinks include 26.1 while target is fabric 1.20.1", links.map((x) => x.title));
   }
   const steps = a?.routeSteps ?? [];
-  if (a?.target?.platform === "fabric" && steps.some((s) => /验证.*neoforge|neoforge.*验证/i.test(s))) {
+  // routeSteps 契约 = string[]。这里曾写 `typeof s === "string" ? s : s?.text ?? ""` 双形态兜底，
+  // 正是它让「改成对象数组」的契约破坏静默通过；形状一变直接报 error。
+  if (steps.some((s) => typeof s !== "string")) {
+    note("error", "analyze_porting_path", "routeSteps must be string[] (contract drift)", steps);
+  }
+  if (a?.target?.platform === "fabric" && steps.some((s) => /验证.*neoforge|neoforge.*验证/i.test(String(s)))) {
     note("warn", "analyze_porting_path", "fabric target still instructs verify neoforge module", steps);
+  }
+  if (!Array.isArray(a?.nextSteps) || a.nextSteps.length !== steps.length) {
+    note("error", "analyze_porting_path", "nextSteps 缺失或与 routeSteps 不平行", {
+      nextSteps: a?.nextSteps,
+      routeSteps: steps,
+    });
+  } else {
+    for (const ns of a.nextSteps) {
+      if (ns.tool && (typeof ns.args !== "object" || ns.args === null)) {
+        note("error", "analyze_porting_path", `nextSteps.${ns.tool} 缺可调用 args`, ns);
+      }
+    }
   }
 
   step("port_project");

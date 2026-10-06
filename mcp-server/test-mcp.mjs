@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MCP Server 测试脚本
  *
  * 特性：
@@ -15,6 +15,7 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "child_process";
+import { tmpdir } from "os";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 
@@ -76,6 +77,8 @@ function startServer() {
       ...process.env,
       MC_SKILL_DATA: DATA_DIR,
       MC_SKILL_COMMUNITY: COMMUNITY_DIR,
+      // 保证 deep 校验测试确定性：空缓存 → CACHE_MISS（不依赖本机真实缓存）
+      MC_SKILL_CACHE: join(tmpdir(), "mc-skill-test-empty-cache"),
     },
   });
 
@@ -280,6 +283,7 @@ async function runTests() {
   console.log("[Test A1] Query class: net.minecraft.world.entity.LivingEntity");
   const r1 = await callTool("query_api", {
     className: "net.minecraft.world.entity.LivingEntity",
+    version: "1.20.1",
   });
   const content1 = JSON.parse(r1.result.content[0].text);
   assert.equal(content1.found, true, `LivingEntity API lookup failed: ${JSON.stringify(content1.suggestions)}`);
@@ -292,6 +296,7 @@ async function runTests() {
   const r2 = await callTool("query_api", {
     className: "net.minecraft.world.entity.LivingEntity",
     methodName: "getMaxHealth",
+    version: "1.20.1",
   });
   const content2 = JSON.parse(r2.result.content[0].text);
   assert.equal(content2.found, true, `getMaxHealth lookup failed: ${JSON.stringify(content2.suggestions)}`);
@@ -307,9 +312,26 @@ async function runTests() {
   console.log("[Test A3] Fuzzy: Blck (expect suggestions)");
   const r3 = await callTool("query_api", {
     className: "net.minecraft.world.level.block.entity.Blck",
+    version: "1.20.1",
   });
   const content3 = JSON.parse(r3.result.content[0].text);
+  assert.equal(content3.found, false, `Blck must not be a hit: ${JSON.stringify(content3.suggestions)}`);
+  const sug3 = (content3.suggestions ?? []).join(" ");
+  assert.ok(!/\bPack\b/.test(sug3), `Blck must not suggest Pack: ${sug3}`);
   console.log(`  found=${content3.found}  suggestions: ${content3.suggestions?.join(" | ") ?? "n/a"}`);
+  console.log();
+
+  console.log("[Test A3b] Handler ambiguous; Item unique simple name");
+  const rHandler = await callTool("query_api", { className: "Handler", version: "1.20.1" });
+  const cHandler = JSON.parse(rHandler.result.content[0].text);
+  assert.equal(cHandler.found, false, `Handler must not be a hit: ${JSON.stringify(cHandler)}`);
+  assert.ok(!cHandler.methods?.length, "Handler must not return methods");
+  const rItem = await callTool("query_api", { className: "Item", version: "1.20.1" });
+  const cItem = JSON.parse(rItem.result.content[0].text);
+  assert.equal(cItem.found, true, `Item simple name must hit: ${JSON.stringify(cItem.suggestions)}`);
+  assert.equal(cItem.className, "net.minecraft.world.item.Item");
+  assert.equal(cItem.autoCorrected, true);
+  console.log(`  Handler found=${cHandler.found}; Item autoCorrected=${cItem.autoCorrected}`);
   console.log();
 
   // ── 通用 doc 工具（非 forge 平台测试）──────────────────────────────────────
@@ -361,6 +383,7 @@ async function runTests() {
     dryRun: false,
     confirmed: true,
     modId: "sandboxmod",
+    neoforgeVersion: "20.4.237",
   });
   const cp1 = JSON.parse(rp1.result.content[0].text);
   // 保留安全行为：不得真正写入。允许沙箱错误，或强制降级为 dryRun 预览。
@@ -399,11 +422,42 @@ async function runTests() {
     "get_community_doc_full",
     "diagnose_data_paths",
     "crash_analyze",
+    "query_loader_api",
+    "search_loader_api",
+    "ingest_loader_api",
+    "detect_mod_project",
+    "activate_platform_pack",
+    "check_publish_ready",
+    "inspect_runtime",
   ]) {
     assert.ok(toolNames.includes(required), `tools/list missing ${required}`);
   }
-  assert.equal(toolNames.length, 55, `expected 55 tools, got ${toolNames.length}`);
+  // P1-1（2026-09-17）：基准不再钉死 80，动态取 registry 权威数（与 test-cli.mjs staleTotalClaims 同口径）。
+  const { listAllToolSchemas } = await import("./dist/tool-registry.js");
+  const expectedTools = listAllToolSchemas().length;
+  assert.equal(toolNames.length, expectedTools, `expected ${expectedTools} tools, got ${toolNames.length}`);
+  assert.ok(toolNames.includes("download_official_mdk"), "tools/list missing download_official_mdk");
+  for (const waveD of ["validate_at", "validate_aw"]) {
+    assert.ok(toolNames.includes(waveD), `tools/list missing ${waveD}`);
+  }
   console.log(`  tools=${toolNames.length}`);
+  console.log();
+
+  console.log("[Test L2] mixin_analyze deep:true → CACHE_MISS guidance (empty cache)");
+  const rl2 = await callTool("mixin_analyze", {
+    deep: true,
+    version: "1.20.1",
+    mixinsJson: JSON.stringify({ package: "com.example.mixin", mixins: ["com.example.mixin.FooMixin"] }),
+  });
+  const cl2 = JSON.parse(rl2.result.content[0].text);
+  assert.equal(cl2.ok, true, "static ok must stay true with deep:true");
+  assert.equal(cl2.deepResult.available, false, "empty cache → unavailable");
+  assert.equal(cl2.deepResult.action.code, "CACHE_MISS");
+  assert.ok(
+    cl2.deepResult.action.nextSteps.some((s) => s.includes("get_minecraft_source")),
+    "CACHE_MISS must guide to get_minecraft_source",
+  );
+  console.log(`  deepResult.available=${cl2.deepResult.available} action=${cl2.deepResult.action.code}`);
   console.log();
 
   // ── Community + diagnose + crash ────────────────────────────────────────────
@@ -456,6 +510,7 @@ async function runTests() {
 
   console.log("[Test C6] crash_analyze missing dependency");
   const rc6 = await callTool("crash_analyze", {
+    version: "1.20.1",
     crashReport:
       "---- Minecraft Crash Report ----\nFile: crash-2024-01-01_12.00.00-fml.txt\nMissing or unsupported mandatory dependencies: examplelib\n",
   });

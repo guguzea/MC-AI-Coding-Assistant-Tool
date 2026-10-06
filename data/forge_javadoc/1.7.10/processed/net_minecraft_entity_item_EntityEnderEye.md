@@ -1,1 +1,28 @@
 # EntityEnderEye
+
+**Inheritance:** java.lang.Object → net.minecraft.entity.Entity → net.minecraft.entity.item.EntityEnderEye
+
+## Class signature
+
+```java
+public class EntityEnderEye extends Entity
+```
+
+## Methods
+
+- `boolean canAttackWithItem()`
+- `protected void entityInit()`
+- `float getBrightness(float p_70013_1_)`
+- `int getBrightnessForRender(float p_70070_1_)`
+- `float getShadowSize()`
+- `boolean isInRangeToRenderDist(double p_70112_1_)`
+- `void moveTowards(double p_70220_1_, int p_70220_3_, double p_70220_4_)`
+- `void onUpdate()`
+- `void readEntityFromNBT(NBTTagCompound p_70037_1_)`
+- `void setVelocity(double p_70016_1_, double p_70016_3_, double p_70016_5_)`
+- `void writeEntityToNBT(NBTTagCompound p_70014_1_)`
+
+## Fields
+
+- `EntityEnderEye`
+- `EntityEnderEye`

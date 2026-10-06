@@ -1,10 +1,24 @@
 ---
 title: "FMLMessage"
-description: ""
+description: "public abstract class FMLMessage extends java.lang.Object"
 package: "net/minecraftforge/fml/common/network/internal"
 version: "1.8.9"
+forgeBuild: "11.15.1.2318"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.8.9-11.15.1.2318/net/minecraftforge/fml/common/network/internal/FMLMessage.html"
 sourceType: javadoc
 ---
 
 # FMLMessage
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.network.internal.FMLMessage
+
+## Class signature
+
+```java
+public abstract class FMLMessage extends java.lang.Object
+```
+
+## Constructors
+
+- `FMLMessage()`

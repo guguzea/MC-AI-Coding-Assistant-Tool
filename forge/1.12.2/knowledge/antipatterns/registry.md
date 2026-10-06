@@ -6,7 +6,7 @@
 
 ```java
 // ❌ 错误
-public static final Block MY_BLOCK = new Block(Block.Properties.create(Material.ROCK)); // 太早
+public static final Block MY_BLOCK = new Block(Material.ROCK); // 太早
 ```
 
 **原因：** 静态字段初始化在 RegistryEvent 触发前执行，Registry 系统尚未就绪。
@@ -19,7 +19,7 @@ public class ModBlocks {
     @SubscribeEvent
     public static void register(RegistryEvent.Register<Block> event) {
         event.getRegistry().register(
-            new Block(Block.Properties.create(Material.ROCK))
+            new Block(Material.ROCK)
                 .setRegistryName(MOD_ID, "my_block")
         );
     }
@@ -79,16 +79,10 @@ public class ModBlocks {
 // 方块实现了 createTileEntity() 但忘记注册
 ```
 
-**正确方案：** 在 RegistryEvent.Register<TileEntity> 中注册
+**正确方案：** 在 `GameRegistry.registerTileEntity` 中注册
 
 ```java
-@Mod.EventBusSubscriber(modid = MOD_ID)
-public class ModTileEntities {
-    @SubscribeEvent
-    public static void register(RegistryEvent.Register<TileEntity> event) {
-        TileEntity.register(MOD_ID + ":my_tile", MyTileEntity.class);
-    }
-}
+GameRegistry.registerTileEntity(MyTileEntity.class, new ResourceLocation(MOD_ID, "my_tile"));
 ```
 
 ---

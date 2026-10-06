@@ -10,7 +10,7 @@
 
 - Fabric 使用 `EnvType`（`CLIENT` / `SERVER`）区分运行环境
 - 客户端专用代码必须放在 `ClientModInitializer` 中
-- 服务端代码在 `FabricMod.onInitialize()` 中
+- 服务端代码在 `ModInitializer.onInitialize()` 中
 - **禁止**在共享代码中直接引用客户端类
 - 使用 `@Environment(EnvType.CLIENT)` 注解标记客户端方法
 
@@ -54,9 +54,9 @@ public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         // 仅客户端执行的代码
-        EntityRendererRegistry.register(...);
-        KeyBindingHelper.registerKeyBinding(...);
-        ClientSidePacketRegistry.INSTANCE.register(...);
+        // EntityRendererRegistry 注册：1.16.5 是实例形态（register 非 static），取法见 04-entity
+        KeyBindingHelper.registerKeyBinding(...);   // 该方法 1.16.5 摘要 modifiers=["public","static"]
+        ClientPlayNetworking.registerGlobalReceiver(PACKET_ID, (client, handler, buf, responseSender) -> {});
     }
 }
 ```
@@ -117,7 +117,7 @@ public class ExampleMod implements ModInitializer {
 // ✅ 正确：客户端逻辑放在 ClientModInitializer
 public class ExampleModClient implements ClientModInitializer {
     public void onInitializeClient() {
-        EntityRendererRegistry.register(...);
+        // 渲染器注册写在这里（1.16.5 实例形态与未核实字段名的口径见 04-entity）
     }
 }
 ```
@@ -129,7 +129,7 @@ public class ExampleModClient implements ClientModInitializer {
 {
   "required": true,
   "package": "com.example.examplemod.mixin",
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_8",  // 本档 Java 8：见 scaffold/src/main/resources/examplemod.mixins.json:5
   "client": ["client.ClientMixinClass"],
   "server": [],
   "mixins": ["common.CommonMixinClass"]

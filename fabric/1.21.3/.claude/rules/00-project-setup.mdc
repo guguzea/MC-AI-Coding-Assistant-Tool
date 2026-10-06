@@ -34,8 +34,8 @@
 # 仅重新编译资源文件
 ./gradlew processResources
 
-# 刷新 Loom（修复 mappings 问题后必需执行）
-./gradlew clean loom
+# 刷新映射后的源码（修复 mappings 问题后执行；任务名以 ./gradlew tasks 为准）
+./gradlew clean genSources
 
 # 在 IDEA 中同步项目后，使用 IDE 内置构建
 ```
@@ -48,7 +48,7 @@
   minecraft_version=1.21.3
   yarn_mappings=1.21.3+build.2
   loader_version=0.16.9
-  fabric_api_version=0.200.1+build.3
+  fabric_api_version=0.110.0+1.21.3
   ```
 - **禁止**在 `build.gradle` 中直接写版本号，必须引用 `${minecraft_version}` 等属性
 
@@ -92,7 +92,7 @@ IF 报错包含 "Could not find net.fabricmc:yarn"
 IF 报错包含 "Mixin injection failed"
   → 确认 fabric.mixins.json 格式正确
   → 确认 mixin 包的包名与 fabric.mixins.json 中的 package 一致
-  → 运行 ./gradlew clean loom
+  → 运行 ./gradlew clean genSources
 
 IF 报错包含 "No resource bundling found"
   → 这是正常的（非客户端打包时），可忽略
@@ -104,7 +104,7 @@ IF 报错包含 "No resource bundling found"
 
 ```groovy
 plugins {
-    id 'fabric-loom' version '1.3-SNAPSHOT'
+    id 'fabric-loom' version '1.8'   // 与本档 scaffold/build.gradle:2 同值；旧示例写 1.3-SNAPSHOT 属 1.20.1 模板残留（见下方「Loom 版本口径」）
     id 'maven-publish'
     id 'eclipse'
     id 'idea'
@@ -152,7 +152,7 @@ processResources {
 tasks.named('jar').configure {
     manifest {
         attributes([
-            "Fabric-ModuleType": "Lib",
+            "Fabric-ModuleType": "Lib",  // 装饰性 jar manifest 属性，Loader 不读；模组元数据一律看 fabric.mod.json（本档官方模板血统的 1.21.11/scaffold/build.gradle 无此属性）
             "Implementation-Title": project.name,
             "Implementation-Version": project.jar.archiveVersion,
             "Implementation-Vendor": project.maven_group
@@ -160,6 +160,8 @@ tasks.named('jar').configure {
     }
 }
 ```
+
+> **Loom 版本口径（F185，读值日期 2026-09-13）**：本档原先三处互不相同 —— 本节示例与 `knowledge/antipatterns/gradle.md:41` / `:113`、`.cursor/skills/mc-kotlin.md:23` 写 `1.3-SNAPSHOT`，而唯一真机构建过的 `scaffold/build.gradle:2` 钉 `1.8`。现统一取 **本档 scaffold 实钉值 `1.8`**；`1.3-SNAPSHOT` 的上游最后一次发布是 2024-01-04（`https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml` + 该目录 `Last-Modified`），属 1.20.x 时代，不是 1.21.3 的可用组合。**未核实**：上游 1.8 线只有 `1.8.0-alpha.*` 与 `1.8.1`–`1.8.13`，探测不到裸 `1.8` 的 pom（`net/fabricmc/fabric-loom/1.8/fabric-loom-1.8.pom` → HTTP 404）；scaffold 裸 `1.8` 是否可解析归 S25a 处理，本代理不改钉值。
 
 ---
 
@@ -195,8 +197,8 @@ tasks.named('jar').configure {
 }
 ```
 
-- `id` 禁止包含 `-`，必须全小写
+- `id` 必须全小写；允许字母/数字/下划线/连字符（官方示例 `example-mod`）
 - `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
-- `entrypoints` 中的类必须实现 `FabricMod` 接口
+- `entrypoints` 中的类必须实现 `ModInitializer`（client 为 `ClientModInitializer`）
 - `depends` 中的 `fabricloader`、`minecraft` 是必需依赖
 - `environment`：`"*"` 表示全平台，`"client"` 仅客户端，`"server"` 仅服务端

@@ -1,4 +1,4 @@
-﻿---
+---
 description: 09 — 反模式库
 ---
 
@@ -77,16 +77,16 @@ private static final String MOD_ID = "examplemod";
 
 ---
 
-## 方块/BlockEntity 相关
+## 方块/TileEntity 相关
 
-### ❌ 在 `BlockEntity.read()` 或构造函数中读取世界数据
+### ❌ 在 `TileEntity.load()` 或构造函数中读取世界数据
 
 ```java
 // 错误
 @Override
-public void load(CompoundNBT nbt) {
-    super.load(nbt);
-    World world = this.getWorld(); // ❌ world 可能为 null 或 world 未完全加载
+public void load(BlockState state, CompoundNBT nbt) { // 语料 tileentities_tileentity.md:38；本档无 read(CompoundNBT) 单参形
+    super.load(state, nbt);
+    World world = this.getLevel(); // ❌ getWorld() = MCP 层名（165 official 构件实证：TileEntity#getLevel）
     if (world.getBlockState(pos).getBlock() == Blocks.DIAMOND_BLOCK) {
         this.activate();
     }
@@ -98,11 +98,11 @@ public void load(CompoundNBT nbt) {
 **正确方案**：在 `onLoad()` 中处理需要世界数据的逻辑
 
 ```java
-// onLoad() 在 BlockEntity 进入 world 后调用，此时 world 已可用
+// onLoad() 在 TileEntity 进入 world 后调用，此时 world 已可用（TODO(未核实)：onLoad() 本档语料 0 命中，成员名以 IDE 为准）
 @Override
 public void onLoad() {
     super.onLoad();
-    if (this.world != null && !this.world.isRemote) {
+    if (this.level != null && !this.level.isClientSide) { // 165 official TileEntity 字段 = level（无 this.world，MCP/SRG 层名）
         // 基于世界的初始化逻辑
     }
 }
@@ -110,7 +110,7 @@ public void onLoad() {
 
 ---
 
-### ❌ 忘记在 `BlockEntity.remove()` 中清理监听器
+### ❌ 忘记在 `TileEntity.remove()` 中清理监听器（remove() 本档语料未背书，未核实，禁止照抄）
 
 ```java
 // 错误
@@ -149,7 +149,7 @@ public void remove() {
 @SubscribeEvent
 public static void onMessage(MyMessage message, Supplier<NetworkEvent.Context> ctx) {
     ServerPlayerEntity player = ctx.get().getSender();
-    player.getServerWorld().setBlockState(player.getPosition(), Blocks.AIR.getDefaultState()); // ❌ 不安全
+    player.getCommandSenderWorld().setBlock(player.blockPosition(), Blocks.AIR.defaultBlockState(), 2); // ❌ 不安全
 }
 ```
 
@@ -163,7 +163,7 @@ public static void onMessage(MyMessage message, Supplier<NetworkEvent.Context> c
     ctx.get().enqueueWork(() -> {
         ServerPlayerEntity player = ctx.get().getSender();
         if (player != null) {
-            player.getServerWorld().setBlockState(player.getPosition(), Blocks.AIR.getDefaultState());
+            player.getCommandSenderWorld().setBlock(player.blockPosition(), Blocks.AIR.defaultBlockState(), 2);
         }
     });
     ctx.get().setPacketHandled(true);
@@ -216,7 +216,7 @@ public void onServerTick(TickEvent.ServerTickEvent event) {
 // 错误（客户端代码）
 @SubscribeEvent
 public void onRender(RenderGameOverlayEvent.Post event) {
-    world.setBlockState(pos, Blocks.DIRT.getDefaultState()); // ❌ 禁止在渲染线程修改世界
+    world.setBlock(pos, Blocks.DIRT.defaultBlockState(), 3); // ❌ 禁止在渲染线程修改世界
 }
 ```
 

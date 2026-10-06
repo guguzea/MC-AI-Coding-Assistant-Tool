@@ -1,10 +1,28 @@
 ---
 title: "MinecartInteractEvent"
-description: ""
+description: "public class MinecartInteractEvent extends MinecartEvent"
 package: "net/minecraftforge/event/entity/minecart"
 version: "1.8.9"
+forgeBuild: "11.15.1.2318"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.8.9-11.15.1.2318/net/minecraftforge/event/entity/minecart/MinecartInteractEvent.html"
 sourceType: javadoc
 ---
 
 # MinecartInteractEvent
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.eventhandler.Event → net.minecraftforge.event.entity.EntityEvent → net.minecraftforge.event.entity.minecart.MinecartEvent → net.minecraftforge.event.entity.minecart.MinecartInteractEvent
+
+## Class signature
+
+```java
+public class MinecartInteractEvent extends MinecartEvent
+```
+
+## Constructors
+
+- `MinecartInteractEvent(EntityMinecart minecart, EntityPlayer player)`
+
+## Fields
+
+- `EntityPlayer player`

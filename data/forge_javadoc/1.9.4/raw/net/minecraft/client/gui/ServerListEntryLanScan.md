@@ -1,10 +1,31 @@
 ---
 title: "ServerListEntryLanScan"
-description: ""
+description: "public class ServerListEntryLanScan extends java.lang.Object implements GuiListExtended.IGuiListEntry"
 package: "net/minecraft/client/gui"
 version: "1.9.4"
+forgeBuild: "12.17.0.2051"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.9.4-12.17.0.2051/net/minecraft/client/gui/ServerListEntryLanScan.html"
 sourceType: javadoc
 ---
 
 # ServerListEntryLanScan
+
+**Inheritance:** java.lang.Object → net.minecraft.client.gui.ServerListEntryLanScan
+
+## Class signature
+
+```java
+public class ServerListEntryLanScan extends java.lang.Object implements GuiListExtended.IGuiListEntry
+```
+
+## Constructors
+
+- `ServerListEntryLanScan()`
+
+## Methods
+
+- `void drawEntry(int slotIndex, int x, int y, int listWidth, int slotHeight, int mouseX, int mouseY, boolean isSelected)`
+- `boolean mousePressed(int slotIndex, int mouseX, int mouseY, int mouseEvent, int relativeX, int relativeY)`
+- `void mouseReleased(int slotIndex, int x, int y, int mouseEvent, int relativeX, int relativeY)`
+- `void setSelected(int p_178011_1_, int p_178011_2_, int p_178011_3_)`

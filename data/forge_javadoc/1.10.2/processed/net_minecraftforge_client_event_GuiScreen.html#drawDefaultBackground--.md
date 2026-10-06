@@ -1,1 +1,0 @@
-# GuiScreen.html#drawDefaultBackground--

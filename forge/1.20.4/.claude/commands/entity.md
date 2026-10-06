@@ -1,4 +1,4 @@
-﻿---
+---
 name: mc-entity
 description: Minecraft Forge 实体开发。创建生物、实体属性、AI 目标、实体渲染器。触发词：实体、Entity、LivingEntity、EntityType、MobCategory、EntityRenderer
 platform: forge
@@ -32,7 +32,7 @@ ENTITY_TYPES.register(modEventBus);
 ## 实体类基础结构
 
 ```java
-public class MyEntity extends LivingEntity {
+public class MyEntity extends Mob {
     protected MyEntity(EntityType<? extends MyEntity> type, Level level) {
         super(type, level);
         this.noPhysics = true;
@@ -48,15 +48,11 @@ public class MyEntity extends LivingEntity {
         this.targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
-    @Override
-    protected void registerAttributes() {
-        super.registerAttributes();
-        // 注册实体属性（生命值、移动速度、攻击伤害等）
-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0);
-        this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3);
-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(3.0);
-        // 自定义属性
-        this.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(0.5);
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+            .add(Attributes.MAX_HEALTH, 20.0D)
+            .add(Attributes.MOVEMENT_SPEED, 0.3D)
+            .add(Attributes.ATTACK_DAMAGE, 3.0D);
     }
 
     @Override
@@ -97,7 +93,7 @@ public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityMod
         super(context, new MyEntityModel<>(context.bakeLayer(MyEntityModel.LAYER_LOCATION)), 0.5f);
         // 添加层（如 ItemInHandLayer）
         this.addLayer(new ItemInHandLayer<>(this,
-            context.getItemRenderer(), context.getBlockRenderer()));
+            context.getItemInHandRenderer()));
     }
 
     @Override
@@ -229,7 +225,10 @@ public class MyEntity extends LivingEntity {
         super.animateTick();
         if (!this.level().isClientSide) return;
         // 客户端：驱动动画状态机
-        this.idleAnimationState.tryTransition(MyEntityModel.ANIMATION_LOCATION);
+        // TODO(未核实)：AnimationState 无 tryTransition —— 本档 api-index 实测方法仅 start(int) /
+        //   startIfStopped(int) / animateWhen(boolean,int) / updateTime(float,float) / stop() / ifStarted(...)；
+        //   原写法引用的 Java 版 JSON 动画（AnimationDefinition）加载路径在本档语料 0 命中，
+        //   正确的驱动写法（含时间参数来源）待 ingest_loader_api 入库原版 jar 后核实。
     }
 }
 ```

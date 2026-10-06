@@ -1,4 +1,4 @@
-﻿---
+---
 name: mc-gui
 description: Fabric GUI/Screen 开发。Screen、HandledScreens、ScreenHandler。触发词：GUI、Screen、HandledScreens、ScreenHandler
 platform: fabric
@@ -9,13 +9,15 @@ mappings: yarn
 
 # GUI 开发（Fabric 1.17.1）
 
+Yarn 移位是 `transferSlot`。不要抄 wiki 现页 `quickMove`。容器屏：`ScreenRegistry.register` 或 `HandledScreens.register`。
+
 ## 快速开始
 
 ```java
 // 服务端：ScreenHandler
 public class MyScreenHandler extends ScreenHandler {
     public MyScreenHandler(int syncId, PlayerInventory playerInventory) {
-        super(ModScreenHandlers.MY_SCREEN, syncId);
+        super(MY_SCREEN, syncId);
         // ...
     }
 }
@@ -37,7 +39,7 @@ public class MyScreen extends Screen {
     @Override
     protected void init() {
         addDrawableChild(new ButtonWidget(width/2-50, height/2, 100, 20,
-            Text.literal("OK"), btn -> this.close()));
+            new LiteralText("OK"), btn -> this.onClose()));
     }
 }
 
@@ -68,6 +70,7 @@ IF 需要服务端数据同步
 - ❌在 `onInitialize()` 中注册 `HandledScreens` — 服务端崩溃
 - ❌在 Screen 中直接修改服务端数据 — 通过 ScreenHandler 同步
 - ❌忘记 `super.render()` — 背景和子元素不渲染
+- ❌抄 wiki 现页 `quickMove` — 本档 Yarn 名是 `transferSlot`
 
 ## 扩展点
 

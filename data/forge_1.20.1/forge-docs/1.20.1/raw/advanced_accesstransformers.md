@@ -1,8 +1,10 @@
-# Access Transformers
-
-> 来源：https://docs.minecraftforge.net/en/1.20.1/advanced/accesstransformers
-> 版本：1.20.1
-
+---
+version: "1.20.1"
+forgeVersion: "47.2.0"
+chapter: "advanced/accesstransformers"
+source: "https://docs.minecraftforge.net/en/1.20.1/advanced/accesstransformers/"
+sourceType: mkdocs
+---
 # Access Transformers
 
 Access Transformers (ATs for short) allow for widening the visibility and modifying the `final` flags of classes, methods, and fields. They allow modders to access and modify otherwise inaccessible members in classes outside their control.
@@ -13,12 +15,14 @@ The [specification document](https://github.com/MinecraftForge/AccessTransformer
 
 Adding an Access Transformer to your mod project is as simple as adding a single line into your `build.gradle`:
 
+
 ```
 // This block is where your mappings version is also specified
 minecraft {
   accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
 }
 ```
+
 
 After adding or modifying the Access Transformer, the gradle project must be refreshed for the transformations to take effect.
 
@@ -47,19 +51,35 @@ A special modifier `+f` and `-f` can be appended to the aforementioned modifiers
 
 ### Classes
 
-To target classes: ``` <access modifier> <fully qualified class name> ``` Inner classes are denoted by combining the fully qualified name of the outer class and the name of the inner class with a `$` as separator.
+To target classes:
+
+```
+<access modifier> <fully qualified class name>
+```
+
+Inner classes are denoted by combining the fully qualified name of the outer class and the name of the inner class with a `$` as separator.
 
 ### Fields
 
-To target fields: ``` <access modifier> <fully qualified class name> <field name> ```
+To target fields:
+
+```
+<access modifier> <fully qualified class name> <field name>
+```
+
 
 ### Methods
 
-Targeting methods require a special syntax to denote the method parameters and return type: ``` <access modifier> <fully qualified class name> <method name>(<parameter types>)<return type> ```
+Targeting methods require a special syntax to denote the method parameters and return type:
+
+```
+<access modifier> <fully qualified class name> <method name>(<parameter types>)<return type>
+```
+
 
 #### Specifying Types
 
-Also called &ldquo;descriptors&rdquo;: see the [Java Virtual Machine Specification, SE 8, sections 4.3.2 and 4.3.3](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.3.2) for more technical details.
+Also called “descriptors”: see the [Java Virtual Machine Specification, SE 8, sections 4.3.2 and 4.3.3](https://docs.oracle.com/javase/specs/jvms/se8/html/jvms-4.html#jvms-4.3.2) for more technical details.
 
 - `B` - `byte`, a signed byte
 - `C` - `char`, a Unicode character code point in UTF-16
@@ -72,13 +92,14 @@ Also called &ldquo;descriptors&rdquo;: see the [Java Virtual Machine Specificati
 - `[` - references one dimension of an array
 - Example: `[[S` refers to `short[][]`
 - `L<class name>;` - references a reference type
-- Example: `Ljava/lang/String;` refers to `java.lang.String` reference type _*${1}_
+- Example: `Ljava/lang/String;` refers to `java.lang.String` reference type *(note the use of slashes instead of periods)*
 - `(` - references a method descriptor, parameters should be supplied here or nothing if no parameters are present
 - Example: `<method>(I)Z` refers to a method that requires an integer argument and returns a boolean
 - `V` - indicates a method returns no value, can only be used at the end of a method descriptor
 - Example: `<method>()V` refers to a method that has no arguments and returns nothing
 
 ## Examples
+
 
 ```
 # Makes public the ByteArrayToKeyFunction interface in Crypt

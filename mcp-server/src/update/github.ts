@@ -3,15 +3,28 @@
  */
 
 import { actionable, type ActionEnvelope } from "../utils/actionable.js";
-import { isNewer, looksLikePrereleaseTag } from "./semver.js";
+import {
+  collectErrorText,
+  getLastGithubFetchMeta,
+  githubFetch,
+  networkFailureNextSteps,
+  type FetchFn,
+} from "./http.js";
+import { gitDescribeVsRemote, isNewer, looksLikePrereleaseTag } from "./semver.js";
+
+export type { FetchFn } from "./http.js";
 
 export type UpdateChannel = "stable" | "latest" | "tag";
+
+const RELEASE_LIST_MAX_PAGES = 5;
 
 export interface GhAsset {
   name: string;
   size: number;
   browser_download_url: string;
   content_type?: string;
+  /** GitHub Release API 的 `digest`，如 `sha256:abc...` */
+  digest?: string;
 }
 
 export interface GhRelease {
@@ -31,8 +44,6 @@ export interface FetchReleaseResult {
   action?: ActionEnvelope;
   rateLimitRetryAfter?: number;
 }
-
-export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 export function defaultUpdateRepo(): string {
   return process.env.MC_SKILL_UPDATE_REPO?.trim() || "guguzea/MC-AI-Coding-Assistant-Tool";
@@ -61,6 +72,44 @@ export function isPrereleaseRelease(r: GhRelease): boolean {
   return looksLikePrereleaseTag(r.tag_name);
 }
 
+function httpStatusAction(status: number): ActionEnvelope {
+  if (status === 404) {
+    return actionable(
+      "UPDATE_CHECK_FAILED",
+      `GitHub API 失败: HTTP 404（仓库或 Release 不存在）`,
+      [
+        `确认 MC_SKILL_UPDATE_REPO（当前默认 ${defaultUpdateRepo()}）`,
+        "确认该仓库已发布 GitHub Release",
+        "可选配置 GitHub token",
+      ],
+      ["mc_skill_update", "get_server_status"],
+    );
+  }
+  if (status === 401 || status === 403) {
+    return actionable(
+      "UPDATE_CHECK_FAILED",
+      `GitHub API 失败: HTTP ${status}（鉴权/权限）`,
+      ["检查 MC_SKILL_GITHUB_TOKEN / GITHUB_TOKEN", "确认 token 对目标仓库有权读取 Release"],
+      ["mc_skill_update"],
+    );
+  }
+  return actionable(
+    "UPDATE_CHECK_FAILED",
+    `GitHub API 失败: HTTP ${status}`,
+    ["检查网络与 MC_SKILL_UPDATE_REPO", "稍后重试", "可选配置 GitHub token"],
+    ["mc_skill_update", "get_server_status"],
+  );
+}
+
+function networkFailureAction(err: unknown, url: string): ActionEnvelope {
+  return actionable(
+    "UPDATE_CHECK_FAILED",
+    `无法连接 GitHub: ${collectErrorText(err)} @ ${url}`,
+    networkFailureNextSteps(),
+    ["mc_skill_update"],
+  );
+}
+
 async function parseGithubResponse(res: Response): Promise<FetchReleaseResult> {
   if (res.status === 429) {
     const retryAfter = Number(res.headers.get("retry-after") || "60");
@@ -78,60 +127,133 @@ async function parseGithubResponse(res: Response): Promise<FetchReleaseResult> {
   if (!res.ok) {
     return {
       ok: false,
-      action: actionable(
-        "UPDATE_CHECK_FAILED",
-        `GitHub API 失败: HTTP ${res.status}`,
-        ["检查网络与 MC_SKILL_UPDATE_REPO", "稍后重试", "可选配置 GitHub token"],
-        ["mc_skill_update", "get_server_status"],
-      ),
+      action: httpStatusAction(res.status),
     };
   }
-  const json = (await res.json()) as GhRelease | GhRelease[];
-  return { ok: true, release: Array.isArray(json) ? undefined : json };
-}
-
-export async function fetchReleasesList(
-  repo: string,
-  fetchImpl: FetchFn = fetch,
-  perPage = 30,
-): Promise<{ ok: boolean; releases?: GhRelease[]; action?: ActionEnvelope }> {
-  const url = `https://api.github.com/repos/${repo}/releases?per_page=${perPage}`;
+  let json: GhRelease | GhRelease[];
   try {
-    const res = await fetchImpl(url, { headers: apiHeaders() });
-    if (res.status === 429) {
-      const retryAfter = Number(res.headers.get("retry-after") || "60");
-      return {
-        ok: false,
-        action: actionable(
-          "UPDATE_RATE_LIMITED",
-          "GitHub API 限速 (429)",
-          [`等待约 ${retryAfter}s 后重试`, "可设置 MC_SKILL_GITHUB_TOKEN"],
-          ["mc_skill_update"],
-        ),
-      };
-    }
-    if (!res.ok) {
-      return {
-        ok: false,
-        action: actionable(
-          "UPDATE_CHECK_FAILED",
-          `GitHub API 失败: HTTP ${res.status}`,
-          ["检查网络与 MC_SKILL_UPDATE_REPO", "稍后重试"],
-          ["mc_skill_update"],
-        ),
-      };
-    }
-    const releases = (await res.json()) as GhRelease[];
-    return { ok: true, releases: releases.filter((r) => !r.draft) };
+    json = (await res.json()) as GhRelease | GhRelease[];
   } catch (err) {
     return {
       ok: false,
       action: actionable(
         "UPDATE_CHECK_FAILED",
-        `无法连接 GitHub: ${(err as Error).message}`,
-        ["检查网络 / 代理", "稍后重试"],
+        `GitHub 响应不是合法 JSON: ${(err as Error).message}`,
+        ["检查代理/镜像是否改写了响应", "不要把解析失败当成连不上 GitHub"],
         ["mc_skill_update"],
       ),
+    };
+  }
+  if (Array.isArray(json) || !json || typeof json !== "object" || typeof (json as GhRelease).tag_name !== "string") {
+    return {
+      ok: false,
+      action: actionable(
+        "UPDATE_CHECK_FAILED",
+        "GitHub 响应无法解析为单个 release（数组或缺少 tag_name）",
+        ["改用 releases 列表接口", "检查代理/镜像是否改写了 JSON"],
+        ["mc_skill_update"],
+      ),
+    };
+  }
+  return { ok: true, release: json as GhRelease };
+}
+
+function encodeGithubRepoPath(repo: string): string {
+  return repo
+    .split("/")
+    .map((p) => encodeURIComponent(p))
+    .join("/");
+}
+
+export async function fetchReleasesList(
+  repo: string,
+  fetchImpl: FetchFn = githubFetch,
+  perPage = 30,
+): Promise<{ ok: boolean; releases?: GhRelease[]; action?: ActionEnvelope }> {
+  const all: GhRelease[] = [];
+  const encoded = encodeGithubRepoPath(repo);
+  let lastUrl = `https://api.github.com/repos/${encoded}/releases?per_page=${perPage}&page=1`;
+  try {
+    for (let page = 1; page <= RELEASE_LIST_MAX_PAGES; page++) {
+      const url = `https://api.github.com/repos/${encoded}/releases?per_page=${perPage}&page=${page}`;
+      lastUrl = url;
+      const res = await fetchImpl(url, { headers: apiHeaders() });
+      if (res.status === 429) {
+        const retryAfter = Number(res.headers.get("retry-after") || "60");
+        return {
+          ok: false,
+          action: actionable(
+            "UPDATE_RATE_LIMITED",
+            "GitHub API 限速 (429)",
+            [`等待约 ${retryAfter}s 后重试`, "可设置 MC_SKILL_GITHUB_TOKEN"],
+            ["mc_skill_update"],
+          ),
+        };
+      }
+      if (!res.ok) {
+        return {
+          ok: false,
+          action: httpStatusAction(res.status),
+        };
+      }
+      let batch: GhRelease[];
+      try {
+        batch = (await res.json()) as GhRelease[];
+      } catch (err) {
+        return {
+          ok: false,
+          action: actionable(
+            "UPDATE_CHECK_FAILED",
+            `GitHub 响应不是合法 JSON: ${(err as Error).message}`,
+            ["检查代理/镜像是否改写了响应", "不要把解析失败当成连不上 GitHub"],
+            ["mc_skill_update"],
+          ),
+        };
+      }
+      // A-8 BB-1（成立）：200 的**对象**体（非数组）此前与「空数组」同走 `break` ⇒ 被静默当成
+      // 「仓库没有 Release」。两者必须分开：前者是结构化异常，后者才是正常的「没有更多页」。
+      if (!Array.isArray(batch)) {
+        return {
+          ok: false,
+          action: actionable(
+            "UPDATE_CHECK_FAILED",
+            "GitHub releases 响应不是数组（代理/镜像可能改写了 JSON 结构）",
+            ["检查代理/镜像是否改写了响应结构（对照 MC_SKILL_GITHUB_API_BASE）", "稍后重试或改用单 Release 接口"],
+            ["mc_skill_update"],
+          ),
+        };
+      }
+      if (batch.length === 0) break;
+      // C3：列表路径必须与单 release 路径（:147）同形校验元素 —— 消费者
+      // （update/index.ts 的 pickDataAssets / release.tag_name）会解引用 .assets/.tag_name。
+      const valid = batch.filter(
+        (r): r is GhRelease =>
+          !!r &&
+          typeof r === "object" &&
+          typeof (r as GhRelease).tag_name === "string" &&
+          Array.isArray((r as GhRelease).assets),
+      );
+      if (batch.length > 0 && valid.length === 0) {
+        // 200 的畸形体不得被静默当成「仓库没有 Release」。
+        return {
+          ok: false,
+          action: actionable(
+            "UPDATE_CHECK_FAILED",
+            "GitHub releases 列表元素无法解析（元素缺少 tag_name 或 assets）",
+            ["检查代理/镜像是否改写了 JSON 结构", "稍后重试或改用单 Release 接口"],
+            ["mc_skill_update"],
+          ),
+        };
+      }
+      all.push(...valid.filter((r) => !r.draft));
+      if (batch.length < perPage) break;
+      if (all.length >= 150) break;
+    }
+    return { ok: true, releases: all };
+  } catch (err) {
+    return {
+      ok: false,
+      action: networkFailureAction(err, lastUrl),
     };
   }
 }
@@ -143,7 +265,7 @@ export async function resolveRelease(opts: {
   fetchImpl?: FetchFn;
 }): Promise<FetchReleaseResult & { notes?: string }> {
   const repo = opts.repo ?? defaultUpdateRepo();
-  const fetchImpl = opts.fetchImpl ?? fetch;
+  const fetchImpl = opts.fetchImpl ?? githubFetch;
   const channel = opts.channel;
 
   try {
@@ -159,7 +281,7 @@ export async function resolveRelease(opts: {
           ),
         };
       }
-      const url = `https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(opts.tagName.trim())}`;
+      const url = `https://api.github.com/repos/${encodeGithubRepoPath(repo)}/releases/tags/${encodeURIComponent(opts.tagName.trim())}`;
       const res = await fetchImpl(url, { headers: apiHeaders() });
       const parsed = await parseGithubResponse(res);
       if (!parsed.ok || !parsed.release) return parsed;
@@ -199,50 +321,64 @@ export async function resolveRelease(opts: {
     }
     return { ok: true, release: stable, notes: truncateBody(stable.body) };
   } catch (err) {
+    const url = `https://api.github.com/repos/${encodeGithubRepoPath(repo)}/releases`;
     return {
       ok: false,
-      action: actionable(
-        "UPDATE_CHECK_FAILED",
-        `无法连接 GitHub: ${(err as Error).message}`,
-        ["检查网络 / 代理", "稍后重试"],
-        ["mc_skill_update"],
-      ),
+      action: networkFailureAction(err, url),
     };
   }
+}
+
+export function githubAssetSha256(asset: GhAsset): string | undefined {
+  const d = asset.digest?.trim();
+  const m = d?.match(/^sha256:([a-fA-F0-9]{64})$/i);
+  return m?.[1]?.toLowerCase();
 }
 
 export function pickDataAssets(release: GhRelease): {
   zip?: GhAsset;
   sums?: GhAsset;
+  checksumHex?: string;
   action?: ActionEnvelope;
 } {
-  const zip = release.assets.find((a) => /^mc-skill-data-full-.*\.zip$/i.test(a.name));
+  const zip =
+    release.assets.find((a) => /^mc-skill-data-full-.*\.zip$/i.test(a.name)) ??
+    release.assets.find((a) => /^data\.zip$/i.test(a.name));
   const sums = release.assets.find((a) => /^SHA256SUMS/i.test(a.name));
   if (!zip) {
     return {
       action: actionable(
         "DATA_ASSET_MISSING",
-        "Release 中未找到 mc-skill-data-full-*.zip",
+        "Release 中未找到 mc-skill-data-full-*.zip 或 data.zip",
         ["确认 Release 已上传数据包", "或 scope=tooling 只更新代码"],
         ["mc_skill_update"],
       ),
     };
   }
-  if (!sums) {
+  const checksumHex = githubAssetSha256(zip);
+  if (!sums && !checksumHex) {
     return {
       zip,
       action: actionable(
         "DATA_CHECKSUM_MISSING",
-        "Release 中未找到 SHA256SUMS*.txt",
+        "Release 中未找到 SHA256SUMS*.txt，且 data zip 无 GitHub digest",
         ["等待补齐 checksum 资产后再更新 data", "或 scope=tooling"],
         ["mc_skill_update"],
       ),
     };
   }
-  return { zip, sums };
+  return { zip, sums, checksumHex };
 }
 
-export function toolingNeedsUpdate(localVersion: string, remoteTag: string): boolean {
+export { getLastGithubFetchMeta };
+
+export function toolingNeedsUpdate(
+  localVersion: string,
+  remoteTag: string,
+  gitDescribe?: string,
+): boolean {
+  const vs = gitDescribeVsRemote(gitDescribe, remoteTag);
+  if (vs === "ahead" || vs === "equal") return false;
   return isNewer(remoteTag, localVersion);
 }
 
@@ -251,13 +387,12 @@ export function dataNeedsUpdate(
   remoteTag: string,
   localAsset: string | undefined,
   remoteAsset: string,
+  gitDescribe?: string,
 ): boolean {
+  const vs = gitDescribeVsRemote(gitDescribe, remoteTag);
+  if (vs === "ahead" || vs === "equal") return false;
   if (!localTag) return true;
-  if (localTag !== remoteTag) return isNewer(remoteTag, localTag) || stripSimple(localTag) !== stripSimple(remoteTag);
+  if (localTag !== remoteTag) return isNewer(remoteTag, localTag);
   if (localAsset && localAsset !== remoteAsset) return true;
   return false;
-}
-
-function stripSimple(t: string): string {
-  return t.trim().replace(/^v/i, "");
 }

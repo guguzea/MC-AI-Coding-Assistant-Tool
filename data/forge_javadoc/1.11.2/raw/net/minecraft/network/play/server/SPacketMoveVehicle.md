@@ -1,10 +1,36 @@
 ---
 title: "SPacketMoveVehicle"
-description: ""
+description: "public class SPacketMoveVehicle extends java.lang.Object implements Packet<INetHandlerPlayClient>"
 package: "net/minecraft/network/play/server"
 version: "1.11.2"
+forgeBuild: "13.20.0.2228"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.11.2-13.20.0.2228/net/minecraft/network/play/server/SPacketMoveVehicle.html"
 sourceType: javadoc
 ---
 
 # SPacketMoveVehicle
+
+**Inheritance:** java.lang.Object → net.minecraft.network.play.server.SPacketMoveVehicle
+
+## Class signature
+
+```java
+public class SPacketMoveVehicle extends java.lang.Object implements Packet<INetHandlerPlayClient>
+```
+
+## Constructors
+
+- `SPacketMoveVehicle()`
+- `SPacketMoveVehicle(Entity entityIn)`
+
+## Methods
+
+- `float getPitch()`
+- `double getX()`
+- `double getY()`
+- `float getYaw()`
+- `double getZ()`
+- `void processPacket(INetHandlerPlayClient handler)`
+- `void readPacketData(PacketBuffer buf)`
+- `void writePacketData(PacketBuffer buf)`

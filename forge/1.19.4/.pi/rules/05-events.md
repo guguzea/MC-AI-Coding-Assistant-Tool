@@ -1,4 +1,4 @@
-﻿---
+---
 description: 05 — 事件系统
 ---
 
@@ -21,8 +21,10 @@ description: 05 — 事件系统
 
 | 事件总线 | 使用场景 | 订阅方式 |
 |----------|----------|----------|
-| `Bus.FORGE` | Forge 原生事件（Registry、LivingDrops 等） | `@Mod.EventBusSubscriber(bus = Bus.FORGE)` |
-| `Bus.MOD` | Mod 自定义事件 | 手动 `event.addListener(this::method)` |
+| `Bus.FORGE`（游戏总线，默认） | 游戏内事件（PlayerInteract、LivingDrops、`AttachCapabilitiesEvent` 等） | `@Mod.EventBusSubscriber(bus = Bus.FORGE)` |
+| `Bus.MOD`（Mod 总线） | FML 生命周期与**注册**事件（`RegisterEvent`、`NewRegistryEvent`、`FMLCommonSetupEvent` 等） | `@Mod.EventBusSubscriber(bus = Bus.MOD)` 或 mod 构造器内 `modEventBus.addListener(...)` |
+
+> 证据：本档语料 `concepts_events.md:28-29`「// This event is on the mod bus」→ `modEventHandler(RegisterEvent event)`、`:33-34`「// This event is on the forge bus」→ `AttachCapabilitiesEvent<Entity>`；`concepts_lifecycle.md:3,5`（生命周期/注册事件 fired on the mod-specific event bus，用 `@EventBusSubscriber(bus = Bus.MOD)`）、`:34`（本档注册事件 = `NewRegistryEvent` + `RegisterEvent`）。**在 `Bus.FORGE` 上订阅 `RegisterEvent` 永不触发。**
 
 ### Dist（物理端）约束
 
@@ -65,7 +67,7 @@ if (FMLEnvironment.dist == Dist.CLIENT) {
 ```
 IF 监听玩家右键点击方块
   → PlayerInteractEvent.RightClickBlock（或 RightClickItem）
-  → 注意：此事件仅在服务端触发
+  → 注意：此事件双侧触发（客户端+服务端），改世界前用 level.isClientSide 守卫
 
 IF 监听生物死亡
   → LivingDeathEvent
@@ -100,18 +102,18 @@ IF 监听数据包加载
   → 仅在 DataGenerator 运行期间
 
 IF 监听 Tick（每帧逻辑）
-  → TickEvent.ServerTickEvent / WorldTickEvent
+  → TickEvent.ServerTickEvent / LevelTickEvent（Forge 45+/1.19.4 起更名）
   → 注意：不要在 Tick 中做重操作，会导致卡顿
 
 IF 监听 Capability 附加
-  → AttachCapabilitiesEvent<Entity / Block / Item / Chunk>
+  → AttachCapabilitiesEvent<Entity / BlockEntity / ItemStack / Level / LevelChunk>
 
 IF 监听服务端/客户端启动
   → FMLCommonSetupEvent
   → FMLClientSetupEvent
 
 IF 监听 Registry 注册
-  → RegistryEvent.Register<T>
+  → RegisterEvent（必须订阅在 Bus.MOD / modEventBus；挂 Bus.FORGE 永不触发）
   → 参考 01-registry.mdc
 ```
 
@@ -202,7 +204,7 @@ public class ModSetup {
 public class ClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        // KeyBinding 在 RegisterKeyMappingsEvent 中注册
+        // KeyMapping 在 RegisterKeyMappingsEvent 中注册
     }
 
     @SubscribeEvent
@@ -212,32 +214,36 @@ public class ClientSetup {
 }
 ```
 
-KeyBinding 注册应使用 `RegisterKeyMappingsEvent` + `event.register()`，而非 `KeyMappingRegistry.registerKeyBinding()`。
+KeyMapping 注册应使用 `RegisterKeyMappingsEvent` + `event.register()`，而非 `KeyMappingRegistry.registerKeyBinding()`。
 
 ## 示例：Capability 附加事件
 
 ```java
 @SubscribeEvent
 public static void onAttachEntityCapabilities(AttachCapabilitiesEvent<Entity> event) {
-    if (event.getObject() instanceof Player player) {
+    if (event.getObject() instanceof Player) {
         event.addCapability(
             new ResourceLocation(ExampleMod.MOD_ID, "my_capability"),
-            new ICapabilityProvider<>() {
+            // ICapabilityProvider 是非泛型接口（addCapability 的第二参数就是裸类型）；要落盘就实现
+            // ICapabilitySerializable<T extends Tag>，这里把类型实参取成 CompoundTag
+            new ICapabilitySerializable<CompoundTag>() {
                 private final MyCapability instance = new MyCapability();
+                private final LazyOptional<MyCapability> opt = LazyOptional.of(() -> this.instance);
+
+                // 双参 getCapability 是唯一的抽象方法；单参重载是 default，不用覆写
+                @Override
+                public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+                    return cap == ExampleMod.MY_CAPABILITY ? this.opt.cast() : LazyOptional.empty();
+                }
 
                 @Override
                 public CompoundTag serializeNBT() {
-                    return instance.saveNBT();
+                    return this.instance.saveNBT();
                 }
 
                 @Override
                 public void deserializeNBT(CompoundTag nbt) {
-                    instance.loadNBT(nbt);
-                }
-
-                @Override
-                public boolean invalid() {
-                    return false;
+                    this.instance.loadNBT(nbt);
                 }
             }
         );
@@ -245,4 +251,4 @@ public static void onAttachEntityCapabilities(AttachCapabilitiesEvent<Entity> ev
 }
 ```
 
-> 关键点：`AttachCapabilitiesEvent` 可以在 Entity、Block、Item、Chunk 上附加 Capability，每个只能附加一次（ID 唯一）。`deserializeNBT` 在 `invalid()` 返回 true 时不会被调用。
+> 关键点：`AttachCapabilitiesEvent` 的泛型只有 Entity / BlockEntity / ItemStack / Level / LevelChunk 五种，且不能更具体——要给 `Player` 附加也得订阅 `<Entity>` 再 `instanceof` 收窄。每个只能附加一次（ID 唯一）。`ExampleMod.MY_CAPABILITY` 是本模组持有的 `Capability` 句柄，`saveNBT()` / `loadNBT(...)` 是 `MyCapability` 自己的方法。provider 生命周期结束时必须 `LazyOptional#invalidate`：自有 Entity / BlockEntity 在 `invalidateCaps()` 里做，非自有 provider 用 `AttachCapabilitiesEvent#addListener(Runnable)` 传入失效逻辑。

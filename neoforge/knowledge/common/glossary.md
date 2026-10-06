@@ -27,24 +27,28 @@
 
 ## 注册表
 
-### NeoForgeRegistries
-: NeoForge 所有内置注册表的静态持有类。通过 `NeoForgeRegistries.BLOCKS`、`NeoForgeRegistries.ITEMS` 等字段访问。
+### Registries / BuiltInRegistries
+: Vanilla 注册表键（`Registries.BLOCK`、`Registries.ITEM` 等）。NeoForge 的 `DeferredRegister.create(Registries.BLOCK, modId)` 注册方块/物品；扩展注册表用 `DeferredRegister.createBlocks(modId)` / `createItems(modId)`。
 
 ### ResourceKey
 : Vanilla 注册表的键（如 `Registries.BIOME`），用于 `DeferredRegister.create(ResourceKey, modId)`。
 
-### NeoForgeRegistries.Keys
-: NeoForge 注册表的键集合，通过 `NeoForgeRegistries.Keys.XXX` 访问 `ResourceKey`。
+### NeoForgeRegistries.Keys（历史）
+: 旧文档中的 `NeoForgeRegistries.Keys.XXX` 已弃用；方块/物品请用 `Registries.BLOCK` / `Registries.ITEM`，或 `DeferredRegister.createBlocks(modId)` / `createItems(modId)`。
 
 ---
 
 ## 构建系统
 
+### ModDevGradle（MDG）
+: NeoForge 官方 Gradle 插件之一，插件 id `net.neoforged.moddev`，DSL 入口 `neoForge { version = project.neo_version }` + `parchment { }` + `runs { }`。本仓 9 份 `neoforge/<ver>/scaffold/build.gradle` 用它（`1.20.4` 钉 `2.0.143`，其余 8 份钉 `2.0.144`）。
+
 ### NeoGradle
-: NeoForge 官方的 Gradle 插件，处理 Minecraft 反编译、映射、应用补丁等。ForgeGradle 的继承者。
+: 官方 Mod Generator 对同版另提供的另一套插件，插件 id `net.neoforged.gradle.userdev`（maven.neoforged.net 最新 `7.1.38`，2026-09-11 实测）。DSL 与 MDG 不同名，两套不能同工程混上。
+: 注意：裸 `net.neoforged.gradle` 是 **旧 Forge 时代**的 NeoGradle，插件门户上最新只到 `6.0.21`；`net.minecraftforge.gradle` 则是 ForgeGradle，只属于 Forge 档。
 
 ### Foojay Toolchains
-: Gradle 插件，通过 `org.gradle.toolchains.foojay-resolver-convention` 自动下载正确的 Java JDK。
+: Gradle 插件，通过 `org.gradle.toolchains.foojay-resolver-convention` 自动下载正确的 Java JDK。本仓 8 份 `neoforge/<ver>/scaffold/settings.gradle` 钉 `1.0.0`（`26.1` 档 scaffold 只有 `README.md` / `build.gradle` / `src`，没有 settings.gradle）。
 
 ### userdev
 : NeoGradle 的特殊分类器 artifact，包含开发环境所需的 MCP 配置和反编译工具。
@@ -87,10 +91,10 @@
 
 | 映射层 | 说明 |
 |--------|------|
-| **mojang** | Minecraft 的原始混淆名（srg），如 `aqm`、`b_` |
+| **mojang** | Mojang 官方可读映射名（**不是** SRG/混淆名） |
 | **mcp** | Forge/NeoForge 维护的中间映射（已废弃，由 official 取代） |
-| **official** | MCP 的官方版本，Mojang 混淆名 + MCP 映射 |
+| **official** | Mojang 官方发布的可读映射（即 mojmap，**不是** SRG/混淆名） |
 | **yarn** | Fabric 社区的映射，与 MCP 类似 |
 | **parchment** | 基于 mojang 的社区映射，补充了参数名和 javadoc |
 
-> 注：NeoForge 1.20.4 主要使用 **official**（即 mojang）和 **parchment** 两种映射通道。
+> 注：NeoForge 1.20.4 主要使用 **official**（即 mojmap/官方可读名）和 **parchment** 两种映射通道。

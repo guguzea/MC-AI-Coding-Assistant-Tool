@@ -1,4 +1,4 @@
-﻿---
+---
 description: Client-Server separation and GUI (Forge 1.20.1)
 ---
 
@@ -52,7 +52,7 @@ if (FMLEnvironment.dist == Dist.CLIENT) {
 Player interacts
       │
       ▼
-Block#use (Server) ──► creates MenuProvider ──► openContainer (Server)
+Block#use (Server) ──► creates MenuProvider ──► player.openMenu (Server)  // Player/ServerPlayer#openMenu(MenuProvider)
                                                        │
                                                        ▼
                                               ContainerMenu + Screen pair
@@ -82,9 +82,12 @@ IF inventory with multiple slots
 // 1. Define the Menu class
 public class MyMenu extends AbstractContainerMenu {
     public MyMenu(int windowId, Inventory inv, FriendlyByteBuf extraData) {
-        super(MY_MENU_TYPE.get(), windowId);
+        super(MyMenuTypes.MY_MENU.get(), windowId);
         // slot layout...
     }
+
+    // 客户端 2 参构造：SimpleMenuProvider 工厂只提供 (windowId, inv)，extraData 缺省为 null
+    public MyMenu(int windowId, Inventory inv) { this(windowId, inv, null); }
 
     // Shift-click transfer logic
     @Override
@@ -104,14 +107,14 @@ public static final DeferredRegister<MenuType<?>> MENUS =
 
 public static final RegistryObject<MenuType<MyMenu>> MY_MENU =
     MENUS.register("my_menu",
-        () -> IContainerFactory.of(MyMenu::new)
+        () -> IForgeMenuType.create(MyMenu::new)
     );
 ```
 
 ## Screen registration (CLIENT ONLY)
 
 ```java
-@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     @SubscribeEvent
     public static void init(FMLClientSetupEvent event) {
@@ -130,8 +133,9 @@ private final ContainerData dataSlots = new ContainerData() {
     @Override public int getCount() { return 1; }
 };
 
-// In Menu constructor
-super(menuType, windowId, inventory, extraData, dataSlots);
+// In Menu constructor —— AbstractContainerMenu 只有 (MenuType, int) 一个构造器
+super(menuType, windowId);
+this.addDataSlots(dataSlots);   // ContainerData 须显式加入才会同步；inventory / extraData 在构造器体内自行 addSlot(...)
 
 // Set from server
 menu.dataSlots.set(0, newValue); // Triggers sync to client automatically
@@ -162,19 +166,9 @@ public class MyBlock extends Block {
     public MenuProvider getMenuProvider(BlockState state, Level level,
             BlockPos pos) {
         return new SimpleMenuProvider(
-            (windowId, inv, player) -> new MyMenu(windowId, inv, InvMenu.noGlobalStd()), // wrong
+            (windowId, inv, player) -> new MyMenu(windowId, inv),
             Component.literal("My Menu")
         );
-        // Better: use IContainerFactory with the registered MenuType
-        return new MenuProvider() {
-            @Override public Component getDisplayName() {
-                return Component.literal("My Menu");
-            }
-            @Override public AbstractContainerMenu createMenu(int windowId,
-                    Inventory inv, Player player) {
-                return new MyMenu(windowId, inv, player);
-            }
-        };
     }
 }
 ```

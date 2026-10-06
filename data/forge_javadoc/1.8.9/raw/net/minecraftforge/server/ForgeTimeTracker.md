@@ -1,10 +1,34 @@
 ---
 title: "ForgeTimeTracker"
-description: ""
+description: "public class ForgeTimeTracker extends java.lang.Object"
 package: "net/minecraftforge/server"
 version: "1.8.9"
+forgeBuild: "11.15.1.2318"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.8.9-11.15.1.2318/net/minecraftforge/server/ForgeTimeTracker.html"
 sourceType: javadoc
 ---
 
 # ForgeTimeTracker
+
+**Inheritance:** java.lang.Object → net.minecraftforge.server.ForgeTimeTracker
+
+## Class signature
+
+```java
+public class ForgeTimeTracker extends java.lang.Object
+```
+
+## Methods
+
+- `static<any> getTileTimings()`
+- `static void trackEnd(Entity par1Entity)`
+- `static void trackEnd(TileEntity tileEntity)`
+- `static void trackStart(Entity par1Entity)`
+- `static void trackStart(TileEntity tileEntity)`
+
+## Fields
+
+- `static boolean tileEntityTracking`
+- `static int tileEntityTrackingDuration`
+- `static long tileEntityTrackingTime`

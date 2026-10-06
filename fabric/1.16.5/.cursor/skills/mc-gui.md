@@ -2,12 +2,14 @@
 name: mc-gui
 description: Fabric GUI/Screen 开发。Screen、HandledScreens、ScreenHandler。触发词：GUI、Screen、HandledScreens、ScreenHandler
 platform: fabric
-version: "1.20.1"
+version: "1.16.5"
 dependencies: []
 mappings: yarn
 ---
 
-# GUI 开发（Fabric 1.20.1）
+# GUI 开发（Fabric 1.16.5）
+
+Yarn 移位是 `transferSlot`，不是 wiki 现页的 `quickMove`。容器屏可用 `ScreenRegistry.register`（FAPI，loader-api 已核）或 `HandledScreens.register`（原版 / wiki）。`ScreenEvents.AFTER_INIT` 是静态字段。
 
 ## 快速开始
 
@@ -15,15 +17,15 @@ mappings: yarn
 // 服务端：ScreenHandler
 public class MyScreenHandler extends ScreenHandler {
     public MyScreenHandler(int syncId, PlayerInventory playerInventory) {
-        super(ModScreenHandlers.MY_SCREEN, syncId);
+        super(MY_SCREEN, syncId);
         // ...
     }
 }
 
 // 注册 ScreenHandler
-private static final RegistrySupplier<ScreenHandlerType<MyScreenHandler>> MY_SCREEN =
+private static final ScreenHandlerType<MyScreenHandler> MY_SCREEN =
     Registry.register(
-        Registries.MENU,
+        Registry.SCREEN_HANDLER,
         new Identifier(MOD_ID, "my_screen"),
         new ScreenHandlerType<>(MyScreenHandler::new)
     );
@@ -36,8 +38,8 @@ public class MyScreen extends Screen {
 
     @Override
     protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal("OK"),
-            btn -> this.close()).dimensions(width/2-50, height/2, 100, 20).build());
+        addButton(new ButtonWidget(width / 2 - 50, height / 2, 100, 20,
+            new LiteralText("OK"), btn -> this.onClose()));
     }
 }
 
@@ -45,7 +47,7 @@ public class MyScreen extends Screen {
 public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        HandledScreens.register(MY_SCREEN.get(), MyScreen::new);
+        HandledScreens.register(MY_SCREEN, MyScreen::new);
     }
 }
 ```
@@ -60,7 +62,7 @@ IF 容器型界面（箱子）
   → ScreenHandler + HandledScreens
 
 IF 需要服务端数据同步
-  → TypedScreenHandlerFactory
+  → NamedScreenHandlerFactory
 ```
 
 ## 常见错误
@@ -68,6 +70,7 @@ IF 需要服务端数据同步
 - ❌在 `onInitialize()` 中注册 `HandledScreens` — 服务端崩溃
 - ❌在 Screen 中直接修改服务端数据 — 通过 ScreenHandler 同步
 - ❌忘记 `super.render()` — 背景和子元素不渲染
+- ❌抄 wiki 现页 `quickMove` — 本档 Yarn 名是 `transferSlot`
 
 ## 扩展点
 

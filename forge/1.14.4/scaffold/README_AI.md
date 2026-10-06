@@ -24,16 +24,17 @@
    - `mod_version` - 版本号
    - `mod_group_id` - Java 包名
 3. 重命名 Java 包和类
-4. 运行 `./gradlew setupDecompWorkspace` 初始化
-5. 运行 `./gradlew idea` 或 `./gradlew eclipse` 生成 IDE 项目
+4. 运行 `./gradlew build` 初始化（本档用 **ForgeGradle 3.+**，`setupDecompWorkspace` 是 FG2 任务，本档不存在）
+5. 运行 `./gradlew genEclipseRuns` 或 `./gradlew genIntellijRuns` 生成 IDE 运行配置（FG3 形态；`idea`/`eclipse` 任务属 FG2）
 
 ## 版本信息
 
 - Minecraft: 1.14.4
-- Forge: 28.2.0
-- Java: 11
-- Gradle: 7.6
-- Mappings: MCP snapshot
+- Forge: 28.2.26（官方 MDK 推荐号）
+- Java: 8
+- Gradle: 4.9
+- ForgeGradle: 3.+（buildscript classpath，与官方 MDK 一致）
+- Mappings: snapshot 20190719-1.14.3
 
 ## 目录结构
 
@@ -47,3 +48,10 @@ src/main/resources/
 │   └── mods.toml
 └── pack.mcmeta
 ```
+
+## 兼容声明（钉值）
+
+- 本目录 `gradle.properties` / `build.gradle` 里的版本钉值随 modloader 与工具链演进，**可能过期或与最新构建不兼容**。实测例：`fabric-language-kotlin` 1.14.1 要求 `fabricloader >=0.19.5`，而某档钉 0.19.3 时 `runClient` 在依赖解析阶段直接拒启（`Incompatible mods found!`，无崩溃报告）。
+- **钉值仅供参考，一律以实际解析结果与该 loader / 库的官方发布为准**；引用前按当前 maven / Modrinth 事实核对。
+- 发现钉值过期或有误，请提 issue：<https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues>
+

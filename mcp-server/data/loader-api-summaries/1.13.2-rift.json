@@ -1,0 +1,257 @@
+{
+  "file": "1.13.2-rift",
+  "mappingsVersion": "mcp-1.13.2",
+  "mapping": "mcp",
+  "skippedExpansion": true,
+  "source": "official-raw",
+  "classCount": 8,
+  "classes": [
+    {
+      "fqcn": "org.dimdev.rift.listener.BlockAdder",
+      "simpleName": "BlockAdder",
+      "pkg": "org.dimdev.rift.listener",
+      "methods": [
+        {
+          "name": "registerBlocks",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "registerBlocks(...)"
+        }
+      ],
+      "apiStatusInternal": false,
+      "environment": false,
+      "file": "BlockAdder.java"
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.CustomPayloadHandler",
+      "simpleName": "CustomPayloadHandler",
+      "pkg": "org.dimdev.rift.listener",
+      "methods": [
+        {
+          "name": "clientHandlesChannel",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "clientHandlesChannel(...)"
+        },
+        {
+          "name": "clientHandleCustomPayload",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "clientHandleCustomPayload(...)"
+        },
+        {
+          "name": "serverHandlesChannel",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "serverHandlesChannel(...)"
+        },
+        {
+          "name": "serverHandleCustomPayload",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "serverHandleCustomPayload(...)"
+        }
+      ],
+      "apiStatusInternal": false,
+      "environment": false,
+      "file": "CustomPayloadHandler.java"
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.client.GameGuiAdder",
+      "simpleName": "GameGuiAdder",
+      "pkg": "org.dimdev.rift.listener.client",
+      "methods": [
+        {
+          "name": "displayGui",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "displayGui(...)"
+        },
+        {
+          "name": "displayContainerGui",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "displayContainerGui(...)"
+        }
+      ],
+      "apiStatusInternal": false,
+      "environment": false,
+      "file": "GameGuiAdder.java"
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.ItemAdder",
+      "simpleName": "ItemAdder",
+      "pkg": "org.dimdev.rift.listener",
+      "methods": [
+        {
+          "name": "registerItems",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "registerItems(...)"
+        }
+      ],
+      "apiStatusInternal": false,
+      "environment": false,
+      "file": "ItemAdder.java"
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.MessageAdder",
+      "simpleName": "MessageAdder",
+      "pkg": "org.dimdev.rift.listener",
+      "methods": [
+        {
+          "name": "registerMessages",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "registerMessages(...)"
+        }
+      ],
+      "apiStatusInternal": false,
+      "environment": false,
+      "file": "MessageAdder.java"
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.client.OverlayRenderer",
+      "simpleName": "OverlayRenderer",
+      "pkg": "org.dimdev.rift.listener.client",
+      "methods": [
+        {
+          "name": "renderOverlay",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "renderOverlay(...)"
+        }
+      ],
+      "apiStatusInternal": false,
+      "environment": false,
+      "file": "OverlayRenderer.java"
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.PacketAdder",
+      "simpleName": "PacketAdder",
+      "pkg": "org.dimdev.rift.listener",
+      "methods": [
+        {
+          "name": "registerPacket",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "registerPacket(...)"
+        },
+        {
+          "name": "registerHandshakingPackets",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "registerHandshakingPackets(...)"
+        },
+        {
+          "name": "registerPlayPackets",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "registerPlayPackets(...)"
+        },
+        {
+          "name": "registerStatusPackets",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "registerStatusPackets(...)"
+        },
+        {
+          "name": "registerLoginPackets",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "registerLoginPackets(...)"
+        }
+      ],
+      "apiStatusInternal": false,
+      "environment": false,
+      "file": "PacketAdder.java"
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.TileEntityTypeAdder",
+      "simpleName": "TileEntityTypeAdder",
+      "pkg": "org.dimdev.rift.listener",
+      "methods": [
+        {
+          "name": "registerTileEntityTypes",
+          "returnType": "?",
+          "parameters": [],
+          "modifiers": [],
+          "signature": "registerTileEntityTypes(...)"
+        }
+      ],
+      "apiStatusInternal": false,
+      "environment": false,
+      "file": "TileEntityTypeAdder.java"
+    }
+  ],
+  "fetched": [
+    {
+      "url": "https://raw.githubusercontent.com/DimensionalDevelopment/Rift/master/src/main/java/org/dimdev/rift/listener/MessageAdder.java",
+      "status": 304,
+      "ok": true,
+      "note": "cache"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/DimensionalDevelopment/Rift/master/src/main/java/org/dimdev/rift/listener/PacketAdder.java",
+      "status": 304,
+      "ok": true,
+      "note": "cache"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/DimensionalDevelopment/Rift/master/src/main/java/org/dimdev/rift/listener/CustomPayloadHandler.java",
+      "status": 304,
+      "ok": true,
+      "note": "cache"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/DimensionalDevelopment/Rift/master/src/main/java/org/dimdev/rift/listener/BlockAdder.java",
+      "status": 304,
+      "ok": true,
+      "note": "cache"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/DimensionalDevelopment/Rift/master/src/main/java/org/dimdev/rift/listener/ItemAdder.java",
+      "status": 304,
+      "ok": true,
+      "note": "cache"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/DimensionalDevelopment/Rift/master/src/main/java/org/dimdev/rift/listener/TileEntityTypeAdder.java",
+      "status": 304,
+      "ok": true,
+      "note": "cache"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/DimensionalDevelopment/Rift/master/src/main/java/org/dimdev/rift/listener/client/GameGuiAdder.java",
+      "status": 304,
+      "ok": true,
+      "note": "cache"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/DimensionalDevelopment/Rift/master/src/main/java/org/dimdev/rift/listener/client/OverlayRenderer.java",
+      "status": 304,
+      "ok": true,
+      "note": "cache"
+    }
+  ],
+  "note": "源码只在 $MC_SKILL_CACHE，不入库。缺 mappingsVersion 视为无效。",
+  "fqcnIndexCount": 0,
+  "loaders": [
+    "rift"
+  ]
+}

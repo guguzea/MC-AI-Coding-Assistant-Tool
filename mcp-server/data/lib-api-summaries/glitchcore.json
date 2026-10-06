@@ -1,0 +1,50 @@
+{
+  "slug": "glitchcore",
+  "modId": "glitchcore",
+  "id": "authored/lib-glitchcore",
+  "role": "author_shared",
+  "source": {
+    "shard": "jsonl",
+    "dirs": [
+      "glitchcore"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:25:27.833Z",
+  "versions": {
+    "1.10.2": {
+      "packages": [
+        "glitchcore.block"
+      ],
+      "classes": [
+        "glitchcore.block.BlockHelper",
+        "glitchcore.block.GFBlock",
+        "glitchcore.block.IGFBlock",
+        "glitchcore.block.IGFBlockContainer"
+      ],
+      "methods": {
+        "glitchcore.block.BlockHelper": [
+          "registerBlock(ResourceLocation, Block)"
+        ],
+        "glitchcore.block.GFBlock": [
+          "func_180646_a(IBlockState, World, BlockPos)",
+          "func_180639_a(World, BlockPos, IBlockState, EntityPlayer, EnumHand, ItemStack, EnumFacing, float, float, float)",
+          "func_189540_a(IBlockState, World, BlockPos, Block)"
+        ],
+        "glitchcore.block.IGFBlock": [
+          "getCollisionBoundingBox(IBlockState, IBlockAccess, BlockPos)",
+          "onBlockActivated(World, BlockPos, IBlockState, EntityPlayer, EnumHand, EnumFacing, float, float, float)",
+          "neighborChanged(IBlockState, World, BlockPos, Block, BlockPos)"
+        ],
+        "glitchcore.block.IGFBlockContainer": [
+          "func_180646_a(IBlockState, World, BlockPos)",
+          "func_180639_a(World, BlockPos, IBlockState, EntityPlayer, EnumHand, ItemStack, EnumFacing, float, float, float)",
+          "func_189540_a(IBlockState, World, BlockPos, Block)"
+        ]
+      },
+      "sampleCount": 4
+    }
+  },
+  "classCount": 4,
+  "methodCount": 10
+}

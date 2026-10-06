@@ -1,4 +1,4 @@
-﻿---
+---
 description: 00 — 项目结构与构建
 ---
 
@@ -21,7 +21,7 @@ description: 00 — 项目结构与构建
 
 #### 禁止的操作
 
-- ❌ 不要手动运行 `build` 任务以外的 Gradle 命令（`compileJava`、`processResources` 等应通过 `build` 间接触发）
+- ❌ 不要用 `compileJava` 代替完整 `build`；需要单独刷新资源时可以跑 `processResources`
 - ❌ 不要修改 `build.gradle` 中的 `minecraft` 和 `forge` 版本号（这两个版本号必须与项目目标版本匹配）
 - ❌ 不要删除或注释 `minecraft` 和 `forge` 配置块中的任何必需行
 - ❌ 不要混用 Fabric 的 `loom` 插件和 Forge 的 `forge` 插件
@@ -47,9 +47,9 @@ description: 00 — 项目结构与构建
 - `gradle.properties` 必须包含：
   ```properties
   minecraft_version=1.19.4
-  forge_version=43.2.0
-  mappings_version=1.19.4-2023.04.04
-  loader_version=43.2.0
+  forge_version=45.4.0
+  mapping_version=2023.06.26-1.19.4
+  loader_version=45.4.0
   ```
   > 注意：
   > - `build.gradle` 中引用时用 `mapping_version`（不带 s），属性名必须与 `build.gradle` 中的 `${property名}` 完全一致
@@ -59,7 +59,7 @@ description: 00 — 项目结构与构建
 ### Mappings 约束
 
 - Forge 1.19.4 推荐使用 **Parchment**（带参数名和 javadoc）
-- `gradle.properties` 中的 `mappings_version` 对应 Parchment 版本
+- `gradle.properties` 中的 `mapping_version` 对应 Parchment 版本
 - **禁止**在 `build.gradle` 中切换到 `yarn`（除非用户明确要求且项目已适配）
 - Parchment 映射将混淆的 Minecraft 方法映射为可读名称，并提供参数名
 
@@ -79,7 +79,7 @@ src/main/java/
 src/main/resources/
 ├── META-INF/
 │   └── mods.toml       # Forge 元数据（必需）
-├── pack.mcmeta         # 资源包标识（必需，1.19.4 使用 pack_format=9）
+├── pack.mcmeta         # 资源包标识（必需，1.19.4 资源包 pack_format=13；数据包为 12）
 └── assets/
     └── {modid}/        # 资源文件
         ├── lang/
@@ -124,7 +124,7 @@ IF 报错包含 "Incompatible Java version"
 
 IF 报错包含 "Could not find net.minecraftforge:forge"
   → 确认 build.gradle 中 minecraft_version 和 forge_version 版本匹配
-  → Forge 版本对应关系：1.19.4 → 43.x.x
+  → Forge 版本对应关系：1.19.4 → 45.x.x
 
 IF 报错包含 "No resource bundling found"
   → 这是正常的（非客户端打包时），可忽略
@@ -246,7 +246,7 @@ license = "MIT"               # 可选，许可证
 [[dependencies.examplemod]]
 modId = "forge"               # 必需
 mandatory = true              # 必需
-versionRange = "[43,)"        # 必需：Forge 版本范围
+versionRange = "[45,)"        # 必需：Forge 版本范围（证据：scaffold/gradle.properties:10 forge_version_range=[45,)）
 ordering = "NONE"             # 可选：NONE / BEFORE / AFTER
 side = "BOTH"                # 可选：BOTH / CLIENT / SERVER
 
@@ -261,4 +261,4 @@ side = "BOTH"
 - `modId` 禁止包含 `-`，必须全小写
 - `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
 - `[[dependencies.xxx]]` 的 `modId` 必须与外层 `modId` 一致
-- `loaderVersion` 的格式：`"[43,)"` 表示 Forge 43 及以上
+- `loaderVersion` 的格式：`"[45,)"` 表示 Forge / FML 45 及以上（本档实值证据：`scaffold/gradle.properties:11` `loader_version_range=[45,)`，同文件 `:10` `forge_version_range=[45,)`）

@@ -6,7 +6,7 @@
 
 | 维度 | Forge | Fabric |
 |------|-------|--------|
-| 入口注解 | `@Mod` | `FabricMod` 接口 + entrypoint |
+| 入口注解 | `@Mod` | `ModInitializer` 接口 + entrypoint |
 | Mod 配置 | `mods.toml` | `fabric.mod.json` |
 | 注册方式 | `DeferredRegister` + modEventBus | `Registry.register()` |
 | 注册时机 | `RegisterEvent` 自动触发 | `onInitialize()` 方法中执行 |
@@ -82,8 +82,8 @@ dependencies {
 public class ExampleMod {
     public static final String MOD_ID = "examplemod";
 
-    public ExampleMod(FMLJavaModLoadingContext context) {
-        IEventBus modEventBus = context.getModBus();
+    public ExampleMod() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
     }
@@ -92,13 +92,13 @@ public class ExampleMod {
 
 ```java
 // ✅ Fabric
-public class ExampleMod implements FabricMod {
+public class ExampleMod implements ModInitializer {
     public static final String MOD_ID = "examplemod";
 
     @Override
     public void onInitialize() {
         // 所有注册在此执行
-        Registry.register(Registries.ITEM, new Identifier(MOD_ID, "my_item"),
+        Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "my_item"),
             new Item(new Item.Settings()));
     }
 }
@@ -119,10 +119,10 @@ public static final RegistryObject<Block> MY_BLOCK = BLOCKS.register("my_block",
     () -> new Block(BlockBehaviour.Properties.of(Material.STONE)));
 
 // ✅ Fabric
-private static final RegistrySupplier<Block> MY_BLOCK = Registry.register(
+private static final Block MY_BLOCK = Registry.register(
     Registries.BLOCK,
-    new Identifier(MOD_ID, "my_block"),
-    new Block(FabricBlockSettings.copyOf(Blocks.STONE))
+    Identifier.of(MOD_ID, "my_block"),
+    new Block(AbstractBlock.Settings.copy(Blocks.STONE))
 );
 ```
 
@@ -140,7 +140,7 @@ public void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
 }
 
 // ✅ Fabric
-PlayerConnectEvents.JOIN.register((player, sender, server) -> {
+ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
     // 处理玩家加入
 });
 ```
@@ -151,7 +151,8 @@ PlayerConnectEvents.JOIN.register((player, sender, server) -> {
 
 ```java
 // Forge mixin 配置 (build.gradle)
-plugins { id 'org.spongepowered.mixin' version '0.7.+' }
+// 官方 1.20.1 Forge MDK **没有** `id 'org.spongepowered.mixin' version '0.7.+'`。Mixin 随 Forge 提供；核不到本档插件坐标就停。
+// 不要写：plugins { id 'org.spongepowered.mixin' version '0.7.+' }
 mixin { add sourceSets.main, "${mod_id}.refmap.json" }
 
 // ✅ Fabric mixin 配置（由 Loom 管理）
@@ -185,24 +186,21 @@ public class ModMessages {
     public static void register() { INSTANCE.registerMessage(ID++, MyMessage.class, ...); }
 }
 
-// ✅ Fabric 1.21.x
+// ✅ Fabric 1.21.x Yarn
 public record MyPayload(int data) implements CustomPayload {
     public static final CustomPayload.Id<MyPayload> ID =
-        new CustomPayload.Id<>(new Identifier(MOD_ID, "my_packet"));
-
-    public static MyPayload read(FriendlyByteBuf buf) {
-        return new MyPayload(buf.readInt());
-    }
+        new CustomPayload.Id<>(Identifier.of(MOD_ID, "my_packet"));
+    public static final PacketCodec<RegistryByteBuf, MyPayload> CODEC =
+        PacketCodec.tuple(PacketCodecs.VAR_INT, MyPayload::data, MyPayload::new);
 
     @Override
-    public void write(FriendlyByteBuf buf) {
-        buf.writeInt(this.data);
+    public Id<? extends CustomPayload> getId() {
+        return ID;
     }
 }
 
-// 在 onInitialize() 中注册
-PayloadTypeRegistry.c2s().register(MyPayload.ID, MyPayload::read);
-PayloadTypeRegistry.s2c().register(MyPayload.ID, MyPayload::read);
+PayloadTypeRegistry.playC2S().register(MyPayload.ID, MyPayload.CODEC);
+PayloadTypeRegistry.playS2C().register(MyPayload.ID, MyPayload.CODEC);
 ```
 
 ---
@@ -221,15 +219,16 @@ public void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
     }
 }
 
-// ✅ Fabric 1.21.x
-public static final Key<MyData> MY_DATA = Key.create(
-    Registries.ATTACHMENT_TYPE,
-    new Identifier(MOD_ID, "my_data")
-);
+// ✅ Fabric 1.21.x Yarn
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.util.Identifier;
 
-// 使用
-entity.getData(MY_DATA);           // 获取
-entity.setData(MY_DATA, data);    // 设置
+public static final AttachmentType<Integer> CLICKS =
+    AttachmentRegistry.create(Identifier.of(MOD_ID, "clicks"));
+
+entity.setAttached(CLICKS, 1);
+Integer n = entity.getAttached(CLICKS);
 ```
 
 ---
@@ -242,7 +241,7 @@ entity.setData(MY_DATA, data);    // 设置
 | `PlayerEntity` | `PlayerEntity`（相同）|
 | `sendChatMessage()` | `sendMessage(Text)` |
 | `world.getBlockState(pos)` | `world.getBlockState(pos)`（相同）|
-| `BlockBehaviour.Properties` | `FabricBlockSettings` |
+| `BlockBehaviour.Properties`（`of()` / `ofFullCopy()`） | `AbstractBlock.Settings`（`create()` / `copy()`；本档 Fabric API 已无 `FabricBlockSettings`） |
 | `CreativeModeTab` | `ItemGroup` |
 | `Items.DIAMOND_SWORD` | `Items.DIAMOND_SWORD`（相同）|
 

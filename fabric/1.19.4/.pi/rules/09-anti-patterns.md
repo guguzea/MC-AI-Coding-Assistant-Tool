@@ -1,4 +1,4 @@
-﻿---
+---
 description: 09 — 反模式库
 ---
 
@@ -24,7 +24,7 @@ description: 09 — 反模式库
 
 ```java
 // ❌ 错误
-public class ExampleMod implements FabricMod {
+public class ExampleMod implements ModInitializer {
     private static final Item MY_ITEM = new Item(new Item.Settings());
 
     // 类加载时注册，但应在 onInitialize() 中
@@ -34,8 +34,8 @@ public class ExampleMod implements FabricMod {
 }
 
 // ✅ 正确
-public class ExampleMod implements FabricMod {
-    private static final RegistrySupplier<Item> MY_ITEM =
+public class ExampleMod implements ModInitializer {
+    private static final Item MY_ITEM =
         Registry.register(Registries.ITEM, new Identifier(MOD_ID, "my_item"), new Item(new Item.Settings()));
 
     @Override
@@ -191,14 +191,14 @@ MyClass.class_12345 obj = new MyClass.class_12345();  // 错误！
 
 ## 5. Loom / Gradle 反模式
 
-### ❌ 忘记运行 ./gradlew clean loom
+### ❌ 运行不存在的 ./gradlew genSources（Gradle 无此任务）
 
 ```bash
 # ❌ 错误：Mappings 变更后直接 build
 ./gradlew build  # 可能不生效
 
-# ✅ 正确：Mappings 变更后先 clean 再 loom
-./gradlew clean loom
+# ✅ 正确：Mappings 变更后先 clean 再 genSources
+./gradlew clean genSources
 ```
 
 ### ❌ 混用 modImplementation 和 modApi
@@ -206,12 +206,12 @@ MyClass.class_12345 obj = new MyClass.class_12345();  // 错误！
 ```groovy
 // ❌ 错误：依赖传递性混淆
 dependencies {
-    modImplementation("net.fabric.sdk:fabric-api:0.76.1+1.19.4")  // 不传递依赖
+    modImplementation("net.fabricmc.fabric-api:fabric-api:0.87.2+1.19.4")  // 不传递依赖
 }
 
 // ✅ 正确：API 需要传递，实现不需要
 dependencies {
-    modApi("net.fabric.sdk:fabric-api:0.76.1+1.19.4")  // 传递依赖
+    modApi("net.fabricmc.fabric-api:fabric-api:0.87.2+1.19.4")  // 传递依赖
     modImplementation("com.example:third-party-mod:1.0.0")  // 不传递
 }
 ```
@@ -224,7 +224,7 @@ dependencies {
 
 ```java
 // ❌ 错误：MinecraftClient 仅存在于客户端
-public class ExampleMod implements FabricMod {
+public class ExampleMod implements ModInitializer {
     @Override
     public void onInitialize() {
         MinecraftClient client = MinecraftClient.getInstance();  // 服务端崩溃！

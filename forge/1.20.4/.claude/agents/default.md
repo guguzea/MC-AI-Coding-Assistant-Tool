@@ -8,6 +8,17 @@
 
 ---
 
+> **⚠️ Forge 1.20.4 `scaffold/` 与官方 MDK 存在代差（事实陈述，不是缺陷）—— 钉值以「实际编译能否跑通」为准，不以「与官方 MDK 对齐」为准。**
+> 保留理由：本档 scaffold 钉值已在本仓真机 build 记过账（`pack.meta.json` → `buildVerified: true`，覆盖 `:compileJava` + `:reobfJar`；进游戏后的行为未验），改值会使既有构建账失效。
+> 需要新版工具链：自行调用 `download_official_mdk`（默认 dryRun，只落到 `$MC_SKILL_CACHE`，不写仓库），再把返回值填进**你自己的工程**。
+
+> - Gradle Wrapper：本档 `scaffold/gradle/wrapper/gradle-wrapper.properties:3` → `gradle-8.5-bin` ↔ 官方 MDK `gradle-8.12.1-bin`
+> - ForgeGradle：本档 `scaffold/build.gradle:5` → `[6.0.16,6.2)` ↔ 官方 MDK `build.gradle:5` → `[6.0.16,6.2)`
+> - Parchment librarian 插件：本档 `scaffold/build.gradle:6` → `org.parchmentmc.librarian.forgegradle` `1.+` ↔ 官方 MDK 无此插件（未装 librarian）
+> - Forge：本档 `scaffold/gradle.properties:9` → `49.2.0` ↔ 官方 MDK `gradle.properties:16` → `49.2.0`（同）
+> - forge / loader version range：本档 `scaffold/gradle.properties:10-11` → `[49,)` / `[49,)` ↔ 官方 MDK `gradle.properties:18,20` → `[0,)` / `[0,)`
+> - mappings：本档 `scaffold/gradle.properties:16-17` → `parchment` / `2024.02.25-1.20.4` ↔ 官方 MDK `gradle.properties:35,38` → `official` / `1.20.4`
+
 ## 基本信息
 
 | 项目 | 值 |
@@ -16,7 +27,7 @@
 | Minecraft 版本 | 1.20.4 |
 | 注册模式 | `DeferredRegister`（推荐）/ `RegisterEvent`（备选） |
 | Java 版本 | **Java 17**（Forge 1.20.4 最低要求） |
-| Gradle | Gradle 8.x + ForgeGradle 14.x |
+| Gradle | Gradle 8.x + ForgeGradle `[6.0.16,6.2)`（官方 MDK 49.2.8 实证；不存在 FG 14.x） |
 | Mappings | **Parchment**（`minecraft "1.20.4"` 下推荐） |
 | 构建工具 | ForgeGradle（`build.gradle`） |
 
@@ -126,7 +137,7 @@ src/main/java/
 2. **不要用 Mixin 的 `@Inject` 在构造函数里修改 final 字段**：会导致游戏崩溃
 3. **不要在 `server` 包里放 `@OnlyIn(Dist.CLIENT)` 的代码**：客户端类会被服务端打包进 jar，导致混淆问题
 4. **不要忘记 `mods.toml` 中的 `dependencies`**：任何对 Forge API 的依赖必须声明
-5. **不要在 `FMLClientSetupEvent` 里直接执行游戏逻辑**：只用于注册 KeyBinding 和渲染器
+5. **不要在 `FMLClientSetupEvent` 里直接执行游戏逻辑**：只用于注册按键绑定（KeyMapping）和渲染器
 
 ---
 
@@ -135,7 +146,7 @@ src/main/java/
 1. 先读 `01-registry.mdc` 确认注册方式
 2. 再读对应主题的规则文件（如 `02-block.mdc`）
 3. 检查 `09-anti-patterns.mdc` 确认没有踩坑
-4. 最后运行 `validate_project` 自查（Phase 1.5 CLI 工具）
+4. 最后运行 `validate_project` 自查（`node mcp-server/dist/cli.js validate_project --project .`，或 MCP 工具 `validate_project`）
 
 ---
 
@@ -149,3 +160,18 @@ src/main/java/
 | DataGen | `DataGenerators` | 相同 | - |
 
 如果你发现用户的代码与本规则集描述不符，先询问 Minecraft 版本。
+
+## 配置（不落盘树级 mc-config）
+
+不要为本档新写 `mc-config` Skill。配置走仓库根 `knowledge/libs/all-platforms/mc-config/SKILL.md` + `generate_config`（工作流 `mc-config`）。LiteLoader / Rift / ModLoader / 基岩不要套 Cloth / ForgeConfigSpec。
+
+<!-- MC_SKILL_WORKFLOW_NOTE -->
+
+## 工作流提醒（人在环）
+
+完整流程（从零建工程 / 完整新方块 / GUI / 崩溃分诊 / 移植 / 真机循环 / 汉化 / 发布 / 反编译研究）才调 `get_workflow_template`；改已有代码、补方法、查文档走规则 + Skill + `search_*_docs`，不要先调工作流。
+
+- 汉化：`localize_mod`（diff / draft_zh / jar extract / pack_draft；无机器翻译）。
+- 崩溃分诊：`crash_analyze`。
+- 发布：`mc-publish` 工作流 + `check_publish_ready`；不代跑 Gradle、不拷 jar、不上传。
+- 写盘 / Gradle / 拷 jar / 上传均须用户确认（人在环）。

@@ -2,13 +2,102 @@
  * Tooling (git + npm) update path.
  */
 
-import { execFileSync } from "child_process";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { actionable, type ActionEnvelope } from "../utils/actionable.js";
 import { resolveRepoRoot } from "../utils/path.js";
 import { assertWritablePath, getAllowRootReal, nativeReal, isInsideReal } from "../utils/project-sandbox.js";
+import { DirLockBusyError } from "../utils/dir-lock.js";
+import { acquireUpdateApplyLock } from "./apply-lock.js";
 import { defaultUpdateRepo } from "./github.js";
+
+/**
+ * D-7：异步 execFile（promisify）替换 execFileSync。
+ * execFileSync 会同步阻塞整个 Node 事件循环：MCP 进程在 `git fetch/merge/stash` 与
+ * `npm ci && npm run build`（最长 600s）期间对所有其它请求停止响应，且无法取消。
+ * 超时值一律保持原样（30s / 120s / 600s）。
+ * 附注：promisify(execFile) 的重载不接受 stdio 选项（实测 TS2769），故原 stdio 配置被去掉；
+ * 但实测 async execFile 并不会自行关闭子进程 stdin，因此统一走下面的 execCapture，
+ * 由它显式 end 掉 stdin，才与旧 execFileSync 的 stdio[0]="ignore" 等价。
+ */
+const execFileAsync = promisify(execFile);
+
+/**
+ * 统一入口：异步执行并取回 stdout（utf8）。
+ * 关键点 pending.child.stdin.end()：实测 async execFile 会把子进程 stdin 留在打开状态
+ * （探针脚本 1.3s 后仍报 STDIN_STILL_OPEN，显式 end 后 0.1s 内即 STDIN_ENDED），
+ * 而旧 execFileSync 传的是 stdio[0]="ignore"（= 已关闭）。补上 end() 才等价，
+ * 否则需要交互输入的 git 命令（凭据提示 / editor）会把整个 timeout 烧光。
+ */
+async function execCapture(file: string, args: string[], cwd: string, timeoutMs: number): Promise<string> {
+  const pending = execFileAsync(file, args, {
+    cwd,
+    encoding: "utf8",
+    windowsHide: true,
+    timeout: timeoutMs,
+  });
+  pending.child?.stdin?.end();
+  const { stdout } = await pending;
+  return stdout;
+}
+
+/**
+ * npm 调用的唯一封装（审计 NP-1，2026-09-17）。
+ *
+ * 背景：Node 22 对 `.bat`/`.cmd` 做了无 shell 加固，`execFile("npm.cmd", …)` 直接抛
+ * `EINVAL`（本机探针实锤）⇒ `update --action=apply` 的构建步在 Windows 上恒败。
+ * 收敛为：
+ * - win32：`%ComSpec% /d /s /c npm <子命令>`。命令串只由下面的**白名单字面量**拼出，
+ *   不含任何用户输入；cwd 走 execFile 的 options.cwd（不进命令串）⇒ 中文/空格路径安全。
+ * - 其它平台：直接 `execFile("npm", args, …)`，行为与旧版一致。
+ *
+ * 导出供门/探针直接调用（自带白名单校验，无其它副作用）。
+ */
+const NPM_ALLOWED_SUBCOMMANDS = new Set(["ci", "run build", "--version"]);
+
+export async function runNpm(args: string[], cwd: string, timeoutMs: number): Promise<string> {
+  const sub = args.join(" ");
+  if (!NPM_ALLOWED_SUBCOMMANDS.has(sub)) {
+    throw new Error(`npm 子命令不在白名单内：npm ${sub}（仅允许 ${[...NPM_ALLOWED_SUBCOMMANDS].join(" / ")}）`);
+  }
+  if (process.platform === "win32") {
+    const comspec = process.env.ComSpec ?? process.env.COMSPEC ?? "cmd.exe";
+    return execCapture(comspec, ["/d", "/s", "/c", `npm ${sub}`], cwd, timeoutMs);
+  }
+  return execCapture("npm", args, cwd, timeoutMs);
+}
+
+/** 把子进程失败整理成「步骤归因」串（步骤 / 命令 / cwd / 退出码 / 输出尾部）。 */
+function describeNpmFailure(
+  step: string,
+  cwd: string,
+  err: unknown,
+): { code?: string; message: string } {
+  const e = err as {
+    code?: string;
+    status?: number | null;
+    signal?: NodeJS.Signals | null;
+    stderr?: string;
+    stdout?: string;
+    message?: string;
+    killed?: boolean;
+  };
+  const parts: string[] = [`步骤=${step}`, `命令=npm ${step}`, `cwd=${cwd}`];
+  if (typeof e.status === "number") parts.push(`退出码=${e.status}`);
+  if (e.signal) parts.push(`信号=${e.signal}`);
+  if (e.killed) parts.push("已被超时终止");
+  if (e.code) parts.push(`错误码=${e.code}`);
+  const tail = (e.stderr || e.stdout || "")
+    .trim()
+    .split(/\r?\n/)
+    .slice(-3)
+    .join(" | ");
+  if (tail) parts.push(`输出尾部=${tail}`);
+  else if (e.message) parts.push(`消息=${e.message}`);
+  return { code: e.code, message: parts.join("；") };
+}
 
 export function readLocalToolingVersion(repoRoot?: string): string {
   const root = repoRoot ?? resolveRepoRoot();
@@ -21,26 +110,23 @@ export function readLocalToolingVersion(repoRoot?: string): string {
   }
 }
 
-export function gitDescribe(repoRoot?: string): string | undefined {
+export async function gitDescribe(repoRoot?: string): Promise<string | undefined> {
   try {
-    return execFileSync("git", ["describe", "--tags", "--always"], {
-      cwd: repoRoot ?? resolveRepoRoot(),
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-      windowsHide: true,
-    }).trim();
+    const stdout = await execCapture(
+      "git",
+      ["describe", "--tags", "--always"],
+      repoRoot ?? resolveRepoRoot(),
+      30_000,
+    );
+    return stdout.trim();
   } catch {
     return undefined;
   }
 }
 
-function git(repoRoot: string, args: string[]): string {
-  return execFileSync("git", args, {
-    cwd: repoRoot,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    windowsHide: true,
-  }).trim();
+async function git(repoRoot: string, args: string[]): Promise<string> {
+  const stdout = await execCapture("git", args, repoRoot, 120_000);
+  return stdout.trim();
 }
 
 /** Normalize GitHub remote URL → owner/repo */
@@ -51,14 +137,14 @@ export function normalizeGithubRepoUrl(url: string): string | null {
   return null;
 }
 
-export function findMatchingRemote(
+export async function findMatchingRemote(
   repoRoot: string,
   expectedRepo = defaultUpdateRepo(),
-): { ok: true; remote: string } | { ok: false; action: ActionEnvelope } {
+): Promise<{ ok: true; remote: string } | { ok: false; action: ActionEnvelope }> {
   const forced = process.env.MC_SKILL_UPDATE_REMOTE?.trim();
   if (forced) {
     try {
-      git(repoRoot, ["remote", "get-url", forced]);
+      await git(repoRoot, ["remote", "get-url", forced]);
       return { ok: true, remote: forced };
     } catch {
       return {
@@ -75,7 +161,7 @@ export function findMatchingRemote(
 
   let remotes: string[] = [];
   try {
-    remotes = git(repoRoot, ["remote"]).split(/\r?\n/).filter(Boolean);
+    remotes = (await git(repoRoot, ["remote"])).split(/\r?\n/).filter(Boolean);
   } catch {
     return {
       ok: false,
@@ -88,7 +174,7 @@ export function findMatchingRemote(
   const matches: string[] = [];
   for (const name of remotes) {
     try {
-      const url = git(repoRoot, ["remote", "get-url", name]);
+      const url = await git(repoRoot, ["remote", "get-url", name]);
       const norm = normalizeGithubRepoUrl(url);
       if (norm && norm.toLowerCase() === expectedRepo.toLowerCase()) matches.push(name);
     } catch {
@@ -114,9 +200,9 @@ export function findMatchingRemote(
   return { ok: true, remote: matches[0] };
 }
 
-export function isGitDirty(repoRoot: string): boolean {
+export async function isGitDirty(repoRoot: string): Promise<boolean> {
   try {
-    const out = git(repoRoot, ["status", "--porcelain"]);
+    const out = await git(repoRoot, ["status", "--porcelain"]);
     return out.length > 0;
   } catch {
     return true;
@@ -143,7 +229,7 @@ export interface ToolingApplyResult {
   action?: ActionEnvelope;
 }
 
-export function applyToolingUpdate(opts: ToolingApplyOpts): ToolingApplyResult {
+export async function applyToolingUpdate(opts: ToolingApplyOpts): Promise<ToolingApplyResult> {
   const repoRoot = opts.repoRoot ?? resolveRepoRoot();
   const steps: string[] = [];
 
@@ -188,13 +274,28 @@ export function applyToolingUpdate(opts: ToolingApplyOpts): ToolingApplyResult {
     }
   }
 
-  const match = findMatchingRemote(repoRoot);
+  const match = await findMatchingRemote(repoRoot);
   if (!match.ok) return { ok: false, steps, action: match.action };
   const remote = match.remote;
   steps.push(`git fetch --tags ${remote}`);
   steps.push(`git merge --ff-only ${opts.tag}`);
 
-  const dirty = isGitDirty(repoRoot);
+  // tag 来自 GitHub release.tag_name 或用户输入；拒绝 `-` 开头与非法字符，防被 git 当选项
+  if (!/^v?\d[\w.\-]*$/.test(opts.tag)) {
+    return {
+      ok: false,
+      steps,
+      remote,
+      action: actionable(
+        "UPDATE_INVALID_TAG",
+        `tag 形如选项或含非法字符，已拒绝对它执行 git 操作: ${opts.tag}`,
+        ["tag 应形如 V1.0.4 / v1.0.4-data-refresh", "核对 Release 的 tag_name"],
+        ["mc_skill_update"],
+      ),
+    };
+  }
+
+  const dirty = await isGitDirty(repoRoot);
   if (dirty && !opts.allowDirty) {
     return {
       ok: false,
@@ -218,17 +319,43 @@ export function applyToolingUpdate(opts: ToolingApplyOpts): ToolingApplyResult {
     return { ok: true, steps, remote, restartRequired: true };
   }
 
-  const run = opts.runGit ?? ((args: string[]) => git(repoRoot, args));
+  // opts.runGit 保持同步测试接缝（注入方仍返回 string），真实路径改用异步 git runner
+  const injected = opts.runGit;
+  const run: (args: string[]) => Promise<string> = injected
+    ? async (args: string[]) => injected(args)
+    : (args: string[]) => git(repoRoot, args);
   let stashed = false;
+  let merged = false;
+  // NP-4（2026-09-17）：真写路径取 update-apply 跨进程锁（覆盖 git 合并 + npm 构建），
+  // 防两个进程并发 apply 互踩工作区；同进程重入由 acquireUpdateApplyLock 兜住（data 段随后各自 include）。
+  let releaseLock: (() => void) | undefined;
   try {
-    run(["fetch", "--tags", remote]);
+    releaseLock = await acquireUpdateApplyLock(600_000);
+  } catch (err) {
+    const busy = err instanceof DirLockBusyError;
+    return {
+      ok: false,
+      steps,
+      remote,
+      restartRequired: false,
+      action: actionable(
+        busy ? "UPDATE_BUSY" : "TOOLING_UPDATE_FAILED",
+        busy ? `另一个进程正在执行 update：${(err as Error).message}` : (err as Error).message,
+        busy ? ["等另一个 apply 结束后重试"] : ["查看 git/npm 输出"],
+        ["mc_skill_update"],
+      ),
+    };
+  }
+  try {
+    await run(["fetch", "--tags", remote]);
     if (dirty && opts.allowDirty && opts.stashDirty) {
       steps.unshift(`git stash push -u -m mc-skill-update`);
-      run(["stash", "push", "-u", "-m", "mc-skill-update"]);
+      await run(["stash", "push", "-u", "-m", "mc-skill-update"]);
       stashed = true;
     }
     try {
-      run(["merge", "--ff-only", opts.tag]);
+      await run(["merge", "--ff-only", opts.tag]);
+      merged = true;
     } catch (err) {
       return {
         ok: false,
@@ -247,7 +374,7 @@ export function applyToolingUpdate(opts: ToolingApplyOpts): ToolingApplyResult {
     }
     if (stashed) {
       try {
-        run(["stash", "pop"]);
+        await run(["stash", "pop"]);
       } catch (err) {
         return {
           ok: false,
@@ -266,16 +393,39 @@ export function applyToolingUpdate(opts: ToolingApplyOpts): ToolingApplyResult {
 
     if (!opts.skipBuild) {
       steps.push(`cd mcp-server && npm ci && npm run build`);
-      execFileSync(
-        process.platform === "win32" ? "npm.cmd" : "npm",
-        ["ci"],
-        { cwd: join(repoRoot, "mcp-server"), stdio: "pipe", windowsHide: true },
-      );
-      execFileSync(
-        process.platform === "win32" ? "npm.cmd" : "npm",
-        ["run", "build"],
-        { cwd: join(repoRoot, "mcp-server"), stdio: "pipe", windowsHide: true },
-      );
+      // NP-1（2026-09-17）：逐步执行 + 步骤归因；EINVAL（Node 对 .bat/.cmd 的无 shell 加固）
+      // 单独成 actionable，不再笼统报「npm build 失败」。
+      const npmCwd = join(repoRoot, "mcp-server");
+      for (const step of ["ci", "run build"] as const) {
+        try {
+          await runNpm([...step.split(" ")], npmCwd, 600_000);
+        } catch (err) {
+          const detail = describeNpmFailure(step, npmCwd, err);
+          const spawnUnsupported = detail.code === "EINVAL";
+          return {
+            ok: false,
+            steps,
+            remote,
+            restartRequired: true,
+            action: actionable(
+              spawnUnsupported ? "TOOLING_NPM_SPAWN_UNSUPPORTED" : "TOOLING_MERGED_BUILD_FAILED",
+              spawnUnsupported
+                ? `merge 已完成但 npm 无法启动（该步骤被本机 Node 拒绝，EINVAL）：${detail.message}`
+                : `merge 已完成但 npm ${step} 失败：${detail.message}`,
+              spawnUnsupported
+                ? [
+                    "本机 Node 对 .bat/.cmd 的加固拒绝无 shell 生成；本版已改走 cmd.exe /d /s /c 调用",
+                    "仍失败时手动在 mcp-server 目录执行 npm ci && npm run build",
+                  ]
+                : [
+                    "源码已在新 tag，dist 可能仍旧；重载 MCP 前先修好 build",
+                    "手动 npm ci && npm run build",
+                  ],
+              ["mc_skill_update"],
+            ),
+          };
+        }
+      }
     }
 
     return { ok: true, steps, remote, restartRequired: true };
@@ -284,12 +434,15 @@ export function applyToolingUpdate(opts: ToolingApplyOpts): ToolingApplyResult {
       ok: false,
       steps,
       remote,
+      restartRequired: merged,
       action: actionable(
-        "TOOLING_UPDATE_FAILED",
+        merged ? "TOOLING_MERGED_BUILD_FAILED" : "TOOLING_UPDATE_FAILED",
         (err as Error).message,
         ["查看 git/npm 输出", "手动 pull 后 npm ci && npm run build"],
         ["mc_skill_update"],
       ),
     };
+  } finally {
+    releaseLock?.();
   }
 }

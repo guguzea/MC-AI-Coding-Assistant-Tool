@@ -1,10 +1,24 @@
 ---
 title: "ExistingSubstitutionException"
-description: ""
+description: "public class ExistingSubstitutionException extends java.lang.Exception"
 package: "net/minecraftforge/fml/common/registry"
 version: "1.9.4"
+forgeBuild: "12.17.0.2051"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.9.4-12.17.0.2051/net/minecraftforge/fml/common/registry/ExistingSubstitutionException.html"
 sourceType: javadoc
 ---
 
 # ExistingSubstitutionException
+
+**Inheritance:** java.lang.Object → java.lang.Throwable → java.lang.Exception → net.minecraftforge.fml.common.registry.ExistingSubstitutionException
+
+## Class signature
+
+```java
+public class ExistingSubstitutionException extends java.lang.Exception
+```
+
+## Constructors
+
+- `ExistingSubstitutionException(ResourceLocation fromName, java.lang.Object toReplace)`

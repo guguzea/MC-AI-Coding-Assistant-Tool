@@ -1,8 +1,10 @@
-# Blocks
-
-> 来源：https://docs.minecraftforge.net/en/1.20.1/blocks
-> 版本：1.20.1
-
+---
+version: "1.20.1"
+forgeVersion: "47.2.0"
+chapter: "blocks"
+source: "https://docs.minecraftforge.net/en/1.20.1/blocks/"
+sourceType: mkdocs
+---
 # Blocks
 
 Blocks are, obviously, essential to the Minecraft world. They make up all of the terrain, structures, and machines. Chances are if you are interested in making a mod, then you will want to add some blocks. This page will guide you through the creation of blocks, and some of the things you can do with them.
@@ -18,7 +20,7 @@ For simple blocks, which need no special functionality (think cobblestone, woode
 - `lightLevel` - Controls the light emission of the block. Takes a function with a `BlockState` parameter that returns a value from zero to fifteen.
 - `friction` - Controls how slippery the block is. For reference, ice has a slipperiness of 0.98.
 
-All these methods are _*${1}_ which means you can call them in series. See the `Blocks` class for examples of this.
+All these methods are *chainable* which means you can call them in series. See the `Blocks` class for examples of this.
 
 > **Note**: Note Blocks have no setter for their CreativeModeTab. This is handled by the BuildCreativeModeTabContentsEvent if the block has an associated item (e.g. BlockItem). Furthermore, there is no setter for translation key of the block as it is generated from the registry name via Block#getDescriptionId.
 
@@ -30,11 +32,11 @@ Of course, the above only allows for extremely basic blocks. If you want to add 
 
 Blocks must be [registered](../concepts/registries/#methods-for-registering) to function.
 
-> **Important**: Important A block in the level and a &ldquo;block&rdquo; in an inventory are very different things. A block in the level is represented by an BlockState, and its behavior defined by an instance of Block. Meanwhile, an item in an inventory is an ItemStack, controlled by an Item. As a bridge between the different worlds of Block and Item, there exists the class BlockItem. BlockItem is a subclass of Item that has a field block that holds a reference to the Block it represents. BlockItem defines some of the behavior of a &ldquo;block&rdquo; as an item, like how a right click places the block. It&rsquo;s possible to have a Block without an BlockItem. (E.g. minecraft:water exists a block, but not an item. It is therefore impossible to hold it in an inventory as one.) When a block is registered, only a block is registered. The block does not automatically have an BlockItem. To create a basic BlockItem for a block, one should set the registry name of the BlockItem to that of its Block. Custom subclasses of BlockItem may be used as well. Once an BlockItem has been registered for a block, Block#asItem can be used to retrieve it. Block#asItem will return Items#AIR if there is no BlockItem for the Block, so if you are not certain that there is an BlockItem for the Block you are using, check for if Block#asItem returns Items#AIR.
+> **Important**: Important A block in the level and a “block” in an inventory are very different things. A block in the level is represented by an BlockState, and its behavior defined by an instance of Block. Meanwhile, an item in an inventory is an ItemStack, controlled by an Item. As a bridge between the different worlds of Block and Item, there exists the class BlockItem. BlockItem is a subclass of Item that has a field block that holds a reference to the Block it represents. BlockItem defines some of the behavior of a “block” as an item, like how a right click places the block. It’s possible to have a Block without an BlockItem. (E.g. minecraft:water exists a block, but not an item. It is therefore impossible to hold it in an inventory as one.) When a block is registered, only a block is registered. The block does not automatically have an BlockItem. To create a basic BlockItem for a block, one should set the registry name of the BlockItem to that of its Block. Custom subclasses of BlockItem may be used as well. Once an BlockItem has been registered for a block, Block#asItem can be used to retrieve it. Block#asItem will return Items#AIR if there is no BlockItem for the Block, so if you are not certain that there is an BlockItem for the Block you are using, check for if Block#asItem returns Items#AIR.
 
 #### Optionally Registering Blocks
 
-In the past there have been several mods that have allowed users to disable blocks/items in a configuration file. However, you shouldn&rsquo;t do this. There is no limit on the amount of blocks that can be register, so register all blocks in your mod! If you want a block to be disabled through a configuration file, you should disable the crafting recipe. If you would like to disable the block in the creative tab, use a `FeatureFlag` when building the contents within [`BuildCreativeModeTabContentsEvent`](../items/#creative-tabs).
+In the past there have been several mods that have allowed users to disable blocks/items in a configuration file. However, you shouldn’t do this. There is no limit on the amount of blocks that can be register, so register all blocks in your mod! If you want a block to be disabled through a configuration file, you should disable the crafting recipe. If you would like to disable the block in the creative tab, use a `FeatureFlag` when building the contents within [`BuildCreativeModeTabContentsEvent`](../items/#creative-tabs).
 
 ## Further Reading
 

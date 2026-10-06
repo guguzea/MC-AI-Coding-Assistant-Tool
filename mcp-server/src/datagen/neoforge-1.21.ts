@@ -1,9 +1,8 @@
 import { toPascalCase, toUpperSnake } from "./common.js";
 
-export function generateRecipe(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
-  void targetName;
-  return `// Recipe Provider — NeoForge 1.21.x
+export function generateRecipe(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
+  return `// Recipe Provider — NeoForge 1.21.x (${modId}:${targetName})
 package com.example.${modId}.datagen;
 
 import java.util.concurrent.CompletableFuture;
@@ -33,12 +32,12 @@ public class ${pascalName}RecipeProvider extends RecipeProvider {
             .define('A', Items.DIAMOND)
             .define('B', Items.EMERALD)
             .unlockedBy("has_diamond", has(Items.DIAMOND))
-            .save(output);
+            .save(output, "${modId}:${targetName}");
 
         SimpleCookingRecipeBuilder.smelting(
                 Ingredient.of(Items.DIRT), RecipeCategory.MISC, Items.DIAMOND, 0.1f, 200)
             .unlockedBy("has_dirt", has(Items.DIRT))
-            .save(output);
+            .save(output, "${modId}:${targetName}_smelting");
     }
 
     public static void gatherData(GatherDataEvent event) {
@@ -50,8 +49,8 @@ public class ${pascalName}RecipeProvider extends RecipeProvider {
 `;
 }
 
-export function generateBlockState(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateBlockState(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upperName = toUpperSnake(targetName);
   return `// Block State Provider — NeoForge 1.21.x
 package com.example.${modId}.datagen;
@@ -90,8 +89,8 @@ public class ${pascalName}BlockStatesProvider extends BlockStateProvider {
 `;
 }
 
-export function generateItemModel(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateItemModel(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upperName = toUpperSnake(targetName);
   return `// Item Model Provider — NeoForge 1.21.x
 package com.example.${modId}.datagen;
@@ -129,14 +128,16 @@ public class ${pascalName}ItemModelProvider extends ItemModelProvider {
 `;
 }
 
-export function generateLootTable(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateLootTable(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upperName = toUpperSnake(targetName);
   return `// Loot Table Provider — NeoForge 1.21.x
 package com.example.${modId}.datagen;
 
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.data.loot.LootTableProvider;
@@ -154,26 +155,30 @@ public class ${pascalName}LootTableProvider extends LootTableProvider {
     public static final DeferredBlock<Block> ${upperName}_BLOCK =
         BLOCKS.register("${targetName}", () -> new Block(BlockBehaviour.Properties.of()));
 
-    public ${pascalName}LootTableProvider(PackOutput output) {
+    // 1.20.5 起 LootTableProvider 构造器为 4 参：超级构造必须收 CompletableFuture<HolderLookup.Provider>。
+    public ${pascalName}LootTableProvider(
+            PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         super(
             output,
             Set.of(),
             List.of(
                 new LootTableProvider.SubProviderEntry(
                     ${pascalName}BlockLoot::new,
-                    LootContextParamSets.BLOCK)));
+                    LootContextParamSets.BLOCK)),
+            registries);
     }
 
     public static void gatherData(GatherDataEvent event) {
         event.getGenerator().addProvider(
             event.includeServer(),
-            ${pascalName}LootTableProvider::new);
+            (PackOutput output) -> new ${pascalName}LootTableProvider(
+                output, event.getLookupProvider()));
     }
 }
 
 class ${pascalName}BlockLoot extends BlockLootSubProvider {
-    public ${pascalName}BlockLoot() {
-        super(Set.of(), FeatureFlags.REGISTRY.allFlags());
+    public ${pascalName}BlockLoot(HolderLookup.Provider lookupProvider) {
+        super(Set.of(), FeatureFlags.DEFAULT_FLAGS, lookupProvider);
     }
 
     @Override
@@ -189,8 +194,8 @@ class ${pascalName}BlockLoot extends BlockLootSubProvider {
 `;
 }
 
-export function generateTag(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateTag(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upperName = toUpperSnake(targetName);
   return `// Block Tags Provider — NeoForge 1.21.x
 package com.example.${modId}.datagen;
@@ -239,8 +244,8 @@ public class ${pascalName}BlockTagsProvider extends BlockTagsProvider {
 `;
 }
 
-export function generateAdvancement(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateAdvancement(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   return `// Advancement Provider — NeoForge 1.21.x (use NeoForge AdvancementProvider)
 package com.example.${modId}.datagen;
 
@@ -295,14 +300,15 @@ public class ${pascalName}AdvancementProvider extends AdvancementProvider {
 `;
 }
 
-export function generateParticle(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateParticle(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upper = toUpperSnake(targetName);
   return `// ParticleType + ParticleDescriptionProvider — NeoForge 1.21.x
 package com.example.${modId}.datagen;
 
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
@@ -310,24 +316,22 @@ import net.neoforged.neoforge.common.data.ParticleDescriptionProvider;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public class ${pascalName}ParticleDescriptionProvider extends ParticleDescriptionProvider {
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
-        DeferredRegister.create(NeoForgeRegistries.PARTICLE_TYPES, "${modId}");
+        DeferredRegister.create(Registries.PARTICLE_TYPE, "${modId}");
 
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> ${upper} =
         PARTICLE_TYPES.register("${targetName}", () -> new SimpleParticleType(false));
 
-    public ${pascalName}ParticleDescriptionProvider(
-            PackOutput output, String modId, ExistingFileHelper existingFileHelper) {
-        super(output, modId, existingFileHelper);
+    public ${pascalName}ParticleDescriptionProvider(PackOutput output, ExistingFileHelper existingFileHelper) {
+        super(output, existingFileHelper);
     }
 
     @Override
     protected void addDescriptions() {
         spriteSet(
-            ResourceLocation.fromNamespaceAndPath("${modId}", "${targetName}"),
+            ${upper}.get(),
             ResourceLocation.fromNamespaceAndPath("${modId}", "particle/${targetName}"));
     }
 
@@ -335,7 +339,7 @@ public class ${pascalName}ParticleDescriptionProvider extends ParticleDescriptio
         event.getGenerator().addProvider(
             event.includeClient(),
             (PackOutput output) -> new ${pascalName}ParticleDescriptionProvider(
-                output, "${modId}", event.getExistingFileHelper()));
+                output, event.getExistingFileHelper()));
     }
 }
 
@@ -343,12 +347,13 @@ public class ${pascalName}ParticleDescriptionProvider extends ParticleDescriptio
 `;
 }
 
-export function generateSound(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateSound(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upper = toUpperSnake(targetName);
   return `// SoundEvent + SoundDefinitionsProvider — NeoForge 1.21.x
 package com.example.${modId}.datagen;
 
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -357,11 +362,10 @@ import net.neoforged.neoforge.common.data.SoundDefinitionsProvider;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 public class ${pascalName}SoundDefinitionsProvider extends SoundDefinitionsProvider {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
-        DeferredRegister.create(NeoForgeRegistries.SOUND_EVENTS, "${modId}");
+        DeferredRegister.create(Registries.SOUND_EVENT, "${modId}");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> ${upper} = SOUND_EVENTS.register(
         "${targetName}",
@@ -406,24 +410,25 @@ export function generateNeoForge21(
   providerType: NeoForge21ProviderType,
   modId: string,
   targetName: string,
+  classBase?: string,
 ): string {
   switch (providerType) {
     case "recipe":
-      return generateRecipe(modId, targetName);
+      return generateRecipe(modId, targetName, classBase);
     case "blockstate":
-      return generateBlockState(modId, targetName);
+      return generateBlockState(modId, targetName, classBase);
     case "itemmodel":
-      return generateItemModel(modId, targetName);
+      return generateItemModel(modId, targetName, classBase);
     case "loottable":
-      return generateLootTable(modId, targetName);
+      return generateLootTable(modId, targetName, classBase);
     case "tag":
-      return generateTag(modId, targetName);
+      return generateTag(modId, targetName, classBase);
     case "advancement":
-      return generateAdvancement(modId, targetName);
+      return generateAdvancement(modId, targetName, classBase);
     case "particle":
-      return generateParticle(modId, targetName);
+      return generateParticle(modId, targetName, classBase);
     case "sound":
-      return generateSound(modId, targetName);
+      return generateSound(modId, targetName, classBase);
     default:
       throw new Error(`Unknown NeoForge 1.21 provider: ${providerType}`);
   }

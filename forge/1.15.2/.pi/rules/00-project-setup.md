@@ -1,4 +1,4 @@
-﻿---
+---
 description: 00 — 项目结构与构建
 ---
 
@@ -12,10 +12,19 @@ description: 00 — 项目结构与构建
 
 ### Java 版本
 
-- **必须使用 Java 11**（Forge 1.15.2 要求）
-- `build.gradle` 中声明 `sourceCompatibility = JavaVersion.VERSION_11`
+- **必须使用 Java 8**（Forge 1.15.2 要求）
+- `build.gradle` 中声明 `sourceCompatibility = JavaVersion.VERSION_1_8`
 - Gradle Wrapper 版本不低于 **Gradle 7.x**
 - IDE（IDEA / VSCode）需配置相同的 JDK 版本
+
+> **⚠️ Forge 1.15.2 `scaffold/` 与官方 MDK 存在代差 —— 有意保留，不是缺陷；禁止为了「对齐」去改 scaffold 钉值。**
+> 注意（不是「已跑通」）：本档 `pack.meta.json` → `buildVerified: **false**`，卡点就是钉值本身 —— FG `[4.1,4.2)` 硬拒 Gradle ≥7（2026-09-11 真机 `_g_fg4gw_1.15.2.log`："Found Gradle version Gradle 7.3.3. Versions Gradle 7.0 and newer are not supported yet"，BUILD FAILED in 12s）。按根裁定「代差不追平、不擅自改钉值」wrapper 保持不动；**是否把 wrapper 降到 Gradle 6.x 需用户裁定**，本档只登记。
+> 需要新版工具链：自行调用 `download_official_mdk`（默认 dryRun，只落到 `$MC_SKILL_CACHE`，不写仓库），再把返回值填进**你自己的工程**。
+
+> - Gradle Wrapper：本档 `scaffold/gradle/wrapper/gradle-wrapper.properties:3` → `gradle-7.3.3-bin` ↔ 官方 MDK `gradle-4.10.3-bin`
+> - ForgeGradle：本档 `scaffold/build.gradle:5` → `[4.1,4.2)` ↔ 官方 MDK `build.gradle:7` → `ForgeGradle:3.+`
+> - Forge：本档 `scaffold/gradle.properties:9` → `31.2.50` ↔ 官方 MDK `build.gradle:93` → `1.15.2-31.2.57`
+> - mappings：本档 `scaffold/gradle.properties:14-15` → `official` / `1.15.2` ↔ 官方 MDK `build.gradle:30` → `snapshot` / `20200514-1.15.1`
 
 ### Gradle 约束
 
@@ -47,9 +56,9 @@ description: 00 — 项目结构与构建
 - `gradle.properties` 必须包含：
   ```properties
   minecraft_version=1.15.2
-  forge_version=31.2.51
+  forge_version=31.2.50
   mappings_version=1.15.2
-  loader_version=31.2.51
+  loader_version=31.2.50
   ```
   > 注意：
   > - `build.gradle` 中引用时用 `mapping_version`（不带 s），属性名必须与 `build.gradle` 中的 `${property名}` 完全一致
@@ -120,7 +129,7 @@ IF 报错包含 "Could not resolve net.minecraftforge"
   → 检查 gradle.properties 中 forge_version 是否有效
 
 IF 报错包含 "Incompatible Java version"
-  → 确认使用 Java 11，不兼容 Java 8 或 Java 17（仅 1.18+ 才需要 17）
+  → 确认使用 Java 8，不兼容 Java 17（仅 1.18+ 才需要 17）
 
 IF 报错包含 "Could not find net.minecraftforge:forge"
   → 确认 build.gradle 中 minecraft_version 和 forge_version 版本匹配
@@ -153,8 +162,8 @@ base {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_11
-    targetCompatibility = JavaVersion.VERSION_11
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
 }
 
 minecraft {

@@ -32,7 +32,7 @@ public class ExampleMod {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     // DeferredRegister — 持有某类对象的延迟注册器
-    // 所有注册通过 modEventBus 延迟到正确的 RegistryEvent 时机执行
+    // 所有注册通过 modEventBus 延迟到正确的 RegisterEvent 时机执行（RegisterEvent 只派发于 Mod 总线）
     // 泛型参数可选，但显式写明可提升 IDE 代码补全体验
     public static final DeferredRegister<Block> BLOCKS =
         DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
@@ -53,15 +53,14 @@ public class ExampleMod {
     // ---- 注册方块对应的 ItemBlock ----
     // ItemBlock 与方块使用相同 registry name，自动关联
     public static final RegistryObject<Item> EXAMPLE_BLOCK_ITEM = ITEMS.register("example_block",
-        () -> new BlockItem(EXAMPLE_BLOCK.get(), new Item.Properties()
-            .tab(CreativeModeTab.TAB_BUILDING_BLOCKS)
-        )
+        () -> new BlockItem(EXAMPLE_BLOCK.get(), new Item.Properties())
     );
 
     // ---- 注册普通物品 ----
+    // 创造模式标签不放在这里：1.19.3–1.19.4 走嵌套类 CreativeModeTabEvent.BuildContents，
+    // 1.20 起重构为独立类 BuildCreativeModeTabContentsEvent，见下方 addCreative
     public static final RegistryObject<Item> EXAMPLE_ITEM = ITEMS.register("example_item",
         () -> new Item(new Item.Properties()
-            .tab(CreativeModeTab.TAB_MISC)
             .stacksTo(64)
         )
     );
@@ -69,7 +68,6 @@ public class ExampleMod {
     // ---- 注册食物（带药水效果） ----
     public static final RegistryObject<Item> EXAMPLE_FOOD = ITEMS.register("example_food",
         () -> new Item(new Item.Properties()
-            .tab(CreativeModeTab.TAB_FOOD)
             .food(new FoodProperties.Builder()
                 .nutrition(4)
                 .saturationMod(0.3f)
@@ -95,7 +93,7 @@ public class ExampleMod {
         IEventBus modEventBus = context.getModEventBus();
 
         // 将 DeferredRegister 注册到 modEventBus
-        // DeferredRegister 内部会在正确的 RegistryEvent 时机执行注册逻辑
+        // DeferredRegister 内部会在正确的 RegisterEvent 时机执行注册逻辑
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
@@ -116,8 +114,12 @@ public class ExampleMod {
 
     // ---- 将物品添加到创造模式标签（通过事件订阅） ----
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTab.TAB_MISC) {
+        if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
+            event.accept(EXAMPLE_BLOCK_ITEM);
+        } else if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(EXAMPLE_ITEM);
+        } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
+            event.accept(EXAMPLE_FOOD);
         }
     }
 

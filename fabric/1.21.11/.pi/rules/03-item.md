@@ -1,4 +1,4 @@
-﻿---
+---
 description: 03 — 物品开发
 ---
 
@@ -13,9 +13,9 @@ description: 03 — 物品开发
 ### 核心原则
 
 - 物品必须在 `Registry.register(Registries.ITEM, id, item)` 中注册
-- mod ID 使用 `new Identifier(MOD_ID, "name")` 构造
+- mod ID 使用 `Identifier.of(MOD_ID, "name")` 构造
 - **禁止**通过 `new Item()` 后不注册的方式使用
-- 物品默认耐久无限（`durability` 默认 Integer.MAX_VALUE）
+- Yarn `Item.Settings` 默认 maxCount=64、maxDamage=0（不可损坏），不是 Integer.MAX_VALUE
 
 ---
 
@@ -27,20 +27,22 @@ description: 03 — 物品开发
 IF 只是手持物品（无特殊行为）
   → new Item(new Item.Settings())
 
-IF 是工具（剑/镐/斧/铲）
-  → 使用 DiggerItem 或自定义工具类
+IF 是工具（剑/镐）
+  → new Item(new Item.Settings().sword / .pickaxe / .axe / .hoe / .shovel(ToolMaterial.IRON, 攻击加成, 攻击速度))
+  → 1.21.11 Yarn 没有 `SwordItem` / `PickaxeItem` / `MiningToolItem` / `DiggerItem` / `ToolItem` 这些类；`AxeItem` / `HoeItem` / `ShovelItem` 仍在原版，但不是你自己工具的父类。不要编造 DurableToolItem
 
 IF 是盔甲
-  → 使用 ArmorItem + ArmorMaterial
+  → new Item(new Item.Settings().armor(ArmorMaterial 实例, EquipmentType.HELMET / .CHESTPLATE / .LEGGINGS / .BOOTS))
+  → 1.21.11 没有 ArmorItem 类（本仓 14 档里最后一档还有它的是 1.21.4）；`ArmorMaterial` 与 `EquipmentType` 在 `net/minecraft/item/equipment/`
 
 IF 是食物
-  → Item + .food(FoodComponent)
+  → Item.Settings.food(FoodComponent)
 
 IF 是可耐久工具
-  → 使用 DurableToolItem 或继承 Item 并实现 repair
+  → Settings.maxDamage(...) 或走 ToolMaterial 的耐久
 
 IF 需要自定义行为
-  → 继承 Item 并重写 use()、onEntityUse()、inventoryTick() 等方法
+  → 继承 Item 并重写 use()、useOnBlock()、useOnEntity()、inventoryTick()
 ```
 
 ---
@@ -48,93 +50,58 @@ IF 需要自定义行为
 ## 基本物品
 
 ```java
-// 普通物品（无限耐久）
-private static final RegistrySupplier<Item> MY_ITEM = Registry.register(
+private static final Item MY_ITEM = Registry.register(
     Registries.ITEM,
-    new Identifier(MOD_ID, "my_item"),
-    new Item(new Item.Settings()
-        .maxCount(64)
-        .maxDamageIfAbsent(100))  // 耐久度（非工具类）
+    Identifier.of(MOD_ID, "my_item"),
+    new Item(new Item.Settings().maxCount(64))
 );
 ```
 
 ## 食物
 
+`FoodComponent` 在 `net.minecraft.component.type`。Yarn 此档 Builder 有 `nutrition` / `saturationModifier` / `alwaysEdible` / `build`，**没有** `hunger`、`snack`、`statusEffect`。
+
 ```java
-private static final RegistrySupplier<Item> MY_APPLE = Registry.register(
+private static final Item MY_APPLE = Registry.register(
     Registries.ITEM,
-    new Identifier(MOD_ID, "golden_apple"),
+    Identifier.of(MOD_ID, "golden_apple"),
     new Item(new Item.Settings()
         .food(new FoodComponent.Builder()
-            .hunger(4)
+            .nutrition(4)
             .saturationModifier(1.2f)
-            .statusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 100, 1), 1.0f)
-            .alwaysEdible()      // 不消耗饱食度
-            .snack()             // 视为零食（可快速食用）
+            .alwaysEdible()
             .build())
         .maxCount(64))
 );
 ```
 
-## 工具（以剑为例）
+## 工具
+
+1.21.11 没有 `SwordItem` / `PickaxeItem` 这类工具物品类可继承。工具 = **`ToolMaterial` 实例 + `Item.Settings` 工具组件**，直接 `new Item(...)`。
 
 ```java
-// 自定义工具材质
-public enum MyToolMaterial implements ToolMaterial {
-    COPPER(2, 250, 6.0f, 2.0f, 15,
-        FabricToolTags.PICKAXES,    // 可挖掘方块
-        () -> Items.COPPER_INGOT);  // 修复材料
-
-    private final int miningLevel;
-    private final int itemDurability;
-    private final float miningSpeed;
-    private final float attackDamage;
-    private final int enchantability;
-    private final TagKey<Block> breakableBlocks;
-    private final Supplier<Item> repairIngredient;
-
-    MyToolMaterial(...) { ... }
-
-    @Override public int getDurability() { return itemDurability; }
-    @Override public float getMiningSpeed() { return miningSpeed; }
-    @Override public float getAttackDamage() { return attackDamage + 1.0f; } // 剑基础伤害 +1.5
-    @Override public int getMiningLevel() { return miningLevel; }
-    @Override public int getEnchantability() { return enchantability; }
-    @Override public Ingredient getRepairIngredient() { return Ingredient.of(repairIngredient.get()); }
-}
-```
-
-```java
-// 剑
-private static final RegistrySupplier<MySwordItem> COPPER_SWORD = Registry.register(
+private static final Item EXAMPLE_SWORD = Registry.register(
     Registries.ITEM,
-    new Identifier(MOD_ID, "copper_sword"),
-    new MySwordItem(MyToolMaterial.COPPER, 3, 1.6f,
-        new Item.Settings().maxDamage(250))
+    Identifier.of(MOD_ID, "example_sword"),
+    new Item(new Item.Settings().sword(ToolMaterial.IRON, 3.0f, -2.4f))
 );
 
-// 镐
-private static final RegistrySupplier<MyPickaxeItem> COPPER_PICKAXE = Registry.register(
+private static final Item EXAMPLE_PICKAXE = Registry.register(
     Registries.ITEM,
-    new Identifier(MOD_ID, "copper_pickaxe"),
-    new MyPickaxeItem(MyToolMaterial.COPPER, 1.0f, -2.8f,
-        new Item.Settings().maxDamage(250))
+    Identifier.of(MOD_ID, "example_pickaxe"),
+    new Item(new Item.Settings().pickaxe(ToolMaterial.IRON, 1.0f, -2.8f))
 );
 ```
 
-## 耐久损耗
+`Item.Settings` 上 `sword` / `pickaxe` / `axe` / `hoe` / `shovel` 五个方法签名都是 `(ToolMaterial, float, float)` → `Item.Settings`。`ToolMaterial` 是 record，具名常量有 `IRON` / `COPPER` / `DIAMOND` / `GOLD` / `NETHERITE` / `STONE` / `WOOD`。
 
-```java
-@Override
-public boolean postHit(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-    stack.damage(1, attacker, (entity) -> {
-        entity.sendToolBreakStatus(attacker.getActiveHand());
-    });
-    return true;
-}
-```
+等价路线是 `ToolMaterial.applySwordSettings(Settings, F, F)` / `applyToolSettings(Settings, TagKey, F, F, F)` / `applyBaseSettings(Settings)`，但 `applyToolSettings` 要你自己传 `TagKey<Block>`，而本档 Yarn 命名下 `BlockTags` 的常量**全部还是混淆字段名**（`field_*`，没有 `PICKAXE_MINEABLE`；Mojmap 侧才叫 `MINEABLE_WITH_PICKAXE`）→ 拿不准就用上面的 `Settings.pickaxe(...)`，挖掘标签由原版内部给。
+
+自定义材质：`new ToolMaterial(incorrectBlocksForDrops, durability, speed, attackDamageBonus, enchantmentValue, repairItems)`，其中 `repairItems` 是 `TagKey<Item>`，不是 `Ingredient`。六个参数的含义与顺序以官方 `develop_items_custom-tools` 页为准（`get_fabric_doc_full`，`version=1.21.11`）；Yarn 映射里 record 组件只有 `comp_*`，给不出参数名。
 
 ## 自定义物品行为
+
+Yarn 1.21.11 `Item#use` 返回 `ActionResult`（不再是 `TypedActionResult`）。
 
 ```java
 public class MySpecialItem extends Item {
@@ -143,16 +110,36 @@ public class MySpecialItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
-        if (!world.isClient) {
-            // 服务端逻辑
-            player.getItemStack(hand).damage(1, player,
-                (p) -> p.sendToolBreakStatus(hand));
-        }
-        return TypedActionResult.success(player.getItemStack(hand));
+    public ActionResult use(World world, PlayerEntity user, Hand hand) {
+        return ActionResult.SUCCESS;
     }
 }
 ```
+
+## 加入创造栏（Fabric API `ItemGroupEvents`）
+
+注册 `Item` 之后物品**不会**自动出现在创造栏，要用 Fabric API 的条目事件挂进去。回调注册在物品的 `initialize()`（或 `onInitialize()`）里：
+
+```java
+public static final Item SUSPICIOUS_SUBSTANCE = Registry.register(
+    Registries.ITEM,
+    Identifier.of(MOD_ID, "suspicious_substance"),
+    new Item(new Item.Settings()));
+
+public static void initialize() {
+    ItemGroupEvents.modifyEntriesEvent(ItemGroups.INGREDIENTS)
+        .register(entries -> entries.add(SUSPICIOUS_SUBSTANCE));
+}
+```
+
+`import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;` + `import net.minecraft.item.ItemGroups;`。本档实测边界：
+
+- `modifyEntriesEvent` 的入参是 `RegistryKey<ItemGroup>`，**不是** `ItemGroup` 实例。`query_loader_api` 给的签名：`Event<ModifyEntries> modifyEntriesEvent(class_5321<class_1761>)`，本档映射 `class_5321` = `RegistryKey`、`class_1761` = `ItemGroup`。
+- 创造栏常量在 `net.minecraft.item.ItemGroups`（**复数**），本档映射下 18 个常量全部具名（`INGREDIENTS` / `BUILDING_BLOCKS` / `COLORED_BLOCKS` / `COMBAT` / `FOOD_AND_DRINK` / `FUNCTIONAL` / `HOTBAR` 等），类型都是 `RegistryKey`。`ItemGroup`（单数）类里没有这些常量。
+- 回调参数类型是 `ItemGroup.Entries`（intermediary `class_7704`）；本档映射里**没有**顶层类 `ItemGroupEntries`。具名方法只有 `add(ItemConvertible)` / `add(ItemStack)` / `add(…, ItemGroup.StackVisibility)` / `addAll(Collection)` —— **没有** `remove` / `removeIf`，别照新版文档或 Forge 记忆写。`Item` 本身实现 `ItemConvertible`，直接传注册的 `Item` 字段即可。
+- Fabric API 侧另有 `FabricItemGroupEntries`，提供 `prepend` / `addAfter` / `addBefore`（入参 `ItemConvertible` 或 `ItemStack`）。
+- 自定义创造栏走 `FabricItemGroup.builder()`，返回 `ItemGroup.Builder`（intermediary `class_7913`）；builder 上逐个方法名本档未核实，写之前 `query_loader_api` 查 `net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup`。路线说明见官方 `develop_items_custom-creative-tabs`。
+- 移植提醒：26.1 起该事件改名 `modifyOutputEvent`（见 `fabric/26.1.2` 档 `develop_porting_fabric-api`），两版写法不要互抄。
 
 ## 常见错误
 
@@ -160,7 +147,8 @@ public class MySpecialItem extends Item {
 - ❌ `BlockItem` 与 `Block` 使用不同的 registry name — 导致物品形态缺失
 - ❌ 耐久物品忘记设置 `maxDamage` — 物品无法消耗耐久
 - ❌ 在 `onInitialize()` 外注册 — 注册不会生效
-- ❌ `FoodComponent.Builder` 中忘记 `.hunger()` — 食物不会被消耗
+- ❌ 食物 Builder 用错 `hunger`/`nutrition`（按本档上方示例）
+- ❌ `DiggerItem` / `DurableToolItem` / `getItemStack` / `Ingredient.of`（Yarn 用 `ofItems`）
 
 ## 扩展点
 
@@ -169,4 +157,4 @@ public class MySpecialItem extends Item {
 | `mc-registry` | 物品通过 Registry.register() 注册 |
 | `mc-datagen` | 物品注册后可生成物品模型 JSON |
 | `mc-block` | BlockItem 需要先有注册的 Block |
-| `mc-capability` | Item 可附加 Fabric Capability |
+| `mc-capability` | 原版没有 Forge Capability；第三方库另见对应 Skill |

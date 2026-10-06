@@ -1,0 +1,22 @@
+{
+  "status": "ready",
+  "pack-status": "ready",
+  "platform": "neoforge",
+  "minecraftVersion": "26.1",
+  "scaffold": {
+    "mode": "gradle",
+    "gradle": "9.2.1",
+    "provenance": {
+      "text": "house",
+      "wrapper": "gradle-wrapper-task"
+    },
+    "buildVerified": false,
+    "gaps": [
+      "build.gradle / gradle.properties 的版本锚点仅为参考（2026-10-03 实测 neoforge-26.1.2.114-universal.jar 存在，HTTP 200 / 7 078 948 B ⇒ neo_version 钉 26.1.2.114；Gradle 9.2.1 / MDG 2.0.144），真实工程以 download_official_mdk 实际产物的 gradle.properties 为准",
+      "CLI: download_official_mdk --platform=neoforge --minecraftVersion=26.1 → MDK_NOT_PINNED（pin 表只有 26.1.1 / 26.1.2 / 26.2，禁止邻版冒充）⇒ 本档不自带官方 MDK 产物，锚点按实测逐坐标探测得出",
+      "buildVerified=false：文件结构已与同系 1.20.4–1.21.11 八档对齐（wrapper 三件 / gradle.properties / settings.gradle / templates/META-INF/neoforge.mods.toml / .gitignore / .gitattributes / TEMPLATE_LICENSE.txt / assets/examplemod/lang/en_us.json 均在位），但**本仓未真跑构建**——26.1 构建需 JDK 25 + Gradle ≥9.1，属人在环，agent 不代跑；首次构建若报错请回灌",
+      "口径澄清：pack.mcmeta 不计入本档缺件——find neoforge/*/scaffold -name pack.mcmeta 只命中已归档的扁平 neoforge/scaffold/，1.20.4 / 1.20.6 / 1.21.1 / 1.21.3 / 1.21.5 / 1.21.8 / 1.21.10 / 1.21.11 八个 versioned scaffold 都不含该文件，故它不是 26.1 特有的缺口",
+      "已关闭（2026-10-03）：原 reference 模式的六类缺件（无 wrapper 三件套 + settings.gradle / 缺模板 neoforge.mods.toml / 缺 gradle.properties / 缺 .gitignore+gitattributes+TEMPLATE_LICENSE.txt / 缺 assets/examplemod/lang/en_us.json / build.gradle 内联值）已全部补齐，mode 由 reference 改 gradle；旧行「无 settings.gradle 与 wrapper 三件套」等五项对应的缺件记录作废"
+    ]
+  }
+}

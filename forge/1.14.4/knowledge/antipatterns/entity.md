@@ -6,10 +6,10 @@
 
 ```java
 // ❌ 错误
-EntityType.Builder.create(new MyEntity(world), MobCategory.CREATURE)...
+EntityType.Builder.create(new MyEntity(world), EntityClassification.CREATURE)...
 
 // ✅ 正确：传入构造函数引用
-EntityType.Builder.create(MyEntity::new, MobCategory.CREATURE)...
+EntityType.Builder.create(MyEntity::new, EntityClassification.CREATURE)...
 ```
 
 ---
@@ -20,7 +20,7 @@ EntityType.Builder.create(MyEntity::new, MobCategory.CREATURE)...
 
 ```java
 // ❌ 错误
-EntityType.Builder.create(MyEntity::new, MobCategory.CREATURE)
+EntityType.Builder.create(MyEntity::new, EntityClassification.CREATURE)
     .build("my_entity");
 // build(String) 签名不匹配
 ```
@@ -77,13 +77,13 @@ public class MyEntityRenderer extends LivingRenderer<MyEntity, MyEntityModel<MyE
 ```java
 // ❌ 错误
 @Override
-public <T extends TileEntity> void tick(Level level, BlockPos pos, BlockState state, T blockEntity) {
+public <T extends TileEntity> void tick(World level, BlockPos pos, BlockState state, T blockEntity) {
     // 这段代码会在客户端执行！
 }
 
 // ✅ 正确：仅在服务端执行
 @Override
-public <T extends TileEntity> void tick(Level level, BlockPos pos, BlockState state, T blockEntity) {
+public <T extends TileEntity> void tick(World level, BlockPos pos, BlockState state, T blockEntity) {
     if (level.isRemote) return;
     // 服务端逻辑
 }

@@ -1,10 +1,10 @@
-﻿---
+---
 name: mc-registry
 description: Minecraft Forge 注册系统。注册方块、物品、实体、方块实体等。触发词：注册、register、RegistryObject、DeferredRegister、ForgeRegistries、@Mod
 platform: forge
 version: "1.16.5"
 dependencies: []
-mappings: parchment
+mappings: official
 ---
 
 # Registry 注册系统（Forge 1.16.5）
@@ -20,7 +20,7 @@ public static final DeferredRegister<Block> BLOCKS =
 
 // 2. 创建 RegistryObject 持有引用
 public static final RegistryObject<Block> MY_BLOCK = BLOCKS.register("my_block",
-    () -> new Block(Block.Properties.of(Material.STONE))
+    () -> new Block(AbstractBlock.Properties.of(Material.STONE))
 );
 
 // 3. 在 mod 构造函数中注册到 modEventBus
@@ -33,9 +33,6 @@ BLOCKS.register(modEventBus);
 IF 注册方块/物品/实体/SoundEvents 等
   → 使用 DeferredRegister<T> + RegistryObject<T>
 
-IF 注册自定义 Registry（全新注册表）
-  → 使用 RegistryEvent.NewRegistry + DeferredRegister.create(ResourceKey)
-
 IF 需要在 mod constructor 执行前引用已注册对象
   → ❌ 禁止：在静态字段初始化中引用另一个 DeferredRegister 的 RegistryObject
   → ✅ 正确：在 RegistryObject 的 lambda 内部使用 .get() 获取
@@ -47,12 +44,12 @@ IF 需要在 mod constructor 执行前引用已注册对象
 |----------|---------------------|------|
 | 方块 | `ForgeRegistries.BLOCKS` | |
 | 物品 | `ForgeRegistries.ITEMS` | |
-| 方块实体 | `ForgeRegistries.BLOCK_ENTITIES` | 注意是 BLOCK_ENTITIES |
+| 方块实体 | `ForgeRegistries.TILE_ENTITIES` | 字段名仍是 TILE_ENTITIES |
 | 实体类型 | `ForgeRegistries.ENTITIES` | 注意是 ENTITIES |
 | 声音事件 | `ForgeRegistries.SOUND_EVENTS` | |
 | 附魔 | `ForgeRegistries.ENCHANTMENTS` | |
 | 药水 | `ForgeRegistries.POTIONS` | |
-| 创造模式标签 | `IForgeRegistry.CREATIVE_TABS` | |
+| 创造模式标签 | `ItemGroup` | |
 
 ## 注册 ItemBlock
 
@@ -64,62 +61,43 @@ public static final RegistryObject<Item> MY_BLOCK_ITEM = ITEMS.register("my_bloc
 );
 ```
 
-## 注册方块实体（BlockEntity）
+## 注册方块实体（TileEntity）
+
+本档没有 `EntityBlock` / `ServerTicker`。详见 `mc-blockentity`。
 
 ```java
-// 方块实现 EntityBlock
-public class MyBlock extends Block implements EntityBlock {
+public class MyBlock extends Block {
     @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-        return new MyBlockEntity(pos, state);
-    }
+    public boolean hasTileEntity(BlockState state) { return true; }
 
-    @Nullable
     @Override
-    public <T extends BlockEntity> ServerTicker<T> getServerTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return type == MY_BLOCK_ENTITY.get() ? MyBlockEntity::tick : null;
-    }
-
-    @Nullable
-    @Override
-    public <T extends BlockEntity> ClientTicker<T> getClientTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return null;
+    public TileEntity createTileEntity(BlockState state, IBlockReader world) {
+        return MY_BE.get().create();
     }
 }
 
-// 注册 BlockEntityType
-public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
-    DeferredRegister.create(ForgeRegistries.BLOCK_ENTITIES, MOD_ID);
+public static final DeferredRegister<TileEntityType<?>> TILE_ENTITIES =
+    DeferredRegister.create(ForgeRegistries.TILE_ENTITIES, MOD_ID);
 
-public static final RegistryObject<BlockEntityType<MyBlockEntity>> MY_BLOCK_ENTITY =
-    BLOCK_ENTITIES.register("my_block",
-        () -> BlockEntityType.Builder.create(MyBlockEntity::new, EXAMPLE_BLOCK.get())
-            .build(null)
+public static final RegistryObject<TileEntityType<MyBE>> MY_BE =
+    TILE_ENTITIES.register("my_be",
+        () -> TileEntityType.Builder.of(MyBE::new, EXAMPLE_BLOCK.get()).build(null)
     );
 ```
 
 ## 注册实体属性
 
+自定义 `Attribute` 可用 `DeferredRegister.create(ForgeRegistries.ATTRIBUTES, MOD_ID)`（1.16 已有该字段）。
+**原版实体属性映射**用 `EntityAttributeCreationEvent.put`（第二参是 `AttributeModifierMap`）。不要 `LivingEntity.registerAttributes()`。
+
 ```java
-// 在 mod 构造函数中注册（非 FMLCommonSetupEvent）
 public static final DeferredRegister<Attribute> ATTRIBUTES =
     DeferredRegister.create(ForgeRegistries.ATTRIBUTES, MOD_ID);
 
-public static final RegistryObject<Attribute> MY_ATTRIBUTE =
-    ATTRIBUTES.register("my_attribute",
-        () -> new RangedAttribute("attribute.modid.my_attribute", 100.0, 1.0, 1024.0)
-    );
-
-// 在 mod 构造函数中
-ATTRIBUTES.register(modEventBus);
-
-// 实体上使用属性
-@Override
-protected void registerAttributes() {
-    super.registerAttributes();
-    this.getAttribute(ATTRIBUTES.get("my_attribute")).ifPresent(attr ->
-        this.getAttributeMap().registerAttribute(attr)
-    );
+// mod 总线：EntityAttributeCreationEvent（不要 LivingEntity.registerAttributes）
+@SubscribeEvent
+public static void onAttributes(EntityAttributeCreationEvent event) {
+    event.put(MY_ENTITY.get(), MyEntity.createAttributes().create());
 }
 ```
 

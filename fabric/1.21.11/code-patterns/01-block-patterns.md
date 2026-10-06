@@ -9,16 +9,16 @@
 依赖: []
 扩展点: [BlockItem, 方块实体]
 ---
-private static final RegistrySupplier<Block> MY_STONE = Registry.register(
+private static final Block MY_STONE = Registry.register(
     Registries.BLOCK,
-    new Identifier(MOD_ID, "my_stone"),
-    new Block(FabricBlockSettings.copyOf(Blocks.STONE).strength(1.5f))
+    Identifier.of(MOD_ID, "my_stone"),
+    new Block(AbstractBlock.Settings.copy(Blocks.STONE).strength(1.5f))
 );
 
-private static final RegistrySupplier<Item> MY_STONE_ITEM = Registry.register(
+private static final Item MY_STONE_ITEM = Registry.register(
     Registries.ITEM,
-    new Identifier(MOD_ID, "my_stone"),  // 同名
-    new BlockItem(MY_STONE.get(), new Item.Settings())
+    Identifier.of(MOD_ID, "my_stone"),  // 同名
+    new BlockItem(MY_STONE, new Item.Settings())
 );
 ```
 
@@ -69,15 +69,15 @@ public class MyChestBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void writeNbt(NbtCompound nbt) {
-        super.writeNbt(nbt);
-        Inventories.writeNbt(nbt, inventory);
+    protected void writeData(WriteView view) {
+        super.writeData(view);
+        Inventories.writeData(view, inventory);
     }
 
     @Override
-    public void readNbt(NbtCompound nbt) {
-        super.readNbt(nbt);
-        Inventories.readNbt(nbt, inventory);
+    protected void readData(ReadView view) {
+        super.readData(view);
+        Inventories.readData(view, inventory);
     }
 }
 
@@ -99,12 +99,12 @@ public class MyChestBlock extends Block implements BlockEntityProvider {
 依赖: []
 扩展点: [BlockItem]
 ---
-private static final RegistrySupplier<Block> MY_PLANT = Registry.register(
+private static final Block MY_PLANT = Registry.register(
     Registries.BLOCK,
-    new Identifier(MOD_ID, "my_plant"),
-    new Block(FabricBlockSettings.copyOf(Blocks.DANDELION)
+    Identifier.of(MOD_ID, "my_plant"),
+    new Block(AbstractBlock.Settings.copy(Blocks.DANDELION)
         .noCollision()
         .breakInstantly()
-        .sounds(BlockSoundGroups.GRASS))
+        .sounds(BlockSoundGroup.GRASS))
 );
 ```

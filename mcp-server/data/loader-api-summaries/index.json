@@ -1,0 +1,599 @@
+{
+  "cache": "$MC_SKILL_CACHE",
+  "jars": [
+    {
+      "file": "1.12.2-forge.jar",
+      "mappingsVersion": "snapshot-20171003-1.12",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 1100,
+      "fqcnIndexCount": 695,
+      "sourceJarSha256": "9d79d8fad7d2ed0b802de9d76be6d00fb10d0fbd6e6467e80e92805602650742",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.12.2-liteloader",
+      "mappingsVersion": "mcp-1.12.2",
+      "classCount": 6,
+      "fqcnIndexCount": 0,
+      "source": "GitLab 1.12.2 已打开接口（许可证禁止把 loader 源码再分发进仓库）",
+      "invalid": false
+    },
+    {
+      "file": "1.13.2-forge.jar",
+      "mappingsVersion": "snapshot-20180921-1.13",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 922,
+      "fqcnIndexCount": 581,
+      "sourceJarSha256": "dcd07e8e964870ed2b9b72e6de6905035a1457e450916a099736ce5f0dbf9bbf",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.13.2-rift",
+      "mappingsVersion": "mcp-1.13.2",
+      "classCount": 8,
+      "fqcnIndexCount": 0,
+      "source": "official-raw",
+      "invalid": false
+    },
+    {
+      "file": "1.14.4-fabric-api.jar",
+      "mappingsVersion": "yarn-1.14.4+build.18",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 501,
+      "fqcnIndexCount": 397,
+      "sourceJarSha256": "ea3f20bf40418b2d5fbc3aba7368e788924e7ff148b46c825107650d3f46d652",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.14.4-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.3.7.111",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 79,
+      "fqcnIndexCount": 57,
+      "sourceJarSha256": "6df50bb88025c56fb703c16e2c3ce507d4acafd48ea61068f85ff77a0e34a80a",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.14.4-forge.jar",
+      "mappingsVersion": "snapshot-20190719-1.14.3",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 1023,
+      "fqcnIndexCount": 622,
+      "sourceJarSha256": "0d3b2a366e55a08f2088c6742646b485f767d87e085d98eacde1c00da061251f",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.15.2-forge.jar",
+      "mappingsVersion": "snapshot-20200514-1.15.1",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 954,
+      "fqcnIndexCount": 595,
+      "sourceJarSha256": "b7b83f46f3dc0aaa5b61764a863a94fe917e5b016dc83b5607fee70512b1b107",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.16.5-fabric-api.jar",
+      "mappingsVersion": "yarn-1.16.5+build.10",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 821,
+      "fqcnIndexCount": 651,
+      "sourceJarSha256": "b12a109707ccf636c331b022f9518b5abe6275aa51f15b00f05cccf7978e58d5",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.16.5-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.11.2",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 181,
+      "fqcnIndexCount": 131,
+      "sourceJarSha256": "db7f8214d89e19db4a62c3a99fb7a740b94ebd375a8a749fa45eca7204ebfff3",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.16.5-forge.jar",
+      "mappingsVersion": "official-1.16.5",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 1040,
+      "fqcnIndexCount": 645,
+      "sourceJarSha256": "a1c8999617d792843c879c04e49f8658c299e5a423b4f44468f8f70961a68104",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.17.1-fabric-api.jar",
+      "mappingsVersion": "yarn-1.17.1+build.65",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 943,
+      "fqcnIndexCount": 755,
+      "sourceJarSha256": "eeba2496e0cd9c814563a65cdbd3e9fe6eb657608574f242e1f8da9b396cb0ce",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.17.1-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.11.7",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 182,
+      "fqcnIndexCount": 132,
+      "sourceJarSha256": "e9a436e6bf8d0c1085d33d867d8332d0871a741bb230ed63624fac1f1abd4e75",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.17.1-forge.jar",
+      "mappingsVersion": "official-1.17.1",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 969,
+      "fqcnIndexCount": 605,
+      "sourceJarSha256": "58a7ed4c531ac8965bcded899116821e19ac02ec1aabec8942f5fe5aef9da6b8",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.18.2-fabric-api.jar",
+      "mappingsVersion": "yarn-1.18.2+build.4",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 931,
+      "fqcnIndexCount": 739,
+      "sourceJarSha256": "5679d8a734267d47e85478486b6b161e74a87a4bdab2c83a39a351b2ad9ed1ee",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.18.2-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.14.24",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 260,
+      "fqcnIndexCount": 179,
+      "sourceJarSha256": "9c785dee31361c9527e03a0020c972926d185dfb61d3a95f4cb828ca23e896ac",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.18.2-forge.jar",
+      "mappingsVersion": "official-1.18.2",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 988,
+      "fqcnIndexCount": 617,
+      "sourceJarSha256": "9dfd638392a92034c72750aa91aba431e226f90d12b2cb2a30beaee761bd8941",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.18.2-qsl",
+      "mappingsVersion": "qsl-git-v1.1.0-beta.26+1.18.2-5d241174beaa",
+      "mappingsSource": "github QuiltMC/quilt-standard-libraries",
+      "classCount": 362,
+      "fqcnIndexCount": 362,
+      "source": "qsl-github-java",
+      "invalid": false
+    },
+    {
+      "file": "1.19.4-fabric-api.jar",
+      "mappingsVersion": "yarn-1.19.4+build.2",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 1015,
+      "fqcnIndexCount": 904,
+      "sourceJarSha256": "22569e8da386bb5a12f31ae8953034ff0ea009e065fe7ac51b078315b42c936e",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.19.4-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.14.21",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 260,
+      "fqcnIndexCount": 179,
+      "sourceJarSha256": "0c6c980ce54f2ab72fc30b5dfcf06867393808ca00df5391d290675235293c5d",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.19.4-forge.jar",
+      "mappingsVersion": "official-1.19.4",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 1023,
+      "fqcnIndexCount": 660,
+      "sourceJarSha256": "6335b2bdf18f95e78640bee4239ae33111c04fd26527b6b9dbafd74b9be3d472",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.19.4-qsl",
+      "mappingsVersion": "qsl-git-1.19.4-ff5d1124c9eb",
+      "mappingsSource": "github QuiltMC/quilt-standard-libraries",
+      "classCount": 556,
+      "fqcnIndexCount": 556,
+      "source": "qsl-github-java",
+      "invalid": false
+    },
+    {
+      "file": "1.20.1-fabric-api.jar",
+      "mappingsVersion": "yarn-1.20.1+build.10",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 983,
+      "fqcnIndexCount": 897,
+      "sourceJarSha256": "8a67a54d9b3692228feeb1e1e054161ed9e750e35599eeff09646b99becba2b4",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.20.1-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.15.11",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 262,
+      "fqcnIndexCount": 182,
+      "sourceJarSha256": "bc64c3561ed561dc06574fac8bc01e597b23f07c9f79a624d5c4935c1e1903d2",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.20.1-forge.jar",
+      "mappingsVersion": "official-1.20.1",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 1027,
+      "fqcnIndexCount": 666,
+      "sourceJarSha256": "918a11bdfceace2752d4c29bddbdf327981e1f6a1e1f0675f23e5fbf01e226c0",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.20.1-neoforge.jar",
+      "mappingsVersion": "parchment-1.20.1-2023.09.03",
+      "mappingsSource": "parchment-maven-metadata",
+      "classCount": 1081,
+      "fqcnIndexCount": 655,
+      "sourceJarSha256": "937636f7dc8c6e9fdb561c29f1cba9963e06935b91ad87e9f01e61070a540207",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.20.1-qsl",
+      "mappingsVersion": "qsl-git-v6.1.2+1.20.1-ff5d1124c9eb",
+      "mappingsSource": "github QuiltMC/quilt-standard-libraries",
+      "classCount": 556,
+      "fqcnIndexCount": 556,
+      "source": "qsl-github-java",
+      "invalid": false
+    },
+    {
+      "file": "1.20.4-fabric-api.jar",
+      "mappingsVersion": "yarn-1.20.4",
+      "mappingsSource": "fabric-api-sources-yarn",
+      "classCount": 1085,
+      "fqcnIndexCount": 979,
+      "sourceJarSha256": "1c6755d5c4b9393899a40927a8b51443295b6f20730475d9a247c2ad593aead8",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.20.4-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.15.11",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 262,
+      "fqcnIndexCount": 182,
+      "sourceJarSha256": "bc64c3561ed561dc06574fac8bc01e597b23f07c9f79a624d5c4935c1e1903d2",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.20.4-forge.jar",
+      "mappingsVersion": "official-1.20.4",
+      "mappingsSource": "gradle.properties-sidecar",
+      "classCount": 1092,
+      "fqcnIndexCount": 681,
+      "sourceJarSha256": "c9cf2eaa628718deb95aabfef3578be9362a64df3bef4aff570d33f08065b65b",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.20.4-neoforge.jar",
+      "mappingsVersion": "parchment-1.20.4-2024.04.14",
+      "mappingsSource": "gradle.properties-sidecar",
+      "classCount": 1174,
+      "fqcnIndexCount": 851,
+      "sourceJarSha256": "198df8b25fa20c988459d127ca1f6d3b0c464620009dea2f96a953d22da80612",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.20.6-neoforge.jar",
+      "mappingsVersion": "parchment-1.20.6-2024.06.16",
+      "mappingsSource": "parchment-maven-metadata",
+      "classCount": 1182,
+      "fqcnIndexCount": 867,
+      "sourceJarSha256": "05d4c04ce4604521b0e3ae35c4a853be9c805e0547d007b464f52eee868793a9",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.1-fabric-api.jar",
+      "mappingsVersion": "yarn-1.21.1",
+      "mappingsSource": "fabric-api-sources-yarn",
+      "classCount": 1159,
+      "fqcnIndexCount": 1061,
+      "sourceJarSha256": "835eeb9079beecb64848dd6c0de5e5e2942a6b6206253024d627cc00af2579be",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.1-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.16.9",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 261,
+      "fqcnIndexCount": 181,
+      "sourceJarSha256": "3c8cd202b3661e574aa284a5badd274e3f56ff7a748a11c6cfc121a67f83668f",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.1-neoforge.jar",
+      "mappingsVersion": "parchment-1.21.1-2024.11.17",
+      "mappingsSource": "gradle.properties-sidecar",
+      "classCount": 1295,
+      "fqcnIndexCount": 953,
+      "sourceJarSha256": "b4b912457549ff586873ce78b39b08af96f11a0e3a54c6b77576c6a25907083f",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.1-qsl",
+      "mappingsVersion": "qsl-git-1.21-871ca7abf109",
+      "mappingsSource": "github QuiltMC/quilt-standard-libraries",
+      "classCount": 627,
+      "fqcnIndexCount": 627,
+      "source": "qsl-github-java",
+      "invalid": false
+    },
+    {
+      "file": "1.21.10-fabric-api.jar",
+      "mappingsVersion": "yarn-1.21.10",
+      "mappingsSource": "fabric-api-sources-yarn",
+      "classCount": 1531,
+      "fqcnIndexCount": 1353,
+      "sourceJarSha256": "9eb774a3ad2599601aeb52f50eb821ebceda9791d4b8aa739dff5a3d9f9ed529",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.10-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.19.5",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 265,
+      "fqcnIndexCount": 183,
+      "sourceJarSha256": "b5a6ef0f608b62b362aacd3367fb2dba69915e0081b88c14f99209e5005dbf1d",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.10-neoforge.jar",
+      "mappingsVersion": "parchment-1.21.10-2025.10.12",
+      "mappingsSource": "parchment-maven-metadata",
+      "classCount": 1407,
+      "fqcnIndexCount": 1105,
+      "sourceJarSha256": "d52d822668b8cb1bfcf2e75c31eacc90b1935e1865d3aa0e720eed9c1b4e49b9",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.11-fabric-api.jar",
+      "mappingsVersion": "yarn-1.21.11+build.6",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 1555,
+      "fqcnIndexCount": 1436,
+      "sourceJarSha256": "cb5a9829b580891d06405f5d5f770fda8e58ea057ff56e41adc5b28e20f7a842",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.11-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.19.3",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 265,
+      "fqcnIndexCount": 183,
+      "sourceJarSha256": "be9a8706ec13c886dd1b326fb4d1a5d7987e7883c63e39096f50db3ae8ac9ebc",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.11-neoforge.jar",
+      "mappingsVersion": "parchment-1.21.11-2025.12.20",
+      "mappingsSource": "gradle.properties-sidecar",
+      "classCount": 1429,
+      "fqcnIndexCount": 1126,
+      "sourceJarSha256": "da38660fabd4479065d9149399c0d830ffc724d21960590ea8c6037488ac72bd",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.3-fabric-api.jar",
+      "mappingsVersion": "yarn-1.21.3+build.2",
+      "mappingsSource": "mdk-gradle.properties",
+      "classCount": 1192,
+      "fqcnIndexCount": 1022,
+      "sourceJarSha256": "e66867514565376612acb3ff7a50ec853a2d1ec0b4d254867eea82a0e46a47a2",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.3-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.16.9",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 261,
+      "fqcnIndexCount": 181,
+      "sourceJarSha256": "3c8cd202b3661e574aa284a5badd274e3f56ff7a748a11c6cfc121a67f83668f",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.3-neoforge.jar",
+      "mappingsVersion": "parchment-1.21.3-2024.12.07",
+      "mappingsSource": "gradle.properties-sidecar",
+      "classCount": 1286,
+      "fqcnIndexCount": 947,
+      "sourceJarSha256": "b239c4b17fbac389ca5a0e16ecd591999bd306e1067b2b5828fbf85d957f1131",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.4-fabric-api.jar",
+      "mappingsVersion": "yarn-1.21.4",
+      "mappingsSource": "fabric-api-sources-yarn",
+      "classCount": 1309,
+      "fqcnIndexCount": 1144,
+      "sourceJarSha256": "0bf482d78cdfcbc4abcc6cb5d7015bf4abb9044a52738e9c9413f345e9c9e5fa",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.4-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.19.5",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 265,
+      "fqcnIndexCount": 183,
+      "sourceJarSha256": "b5a6ef0f608b62b362aacd3367fb2dba69915e0081b88c14f99209e5005dbf1d",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.5-neoforge.jar",
+      "mappingsVersion": "parchment-1.21.5-2025.06.15",
+      "mappingsSource": "parchment-maven-metadata",
+      "classCount": 1291,
+      "fqcnIndexCount": 1000,
+      "sourceJarSha256": "289aab72e501515e8b23b6db882736a6c7a0b04b5eb4136c2bee32661863cd58",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.8-fabric-api.jar",
+      "mappingsVersion": "yarn-1.21.8",
+      "mappingsSource": "fabric-api-sources-yarn",
+      "classCount": 1453,
+      "fqcnIndexCount": 1269,
+      "sourceJarSha256": "a1b4e5af6c6ec2fe62f00a352dc14dcd2eb7f97b9adf21c823730bcfd2e63b20",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.8-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.19.5",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 265,
+      "fqcnIndexCount": 183,
+      "sourceJarSha256": "b5a6ef0f608b62b362aacd3367fb2dba69915e0081b88c14f99209e5005dbf1d",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.21.8-neoforge.jar",
+      "mappingsVersion": "parchment-1.21.8-2025.09.14",
+      "mappingsSource": "gradle.properties-sidecar",
+      "classCount": 1337,
+      "fqcnIndexCount": 1039,
+      "sourceJarSha256": "bc0e70532f9c234111ffcd01ff56d8d57b182b306802759bb29f13ba517e1fd4",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "1.6.4-modloader",
+      "mappingsVersion": "mcp-1.6.4",
+      "classCount": 2,
+      "fqcnIndexCount": 0,
+      "source": "safe-api.md (MCP named / public ModLoader API)",
+      "invalid": false
+    },
+    {
+      "file": "26.1-neoforge.jar",
+      "mappingsVersion": "mojmap-unobfuscated-26.1",
+      "mappingsSource": "gradle.properties-sidecar",
+      "classCount": 1454,
+      "fqcnIndexCount": 1136,
+      "sourceJarSha256": "a95cbf58c4b6afc8dccf3314867874dce51c4611beda984ba7acd207e2a82641",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "26.1.2-fabric-api.jar",
+      "mappingsVersion": "mojmap-26.1.2",
+      "mappingsSource": "loom.officialMojangMappings",
+      "classCount": 1565,
+      "fqcnIndexCount": 1540,
+      "sourceJarSha256": "0f0595333e987a61a043d265852fb3211350e5658349815065663b6d302c346c",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    },
+    {
+      "file": "26.1.2-fabric.jar",
+      "mappingsVersion": "unobfuscated-fabric-loader-0.19.5",
+      "mappingsSource": "loader-sources-native-names",
+      "classCount": 265,
+      "fqcnIndexCount": 183,
+      "sourceJarSha256": "b5a6ef0f608b62b362aacd3367fb2dba69915e0081b88c14f99209e5005dbf1d",
+      "source": "official",
+      "fromSourcesJar": true,
+      "invalid": false
+    }
+  ],
+  "notIndexed": [
+    {
+      "key": "1.20.4-qsl",
+      "reason": "LOADER_API_NOT_INDEXED：上游 QSL 无 +1.20.4 tag 也无 1.20.4 分支（实测 branches/tags），按裁定保持缺档并计为本档 QSL 未索引；QSL 签名请用户自备 jar 走 ingest_loader_api，禁止借邻线分支。"
+    }
+  ]
+}

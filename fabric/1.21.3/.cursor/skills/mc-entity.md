@@ -1,13 +1,16 @@
 ---
 name: mc-entity
-description: Fabric 实体开发。EntityType、FabricEntityTypeBuilder、MobCategory。触发词：实体、Entity、EntityType、SpawnRestriction
+description: Fabric 实体开发。EntityType、FabricEntityTypeBuilder、SpawnGroup。触发词：实体、Entity、EntityType、SpawnRestriction
 platform: fabric
-version: "1.20.1"
+version: "1.21.3"
 dependencies: []
 mappings: yarn
 ---
 
-# 实体开发（Fabric 1.20.1）
+# 实体开发（Fabric 1.21.3）
+
+> 入库 `develop_entities_first-entity` 常指向 **latest Mojmap**（`PathfinderMob` / `EntityRenderState` / `addAdditionalSaveData`）。本档 Yarn，不要抄那页类名。属性用 `FabricDefaultAttributeRegistry.register`（loader-api 已核）。
+> Yarn 1.21.3：`EntityAttributes.MAX_HEALTH`（无 GENERIC_）、`SpawnLocationTypes.ON_GROUND`、`FabricEntityTypeBuilder.build(RegistryKey)`。
 
 ## 快速开始
 
@@ -20,24 +23,23 @@ public class MyPigEntity extends PigEntity {
 }
 
 // 2. 注册实体类型
-private static final RegistrySupplier<EntityType<MyPigEntity>> MY_PIG =
+private static final EntityType<MyPigEntity> MY_PIG =
     Registry.register(
         Registries.ENTITY_TYPE,
-        new Identifier(MOD_ID, "my_pig"),
-        EntityType.Builder.create(MyPigEntity::new, MobCategory.CREATURE)
+        Identifier.of(MOD_ID, "my_pig"),
+        FabricEntityTypeBuilder.create(SpawnGroup.CREATURE, MyPigEntity::new)
             .dimensions(EntityDimensions.changing(0.9f, 1.4f))
-            .maxTrackOffset(10)
-            .trackRangeBlocks(10)
-            .build()
+            .trackable(8, 3)
+            .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE, Identifier.of(MOD_ID, "my_pig")))
     );
 
 // 3. 在 onInitialize() 中设置属性
 @Override
 public void onInitialize() {
-    EntityAttributeRegistry.register(MY_PIG,
+    FabricDefaultAttributeRegistry.register(MY_PIG,
         MobEntity.createMobAttributes()
-            .add(EntityAttributes.GENERIC_MAX_HEALTH, 20.0)
-            .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.25)
+            .add(EntityAttributes.MAX_HEALTH, 20.0)
+            .add(EntityAttributes.MOVEMENT_SPEED, 0.25)
     );
 }
 ```
@@ -46,10 +48,10 @@ public void onInitialize() {
 
 ```
 IF 有行为实体（动物、怪物）
-  → 继承对应实体类（如 AnimalEntity、MonsterEntity）
+  → 继承对应实体类（如 AnimalEntity、Monster）
 
 IF 静态实体（不移动）
-  → EntityType.Builder.of(Entity::new, MobCategory.MISC)
+  → EntityType.Builder.create(Entity::new, SpawnGroup.MISC)
 
 IF 需要在世界中自然生成
   → 设置 SpawnRestriction
@@ -61,10 +63,8 @@ IF 需要在世界中自然生成
 public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        EntityRendererRegistry.register(MY_PIG, (context) ->
-            new AnimalEntityRenderer<>(context.getModelLoader()
-                .getModelPart(EntityModelLayers.COW), new CowEntityModel(), 0.5f)
-        );
+        // 包：net.fabricmc.fabric.api.client.rendering.v1（静态 register）
+        EntityRendererRegistry.register(MY_PIG, PigEntityRenderer::new);
     }
 }
 ```
@@ -74,9 +74,9 @@ public class ExampleModClient implements ClientModInitializer {
 ```java
 @Override
 public void onInitialize() {
-    SpawnRestrictionRegistration.mobSpawn().register(
+    SpawnRestriction.register(
         MY_PIG,
-        SpawnRestriction.Location.ON_GROUND,
+        SpawnLocationTypes.ON_GROUND,
         Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
         MyPigEntity::canSpawn
     );
@@ -88,6 +88,8 @@ public void onInitialize() {
 - ❌忘记在客户端 entrypoint 注册渲染器 — 实体显示为紫色
 - ❌忘记设置 SpawnRestriction — 实体无法自然生成
 - ❌ EntityDimensions 使用 `changing` vs `fixed` 错误 — 碰撞异常
+- ❌抄 `SpawnRestriction.Location` 或 `GENERIC_MAX_HEALTH` — 本档是 `SpawnLocationTypes` / `MAX_HEALTH`
+- ❌ `FabricEntityTypeBuilder.build()` 无参 — 本档要 `build(RegistryKey)`
 - ❌在 `onInitialize()` 外注册 — 注册不生效
 
 ## 扩展点

@@ -1,4 +1,4 @@
-﻿---
+---
 description: 09 — 反模式库
 ---
 
@@ -129,7 +129,7 @@ player.sendChatMessage("hello");
 
 // ✅ 正确：使用 Yarn 映射
 ServerPlayerEntity player;  // Yarn 风格（Fabric）
-player.sendMessage(Text.literal("hello"));
+player.sendMessage(new LiteralText("hello"));
 ```
 
 ### ❌ 误解 class_XXXXX 命名
@@ -202,14 +202,14 @@ MyClass.class_12345 obj = new MyClass.class_12345();  // 错误！
 
 ## 5. Loom / Gradle 反模式
 
-### ❌ 忘记运行 ./gradlew clean loom
+### ❌ 运行不存在的 ./gradlew genSources（Gradle 无此任务）
 
 ```bash
 # ❌ 错误：Mappings 变更后直接 build
 ./gradlew build  # 可能不生效
 
-# ✅ 正确：Mappings 变更后先 clean 再 loom
-./gradlew clean loom
+# ✅ 正确：Mappings 变更后先 clean 再 genSources
+./gradlew clean genSources
 ```
 
 ### ❌ 混用 modImplementation 和 modApi
@@ -217,12 +217,12 @@ MyClass.class_12345 obj = new MyClass.class_12345();  // 错误！
 ```groovy
 // ❌ 错误：依赖传递性混淆
 dependencies {
-    modImplementation("net.fabricmc.fabric-api:fabric-api:0.31.1+build.1")  // 不传递依赖
+    modImplementation("net.fabricmc.fabric-api:fabric-api:0.46.1+1.17")  // 不传递依赖
 }
 
 // ✅ 正确：API 需要传递，实现不需要
 dependencies {
-    modApi("net.fabricmc.fabric-api:fabric-api:0.31.1+build.1")  // 传递依赖
+    modApi("net.fabricmc.fabric-api:fabric-api:0.46.1+1.17")  // 传递依赖
     modImplementation("com.example:third-party-mod:1.0.0")  // 不传递
 }
 ```

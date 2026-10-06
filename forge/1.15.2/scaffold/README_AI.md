@@ -5,6 +5,26 @@
 
 ---
 
+> **Forge 1.15.2 `scaffold/` 与官方 MDK 存在代差（事实陈述，不是缺陷）—— 钉值以「实际编译能否跑通」为准，不以「与官方 MDK 对齐」为准。**
+> 2026-10-05 按此准则把 wrapper 由 7.3.3 改成 **6.9.4**：FG `[4.1,4.2)` 配置期硬拒 Gradle ≥7（实测 "Found Gradle version Gradle 7.3.3. Versions Gradle 7.0 and newer are not supported yet."，BUILD FAILED in 12s）；同工程只换 wrapper 即 BUILD SUCCESSFUL，本仓 base-mod 矩阵实跑 BUILD OK。原判「代差不追平、不擅自改钉值」**不适用于 wrapper** —— 它是本仓 `gradle-wrapper-task` 生成的 house 钉值，不存在与官方 MDK 的代差。
+> 需要新版工具链：自行调用 `download_official_mdk`（默认 dryRun，只落到 `$MC_SKILL_CACHE`，不写仓库），再把返回值填进**你自己的工程**。
+
+> | 字段 | 本档 `scaffold/` | 官方 MDK |
+> | --- | --- | --- |
+> | Gradle Wrapper | `scaffold/gradle/wrapper/gradle-wrapper.properties:3` → `gradle-6.9.4-bin` | `gradle-4.10.3-bin` |
+> | ForgeGradle | `scaffold/build.gradle:5` → `[4.1,4.2)` | `build.gradle:7` → `ForgeGradle:3.+` |
+> | Forge | `scaffold/gradle.properties:9` → `31.2.50` | `build.gradle:93` → `1.15.2-31.2.57` |
+> | mappings | `scaffold/gradle.properties:14-15` → `official` / `1.15.2` | `build.gradle:30` → `snapshot` / `20200514-1.15.1` |
+
+> **取证与局限（2026-09-14 实读）**
+> - 官方侧来源：`%APPDATA%\mc-skill-cache\mdk\forge\1.15.2\forgegradle\unpacked\`{gradle.properties, build.gradle, gradle/wrapper/gradle-wrapper.properties}；
+>   本仓侧来源：本目录 `gradle.properties` / `build.gradle` / `gradle/wrapper/gradle-wrapper.properties`。
+>   两侧值均逐行实读，非训练记忆。
+> - 环境局限：本机 `JAVA_HOME` **未设**，PATH 上的 `java` 是 **Java 8（1.8.0_431）**。
+>   任何复现取证 / Gradle 调用必须**显式**把 `JAVA_HOME` 指到 JDK 17
+>   （本机：`G:/JAVA17/jdk-17.0.12_windows-x64_bin/jdk-17.0.12`），否则 FG6 档（1.20.x）直接 fail。
+> - **禁止**在本仓库 `scaffold/` 目录内跑 Gradle。要跑先复制到仓库外的临时目录。
+
 ## 文件清单与职责
 
 ```
@@ -65,8 +85,8 @@ public static final DeferredRegister<Block> BLOCKS = ...;  // 已存在
 
 // 在 RegistryObject 声明区域添加：
 public static final RegistryObject<Block> MY_BLOCK = BLOCKS.register("my_block",
-    () -> new Block(Block.Properties.create(Material.WOOD)
-        .hardnessAndResistance(2.0f)
+    () -> new Block(Block.Properties.of(Material.WOOD)
+        .strength(2.0f)
     )
 );
 ```
@@ -84,7 +104,7 @@ public static final DeferredRegister<Item> ITEMS = ...;  // 已存在
 
 // 在 RegistryObject 声明区域添加：
 public static final RegistryObject<Item> MY_ITEM = ITEMS.register("my_item",
-    () -> new Item(new Item.Properties().group(ItemGroup.MISC))
+    () -> new Item(new Item.Properties().tab(ItemGroup.TAB_MISC))
 );
 ```
 
@@ -99,8 +119,8 @@ public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
 public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPES.register("my_entity",
     () -> EntityType.Builder.create(MyEntity::new, EntityClassification.CREATURE)
         .size(0.6f, 1.8f)
-        .clientTrackingRange(8)
-        .build(...)
+        .setTrackingRange(8)
+        .build("my_entity")
 );
 
 // 在构造函数中注册到 modEventBus：
@@ -110,8 +130,8 @@ ENTITY_TYPES.register(modEventBus);
 ### 添加方块实体（TileEntity）
 
 ```java
-// 方块实现 ITileEntityProvider 接口：
-public class MyBlock extends Block implements ITileEntityProvider {
+// 方块实体：重写 hasTileEntity() + createTileEntity()（本档没有 ITileEntityProvider）：
+public class MyBlock extends Block {
     @Override
     public TileEntity createNewTileEntity(World world, int meta) {
         return new MyTileEntity();
@@ -216,8 +236,8 @@ side="BOTH"                 # 加载侧：BOTH / CLIENT / SERVER
 
 | 项目 | 1.15.2 | 1.20.x |
 |------|---------|---------|
-| 方块属性 | `Block.Properties.create(Material)` | `Block.Properties.of(Material)` |
-| 方块实体 | `TileEntity` + `ITileEntityProvider` | `BlockEntity` |
+| 方块属性 | `Block.Properties.of(Material)` | `Block.Properties.of(Material)` |
+| 方块实体 | `TileEntity` + `hasTileEntity`/`createTileEntity` | `BlockEntity` |
 | 工具材料 | `IItemTier` | `Tier` |
 | 食物 | `Food.Builder()` | `FoodProperties.Builder()` |
 | 药水效果 | `EffectInstance` | `MobEffectInstance` |
@@ -230,3 +250,22 @@ side="BOTH"                 # 加载侧：BOTH / CLIENT / SERVER
 
 - 1.15.2：`net.minecraft.block.*`, `net.minecraft.item.*`, `net.minecraft.tileentity.*`
 - 1.20.x：`net.minecraft.world.level.block.*`, `net.minecraft.world.item.*`, `net.minecraft.world.level.block.entity.*`
+
+---
+
+## Gradle 进程 JDK（FG4 硬限制）
+
+`java.toolchain` 只约束**编译**目标字节码（本档 Java 8）。**运行 Gradle / 加载 ForgeGradle 插件的 JVM** 必须是 **JDK 8–15**。
+
+ForgeGradle 4 在插件 apply 时拒绝 Java 16+，原文：
+
+> Versions 16 and newer are not supported yet
+
+本机若默认是 JDK 17/21，`gradle properties` 会在插件阶段失败。请用 JDK 8–15 启动 Gradle（例如 `JAVA_HOME` 指向 11 或 15），不要为了「能在 JDK 17 上跑」去改 `id 'net.minecraftforge.gradle' version '[4.1,4.2)'`。
+
+## 兼容声明（钉值）
+
+- 本目录 `gradle.properties` / `build.gradle` 里的版本钉值随 modloader 与工具链演进，**可能过期或与最新构建不兼容**。实测例：`fabric-language-kotlin` 1.14.1 要求 `fabricloader >=0.19.5`，而某档钉 0.19.3 时 `runClient` 在依赖解析阶段直接拒启（`Incompatible mods found!`，无崩溃报告）。
+- **钉值仅供参考，一律以实际解析结果与该 loader / 库的官方发布为准**；引用前按当前 maven / Modrinth 事实核对。
+- 发现钉值过期或有误，请提 issue：<https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues>
+

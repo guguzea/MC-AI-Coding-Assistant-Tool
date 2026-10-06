@@ -46,35 +46,35 @@ if (FMLEnvironment.dist == Dist.CLIENT) {
 Player interacts
       │
       ▼
-Block#onBlockActivated (Server) ──► creates IContainerProvider ──► openGui (Server)
+Block#use (Server) ──► creates IContainerProvider ──► openGui (Server)
                                                                     │
                                                                     ▼
-                                                          AbstractContainerMenu + ContainerScreen
+                                                          Container + ContainerScreen
                                                                     │
-                                                          MenuScreens.register()
+                                                          ScreenManager.registerFactory()
                                                                     │
                                                                     ▼
                                                                 Renders Screen
 ```
 
-## Decision: Container/Menu type
+## Decision: Container type
 
 ```
 IF interactable block with persistent data (machine, chest)
-  → AbstractContainerMenu + ContainerType + ContainerScreen
+  → Container + ContainerType + ContainerScreen
 
 IF just a simple interaction (no data)
-  → IScreen / Screen directly (without Menu)
+  → IScreen / Screen directly (without Container)
 
 IF inventory with multiple slots
-  → AbstractContainerMenu (for slot management and transferHandler)
+  → Container (for slot management and transferHandler)
 ```
 
 ## ContainerType Registration
 
 ```java
 // 1. Define the Container class
-public class MyContainer extends AbstractContainerMenu {
+public class MyContainer extends Container {
     public MyContainer(int windowId, PlayerInventory inv, PacketBuffer extraData) {
         super(MyContainerTypes.MY_CONTAINER.get(), windowId);
         // slot layout...
@@ -92,19 +92,19 @@ public static final DeferredRegister<ContainerType<?>> CONTAINERS =
 
 public static final RegistryObject<ContainerType<MyContainer>> MY_CONTAINER =
     CONTAINERS.register("my_container",
-        () -> IContainerFactory.of(MyContainer::new)
+        () -> IForgeContainerType.create(MyContainer::new)
     );
 ```
 
 ## Screen registration (CLIENT ONLY)
 
 ```java
-@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     @SubscribeEvent
     public static void init(FMLClientSetupEvent event) {
         event.enqueueWork(() ->
-            ContainerScreens.register(MyContainerTypes.MY_CONTAINER.get(), MyScreen::new)
+            ScreenManager.registerFactory(MyContainerTypes.MY_CONTAINER.get(), MyScreen::new)
         );
     }
 }
@@ -117,7 +117,7 @@ public class ClientSetup {
 private final IIntArray dataSlots;
 
 public MyContainer(int windowId, PlayerInventory inv, PacketBuffer extraData) {
-    this.dataSlots = new IIntArray(1);
+    this.dataSlots = new IntArray(1);
     this.trackIntArray(this.dataSlots);
 }
 
@@ -133,20 +133,22 @@ int value = this.dataSlots.get(0);
 ```java
 public class MyBlock extends Block {
     @Override
-    public ActionResult onBlockActivated(BlockState state, World world, BlockPos pos,
+    // 方法名构件实证（javap net.minecraft.block.AbstractBlock，1.16.5-36.2.34_mapped_official_1.16.5，2026-10-05）：
+    // 本包 = use(...) 返回 ActionResultType；❌ onBlockActivated 是 MCP/1.14 层名，official 构件没有该声明。类名见语料 blocks_interaction.md:32
+    public ActionResultType use(BlockState state, World world, BlockPos pos,
             PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
-        if (!world.isRemote) {
+        if (!world.isClientSide) {
             // Server side: open the container
             NetworkHooks.openGui(
                 (ServerPlayerEntity) player,
                 new SimpleNamedContainerProvider(
-                    (id, inv, p) -> new MyContainer(id, inv, world, pos),
-                    Text.of("My Container")
+                    (id, inv, p) -> new MyContainer(id, inv, p),
+                    new StringTextComponent("My Container")
                 ),
                 pos
             );
         }
-        return ActionResult.func_233537_a_(world.isRemote);
+        return ActionResultType.sidedSuccess(world.isClientSide); // official 构件实证（javap @1.16.5-36.2.34_mapped_official，2026-10-05）：sidedSuccess(boolean) 在场
     }
 }
 ```
@@ -154,7 +156,7 @@ public class MyBlock extends Block {
 ## Common errors
 
 - ❌ Opening a Container on the server without a registered `ContainerType` → crash
-- ❌ `ContainerScreens.register()` called on server → `FMLClientSetupEvent` already prevents this, but guard with `@OnlyIn(Dist.CLIENT)`
+- ❌ `ScreenManager.registerFactory()` called on server → `FMLClientSetupEvent` already prevents this, but guard with `@OnlyIn(Dist.CLIENT)`
 - ❌ Container not implementing `canInteractWith` properly → any player can access
-- ❌ Modifying world state in `AbstractContainerMenu` constructor → too early, use `detectAndSendChanges()`
+- ❌ Modifying world state in `Container` constructor → too early, use `detectAndSendChanges()`
 - ❌ ContainerData set from client → must be set server-side only

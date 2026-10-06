@@ -1,5 +1,5 @@
 {
-  "lastChecked": "2026-08-10T15:16:48.629Z",
+  "lastChecked": "2026-09-21T03:38:22.722Z",
   "probeScript": "probe-neoforge-versions.js",
   "docBaseUrl": "https://docs.neoforged.net/docs/",
   "primerBaseUrl": "https://docs.neoforged.net/primer/docs/",
@@ -7,9 +7,10 @@
     "26.1": {
       "version": "26.1",
       "mcVersion": "26.1",
-      "neoforgeVersion": "26.1.x",
+      "neoforgeVersion": "26.1.0.x",
+      "versionRange": "26.1.0.x",
       "javaVersion": 25,
-      "mappings": "mojmaps+parchment",
+      "mappings": "mojmap-only",
       "route": "",
       "docBase": "https://docs.neoforged.net/docs/",
       "testUrl": "https://docs.neoforged.net/docs/gettingstarted/",
@@ -37,12 +38,14 @@
         }
       ],
       "type": "main-docs",
-      "priority": "high"
+      "priority": "high",
+      "unversionedCurrent": true
     },
     "1.21.11": {
       "version": "1.21.11",
       "mcVersion": "1.21.11",
-      "neoforgeVersion": "21.1.113+",
+      "neoforgeVersion": "21.11.x",
+      "versionRange": "21.11.x",
       "javaVersion": 21,
       "mappings": "mojmaps+parchment",
       "route": "1.21.11",
@@ -77,7 +80,8 @@
     "1.21.10": {
       "version": "1.21.10",
       "mcVersion": "1.21.10",
-      "neoforgeVersion": "21.1.90+",
+      "neoforgeVersion": "21.10.x",
+      "versionRange": "21.10.x",
       "javaVersion": 21,
       "mappings": "mojmaps+parchment",
       "route": "1.21.10",
@@ -113,7 +117,8 @@
     "1.21.8": {
       "version": "1.21.8",
       "mcVersion": "1.21.8",
-      "neoforgeVersion": "21.1.70+",
+      "neoforgeVersion": "21.8.x",
+      "versionRange": "21.8.x",
       "javaVersion": 21,
       "mappings": "mojmaps+parchment",
       "route": "1.21.8",
@@ -148,7 +153,8 @@
     "1.21.5": {
       "version": "1.21.5",
       "mcVersion": "1.21.5",
-      "neoforgeVersion": "21.1.50+",
+      "neoforgeVersion": "21.5.x",
+      "versionRange": "21.5.x",
       "javaVersion": 21,
       "mappings": "mojmaps+parchment",
       "route": "1.21.5",
@@ -183,7 +189,8 @@
     "1.21.3": {
       "version": "1.21.3",
       "mcVersion": "1.21.3",
-      "neoforgeVersion": "21.1.30+",
+      "neoforgeVersion": "21.3.x",
+      "versionRange": "21.3.x",
       "javaVersion": 21,
       "mappings": "mojmaps+parchment",
       "route": "1.21.3",
@@ -219,6 +226,7 @@
       "version": "1.21.1",
       "mcVersion": "1.21.1",
       "neoforgeVersion": "21.1.113",
+      "exactVersion": "21.1.113",
       "javaVersion": 21,
       "mappings": "mojmaps+parchment",
       "route": "1.21.1",
@@ -253,7 +261,8 @@
     "1.20.6": {
       "version": "1.20.6",
       "mcVersion": "1.20.6",
-      "neoforgeVersion": "20.4.100+",
+      "neoforgeVersion": "20.6.x",
+      "versionRange": "20.6.x",
       "javaVersion": 21,
       "mappings": "mojmaps+parchment",
       "route": "1.20.6",
@@ -289,6 +298,7 @@
       "version": "1.20.4",
       "mcVersion": "1.20.4",
       "neoforgeVersion": "20.4.237",
+      "exactVersion": "20.4.237",
       "javaVersion": 17,
       "mappings": "mojmaps+parchment",
       "route": "1.20.4",
@@ -324,7 +334,8 @@
     "26.2": {
       "version": "26.2",
       "mcVersion": "26.2",
-      "neoforgeVersion": "26.2.x",
+      "neoforgeVersion": "26.2.0.x",
+      "versionRange": "26.2.0.x",
       "javaVersion": 25,
       "mappings": "mojmap-only",
       "route": "26.2",
@@ -343,6 +354,7 @@
       "version": "1.20.1",
       "mcVersion": "1.20.1",
       "neoforgeVersion": "20.1.x",
+      "versionRange": "20.1.x",
       "javaVersion": 17,
       "mappings": "mojmaps+parchment",
       "route": "1.20.1",
@@ -360,17 +372,94 @@
     }
   },
   "primers": {
-    "26.2": {
-      "url": "https://docs.neoforged.net/primer/docs/26.2/",
-      "from": "26.1",
-      "to": "26.2",
+    "1.14": {
+      "url": "https://docs.neoforged.net/primer/docs/1.14/",
+      "from": "1.12",
+      "to": "1.14",
       "available": true,
       "httpStatus": 200
     },
-    "26.1": {
-      "url": "https://docs.neoforged.net/primer/docs/26.1/",
-      "from": "1.21.11",
-      "to": "26.1",
+    "1.15": {
+      "url": "https://docs.neoforged.net/primer/docs/1.15/",
+      "from": "1.14",
+      "to": "1.15",
+      "available": true,
+      "httpStatus": 200
+    },
+    "1.16.5": {
+      "url": "https://docs.neoforged.net/primer/docs/1.16.5/",
+      "from": "1.15.2",
+      "to": "1.16.5",
+      "available": true,
+      "httpStatus": 200
+    },
+    "1.17": {
+      "url": "https://docs.neoforged.net/primer/docs/1.17/",
+      "from": "1.16.5",
+      "to": "1.17",
+      "available": true,
+      "httpStatus": 200
+    },
+    "1.18": {
+      "url": "https://docs.neoforged.net/primer/docs/1.18/",
+      "from": "1.17.1",
+      "to": "1.18",
+      "available": false,
+      "httpStatus": 404
+    },
+    "1.19": {
+      "url": "https://docs.neoforged.net/primer/docs/1.19/",
+      "from": "1.18.2",
+      "to": "1.19",
+      "available": false,
+      "httpStatus": 404
+    },
+    "1.19.3": {
+      "url": "https://docs.neoforged.net/primer/docs/1.19.3/",
+      "from": "1.19.2",
+      "to": "1.19.3",
+      "available": true,
+      "httpStatus": 200
+    },
+    "1.19.4": {
+      "url": "https://docs.neoforged.net/primer/docs/1.19.4/",
+      "from": "1.19.3",
+      "to": "1.19.4",
+      "available": true,
+      "httpStatus": 200
+    },
+    "1.20": {
+      "url": "https://docs.neoforged.net/primer/docs/1.20/",
+      "from": "1.19.4",
+      "to": "1.20",
+      "available": true,
+      "httpStatus": 200
+    },
+    "1.20.2": {
+      "url": "https://docs.neoforged.net/primer/docs/1.20.2/",
+      "from": "1.20.1",
+      "to": "1.20.2",
+      "available": false,
+      "httpStatus": 404
+    },
+    "1.20.4": {
+      "url": "https://docs.neoforged.net/primer/docs/1.20.4/",
+      "from": "1.20.2",
+      "to": "1.20.4",
+      "available": false,
+      "httpStatus": 404
+    },
+    "1.20.5": {
+      "url": "https://docs.neoforged.net/primer/docs/1.20.5/",
+      "from": "1.20.4",
+      "to": "1.20.5",
+      "available": true,
+      "httpStatus": 200
+    },
+    "1.20.6": {
+      "url": "https://docs.neoforged.net/primer/docs/1.20.6/",
+      "from": "1.20.5",
+      "to": "1.20.6",
       "available": true,
       "httpStatus": 200
     },
@@ -378,6 +467,13 @@
       "url": "https://docs.neoforged.net/primer/docs/1.21/",
       "from": "1.20.6",
       "to": "1.21",
+      "available": true,
+      "httpStatus": 200
+    },
+    "1.21.1": {
+      "url": "https://docs.neoforged.net/primer/docs/1.21.1/",
+      "from": "1.21",
+      "to": "1.21.1",
       "available": true,
       "httpStatus": 200
     },
@@ -395,6 +491,13 @@
       "available": true,
       "httpStatus": 200
     },
+    "1.21.5": {
+      "url": "https://docs.neoforged.net/primer/docs/1.21.5/",
+      "from": "1.21.4",
+      "to": "1.21.5",
+      "available": true,
+      "httpStatus": 200
+    },
     "1.21.6": {
       "url": "https://docs.neoforged.net/primer/docs/1.21.6/",
       "from": "1.21.5",
@@ -406,6 +509,13 @@
       "url": "https://docs.neoforged.net/primer/docs/1.21.7/",
       "from": "1.21.6",
       "to": "1.21.7",
+      "available": true,
+      "httpStatus": 200
+    },
+    "1.21.8": {
+      "url": "https://docs.neoforged.net/primer/docs/1.21.8/",
+      "from": "1.21.7",
+      "to": "1.21.8",
       "available": true,
       "httpStatus": 200
     },
@@ -423,10 +533,31 @@
       "available": true,
       "httpStatus": 200
     },
-    "1.20.6": {
-      "url": "https://docs.neoforged.net/primer/docs/1.20.6/",
-      "from": "1.20.5",
-      "to": "1.20.6",
+    "1.21.11": {
+      "url": "https://docs.neoforged.net/primer/docs/1.21.11/",
+      "from": "1.21.10",
+      "to": "1.21.11",
+      "available": true,
+      "httpStatus": 200
+    },
+    "26.1": {
+      "url": "https://docs.neoforged.net/primer/docs/26.1/",
+      "from": "1.21.11",
+      "to": "26.1",
+      "available": true,
+      "httpStatus": 200
+    },
+    "26.2": {
+      "url": "https://docs.neoforged.net/primer/docs/26.2/",
+      "from": "26.1",
+      "to": "26.2",
+      "available": true,
+      "httpStatus": 200
+    },
+    "26.3": {
+      "url": "https://docs.neoforged.net/primer/docs/26.3/",
+      "from": "26.2",
+      "to": "26.3",
       "available": true,
       "httpStatus": 200
     }

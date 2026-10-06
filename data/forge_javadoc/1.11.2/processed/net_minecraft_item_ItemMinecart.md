@@ -1,1 +1,17 @@
 # ItemMinecart
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.registry.IForgeRegistryEntry.Impl<Item> → net.minecraft.item.Item → net.minecraft.item.ItemMinecart
+
+## Class signature
+
+```java
+public class ItemMinecart extends Item
+```
+
+## Methods
+
+- `EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ)`
+
+## Fields
+
+- `ItemMinecart`

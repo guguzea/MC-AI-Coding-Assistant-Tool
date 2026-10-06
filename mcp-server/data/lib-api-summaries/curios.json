@@ -1,0 +1,880 @@
+{
+  "slug": "curios",
+  "modId": "curios",
+  "id": "authored/lib-curios",
+  "role": "api",
+  "source": {
+    "shard": "mc-skill-cache",
+    "dirs": [
+      "curios"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:25:20.588Z",
+  "versions": {
+    "5.14.1_1.20.1": {
+      "packages": [
+        "top.theillusivec4.curios",
+        "top.theillusivec4.curios.api",
+        "top.theillusivec4.curios.api.client",
+        "top.theillusivec4.curios.api.event",
+        "top.theillusivec4.curios.api.type",
+        "top.theillusivec4.curios.api.type.capability",
+        "top.theillusivec4.curios.api.type.data",
+        "top.theillusivec4.curios.api.type.inventory",
+        "top.theillusivec4.curios.api.type.util",
+        "top.theillusivec4.curios.client",
+        "top.theillusivec4.curios.client.gui",
+        "top.theillusivec4.curios.client.render",
+        "top.theillusivec4.curios.common",
+        "top.theillusivec4.curios.common.capability",
+        "top.theillusivec4.curios.common.data",
+        "top.theillusivec4.curios.common.event",
+        "top.theillusivec4.curios.common.integration.jei",
+        "top.theillusivec4.curios.common.inventory",
+        "top.theillusivec4.curios.common.inventory.container",
+        "top.theillusivec4.curios.common.network",
+        "top.theillusivec4.curios.common.network.client",
+        "top.theillusivec4.curios.common.network.server",
+        "top.theillusivec4.curios.common.network.server.sync",
+        "top.theillusivec4.curios.common.slottype",
+        "top.theillusivec4.curios.common.util",
+        "top.theillusivec4.curios.server",
+        "top.theillusivec4.curios.server.command"
+      ],
+      "classes": [
+        "top.theillusivec4.curios.api.client.CuriosRendererRegistry",
+        "top.theillusivec4.curios.api.client.ICurioRenderer",
+        "top.theillusivec4.curios.api.client.ICuriosScreen",
+        "top.theillusivec4.curios.api.CuriosApi",
+        "top.theillusivec4.curios.api.CuriosCapability",
+        "top.theillusivec4.curios.api.CuriosDataProvider",
+        "top.theillusivec4.curios.api.CuriosTooltip",
+        "top.theillusivec4.curios.api.CuriosTriggers",
+        "top.theillusivec4.curios.api.event.CurioAttributeModifierEvent",
+        "top.theillusivec4.curios.api.event.CurioChangeEvent",
+        "top.theillusivec4.curios.api.event.CurioDropsEvent",
+        "top.theillusivec4.curios.api.event.CurioEquipEvent",
+        "top.theillusivec4.curios.api.event.CurioUnequipEvent",
+        "top.theillusivec4.curios.api.event.DropRulesEvent",
+        "top.theillusivec4.curios.api.event.SlotModifiersUpdatedEvent",
+        "top.theillusivec4.curios.api.SlotAttribute",
+        "top.theillusivec4.curios.api.SlotContext",
+        "top.theillusivec4.curios.api.SlotPredicate",
+        "top.theillusivec4.curios.api.SlotResult",
+        "top.theillusivec4.curios.api.SlotTypeMessage",
+        "top.theillusivec4.curios.api.SlotTypePreset",
+        "top.theillusivec4.curios.api.type.capability.ICurio",
+        "top.theillusivec4.curios.api.type.capability.ICurioItem",
+        "top.theillusivec4.curios.api.type.capability.ICuriosItemHandler",
+        "top.theillusivec4.curios.api.type.data.IEntitiesData",
+        "top.theillusivec4.curios.api.type.data.ISlotData",
+        "top.theillusivec4.curios.api.type.ICuriosMenu",
+        "top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler",
+        "top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler",
+        "top.theillusivec4.curios.api.type.ISlotType",
+        "top.theillusivec4.curios.api.type.util.ICuriosHelper",
+        "top.theillusivec4.curios.api.type.util.IIconHelper",
+        "top.theillusivec4.curios.api.type.util.ISlotHelper",
+        "top.theillusivec4.curios.client.ClientEventHandler",
+        "top.theillusivec4.curios.client.CuriosClientConfig",
+        "top.theillusivec4.curios.client.gui.CosmeticButton",
+        "top.theillusivec4.curios.client.gui.CuriosButton",
+        "top.theillusivec4.curios.client.gui.CuriosScreen",
+        "top.theillusivec4.curios.client.gui.CuriosScreenV2",
+        "top.theillusivec4.curios.client.gui.GuiEventHandler",
+        "top.theillusivec4.curios.client.gui.PageButton",
+        "top.theillusivec4.curios.client.gui.RenderButton",
+        "top.theillusivec4.curios.client.IconHelper",
+        "top.theillusivec4.curios.client.KeyRegistry",
+        "top.theillusivec4.curios.client.render.CuriosLayer",
+        "top.theillusivec4.curios.common.capability.CurioInventoryCapability",
+        "top.theillusivec4.curios.common.capability.CurioItemCapability",
+        "top.theillusivec4.curios.common.capability.ItemizedCurioCapability",
+        "top.theillusivec4.curios.common.CuriosConfig",
+        "top.theillusivec4.curios.common.CuriosHelper",
+        "top.theillusivec4.curios.common.CuriosRegistry",
+        "top.theillusivec4.curios.common.data.CuriosEntityManager",
+        "top.theillusivec4.curios.common.data.CuriosSlotManager",
+        "top.theillusivec4.curios.common.data.EntitiesData",
+        "top.theillusivec4.curios.common.data.SlotData",
+        "top.theillusivec4.curios.common.event.CuriosEventHandler",
+        "top.theillusivec4.curios.common.integration.jei.CuriosContainerHandler",
+        "top.theillusivec4.curios.common.integration.jei.CuriosContainerV2Handler",
+        "top.theillusivec4.curios.common.integration.jei.CuriosJeiPlugin",
+        "top.theillusivec4.curios.common.inventory.container.CuriosContainer",
+        "top.theillusivec4.curios.common.inventory.container.CuriosContainerProvider",
+        "top.theillusivec4.curios.common.inventory.container.CuriosContainerV2",
+        "top.theillusivec4.curios.common.inventory.CosmeticCurioSlot",
+        "top.theillusivec4.curios.common.inventory.CurioSlot",
+        "top.theillusivec4.curios.common.inventory.CurioStacksHandler",
+        "top.theillusivec4.curios.common.inventory.DynamicStackHandler",
+        "top.theillusivec4.curios.common.network.client.ClientPacketHandler",
+        "top.theillusivec4.curios.common.network.client.CPacketDestroy",
+        "top.theillusivec4.curios.common.network.client.CPacketOpenCurios",
+        "top.theillusivec4.curios.common.network.client.CPacketOpenVanilla",
+        "top.theillusivec4.curios.common.network.client.CPacketPage",
+        "top.theillusivec4.curios.common.network.client.CPacketScroll",
+        "top.theillusivec4.curios.common.network.client.CPacketToggleCosmetics",
+        "top.theillusivec4.curios.common.network.client.CPacketToggleRender",
+        "top.theillusivec4.curios.common.network.NetworkHandler",
+        "top.theillusivec4.curios.common.network.server.SPacketBreak",
+        "top.theillusivec4.curios.common.network.server.SPacketGrabbedItem",
+        "top.theillusivec4.curios.common.network.server.SPacketPage",
+        "top.theillusivec4.curios.common.network.server.SPacketQuickMove",
+        "top.theillusivec4.curios.common.network.server.SPacketScroll",
+        "top.theillusivec4.curios.common.network.server.SPacketSetIcons",
+        "top.theillusivec4.curios.common.network.server.sync.SPacketSyncCurios",
+        "top.theillusivec4.curios.common.network.server.sync.SPacketSyncData",
+        "top.theillusivec4.curios.common.network.server.sync.SPacketSyncModifiers",
+        "top.theillusivec4.curios.common.network.server.sync.SPacketSyncRender",
+        "top.theillusivec4.curios.common.network.server.sync.SPacketSyncStack",
+        "top.theillusivec4.curios.common.slottype.LegacySlotManager",
+        "top.theillusivec4.curios.common.slottype.SlotType",
+        "top.theillusivec4.curios.common.util.EquipCurioTrigger",
+        "top.theillusivec4.curios.common.util.SetCurioAttributesFunction",
+        "top.theillusivec4.curios.Curios",
+        "top.theillusivec4.curios.server.command.CurioArgumentType",
+        "top.theillusivec4.curios.server.command.CuriosCommand",
+        "top.theillusivec4.curios.server.command.CuriosSelectorOptions",
+        "top.theillusivec4.curios.server.SlotHelper"
+      ],
+      "methods": {
+        "top.theillusivec4.curios.api.client.CuriosRendererRegistry": [
+          "register(Item, Supplier<ICurioRenderer>)",
+          "getRenderer(Item)",
+          "load()"
+        ],
+        "top.theillusivec4.curios.api.client.ICurioRenderer": [],
+        "top.theillusivec4.curios.api.client.ICuriosScreen": [],
+        "top.theillusivec4.curios.api.CuriosApi": [
+          "registerCurio(Item, ICurioItem)",
+          "getSlot(String, Level)",
+          "getSlot(String, boolean)",
+          "getSlots(Level)",
+          "getSlots(boolean)",
+          "getPlayerSlots(Level)",
+          "getPlayerSlots(boolean)",
+          "getPlayerSlots(Player)",
+          "getEntitySlots(LivingEntity)",
+          "getEntitySlots(EntityType<?>, Level)",
+          "getEntitySlots(EntityType<?>, boolean)",
+          "getItemStackSlots(ItemStack, Level)",
+          "getItemStackSlots(ItemStack, boolean)",
+          "getItemStackSlots(ItemStack, LivingEntity)",
+          "getCurio(ItemStack)",
+          "createCurioProvider(ICurio)",
+          "getCuriosInventory(LivingEntity)",
+          "isStackValid(SlotContext, ItemStack)",
+          "getAttributeModifiers(SlotContext, UUID, ItemStack)",
+          "addSlotModifier(Multimap<Attribute, AttributeModifier>, String, UUID, double, Operation)",
+          "addSlotModifier(ItemStack, String, String, UUID, double, Operation, String)",
+          "addModifier(ItemStack, Attribute, String, UUID, double, Operation, String)",
+          "registerCurioPredicate(ResourceLocation, Predicate<SlotResult>)",
+          "getCurioPredicate(ResourceLocation)",
+          "getCurioPredicates()",
+          "testCurioPredicates(Set<ResourceLocation>, SlotResult)",
+          "getSlotUuid(SlotContext)",
+          "broadcastCurioBreakEvent(SlotContext)",
+          "getSlot(String)",
+          "getSlotIcon(String)",
+          "getSlots()",
+          "getEntitySlots(EntityType<?>)",
+          "getPlayerSlots()",
+          "getItemStackSlots(ItemStack)",
+          "setIconHelper(IIconHelper)",
+          "getIconHelper()",
+          "setCuriosHelper(ICuriosHelper)",
+          "getCuriosHelper()",
+          "getSlotHelper()",
+          "setSlotHelper(ISlotHelper)"
+        ],
+        "top.theillusivec4.curios.api.CuriosCapability": [],
+        "top.theillusivec4.curios.api.CuriosDataProvider": [
+          "generate(Provider, ExistingFileHelper)",
+          "m_213708_(CachedOutput)",
+          "createSlot(String)",
+          "copySlot(String, String)",
+          "createEntities(String)",
+          "copyEntities(String, String)",
+          "m_6055_()"
+        ],
+        "top.theillusivec4.curios.api.CuriosTooltip": [
+          "append(Component)",
+          "appendHeader(MutableComponent)",
+          "appendSlotHeader(String)",
+          "appendAdditive(MutableComponent)",
+          "appendSubtractive(MutableComponent)",
+          "appendEqual(MutableComponent)",
+          "forSlots(String...)",
+          "forSlots(ItemStack)",
+          "forSlots(ItemStack, LivingEntity)",
+          "build()"
+        ],
+        "top.theillusivec4.curios.api.CuriosTriggers": [
+          "equip()",
+          "equip(Builder)",
+          "equipAtLocation(Builder, net.minecraft.advancements.critereon.LocationPredicate.Builder)"
+        ],
+        "top.theillusivec4.curios.api.event.CurioAttributeModifierEvent": [
+          "getModifiers()",
+          "getOriginalModifiers()",
+          "addModifier(Attribute, AttributeModifier)",
+          "removeModifier(Attribute, AttributeModifier)",
+          "removeAttribute(Attribute)",
+          "clearModifiers()",
+          "getSlotContext()",
+          "getItemStack()",
+          "getUuid()"
+        ],
+        "top.theillusivec4.curios.api.event.CurioChangeEvent": [
+          "getIdentifier()",
+          "getSlotIndex()",
+          "getFrom()",
+          "getTo()"
+        ],
+        "top.theillusivec4.curios.api.event.CurioDropsEvent": [
+          "getCurioHandler()",
+          "getSource()",
+          "getDrops()",
+          "getLootingLevel()",
+          "isRecentlyHit()"
+        ],
+        "top.theillusivec4.curios.api.event.CurioEquipEvent": [
+          "getSlotContext()",
+          "getStack()"
+        ],
+        "top.theillusivec4.curios.api.event.CurioUnequipEvent": [
+          "getSlotContext()",
+          "getStack()"
+        ],
+        "top.theillusivec4.curios.api.event.DropRulesEvent": [
+          "getSource()",
+          "getLootingLevel()",
+          "isRecentlyHit()",
+          "getCurioHandler()",
+          "addOverride(Predicate<ItemStack>, ICurio.DropRule)",
+          "getOverrides()"
+        ],
+        "top.theillusivec4.curios.api.event.SlotModifiersUpdatedEvent": [
+          "getTypes()"
+        ],
+        "top.theillusivec4.curios.api.SlotAttribute": [
+          "getOrCreate(String)",
+          "getIdentifier()"
+        ],
+        "top.theillusivec4.curios.api.SlotContext": [
+          "getIdentifier()",
+          "getIndex()",
+          "getWearer()"
+        ],
+        "top.theillusivec4.curios.api.SlotPredicate": [
+          "matches(SlotContext)",
+          "fromJson(JsonElement)",
+          "serializeToJson()"
+        ],
+        "top.theillusivec4.curios.api.SlotResult": [],
+        "top.theillusivec4.curios.api.SlotTypeMessage": [
+          "getIdentifier()",
+          "getIcon()",
+          "getPriority()",
+          "getSize()",
+          "isLocked()",
+          "isVisible()",
+          "hasCosmetic()"
+        ],
+        "top.theillusivec4.curios.api.SlotTypePreset": [
+          "findPreset(String)",
+          "getIdentifier()",
+          "getMessageBuilder()"
+        ],
+        "top.theillusivec4.curios.api.type.capability.ICurio": [
+          "curioTick(SlotContext)",
+          "onEquip(SlotContext, ItemStack)",
+          "onUnequip(SlotContext, ItemStack)",
+          "canEquip(SlotContext)",
+          "canUnequip(SlotContext)",
+          "getSlotsTooltip(List<Component>)",
+          "getAttributeModifiers(SlotContext, UUID)",
+          "onEquipFromUse(SlotContext)",
+          "getEquipSound(SlotContext)",
+          "canEquipFromUse(SlotContext)",
+          "curioBreak(SlotContext)",
+          "canSync(SlotContext)",
+          "writeSyncData(SlotContext)",
+          "readSyncData(SlotContext, CompoundTag)",
+          "getDropRule(SlotContext, DamageSource, int, boolean)",
+          "getAttributesTooltip(List<Component>)",
+          "getFortuneLevel(SlotContext, LootContext)",
+          "getLootingLevel(SlotContext, DamageSource, LivingEntity, int)",
+          "makesPiglinsNeutral(SlotContext)",
+          "canWalkOnPowderedSnow(SlotContext)",
+          "isEnderMask(SlotContext, EnderMan)",
+          "curioTick(String, int, LivingEntity)",
+          "curioAnimate(String, int, LivingEntity)",
+          "curioBreak(ItemStack, LivingEntity)",
+          "onEquip(String, int, LivingEntity)",
+          "onUnequip(String, int, LivingEntity)",
+          "canEquip(String, LivingEntity)",
+          "canUnequip(String, LivingEntity)",
+          "getTagsTooltip(List<Component>)",
+          "getFortuneBonus(String, LivingEntity, ItemStack, int)",
+          "getLootingBonus(String, LivingEntity, ItemStack, int)",
+          "showAttributesTooltip(String)",
+          "getDropRule(LivingEntity)",
+          "canSync(String, int, LivingEntity)",
+          "writeSyncData()",
+          "readSyncData(CompoundTag)",
+          "canRightClickEquip()",
+          "playRightClickEquipSound(LivingEntity)",
+          "getAttributeModifiers(String)",
+          "SoundInfo(SoundEvent, float, float)"
+        ],
+        "top.theillusivec4.curios.api.type.capability.ICurioItem": [
+          "hasCurioCapability(ItemStack)",
+          "curioTick(SlotContext, ItemStack)",
+          "onEquip(SlotContext, ItemStack, ItemStack)",
+          "onUnequip(SlotContext, ItemStack, ItemStack)",
+          "canEquip(SlotContext, ItemStack)",
+          "canUnequip(SlotContext, ItemStack)",
+          "getSlotsTooltip(List<Component>, ItemStack)",
+          "getAttributeModifiers(SlotContext, UUID, ItemStack)",
+          "onEquipFromUse(SlotContext, ItemStack)",
+          "getEquipSound(SlotContext, ItemStack)",
+          "canEquipFromUse(SlotContext, ItemStack)",
+          "curioBreak(SlotContext, ItemStack)",
+          "canSync(SlotContext, ItemStack)",
+          "writeSyncData(SlotContext, ItemStack)",
+          "readSyncData(SlotContext, CompoundTag, ItemStack)",
+          "getDropRule(SlotContext, DamageSource, int, boolean, ItemStack)",
+          "getAttributesTooltip(List<Component>, ItemStack)",
+          "getFortuneLevel(SlotContext, LootContext, ItemStack)",
+          "getLootingLevel(SlotContext, DamageSource, LivingEntity, int, ItemStack)",
+          "makesPiglinsNeutral(SlotContext, ItemStack)",
+          "canWalkOnPowderedSnow(SlotContext, ItemStack)",
+          "isEnderMask(SlotContext, EnderMan, ItemStack)",
+          "curioTick(String, int, LivingEntity, ItemStack)",
+          "curioAnimate(String, int, LivingEntity, ItemStack)",
+          "onEquip(String, int, LivingEntity, ItemStack)",
+          "onUnequip(String, int, LivingEntity, ItemStack)",
+          "canEquip(String, LivingEntity, ItemStack)",
+          "canUnequip(String, LivingEntity, ItemStack)",
+          "getTagsTooltip(List<Component>, ItemStack)",
+          "playRightClickEquipSound(LivingEntity, ItemStack)",
+          "canRightClickEquip(ItemStack)",
+          "getAttributeModifiers(String, ItemStack)",
+          "curioBreak(ItemStack, LivingEntity)",
+          "canSync(String, int, LivingEntity, ItemStack)",
+          "writeSyncData(ItemStack)",
+          "readSyncData(CompoundTag, ItemStack)",
+          "getDropRule(LivingEntity, ItemStack)",
+          "showAttributesTooltip(String, ItemStack)",
+          "getFortuneBonus(String, LivingEntity, ItemStack, int)",
+          "getLootingBonus(String, LivingEntity, ItemStack, int)"
+        ],
+        "top.theillusivec4.curios.api.type.capability.ICuriosItemHandler": [
+          "getVisibleSlots()",
+          "isEquipped(Item)",
+          "isEquipped(Predicate<ItemStack>)",
+          "saveInventory(boolean, Predicate<ItemStack>)",
+          "saveInventory(boolean, BiPredicate<ItemStack, SlotContext>)",
+          "addTransientSlotModifier(String, UUID, String, double, Operation)",
+          "addPermanentSlotModifier(String, UUID, String, double, Operation)",
+          "removeSlotModifier(String, UUID)",
+          "getLockedSlots()",
+          "unlockSlotType(String, int, boolean, boolean)",
+          "lockSlotType(String)",
+          "processSlots()",
+          "getFortuneBonus()",
+          "getLootingBonus()",
+          "setEnchantmentBonuses(Tuple<Integer, Integer>)"
+        ],
+        "top.theillusivec4.curios.api.type.data.IEntitiesData": [],
+        "top.theillusivec4.curios.api.type.data.ISlotData": [
+          "operation(String)"
+        ],
+        "top.theillusivec4.curios.api.type.ICuriosMenu": [],
+        "top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler": [
+          "canToggleRendering()",
+          "getDropRule()"
+        ],
+        "top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler": [],
+        "top.theillusivec4.curios.api.type.ISlotType": [
+          "getValidators()",
+          "writeNbt()",
+          "isLocked()",
+          "getPriority()",
+          "isVisible()"
+        ],
+        "top.theillusivec4.curios.api.type.util.ICuriosHelper": [],
+        "top.theillusivec4.curios.api.type.util.IIconHelper": [],
+        "top.theillusivec4.curios.api.type.util.ISlotHelper": [],
+        "top.theillusivec4.curios.client.ClientEventHandler": [
+          "onClientTick(ClientTickEvent)",
+          "onKeyInput(Key)",
+          "onTooltip(ItemTooltipEvent)"
+        ],
+        "top.theillusivec4.curios.client.CuriosClientConfig": [],
+        "top.theillusivec4.curios.client.gui.CosmeticButton": [
+          "m_87963_(GuiGraphics, int, int, float)"
+        ],
+        "top.theillusivec4.curios.client.gui.CuriosButton": [
+          "m_87963_(GuiGraphics, int, int, float)"
+        ],
+        "top.theillusivec4.curios.client.gui.CuriosScreen": [
+          "getButtonOffset(boolean)",
+          "m_7856_()",
+          "updateRenderButtons()",
+          "m_181908_()",
+          "m_88315_(GuiGraphics, int, int, float)",
+          "m_280072_(GuiGraphics, int, int)",
+          "m_7933_(int, int, int)",
+          "m_280003_(GuiGraphics, int, int)",
+          "m_7286_(GuiGraphics, float, int, int)",
+          "m_6774_(int, int, int, int, double, double)",
+          "m_6375_(double, double, int)",
+          "m_6348_(double, double, int)",
+          "m_7979_(double, double, int, double, double)",
+          "m_6050_(double, double, double)",
+          "m_7467_(double, double, int, int, int)",
+          "m_6597_(Slot, int, int, ClickType)",
+          "m_6916_()",
+          "m_5564_()"
+        ],
+        "top.theillusivec4.curios.client.gui.CuriosScreenV2": [
+          "getButtonOffset(boolean)",
+          "m_7856_()",
+          "updateRenderButtons()",
+          "m_181908_()",
+          "m_88315_(GuiGraphics, int, int, float)",
+          "m_280072_(GuiGraphics, int, int)",
+          "m_7933_(int, int, int)",
+          "m_280003_(GuiGraphics, int, int)",
+          "m_7286_(GuiGraphics, float, int, int)",
+          "m_6774_(int, int, int, int, double, double)",
+          "m_6375_(double, double, int)",
+          "m_6348_(double, double, int)",
+          "m_6050_(double, double, double)",
+          "m_7467_(double, double, int, int, int)",
+          "m_6597_(Slot, int, int, ClickType)",
+          "m_6916_()",
+          "m_5564_()"
+        ],
+        "top.theillusivec4.curios.client.gui.GuiEventHandler": [
+          "onInventoryGuiInit(Post)",
+          "onInventoryGuiDrawBackground(Pre)",
+          "onMouseClick(net.minecraftforge.client.event.ScreenEvent.MouseButtonPressed.Pre)"
+        ],
+        "top.theillusivec4.curios.client.gui.PageButton": [
+          "m_87963_(GuiGraphics, int, int, float)"
+        ],
+        "top.theillusivec4.curios.client.gui.RenderButton": [
+          "m_87963_(GuiGraphics, int, int, float)",
+          "renderButtonOverlay(GuiGraphics, int, int, float)"
+        ],
+        "top.theillusivec4.curios.client.IconHelper": [
+          "clearIcons()",
+          "addIcon(String, ResourceLocation)",
+          "getIcon(String)"
+        ],
+        "top.theillusivec4.curios.client.KeyRegistry": [],
+        "top.theillusivec4.curios.client.render.CuriosLayer": [
+          "render(PoseStack, MultiBufferSource, int, T, float, float, float, float, float, float)"
+        ],
+        "top.theillusivec4.curios.common.capability.CurioInventoryCapability": [
+          "createProvider(LivingEntity)"
+        ],
+        "top.theillusivec4.curios.common.capability.CurioItemCapability": [
+          "createProvider(ICurio)"
+        ],
+        "top.theillusivec4.curios.common.capability.ItemizedCurioCapability": [
+          "getStack()",
+          "curioTick(SlotContext)",
+          "canEquip(SlotContext)",
+          "canUnequip(SlotContext)",
+          "getSlotsTooltip(List<Component>)",
+          "curioBreak(SlotContext)",
+          "canSync(SlotContext)",
+          "writeSyncData(SlotContext)",
+          "readSyncData(SlotContext, CompoundTag)",
+          "getDropRule(SlotContext, DamageSource, int, boolean)",
+          "getAttributesTooltip(List<Component>)",
+          "getFortuneLevel(SlotContext, LootContext)",
+          "getLootingLevel(SlotContext, DamageSource, LivingEntity, int)",
+          "getAttributeModifiers(SlotContext, UUID)",
+          "onEquipFromUse(SlotContext)",
+          "canEquipFromUse(SlotContext)",
+          "onEquip(SlotContext, ItemStack)",
+          "onUnequip(SlotContext, ItemStack)",
+          "getEquipSound(SlotContext)",
+          "makesPiglinsNeutral(SlotContext)",
+          "isEnderMask(SlotContext, EnderMan)",
+          "canWalkOnPowderedSnow(SlotContext)"
+        ],
+        "top.theillusivec4.curios.common.CuriosConfig": [],
+        "top.theillusivec4.curios.common.CuriosHelper": [
+          "getCurio(ItemStack)",
+          "getCuriosHandler(LivingEntity)",
+          "getCurioTags(Item)",
+          "getEquippedCurios(LivingEntity)",
+          "setEquippedCurio(LivingEntity, String, int, ItemStack)",
+          "findFirstCurio(LivingEntity, Item)",
+          "findFirstCurio(LivingEntity, Predicate<ItemStack>)",
+          "findCurios(LivingEntity, Item)",
+          "findCurios(LivingEntity, Predicate<ItemStack>)",
+          "findCurios(LivingEntity, String...)",
+          "findCurio(LivingEntity, String, int)",
+          "findEquippedCurio(Item, LivingEntity)",
+          "findEquippedCurio(Predicate<ItemStack>, LivingEntity)",
+          "getAttributeModifiers(String, ItemStack)",
+          "getAttributeModifiers(SlotContext, UUID, ItemStack)",
+          "addSlotModifier(Multimap<Attribute, AttributeModifier>, String, UUID, double, Operation)",
+          "addSlotModifier(ItemStack, String, String, UUID, double, Operation, String)",
+          "addModifier(ItemStack, Attribute, String, UUID, double, Operation, String)",
+          "isStackValid(SlotContext, ItemStack)",
+          "onBrokenCurio(SlotContext)",
+          "setBrokenCurioConsumer(Consumer<SlotContext>)",
+          "onBrokenCurio(String, int, LivingEntity)",
+          "setBrokenCurioConsumer(TriConsumer<String, Integer, LivingEntity>)",
+          "getOrCreateSlotAttribute(String)"
+        ],
+        "top.theillusivec4.curios.common.CuriosRegistry": [
+          "init()"
+        ],
+        "top.theillusivec4.curios.common.data.CuriosEntityManager": [
+          "apply(Map<ResourceLocation, JsonElement>, ResourceManager, ProfilerFiller)",
+          "getSyncPacket()",
+          "applySyncPacket(ListTag)",
+          "getEntitySlots(EntityType<?>)",
+          "getModsFromSlots()"
+        ],
+        "top.theillusivec4.curios.common.data.CuriosSlotManager": [
+          "apply(Map<ResourceLocation, JsonElement>, ResourceManager, ProfilerFiller)",
+          "getSlots()",
+          "getSlot(String)",
+          "getSyncPacket()",
+          "applySyncPacket(ListTag)",
+          "setIcons(Map<String, ResourceLocation>)",
+          "getConfigSlots()",
+          "getIcons()",
+          "getIcon(String)",
+          "getModsFromSlots()",
+          "fromConfig(Map<String, SlotType.Builder>)",
+          "fromJson(SlotType.Builder, JsonObject)"
+        ],
+        "top.theillusivec4.curios.common.data.EntitiesData": [
+          "replace(boolean)",
+          "addPlayer()",
+          "addEntities(EntityType<?>...)",
+          "addSlots(String...)",
+          "addCondition(ICondition)",
+          "serialize()"
+        ],
+        "top.theillusivec4.curios.common.data.SlotData": [
+          "replace(boolean)",
+          "order(int)",
+          "size(int)",
+          "operation(String)",
+          "operation(Operation)",
+          "useNativeGui(boolean)",
+          "addCosmetic(boolean)",
+          "renderToggle(boolean)",
+          "icon(ResourceLocation)",
+          "dropRule(ICurio.DropRule)",
+          "addCondition(ICondition)",
+          "addValidator(ResourceLocation)",
+          "serialize()"
+        ],
+        "top.theillusivec4.curios.common.event.CuriosEventHandler": [
+          "playerLoggedIn(PlayerLoggedInEvent)",
+          "onDatapackSync(OnDatapackSyncEvent)",
+          "entityJoinWorld(EntityJoinLevelEvent)",
+          "attachEntitiesCapabilities(AttachCapabilitiesEvent<Entity>)",
+          "attachStackCapabilities(AttachCapabilitiesEvent<ItemStack>)",
+          "playerStartTracking(StartTracking)",
+          "playerClone(Clone)",
+          "playerDrops(LivingDropsEvent)",
+          "playerXPPickUp(PickupXp)",
+          "curioRightClick(RightClickItem)",
+          "looting(LootingLevelEvent)",
+          "onBreakBlock(BreakEvent)",
+          "enderManAnger(EnderManAngerEvent)",
+          "tick(LivingTickEvent)",
+          "livingEquipmentChange(LivingEquipmentChangeEvent)"
+        ],
+        "top.theillusivec4.curios.common.integration.jei.CuriosContainerHandler": [
+          "getGuiExtraAreas(CuriosScreen)"
+        ],
+        "top.theillusivec4.curios.common.integration.jei.CuriosContainerV2Handler": [
+          "getGuiExtraAreas(CuriosScreenV2)"
+        ],
+        "top.theillusivec4.curios.common.integration.jei.CuriosJeiPlugin": [
+          "getPluginUid()",
+          "registerGuiHandlers(IGuiHandlerRegistration)"
+        ],
+        "top.theillusivec4.curios.common.inventory.container.CuriosContainer": [
+          "hasCosmeticColumn()",
+          "resetSlots()",
+          "scrollToIndex(int)",
+          "scrollTo(float)",
+          "m_6199_(Container)",
+          "m_6877_(Player)",
+          "canScroll()",
+          "m_6875_(Player)",
+          "m_182406_(int, int, ItemStack)",
+          "m_7648_(Player, int)",
+          "m_5867_()",
+          "m_5816_(StackedContents)",
+          "m_6650_()",
+          "m_6032_(Recipe<? super CraftingContainer>)",
+          "m_6635_()",
+          "m_6656_()"
+        ],
+        "top.theillusivec4.curios.common.inventory.container.CuriosContainerProvider": [
+          "m_5446_()",
+          "m_7208_(int, Inventory, Player)"
+        ],
+        "top.theillusivec4.curios.common.inventory.container.CuriosContainerV2": [
+          "setPage(int)",
+          "resetSlots()",
+          "toggleCosmetics()",
+          "m_6199_(Container)",
+          "m_6877_(Player)",
+          "m_182406_(int, int, ItemStack)",
+          "m_6875_(Player)",
+          "m_7648_(Player, int)",
+          "findAvailableSlot(ItemStack)",
+          "m_5867_()",
+          "m_142157_(int)",
+          "m_5816_(StackedContents)",
+          "m_6650_()",
+          "m_6032_(Recipe<? super CraftingContainer>)",
+          "m_6636_()",
+          "m_6635_()",
+          "m_6656_()",
+          "m_6653_()",
+          "nextPage()",
+          "prevPage()",
+          "checkQuickMove()"
+        ],
+        "top.theillusivec4.curios.common.inventory.CosmeticCurioSlot": [
+          "getRenderStatus()",
+          "getSlotName()"
+        ],
+        "top.theillusivec4.curios.common.inventory.CurioSlot": [
+          "getIdentifier()",
+          "canToggleRender()",
+          "isCosmetic()",
+          "showCosmeticToggle()",
+          "getRenderStatus()",
+          "getSlotName()",
+          "m_5852_(ItemStack)",
+          "m_150651_(Player)"
+        ],
+        "top.theillusivec4.curios.common.inventory.CurioStacksHandler": [
+          "getStacks()",
+          "getCosmeticStacks()",
+          "getRenders()",
+          "canToggleRendering()",
+          "getDropRule()",
+          "getSlots()",
+          "getSizeShift()",
+          "isVisible()",
+          "hasCosmetic()",
+          "grow(int)",
+          "shrink(int)",
+          "serializeNBT()",
+          "deserializeNBT(CompoundTag)",
+          "getIdentifier()",
+          "getSyncTag()",
+          "applySyncTag(CompoundTag)",
+          "copyModifiers(ICurioStacksHandler)",
+          "getModifiers()",
+          "getPermanentModifiers()",
+          "getCachedModifiers()",
+          "getModifiersByOperation(Operation)",
+          "addTransientModifier(AttributeModifier)",
+          "addPermanentModifier(AttributeModifier)",
+          "removeModifier(UUID)",
+          "clearModifiers()",
+          "clearCachedModifiers()",
+          "update()",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "top.theillusivec4.curios.common.inventory.DynamicStackHandler": [
+          "setPreviousStackInSlot(int, ItemStack)",
+          "getPreviousStackInSlot(int)",
+          "isItemValid(int, ItemStack)",
+          "extractItem(int, int, boolean)",
+          "grow(int)",
+          "shrink(int)"
+        ],
+        "top.theillusivec4.curios.common.network.client.ClientPacketHandler": [
+          "handlePacket(SPacketQuickMove)"
+        ],
+        "top.theillusivec4.curios.common.network.client.CPacketDestroy": [
+          "encode(CPacketDestroy, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(CPacketDestroy, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.client.CPacketOpenCurios": [
+          "encode(CPacketOpenCurios, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(CPacketOpenCurios, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.client.CPacketOpenVanilla": [
+          "encode(CPacketOpenVanilla, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(CPacketOpenVanilla, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.client.CPacketPage": [
+          "encode(CPacketPage, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(CPacketPage, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.client.CPacketScroll": [
+          "encode(CPacketScroll, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(CPacketScroll, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.client.CPacketToggleCosmetics": [
+          "encode(CPacketToggleCosmetics, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(CPacketToggleCosmetics, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.client.CPacketToggleRender": [
+          "encode(CPacketToggleRender, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(CPacketToggleRender, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.NetworkHandler": [
+          "register()"
+        ],
+        "top.theillusivec4.curios.common.network.server.SPacketBreak": [
+          "encode(SPacketBreak, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketBreak, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.server.SPacketGrabbedItem": [
+          "encode(SPacketGrabbedItem, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketGrabbedItem, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.server.SPacketPage": [
+          "encode(SPacketPage, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketPage, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.server.SPacketQuickMove": [
+          "encode(SPacketQuickMove, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketQuickMove, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.server.SPacketScroll": [
+          "encode(SPacketScroll, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketScroll, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.server.SPacketSetIcons": [
+          "encode(SPacketSetIcons, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketSetIcons, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.server.sync.SPacketSyncCurios": [
+          "encode(SPacketSyncCurios, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketSyncCurios, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.server.sync.SPacketSyncData": [
+          "encode(SPacketSyncData, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketSyncData, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.server.sync.SPacketSyncModifiers": [
+          "encode(SPacketSyncModifiers, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketSyncModifiers, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.server.sync.SPacketSyncRender": [
+          "encode(SPacketSyncRender, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketSyncRender, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.network.server.sync.SPacketSyncStack": [
+          "encode(SPacketSyncStack, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(SPacketSyncStack, Supplier<Context>)"
+        ],
+        "top.theillusivec4.curios.common.slottype.LegacySlotManager": [
+          "getIdsToMods()",
+          "getImcBuilders()",
+          "buildImcSlotTypes(Stream<IMCMessage>, Stream<IMCMessage>)"
+        ],
+        "top.theillusivec4.curios.common.slottype.SlotType": [
+          "from(CompoundTag)",
+          "getIdentifier()",
+          "getIcon()",
+          "getOrder()",
+          "getSize()",
+          "useNativeGui()",
+          "hasCosmetic()",
+          "canToggleRendering()",
+          "getDropRule()",
+          "getValidators()",
+          "equals(Object)",
+          "hashCode()",
+          "compareTo(ISlotType)",
+          "writeNbt()"
+        ],
+        "top.theillusivec4.curios.common.util.EquipCurioTrigger": [
+          "m_7295_()",
+          "createInstance(JsonObject, ContextAwarePredicate, DeserializationContext)",
+          "trigger(ServerPlayer, ItemStack, ServerLevel, double, double, double)",
+          "trigger(SlotContext, ServerPlayer, ItemStack, ServerLevel, double, double, double)"
+        ],
+        "top.theillusivec4.curios.common.util.SetCurioAttributesFunction": [
+          "register()",
+          "m_7162_()",
+          "m_6231_()",
+          "m_7372_(ItemStack, LootContext)"
+        ],
+        "top.theillusivec4.curios.Curios": [],
+        "top.theillusivec4.curios.server.command.CurioArgumentType": [
+          "slot()",
+          "getSlot(CommandContext<CommandSourceStack>, String)",
+          "listSuggestions(CommandContext<S>, SuggestionsBuilder)",
+          "getExamples()",
+          "parse(StringReader)"
+        ],
+        "top.theillusivec4.curios.server.command.CuriosCommand": [
+          "register(CommandDispatcher<CommandSourceStack>, CommandBuildContext)"
+        ],
+        "top.theillusivec4.curios.server.command.CuriosSelectorOptions": [
+          "register()"
+        ],
+        "top.theillusivec4.curios.server.SlotHelper": [
+          "addSlotType(ISlotType)",
+          "clear()",
+          "getSlotType(String)",
+          "getSlotTypes()",
+          "getSlotTypes(LivingEntity)",
+          "createSlots()",
+          "createSlots(LivingEntity)",
+          "getSlotTypeIds()",
+          "getSlotsForType(LivingEntity, String)",
+          "setSlotsForType(String, LivingEntity, int)",
+          "growSlotType(String, LivingEntity)",
+          "growSlotType(String, int, LivingEntity)",
+          "shrinkSlotType(String, LivingEntity)",
+          "shrinkSlotType(String, int, LivingEntity)",
+          "unlockSlotType(String, LivingEntity)",
+          "lockSlotType(String, LivingEntity)"
+        ]
+      },
+      "sampleCount": 95
+    }
+  },
+  "classCount": 95,
+  "methodCount": 555
+}

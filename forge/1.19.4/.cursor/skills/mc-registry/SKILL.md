@@ -20,7 +20,7 @@ public static final DeferredRegister<Block> BLOCKS =
 
 // 2. 创建 RegistryObject 持有引用
 public static final RegistryObject<Block> MY_BLOCK = BLOCKS.register("my_block",
-    () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE))
+    () -> new Block(BlockBehaviour.Properties.of(Material.STONE).color(MaterialColor.STONE))
 );
 
 // 3. 在 mod 构造函数中注册到 modEventBus
@@ -34,7 +34,7 @@ IF 注册方块/物品/实体/Biomes/SoundEvents 等
   → 使用 DeferredRegister<T> + RegistryObject<T>
 
 IF 注册自定义 Registry（全新注册表）
-  → 使用 RegistryEvent.NewRegistry + DeferredRegister.create(ResourceKey)
+  → 使用 NewRegistryEvent（Mod 总线）+ DeferredRegister.create(ResourceKey)
 
 IF 需要在 mod constructor 执行前引用已注册对象
   → ❌ 禁止：在静态字段初始化中引用另一个 DeferredRegister 的 RegistryObject
@@ -55,9 +55,9 @@ IF 需要在 mod constructor 执行前引用已注册对象
 | 药水 | `ForgeRegistries.POTIONS` | |
 | 创造模式标签 | `Registries.CREATIVE_MODE_TAB` | Vanilla |
 
-## 注册 ItemBlock
+## 注册 BlockItem
 
-方块的 ItemBlock 与方块同名注册，Forge 自动关联：
+方块的 BlockItem 与方块同名注册，Forge 自动关联：
 
 ```java
 public static final RegistryObject<Item> MY_BLOCK_ITEM = ITEMS.register("my_block",
@@ -109,13 +109,10 @@ public static final RegistryObject<Attribute> MY_ATTRIBUTE =
 // 在 mod 构造函数中
 ATTRIBUTES.register(modEventBus);
 
-// 实体上使用属性
-@Override
-protected void registerAttributes() {
-    super.registerAttributes();
-    this.getAttribute(ATTRIBUTES.get("my_attribute")).ifPresent(attr ->
-        this.getAttributeMap().registerAttribute(attr)
-    );
+// 自定义 Attribute 写进 createAttributes，再用 EntityAttributeCreationEvent.put
+public static AttributeSupplier.Builder createAttributes() {
+    return Mob.createMobAttributes()
+        .add(MY_ATTRIBUTE.get(), 100.0D);
 }
 ```
 

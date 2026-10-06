@@ -1,6 +1,6 @@
 ---
 name: mc-entity
-description: Minecraft Forge 实体开发。创建生物、实体属性、AI 目标、实体渲染器。触发词：实体、Entity、LivingEntity、EntityType、MobCategory
+description: Minecraft Forge 实体开发。创建生物、实体属性、AI 目标、实体渲染器。触发词：实体、Entity、LivingEntity、EntityType、EntityClassification
 platform: forge
 version: "1.15.2"
 dependencies: []
@@ -14,15 +14,15 @@ mappings: mcp
 ```java
 // 注册 EntityType（参见 mc-registry Skill）
 public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
-    DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
+    DeferredRegister.create(ForgeRegistries.ENTITIES, MOD_ID);
 
 public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPES.register("my_entity",
-    () -> EntityType.Builder.create(MyEntity::new, MobCategory.CREATURE)
+    () -> EntityType.Builder.create(MyEntity::new, EntityClassification.CREATURE)
         .size(0.6f, 1.8f)
-        .trackerTrackingRange(8)
-        .updateInterval(3)
-        .fireImmune()
-    .build("my_entity")
+        .setTrackingRange(8)
+        .setUpdateInterval(3)
+        .immuneToFire()
+        .build("")
 );
 
 // 在 mod 构造函数中
@@ -75,21 +75,21 @@ public class MyEntity extends LivingEntity {
 
 ```java
 // 客户端 — FMLClientSetupEvent 中注册
-@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     @SubscribeEvent
     public static void init(FMLClientSetupEvent event) {
         RenderingRegistry.registerEntityRenderingHandler(
             MyEntity.TYPE.get(),
-            MyEntityRenderer::new
+            manager -> new MyEntityRenderer(manager, new MyEntityModel<>(), 0.5f)
         );
     }
 }
 
 // 渲染器
-public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityModel<MyEntity>> {
-    public MyEntityRenderer(EntityRendererManager manager) {
-        super(manager, new MyEntityModel<>(), 0.5f);
+public class MyEntityRenderer extends LivingRenderer<MyEntity, MyEntityModel<MyEntity>> {
+    public MyEntityRenderer(EntityRendererManager manager, MyEntityModel<MyEntity> model, float shadow) {
+        super(manager, model, shadow);
     }
 
     @Override

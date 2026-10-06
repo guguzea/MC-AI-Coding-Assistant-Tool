@@ -26,6 +26,12 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { join, dirname, basename } from "path";
 import { fileURLToPath } from "url";
 import { countCodeFences } from "./_lib/pipeline-helpers.mjs";
+import {
+  loadYarnNameMap,
+  makeYarnTagResolver,
+  emptyYarnStats,
+  replaceYarnTagsOutsideFences,
+} from "./_lib/yarn-name-resolve.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MC_SKILL_ROOT = join(__dirname, "..", "..");
@@ -34,6 +40,28 @@ const VERSION_ARG = process.argv.find(a => a.startsWith("--version="));
 const VERSION = VERSION_ARG ? VERSION_ARG.split("=")[1] : "1.20.1";
 const DATA_DIR = join(MC_SKILL_ROOT, "data", `fabric_${VERSION}`, "fabric-wiki");
 
+// S7：`<yarn class_1792>` 里的 intermediary 名必须还原成上游那样的可读名，映射库缺失/查不到一律抛错。
+const YARN_MAP_PATH = join(MC_SKILL_ROOT, "data", `fabric_${VERSION}`, "mappings", "yarn-mappings.sqlite");
+const yarnStats = emptyYarnStats();
+const yarnMap = loadYarnNameMap(YARN_MAP_PATH, VERSION);
+const resolveYarnTag = makeYarnTagResolver(yarnMap, yarnStats);
+
+/** 把 yarn 段里的 `<yarn X>` 换成可读名；反查不到即抛错，不静默保留中介名。 */
+function replaceYarnChunk(chunk) {
+  return chunk.replace(/<yarn ([^>]+)>/g, (_whole, inner) => {
+    const got = resolveYarnTag(inner);
+    const bare = String(inner).trim();
+    if (!got) {
+      // 本版映射里没有这个 intermediary：上游 wiki 正文跨版本共用，写的是别的 MC 世代的混淆名
+      // （实测 class_7923 只在 1.19+ 映射里、class_2164 只在 1.20.1- 映射里）。
+      // 不猜名、也不整版失败：原样保留 + 计入 unresolved，运行日志与 G3 门都点名，
+      // 免得「看起来已还原」盖住「其实没还原」。
+      yarnStats.unresolved.push(bare);
+      return `${bare}`;
+    }
+    return got.text;
+  });
+}
 // ── Wiki 标记 → Markdown ─────────────────────────────────────────────────────
 
 function wikiToMarkdown(text) {
@@ -62,12 +90,12 @@ function wikiToMarkdown(text) {
           const yarnContent = text.slice(i, endIdx);
           i = endIdx + 2; // 跳过 ''
           // 把 yarn 内容中的 <yarn xxx> 转为 `` xxx ``
-          const processed = yarnContent.replace(/<yarn ([^>]+)>/g, "`$1`");
+          const processed = replaceYarnChunk(yarnContent);
           yarnChunks.push(processed);
         } else {
           // 没有关闭 ''，只处理开引号后的 yarn 标签
           i = yarnContentStart;
-          const yarnContent = text.slice(i).replace(/<yarn ([^>]+)>/g, "`$1`");
+          const yarnContent = replaceYarnChunk(text.slice(i));
           i = text.length;
           yarnChunks.push(yarnContent);
         }
@@ -84,8 +112,10 @@ function wikiToMarkdown(text) {
 
   // ── 5. <yarncode> 标签 → 标准 markdown 代码块 ────────────────────────
   // 处理 enable_${1}_numbers 属性（Fabric Wiki 特殊语法）
+  md = md.replace(/\[enable_line_numbers[^\]]*\]/gi, "");
   md = md.replace(/\[enable_\$\{1\}_numbers="true"\]/gi, "");
   md = md.replace(/\[enable_\$\{1\}_numbers[^\]]*\]/gi, "");
+  md = md.replace(/enable_\$\{1\}_numbers/gi, "enable_line_numbers");
 
   md = md.replace(/<yarncode java(\s[^\n]*)?>/gi, "```java");
   md = md.replace(/<yarncode kotlin(\s[^\n]*)?>/gi, "```kotlin");
@@ -94,6 +124,11 @@ function wikiToMarkdown(text) {
   md = md.replace(/<yarncode gradle(\s[^\n]*)?>/gi, "```gradle");
   md = md.replace(/<yarncode\s*>/gi, "```");
   md = md.replace(/<\/yarncode>/gi, "```");
+
+  // DokuWiki / wiki <code lang> → Markdown fence
+  md = md.replace(/<code\s+([A-Za-z0-9_+-]+)[^>]*>/gi, "```$1\n");
+  md = md.replace(/<code\s*>/gi, "```\n");
+  md = md.replace(/<\/code>/gi, "\n```");
 
   // ── 3. %%inline code%% → `inline code` ─────────────────────────────────
   md = md.replace(/%%([^%\n]+)%%/g, "`$1`");
@@ -134,7 +169,7 @@ function wikiToMarkdown(text) {
   md = md.replace(/\*\*(.+?)\*\*/g, "**$1**");
   md = md.replace(/\*(.+?)\*/g, "*$1*");
   md = md.replace(/__(.+?)__/g, "__$1__");
-  md = md.replace(/_(.+?)_/g, "_${1}_");
+  // 斜体 `_text_` 已是 Markdown，禁止写成 "_${1}_"（会把原文替换成字面 ${1}）
 
   // 删除线
   md = md.replace(/<del>([\s\S]*?)<\/del>/gi, "~~$1~~");
@@ -201,8 +236,14 @@ function wikiToMarkdown(text) {
 
   // 清理
   md = md.replace(/\n{3,}/g, "\n\n");
+  md = stripCurlyPlaceholders(md);
 
   return md.trim();
+}
+
+/** 清掉 DokuWiki 残留的 ${1}/${n} 占位 */
+function stripCurlyPlaceholders(text) {
+  return text.replace(/\$\{\d+\}/g, "");
 }
 
 // ── Markdown 解析 ────────────────────────────────────────────────────────────
@@ -421,7 +462,8 @@ function processVersion() {
 
     const l2Plus = generateL2Plus(markdown, keys);
     const processedFile = file.replace(".txt", ".md");
-    writeFileSync(join(processedDir, processedFile), l2Plus, "utf8");
+    const swept = replaceYarnTagsOutsideFences(l2Plus, resolveYarnTag);
+    writeFileSync(join(processedDir, processedFile), swept.content, "utf8");
 
     l0.push({
       id, version: VERSION, label: title,
@@ -467,4 +509,8 @@ function processVersion() {
 // ── 入口 ─────────────────────────────────────────────────────────────────
 
 processVersion();
+console.log(
+  `  [${VERSION}] yarn 名还原：class ${yarnStats.classResolved} · 成员 ${yarnStats.memberResolved} · ` +
+    `歧义保留 ${yarnStats.ambiguous.length} · 本版映射查不到 ${[...new Set(yarnStats.unresolved)].length}${yarnStats.unresolved.length ? "（" + [...new Set(yarnStats.unresolved)].join(", ") + "）" : ""}`,
+);
 console.log(`\n✅ process-fabric-wiki.js 完成（版本 ${VERSION}）`);

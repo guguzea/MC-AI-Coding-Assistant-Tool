@@ -57,19 +57,21 @@ entity.examplemod.my_entity.name=My Entity
 ```json
 {
   "pack": {
-    "pack_description": "${mod_name}",
-    "pack_format": 4
+    "description": "${mod_name}",
+    "pack_format": 3
   }
 }
 ```
 
-> **pack_format = 4**（1.12.2 专用，不是 1.13+ 的更高值）
+> **pack_format = 3**（1.12.2 资源包，不是 1.13+ 的更高值）
 
 ## 常见错误
 
 - ❌ 使用 .json 语言文件（1.12.2 用 .lang）
 - ❌ pack_format 错误（1.12.2 = 4）
 - ❌ 资源路径含大写
+- ❌ 把配方/战利品放到 `data/{modid}/` — 那是 1.13+；本档在 `assets/{modid}/`
+- ❌ `minecraft:smelting` JSON — 1.13+；熔炉用 `GameRegistry.addSmelting`
 
 ## 参考资料
 

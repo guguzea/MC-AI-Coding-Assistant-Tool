@@ -13,10 +13,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { emit, wantWrite } from "../../scripts/_lib/write-guard.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const dataRoot = path.resolve(scriptDir, "..", "..", "data");
-const dryRun = process.argv.includes("--dry-run");
+const dryRun = !wantWrite();
 const versionArg = process.argv.find((arg) => arg.startsWith("--version="));
 const onlyVersion = versionArg ? versionArg.slice("--version=".length) : null;
 const markerRx = /(>\s*版本：\s*)(\S+)/;
@@ -50,7 +51,7 @@ for (const { name, version } of listFabricDirs()) {
       }
       if (match[2] === version) continue;
       const updated = text.replace(markerRx, `$1${version}`);
-      if (!dryRun) fs.writeFileSync(file, updated, "utf8");
+      emit(file, updated);
       changed++;
       changes.push({ file: path.relative(dataRoot, file), from: match[2], to: version });
     }

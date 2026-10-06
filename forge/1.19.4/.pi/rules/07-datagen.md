@@ -1,4 +1,4 @@
-﻿---
+---
 description: 07 — 数据生成器
 ---
 
@@ -14,8 +14,8 @@ description: 07 — 数据生成器
 
 - 数据生成（DataGen）在 Gradle 任务 `./gradlew runData` 或 `build` 期间执行
 - **禁止**在运行时修改数据生成器输出
-- 生成的 JSON 文件放在 `src/main/data/`（数据包）或 `src/main/assets/`（资源包）
-- **pack_format**：1.19.4 使用 `pack_format = 9`
+- 生成的 JSON 放在 `src/generated/resources/`（ForgeGradle 配置的输出目录），不要手改
+- **pack_format**：1.19.4 数据包 `pack_format = 12`，资源包 `pack_format = 13`
 
 ### 目录结构
 
@@ -44,15 +44,15 @@ public class DataGenerators {
         CompletableFuture<HolderLookup.Provider> lookup = event.getLookupProvider();
 
         if (event.includeServer()) {
-            generator.addProvider(true, new ModBlockTagsProvider(output, lookup));
-            generator.addProvider(true, new ModItemTagsProvider(output, lookup, lookup));
+            ModBlockTagsProvider blockTags = new ModBlockTagsProvider(output, lookup);
+            generator.addProvider(true, blockTags);
+            generator.addProvider(true, new ModItemTagsProvider(output, lookup, blockTags.contentsGetter()));
             generator.addProvider(true, new ModRecipeProvider(output));
             generator.addProvider(true, new ModLootTableProvider(output,
                 Collections.emptySet(),
                 List.of(new LootTableProvider.SubProviderEntry(
                     ModBlockLootSubProvider::new,
-                    LootContextParamSets.BLOCK)),
-                lookup));
+                    LootContextParamSets.BLOCK))));
         }
         if (event.includeClient()) {
             generator.addProvider(true, new ModItemModelsProvider(output, event.getExistingFileHelper()));
@@ -73,8 +73,8 @@ public class DataGenerators {
 ### LootTableProvider 使用规范
 
 - 使用 `BlockLootSubProvider` 子类管理方块掉落表
-- `LootPool.Builder` 添加掉落池，`ItemLootEntry` 添加物品掉落
-- `LootItemFunction` 应用修饰器（如 `setCount`、`explosionDecay`）
+- `LootPool.Builder` 添加掉落池，`LootItem.lootTableItem` 添加物品掉落
+- `LootItemFunction` 应用修饰器（如 `setCount`、`ApplyExplosionDecay.explosionDecay`）
 
 ---
 
@@ -94,11 +94,11 @@ IF 生成战利品表
   → 放到 data/{modid}/loot_tables/blocks/
 
 IF 生成方块标签（哪些方块可被某工具挖掘）
-  → 使用 TagProvider.Block
+  → 使用 net.minecraft.data.tags.TagsProvider 子类（实现 #addTags；语料 datagen.md:62）
   → 放到 data/{modid}/tags/blocks/
 
 IF 生成物品标签
-  → 使用 TagProvider.Item
+  → 使用 net.minecraft.data.tags.ItemTagsProvider
   → 放到 data/{modid}/tags/items/
 
 IF 生成进度/ advancements
@@ -132,7 +132,7 @@ IF 熔炉烧制/烟熏/营火烧制
   → SimpleCookingRecipeBuilder.campfireCooking()
 
 IF 用自定义工作台配方
-  → 需要实现 IRecipe 或扩展现有配方
+  → 需要实现 Recipe 或扩展现有配方
   → 需要自定义 Container 和 Screen
 ```
 
@@ -140,8 +140,8 @@ IF 用自定义工作台配方
 
 ```
 IF 固定掉落某物品
-  → LootItemEntry.of(ItemStack)
-  → .withCount(Function)
+  → LootItem.lootTableItem(Item)
+  → .apply(SetItemCountFunction.setCount(NumberProvider))
 
 IF 掉落方块本身（方块被破坏时）
   → dropSelf()
@@ -152,11 +152,11 @@ IF 有条件的掉落（附魔工具挖掘等）
   → MatchTool + enchantment
 
 IF 随机数量掉落
-  → RandomValueRange
-  → LootItemFunction.setCount
+  → NumberProvider
+  → SetItemCountFunction.setCount
 
 IF 掉落多个物品
-  → 多个 LootEntry
+  → 多个 LootPoolEntryContainer
 ```
 
 ---
@@ -174,15 +174,15 @@ public class DataGenerators {
         CompletableFuture<HolderLookup.Provider> lookup = event.getLookupProvider();
 
         if (event.includeServer()) {
-            generator.addProvider(true, new ModBlockTagsProvider(output, lookup));
-            generator.addProvider(true, new ModItemTagsProvider(output, lookup, lookup));
+            ModBlockTagsProvider blockTags = new ModBlockTagsProvider(output, lookup);
+            generator.addProvider(true, blockTags);
+            generator.addProvider(true, new ModItemTagsProvider(output, lookup, blockTags.contentsGetter()));
             generator.addProvider(true, new ModRecipeProvider(output));
             generator.addProvider(true, new ModLootTableProvider(output,
                 Collections.emptySet(),
                 List.of(new LootTableProvider.SubProviderEntry(
                     ModBlockLootSubProvider::new,
-                    LootContextParamSets.BLOCK)),
-                lookup));
+                    LootContextParamSets.BLOCK))));
         }
         if (event.includeClient()) {
             generator.addProvider(true, new ModItemModelsProvider(output, event.getExistingFileHelper()));
@@ -241,7 +241,7 @@ public class ModBlockLootSubProvider extends BlockLootSubProvider {
     }
 
     @Override
-    protected void addTables() {
+    protected void generate() {
         // 简单掉落：破坏方块后掉落该方块物品
         dropSelf(ModBlocks.MY_BLOCK.get());
 
@@ -249,10 +249,10 @@ public class ModBlockLootSubProvider extends BlockLootSubProvider {
         this.add(ModBlocks.SPECIAL_BLOCK.get(),
             LootTable.lootTable()
                 .withPool(LootPool.lootPool()
-                    .add(ItemLootEntry.lootItem(ModItems.SPECIAL_DROP.get())
+                    .add(LootItem.lootTableItem(ModItems.SPECIAL_DROP.get())
                         .apply(SetItemCountFunction.setCount(
                             UniformGenerator.between(1, 3)))
-                        .apply(ExplosionDecay.explosionDecay())
+                        .apply(ApplyExplosionDecay.explosionDecay())
                     )
                 )
         );

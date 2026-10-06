@@ -10,7 +10,7 @@
 | 入口注解 | `@Mod` | `ModInitializer` 接口 + entrypoint |
 | Mod 配置 | `mods.toml` | `fabric.mod.json` |
 | 注册方式 | `DeferredRegister` + modEventBus | `Registry.register()` |
-| 注册时机 | `RegisterEvent` 自动触发 | `onInitialize()` 方法中执行 |
+| 注册时机 | `DeferredRegister` + modEventBus | `onInitialize()` 方法中执行 |
 | Mixin | `org.spongepowered.mixin` 插件 | Mixin（需要配置 fabric.mixins.json）|
 | 事件系统 | `@SubscribeEvent` + Forge 事件总线 | **Fabric 事件回调** |
 | Mappings | MCP（`func_XXXXX`） | Yarn（`method_XXXXX`）|
@@ -84,8 +84,8 @@ dependencies {
 public class ExampleMod {
     public static final String MOD_ID = "examplemod";
 
-    public ExampleMod(FMLJavaModLoadingContext context) {
-        IEventBus modEventBus = context.getModBus();
+    public ExampleMod() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
     }
@@ -107,7 +107,7 @@ public class ExampleMod implements ModInitializer {
 }
 ```
 
-> **关键差异**：1.14.4 使用 `Registry.ITEM`（字段），而非 `Registries.ITEM`（枚举，1.17+）。
+> **关键差异**：1.14.4 使用 `Registry.ITEM`（字段），而非 `Registry.ITEM`（枚举，1.17+）。
 
 ---
 ## 步骤 3：注册系统迁移
@@ -117,13 +117,13 @@ public class ExampleMod implements ModInitializer {
 ```java
 // Forge
 public static final DeferredRegister<Block> BLOCKS =
-    DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
+    new DeferredRegister<>(ForgeRegistries.BLOCKS, MOD_ID);
 
 public static final RegistryObject<Block> MY_BLOCK = BLOCKS.register("my_block",
     () -> new Block(Block.Properties.create(Material.STONE)));
 
 // ✅ Fabric 1.14.4
-private static final RegistrySupplier<Block> MY_BLOCK = Registry.register(
+private static final Block MY_BLOCK = Registry.register(
     Registry.BLOCK,
     new Identifier(MOD_ID, "my_block"),
     new Block(Block.Settings.copy(Blocks.STONE))  // ✅ 1.14.4 使用 Block.Settings
@@ -158,7 +158,8 @@ ServerSidePacketRegistry.INSTANCE.register(new Identifier(MOD_ID, "player_join")
 
 ```java
 // ❌ Forge mixin 配置 (build.gradle)
-plugins { id 'org.spongepowered.mixin' version '0.7.+' }
+// 官方 1.20.1 Forge MDK **没有** `id 'org.spongepowered.mixin' version '0.7.+'`。Mixin 随 Forge 提供；核不到本档插件坐标就停。
+// 不要写：plugins { id 'org.spongepowered.mixin' version '0.7.+' }
 mixin { add sourceSets.main, "${mod_id}.refmap.json" }
 
 // ✅ Fabric 1.14.4 mixin 配置
@@ -182,6 +183,6 @@ mixin { add sourceSets.main, "${mod_id}.refmap.json" }
 1. **Java 版本**：Fabric 1.14.4 需要 Java 8（Forge 1.14.4 也需要 Java 8，版本一致）
 2. **Mixin 包名**：确保 `fabric.mixins.json` 的 `package` 与实际包名一致
 3. **客户端/服务端分离**：GUI 和渲染相关必须在 `ClientModInitializer` 中处理
-4. **Registry API**：1.14.4 使用 `Registry.ITEM` 而非 `Registries.ITEM`
+4. **Registry API**：1.14.4 使用 `Registry.ITEM` 而非 `Registry.ITEM`
 5. **Fabric API Maven**：依赖路径为 `net.fabricmc.fabric-api` 而非 `net.fabric.sdk`
 6. **Block.Settings**：1.14.4 使用 `Block.Settings` 而非 `FabricBlockSettings`

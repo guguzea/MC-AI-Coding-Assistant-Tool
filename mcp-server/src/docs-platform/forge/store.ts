@@ -14,14 +14,19 @@
  */
 
 import { readFileSync, existsSync, readdirSync, statSync, type Dirent } from "fs";
-import { join } from "path";
+import { join, relative, resolve, isAbsolute } from "path";
 import {
   buildSymbolIndex,
   enhancedSearch,
   stripScores,
+  trimOldest,
+  ttlCacheGet,
+  ttlCacheSet,
+  matchDocIndexId,
   type SymbolIndex,
+  type TtlCacheEntry,
 } from "../search-utils.js";
-import { PlatformDataMissingError } from "../platform-data.js";
+import { compareMcVersions, PlatformDataMissingError } from "../platform-data.js";
 
 // ── 类型定义 ─────────────────────────────────────────────────────────────
 
@@ -33,6 +38,8 @@ export interface SearchResult {
   tags: string[];
   priority: string;
   sectionCount: number;
+  /** 逐字支撑位：查询标识符是否在该页正文逐字出现；缺席 = 未判定（≠ 语料没有） */
+  verbatim?: boolean;
 }
 
 export interface SummaryResult {
@@ -77,6 +84,7 @@ export interface SearchLogEntry {
 }
 
 export class DocNotFoundError extends Error {
+  override name = "DocNotFoundError";
   constructor(
     public id: string,
     public version: string,
@@ -87,17 +95,45 @@ export class DocNotFoundError extends Error {
         ? version  // message = "请使用 platform: forge（当前唯一支持的平台）"
         : `Forge 文档未找到: ${id} (版本 ${version})`
     );
+    this.name = "DocNotFoundError";
   }
 }
 
 export class VersionNotFoundError extends Error {
+  override name = "VersionNotFoundError";
   constructor(public version: string, public availableVersions: string[]) {
     super(
       availableVersions.length > 0
         ? `不支持的版本: ${version}。当前仅支持: ${availableVersions.join(", ")}`
         : `不支持的版本: ${version}。文档数据未加载。`,
     );
+    this.name = "VersionNotFoundError";
   }
+}
+
+export class IndexCorruptError extends Error {
+  override name = "IndexCorruptError";
+  constructor(public version: string, public filepath: string) {
+    super(`INDEX_CORRUPT: 文档索引无法解析（version=${version}）`);
+    this.name = "IndexCorruptError";
+  }
+}
+
+/** 系列键：去掉尾部 .x 后的前两段数字。1.16.8 / 1.16.x / 1.16 → 1.16；26.1.2 → 26.1 */
+export function seriesKey(version: string): string | null {
+  const n = version.trim().replace(/\.x$/i, "");
+  return n.match(/^(\d+\.\d+)/)?.[1] ?? null;
+}
+
+/** 精确命中，否则同系列最高档；无亲缘则 null。 */
+export function resolveFromAvailable(requested: string, available: string[]): string | null {
+  if (available.includes(requested)) return requested;
+  const key = seriesKey(requested);
+  if (!key) return null;
+  const same = available.filter((v) => seriesKey(v) === key);
+  if (same.length === 0) return null;
+  same.sort(compareMcVersions);
+  return same[same.length - 1] ?? null;
 }
 
 // ── Store 实现 ──────────────────────────────────────────────────────────
@@ -120,20 +156,25 @@ export interface SearchIndexDetailed {
 export class ForgeDocStore {
   private static readonly CACHE_TTL = 5 * 60 * 1000; // 5 分钟
 
-  /** 按 `${version}/${indexName}` 缓存 index JSON */
+  /** 条数硬界（同 FabricDocStore）：TTL 只挡过期，不挡条目数增长。 */
+  private static readonly FILE_CACHE_MAX = 256;
+  private static readonly INDEX_CACHE_MAX = 64;
+  private static readonly SYMBOL_CACHE_MAX = 64;
+
+  /** 按 `${version}/${indexName}` 缓存 index JSON（TTL 5 分钟 + 64 条上界） */
   private indexCache = new Map<string, CacheEntry<unknown>>();
 
-  /** 按 `${version}/${processedFile}` 缓存文件内容 */
+  /** 按 `${version}/${processedFile}` 缓存文件内容（TTL 5 分钟 + 256 条上界） */
   private fileCache = new Map<string, CacheEntry<string>>();
 
-  /** 搜索结果缓存（key = "query|version|tags"，TTL 5 分钟） */
-  private searchCache = new Map<string, CacheEntry<unknown>>();
+  /** 搜索结果缓存（key = "query|version|tags"，TTL 5 分钟，ttlCacheSet max=256） */
+  private searchCache = new Map<string, TtlCacheEntry<SearchIndexDetailed>>();
 
-  /** L1 符号倒排（按 resolved version） */
+  /** L1 符号倒排（按 resolved version，64 条上界；被淘汰只导致下次重建） */
   private symbolIndexCache = new Map<string, SymbolIndex>();
 
-  /** 相关文档缓存（以 id|version|limit 为 key） */
-  private relatedCache = new Map<string, SearchResult[]>();
+  /** 相关文档缓存（以 id|version|limit 为 key，TTL 5min） */
+  private relatedCache = new Map<string, TtlCacheEntry<SearchResult[]>>();
 
   /** 搜索日志（最多 500 条） */
   private searchLog: SearchLogEntry[] = [];
@@ -169,7 +210,6 @@ export class ForgeDocStore {
    */
   private ensureValidated(): void {
     if (this._validated) return;
-    this._validated = true;
 
     if (!existsSync(this.dataDir)) {
       throw new PlatformDataMissingError("forge");
@@ -177,6 +217,7 @@ export class ForgeDocStore {
     if (this.getAvailableVersionsUnchecked().length === 0) {
       throw new PlatformDataMissingError("forge");
     }
+    this._validated = true;
   }
 
   // ── 公开 API ──────────────────────────────────────────────────────────
@@ -223,35 +264,35 @@ export class ForgeDocStore {
     });
   }
 
-  /** 版本降级策略（递归查找有数据的版本）。
-   *
-   * 示例降级链：
-   * - 1.18.x  → 1.18.x（直接）
-   * - 1.18    → 1.18.x（带 x）
-   * - 1.18.1  → 1.18.x（精确点号）
-   * - 1.19.2  → 1.19.x → 1.19.4（存在 1.19.x 时）
-   * - 1.21    → 最高可用版本（跨主版本降级）
-   */
+  /** 版本解析：精确命中，否则同系列（major.minor）最高有数据档。禁止跨主版本。 */
   resolveVersion(requested: string): string {
     const available = this.getAvailableVersions();
-    if (available.includes(requested)) return requested;
-
-    const withX = requested.endsWith(".x") ? requested : requested.replace(/(\.\d+)$/, ".x");
-    if (available.includes(withX)) return withX;
-
-    const majorMinor = requested.match(/^(\d+\.\d+)/)?.[1];
-    if (majorMinor) {
-      const xMatch = available.find(v => v.startsWith(majorMinor + "."));
-      if (xMatch) return xMatch;
-    }
-
-    if (available.length > 0) return available[0];
+    const resolved = resolveFromAvailable(requested, available);
+    if (resolved) return resolved;
     throw new VersionNotFoundError(requested, available);
+  }
+
+  describeVersionResolution(version: string): {
+    requested: string;
+    resolved: string;
+    versionFallback: boolean;
+    warning?: string;
+  } {
+    const resolved = this.resolveVersion(version);
+    const versionFallback = resolved !== version;
+    return {
+      requested: version,
+      resolved,
+      versionFallback,
+      warning: versionFallback
+        ? `请求版本 ${version} 无独立文档，已降级到 ${resolved}`
+        : undefined,
+    };
   }
 
   /**
    * L0 + L1 符号增强搜索。
-   * 版本不存在时自动降级；调用方可经 getLastSearchMeta / searchIndexDetailed 获取 versionFallback。
+   * 无同系列档时 VERSION_NOT_FOUND；调用方可经 getLastSearchMeta / searchIndexDetailed 获取 versionFallback。
    */
   searchIndex(
     query: string,
@@ -268,9 +309,9 @@ export class ForgeDocStore {
   ): SearchIndexDetailed {
     this.ensureValidated();
     const cacheKey = `${query}|${version}|${(tags ?? []).join(",")}`;
-    const cached = this.searchCache.get(cacheKey);
-    if (cached && cached.expiry > Date.now()) {
-      const packed = cached.data as SearchIndexDetailed;
+    const cached = ttlCacheGet(this.searchCache, cacheKey);
+    if (cached) {
+      const packed = cached;
       this._lastSearchMeta = {
         requestedVersion: packed.requestedVersion,
         resolvedVersion: packed.resolvedVersion,
@@ -306,10 +347,7 @@ export class ForgeDocStore {
       versionFallback,
     };
 
-    this.searchCache.set(cacheKey, {
-      data: detailed,
-      expiry: Date.now() + ForgeDocStore.CACHE_TTL,
-    });
+    ttlCacheSet(this.searchCache, cacheKey, detailed, 256, ForgeDocStore.CACHE_TTL);
 
     const logEntry: SearchLogEntry = {
       query,
@@ -334,10 +372,17 @@ export class ForgeDocStore {
       const l1 = this.loadIndexL1(version);
       const idx = buildSymbolIndex(l1, { byteSize, generation: 1 });
       this.symbolIndexCache.set(version, idx);
+      trimOldest(this.symbolIndexCache, ForgeDocStore.SYMBOL_CACHE_MAX);
       return idx;
     } catch {
       return null;
     }
+  }
+
+  // 语义命中成员校验的口径：L0 全集，不是 L0 命中集
+  getAllDocIds(version: string): string[] {
+    this.ensureValidated();
+    return this.loadIndexL0(this.resolveVersion(version)).map((e) => e.id);
   }
 
   /**
@@ -355,18 +400,19 @@ export class ForgeDocStore {
    */
   getRelatedDocs(id: string, version: string, limit = 5): SearchResult[] {
     this.ensureValidated();
-    const cacheKey = `${id}|${version}|${limit}`;
-    const cached = this.relatedCache.get(cacheKey);
+    const resolved = this.resolveVersion(version);
+    const cacheKey = `${id}|${resolved}|${limit}`;
+    const cached = ttlCacheGet(this.relatedCache, cacheKey);
     if (cached) return cached;
 
     let l2: import("./types.js").L2Entry[];
     try {
-      l2 = this.loadIndexL2(version);
+      l2 = this.loadIndexL2(resolved);
     } catch {
       throw new VersionNotFoundError(version, this.getAvailableVersions());
     }
 
-    const current = l2.find((e) => e.id === id);
+    const current = l2.find((e) => matchDocIndexId(e.id, id, resolved));
     if (!current) throw new DocNotFoundError(id, version);
 
     // 当前文档关键词：path 骨架（按 / 与 _ 切分）+ section 标题/摘要 + tags
@@ -400,7 +446,7 @@ export class ForgeDocStore {
     const topSeg = id.replace(/^\d+\.\d+(\.\d+)?\//, "").split(/[/_]/)[0]?.toLowerCase() ?? "";
 
     const results = (l2 as Array<import("./types.js").L2Entry & { overlap: number }>)
-      .filter((e) => e.id !== id)
+      .filter((e) => e.id !== current.id)
       .map((e) => {
         const otherPathKws = this.extractPathKeywords(e.id);
         const otherSectionKws = e.sections
@@ -439,7 +485,7 @@ export class ForgeDocStore {
       .slice(0, limit)
       .map(({ overlap: _o, ...rest }) => rest as unknown as SearchResult);
 
-    this.relatedCache.set(cacheKey, results);
+    ttlCacheSet(this.relatedCache, cacheKey, results, 256, ForgeDocStore.CACHE_TTL);
     return results;
   }
 
@@ -450,12 +496,10 @@ export class ForgeDocStore {
    */
   loadSummary(id: string, version: string): SummaryResult {
     this.ensureValidated();
+    // 与 searchIndexDetailed 同口径：同系列回退（1.16.8 → 1.16.5），fetch 端不咬死精确版本（F-D103）
+    version = this.resolveVersion(version);
     const index = this.loadIndexL1(version);
-    // id 可能是 "resources/server/recipes/ingredients" 或 "1.20.1/resources_server_recipes_ingredients"
-    const normalized = id.match(/^\d+\.\d+\.\d+\//)
-      ? id
-      : `${version}/${id.replace(/\//g, "_")}`;
-    const entry = index.find((e) => e.id === normalized);
+    const entry = index.find((e) => matchDocIndexId(e.id, id, version));
     if (!entry) {
       throw new DocNotFoundError(id, version);
     }
@@ -474,35 +518,55 @@ export class ForgeDocStore {
     highlightKey?: boolean,
   ): Promise<FullDocResult> {
     this.ensureValidated();
+    // 与 searchIndexDetailed 同口径：同系列回退（1.16.8 → 1.16.5），fetch 端不咬死精确版本（F-D103）
+    version = this.resolveVersion(version);
     const l2 = this.loadIndexL2(version);
-    // id 可能是 "resources/server/recipes/ingredients" 或 "1.20.1/resources_server_recipes_ingredients"
-    const normalized = id.match(/^\d+\.\d+\.\d+\//)
-      ? id
-      : `${version}/${id.replace(/\//g, "_")}`;
-    const meta = l2.find((e) => e.id === normalized);
+    const meta = l2.find((e) => matchDocIndexId(e.id, id, version));
     if (!meta) {
       throw new DocNotFoundError(id, version);
     }
 
-    const cacheKey = `${version}/${meta.processedFile}`;
-    const cached = this.fileCache.get(cacheKey);
-
-    let content: string;
-    if (cached && cached.expiry > Date.now()) {
-      content = cached.data;
-    } else {
-      const filepath = join(this.versionDataDir(version), meta.processedFile);
-      if (!existsSync(filepath)) {
-        throw new DocNotFoundError(id, version);
-      }
-      content = readFileSync(filepath, "utf-8");
-      this.fileCache.set(cacheKey, {
-        data: content,
-        expiry: Date.now() + ForgeDocStore.CACHE_TTL,
-      });
-    }
+    const content = this.readProcessedCached(version, meta.processedFile, id);
 
     return this.buildResult(content, meta, highlightKey);
+  }
+
+  /** processed/*.md 读取 + TTL 缓存（loadFullDoc 与 verbatim 支撑位共用同一条路径）。 */
+  private readProcessedCached(version: string, processedFile: string, id: string): string {
+    const cacheKey = `${version}/${processedFile}`;
+    const cached = this.fileCache.get(cacheKey);
+    if (cached && cached.expiry > Date.now()) return cached.data;
+
+    const versionRoot = resolve(this.versionDataDir(version));
+    const filepath = resolve(versionRoot, processedFile);
+    const rel = relative(versionRoot, filepath);
+    if (rel.startsWith("..") || isAbsolute(rel) || !existsSync(filepath)) {
+      throw new DocNotFoundError(id, version);
+    }
+    const content = readFileSync(filepath, "utf-8");
+    this.fileCache.set(cacheKey, {
+      data: content,
+      expiry: Date.now() + ForgeDocStore.CACHE_TTL,
+    });
+    trimOldest(this.fileCache, ForgeDocStore.FILE_CACHE_MAX);
+    return content;
+  }
+
+  /**
+   * verbatim 逐字支撑位专用：取该页 processed/*.md 原文。
+   * 读不到（无 L2 页 / 文件缺失 / 旁路语料）返回 undefined = **未判定**，
+   * 调用方禁止把它读成「语料里没有这个名字」。
+   */
+  pageText(id: string, version: string): string | undefined {
+    try {
+      const resolved = this.resolveVersion(version);
+      const l2 = this.loadIndexL2(resolved);
+      const meta = l2.find((e) => matchDocIndexId(e.id, id, resolved));
+      if (!meta?.processedFile) return undefined;
+      return this.readProcessedCached(resolved, meta.processedFile, id);
+    } catch {
+      return undefined;
+    }
   }
 
   // ── 内部 ──────────────────────────────────────────────────────────────
@@ -539,11 +603,17 @@ export class ForgeDocStore {
     if (!existsSync(filepath)) {
       throw new VersionNotFoundError(version, this.getAvailableVersions());
     }
-    const data = JSON.parse(readFileSync(filepath, "utf-8")) as T;
+    let data: T;
+    try {
+      data = JSON.parse(readFileSync(filepath, "utf-8")) as T;
+    } catch {
+      throw new IndexCorruptError(version, filepath);
+    }
     this.indexCache.set(cacheKey, {
       data,
       expiry: Date.now() + ForgeDocStore.CACHE_TTL,
     });
+    trimOldest(this.indexCache, ForgeDocStore.INDEX_CACHE_MAX);
     return data;
   }
 

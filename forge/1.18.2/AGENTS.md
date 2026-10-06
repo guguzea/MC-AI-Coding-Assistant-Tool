@@ -5,16 +5,26 @@
 
 ---
 
+> **⚠️ Forge 1.18.2 `scaffold/` 与官方 MDK 存在代差（事实陈述，不是缺陷）—— 钉值以「实际编译能否跑通」为准，不以「与官方 MDK 对齐」为准。**
+> 保留理由：本档 scaffold 钉值已在本仓真机 build 记过账（`pack.meta.json` → `buildVerified: true`，覆盖 `:compileJava` + `:reobfJar`；进游戏后的行为未验），改值会使既有构建账失效。
+> 需要新版工具链：自行调用 `download_official_mdk`（默认 dryRun，只落到 `$MC_SKILL_CACHE`，不写仓库），再把返回值填进**你自己的工程**。
+
+> - Gradle Wrapper：本档 `scaffold/gradle/wrapper/gradle-wrapper.properties:3` → `gradle-7.6-bin` ↔ 官方 MDK `gradle-8.8-bin`
+> - ForgeGradle：本档 `scaffold/build.gradle:5` → `[5.1.2,5.2)` ↔ 官方 MDK `build.gradle:5` → `[6.0,6.2)`
+> - Parchment librarian 插件：本档 `scaffold/build.gradle:6` → `org.parchmentmc.librarian.forgegradle` `1.+` ↔ 官方 MDK 无此插件（未装 librarian）
+> - Forge：本档 `scaffold/gradle.properties:9` → `40.1.80` ↔ 官方 MDK `gradle.properties:16` → `40.3.0`
+> - mappings：本档 `scaffold/gradle.properties:14-15` → `parchment` / `2022.08.21-1.18.2` ↔ 官方 MDK `gradle.properties:35,38` → `official` / `1.18.2`
+
 ## 基本信息
 
 | 项目 | 值 |
 |------|-----|
 | 平台 | Forge |
 | Minecraft 版本 | 1.18.2 |
-| 注册模式 | `DeferredRegister`（推荐）/ `RegisterEvent`（备选） |
+| 注册模式 | `DeferredRegister`（推荐）/ `RegistryEvent.Register`（备选） |
 | Java 版本 | **Java 17**（Forge 1.18.2 要求） |
-| Gradle | Gradle 7.x + ForgeGradle 5.x |
-| Mappings | **Parchment**（1.18.2-2022.07.31） |
+| Gradle | **Gradle 7.6 + ForgeGradle `[5.1.2,5.2)`**（本包 `scaffold/build.gradle:5` + `scaffold/gradle/wrapper/gradle-wrapper.properties:3`）。⚠️ 官方 1.18.2-40.3.0 MDK 用的是 **Gradle 8.8 + FG `[6.0,6.2)`**（MDK `build.gradle:5`、`gradle-wrapper.properties:3`；sha256 见 `mcp-server/data/mdk-checksums.json`，`source=official`）。scaffold 与 MDK 组合不一致（未裁定分歧）：写新工程跟 scaffold，用户拿官方 MDK 时跟 MDK，不要把一套当另一套的证据 |
+| Mappings | **Parchment**（`2022.08.21-1.18.2`，本包 `scaffold/build.gradle:21`）。⚠️ 官方 1.18.2-40.3.0 MDK 默认为 `official` 通道；Parchment 只多给参数名与 javadoc。禁止把 Parchment 名当 vanilla 官方名去查 `query_api` |
 | 构建工具 | ForgeGradle（`build.gradle`） |
 
 ---
@@ -136,7 +146,7 @@ Forge 1.18.2 引入 Caves & Cliffs 大更新，世界高度发生变化：
 2. **不要用 Mixin 的 `@Inject` 在构造函数里修改 final 字段**：会导致游戏崩溃
 3. **不要在 `server` 包里放 `@OnlyIn(Dist.CLIENT)` 的代码**：客户端类会被服务端打包进 jar，导致混淆问题
 4. **不要忘记 `mods.toml` 中的 `dependencies`**：任何对 Forge API 的依赖必须声明
-5. **不要在 `FMLClientSetupEvent` 里直接执行游戏逻辑**：只用于注册 KeyBinding 和渲染器
+5. **不要在 `FMLClientSetupEvent` 里直接执行游戏逻辑**：只用于注册按键绑定（KeyMapping）和渲染器
 
 ---
 
@@ -156,6 +166,21 @@ Forge 1.18.2 引入 Caves & Cliffs 大更新，世界高度发生变化：
 | 注册方式 | `DeferredRegister` | `DeferredRegister` | 一致 |
 | 世界高度 | -64 ~ 320 | -64 ~ 320 | 1.18.2 首次引入 |
 | DataGen | `DataGenerators` | 相同 | - |
-| pack_format | 8 | 15 | 1.18.2 使用 pack_format 8 |
+| pack_format | 资源 **8** / 数据 **9** | **15** | 1.18.2 起两类包编号**分家**：官方 1.18.2-40.3.0 MDK `src/main/resources/pack.mcmeta` 同时给出 `forge:resource_pack_format: 8` 与 `forge:data_pack_format: 9`（外层 `pack_format: 9`）；1.20.1-47.4.10 MDK 只有一个 `pack_format: 15`。sha256 见 `mcp-server/data/mdk-checksums.json`；细节见 `knowledge/common/resourcepack-format.md` 与 `knowledge/common/datapack-format.md` |
 
 如果你发现用户的代码与本规则集描述不符，先询问 Minecraft 版本。
+
+## 配置（不落盘树级 mc-config）
+
+不要为本档新写 `mc-config` Skill。配置走仓库根 `knowledge/libs/all-platforms/mc-config/SKILL.md` + `generate_config`（工作流 `mc-config`）。LiteLoader / Rift / ModLoader / 基岩不要套 Cloth / ForgeConfigSpec。
+
+<!-- MC_SKILL_WORKFLOW_NOTE -->
+
+## 工作流提醒（人在环）
+
+完整流程（从零建工程 / 完整新方块 / GUI / 崩溃分诊 / 移植 / 真机循环 / 汉化 / 发布 / 反编译研究）才调 `get_workflow_template`；改已有代码、补方法、查文档走规则 + Skill + `search_*_docs`，不要先调工作流。
+
+- 汉化：`localize_mod`（diff / draft_zh / jar extract / pack_draft；无机器翻译）。
+- 崩溃分诊：`crash_analyze`。
+- 发布：`mc-publish` 工作流 + `check_publish_ready`；不代跑 Gradle、不拷 jar、不上传。
+- 写盘 / Gradle / 拷 jar / 上传均须用户确认（人在环）。

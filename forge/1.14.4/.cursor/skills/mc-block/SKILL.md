@@ -1,23 +1,20 @@
 ---
 name: mc-block
-description: Minecraft Forge 方块开发。创建方块、方块实体、方块状态属性、实体方块接口。触发词：方块、Block、BlockEntity、EntityBlock、BlockBehaviour.Properties、方块实体
+description: Minecraft Forge 方块开发。创建方块、方块实体、方块状态属性、实体方块接口。触发词：方块、Block、TileEntity、hasTileEntity、Block.Properties、方块实体
 platform: forge
 version: "1.14.4"
 dependencies: []
-mappings: parchment
+mappings: mcp
 ---
 
-# 方块开发（Forge 1.19.4）
+# 方块开发（Forge 1.14.4）
 
 ## 快速开始
 
 ```java
-// 注册（参见 mc-registry Skill）
 public static final RegistryObject<Block> MY_BLOCK = BLOCKS.register("my_block",
-    () -> new Block(BlockBehaviour.Properties.of()
-        .mapColor(MapColor.STONE)
-        .strength(1.5f, 6.0f)
-        .requiresCorrectToolForDrops()
+    () -> new Block(Block.Properties.create(Material.ROCK)
+        .hardnessAndResistance(1.5f, 6.0f)
     )
 );
 ```
@@ -26,7 +23,7 @@ public static final RegistryObject<Block> MY_BLOCK = BLOCKS.register("my_block",
 
 ```
 IF 需要持久的 extra data（如机器存储、村民记忆）
-  → 方块实体（BlockEntity）→ 实现 EntityBlock 接口
+  → 方块实体（TileEntity）→ 重写 hasTileEntity() + createTileEntity(BlockState, IBlockReader)
 
 IF 只是静态显示（无状态）
   → 普通方块
@@ -35,87 +32,85 @@ IF 需要流体
   → 流体（Fluid）→ 参考 `02-block.mdc`
 ```
 
-## BlockBehaviour.Properties 常用配置
+## Block.Properties 常用配置
+
+来源：ForgeJavaDocs-NG `1.14.4-28.2.23`。
 
 ```java
-BlockBehaviour.Properties.of(Material.WOOD)
-    .strength(1.5f, 6.0f)              // 硬度和抗爆性
-    .requiresCorrectToolForDrops()       // 需要正确工具才能掉落
-    .noOcclusion()                      // 不阻挡光影
-    .isRedstoneConductor(...)          // 红石导体
-    .isSuffocating(...)                // 窒息方块
-    .isViewBlocking(...)                // 阻挡视角
-    .hasPostProcess(...)               // 后处理效果
-    .emissiveRendering(...)            // 自发光
-    .noLootTablePoolsBuilder()         // 无掉落表
+Block.Properties.create(Material.WOOD)
+    .hardnessAndResistance(1.5f, 6.0f)
+    .harvestTool(ToolType.AXE)
+    .harvestLevel(0)
+    .sound(SoundType.WOOD)
+    .lightValue(0)
+    .doesNotBlockMovement()
+    .noDrops()
 ```
 
-## Decision: 物品形态（ItemBlock）
+本档没有 `BlockBehaviour.Properties.of()` / `requiresCorrectToolForDrops()` / `notSolid()`（邻版 API）。
+
+## Decision: 物品形态（BlockItem）
 
 ```
-IF 方块在创意模式标签中有对应物品
-  → 注册同名 ItemBlock（Forge 自动关联显示）
+IF 方块在创造模式标签中有对应物品
+  → 注册同名 BlockItem
 
 IF 方块不应出现在物品栏（如空气、光源方块）
-  → 不注册 ItemBlock
+  → 不注册 BlockItem
 ```
 
-## EntityBlock 方块
+## 带 TileEntity 的方块
+
+本档没有 `EntityBlock` / `getTicker`。详见 `mc-blockentity`。
 
 ```java
-public class MyMachineBlock extends Block implements EntityBlock {
-    // 返回新的方块实体实例
+public class MyMachineBlock extends Block {
     @Override
-    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new MyMachineBlockEntity(pos, state);
-    }
+    public boolean hasTileEntity(BlockState state) { return true; }
 
-    // 返回方块刻处理器（如果需要定时逻辑）
-    @Nullable
     @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
-            Level level, BlockState state, BlockEntityType<T> type) {
-        // 仅在服务端执行
-        return level.isClientSide ? null :
-            (type == MyMachineBlockEntity.TYPE.get() ? MyMachineBlockEntity::tick : null);
+    public TileEntity createTileEntity(BlockState state, IBlockReader world) {
+        return MyMachineTE.TYPE.get().create();
     }
 }
 ```
 
-## BlockEntity 基础结构
+## TileEntity 基础结构
 
 ```java
-public class MyMachineBlockEntity extends BlockEntity {
+public class MyMachineTE extends TileEntity implements ITickableTileEntity {
     private int progress = 0;
 
-    public MyMachineBlockEntity(BlockPos pos, BlockState state) {
-        super(MyMachineBlockEntity.TYPE.get(), pos, state);
+    public MyMachineTE() {
+        super(MyMachineTE.TYPE.get());
     }
 
-    // 刻处理逻辑（服务端）
-    public static <T extends BlockEntity> void tick(Level level, BlockPos pos,
-            BlockState state, T blockEntity) {
-        if (level.isClientSide) return;
-        // 定时逻辑...
-    }
-
-    // 同步（服务端 → 客户端）
-    // 1.19.4 推荐直接实现 getUpdateTag() / handleUpdateTag()
-    // Forge 会自动处理数据包同步，无需手动 override getUpdatePacket()
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag nbt = super.getUpdateTag();
+    public void tick() {
+        if (world == null || world.isRemote) return;
+    }
+
+    @Override
+    public CompoundNBT write(CompoundNBT nbt) {
+        nbt = super.write(nbt);
         nbt.putInt("progress", progress);
         return nbt;
     }
 
     @Override
-    public void handleUpdateTag(CompoundTag nbt) {
-        super.handleUpdateTag(nbt);
+    public void read(CompoundNBT nbt) {
+        super.read(nbt);
         this.progress = nbt.getInt("progress");
+    }
+
+    @Override
+    public CompoundNBT getUpdateTag() {
+        return this.write(new CompoundNBT());
     }
 }
 ```
+
+数据变化后 `markDirty()`。同步细节见 `mc-blockentity`。不要抄 1.17+ 的 `saveAdditional` / `setChanged` / `getTicker`。
 
 ## BlockState JSON 格式
 
@@ -140,10 +135,11 @@ public class MyMachineBlockEntity extends BlockEntity {
 
 ## 常见错误
 
-- ❌ `BlockEntity.newBlockEntity()` 返回 null（必须返回新实例）
-- ❌ 在 BlockEntity 构造函数中访问 world（world 可能为 null）
-- ❌ `getTicker()` 在客户端返回非 null（tick 只应在服务端执行）
-- ❌忘记 `requiresCorrectToolForDrops()` 导致任何物品都能掉落
+- ❌ 在 TileEntity 构造函数中访问 world（world 可能为 null）
+- ❌ `write` 写成 void、或不 `return` CompoundNBT
+- ❌ 用 1.12 的 `NBTTagCompound` / `setInteger`（本档是 `CompoundNBT` + `putInt`）
+- ❌ `createTileEntity(World, BlockState)`（本档签名是 `(BlockState, IBlockReader)`）
+- ❌ 抄 `getTicker()` / `EntityBlock` / `requiresCorrectToolForDrops()`
 
 ## 参考资料
 

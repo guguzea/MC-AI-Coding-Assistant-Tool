@@ -8,8 +8,8 @@
 
 ### Java 版本
 
-- **必须使用 Java 16**（Fabric 1.16.5 要求）
-- `build.gradle` 中声明 `sourceCompatibility = JavaVersion.VERSION_16`
+- **必须使用 Java 8**（Minecraft 1.16.5 运行在 Java 8；Java 16 从 Minecraft 1.17 起才要求）
+- `build.gradle` 中声明 `sourceCompatibility = JavaVersion.VERSION_1_8`（或 `options.release = 8`）
 - Gradle Wrapper 版本不低于 **Gradle 7.x**
 - IDE（IDEA / VSCode）需配置相同的 JDK 版本
 
@@ -34,8 +34,8 @@
 # 仅重新编译资源文件
 ./gradlew processResources
 
-# 刷新 Loom（修复 mappings 问题后必需执行）
-./gradlew clean loom
+# 刷新映射后的源码（修复 mappings 问题后执行；任务名以 ./gradlew tasks 为准）
+./gradlew clean genSources
 
 # 在 IDEA 中同步项目后，使用 IDE 内置构建
 ```
@@ -48,7 +48,7 @@
   minecraft_version=1.16.5
   yarn_mappings=1.16.5+build.10
   loader_version=0.11.2
-  fabric_api_version=0.16.24+build.4-1.16.5
+  fabric_api_version=0.42.0+1.16
   ```
 - **禁止**在 `build.gradle` 中直接写版本号，必须引用 `${minecraft_version}` 等属性
 
@@ -84,7 +84,7 @@ IF 报错包含 "Could not resolve net.fabricmc"
   → 检查网络连接
 
 IF 报错包含 "Incompatible Java version"
-  → 确认使用 Java 16，不兼容 Java 8 或 Java 17
+  → 确认使用 Java 8（1.16.5 游戏运行时是 Java 8；用 Java 16/17 编译的模组无法在 1.16.5 加载）
 
 IF 报错包含 "Could not find net.fabricmc:yarn"
   → 确认 gradle.properties 中 yarn_mappings 版本格式正确（如 1.16.5+build.10）
@@ -92,7 +92,7 @@ IF 报错包含 "Could not find net.fabricmc:yarn"
 IF 报错包含 "Mixin injection failed"
   → 确认 fabric.mixins.json 格式正确
   → 确认 mixin 包的包名与 fabric.mixins.json 中的 package 一致
-  → 运行 ./gradlew clean loom
+  → 运行 ./gradlew clean genSources
 
 IF 报错包含 "No resource bundling found"
   → 这是正常的（非客户端打包时），可忽略
@@ -195,9 +195,9 @@ tasks.named('jar').configure {
 ```
 
 > **注意**：
-> - `id` 禁止包含 `-`，必须全小写
+> - `id` 必须全小写；允许字母/数字/下划线/连字符（官方示例 `example-mod`）
 > - `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
 > - `entrypoints` 中的类必须实现 `ModInitializer` 接口
 > - `depends` 中的 `fabricloader`、`minecraft` 是必需依赖
-> - `depends` 中使用 `"fabric": "*"`（而非 `"fabric-api"`，1.14-1.16.x 规范）
-> - ❌ **不要**使用 `environment` 字段（1.14-1.17.x 不支持）
+> - `depends` 中使用 `"fabric": "*"`（而非 `"fabric-api"`）：本档 scaffold `src/main/resources/fabric.mod.json:23` 即写 `"fabric": "*"`；`fabric-api` 键自 1.17 档 scaffold 起才用（见 `fabric/1.17.1/scaffold/src/main/resources/fabric.mod.json:20`）
+> - `environment` 字段本档**可用**：它是 `fabric.mod.json` v1 schema 的核心字段，官方规范未列最低 loader 版本门槛（本档 scaffold `gradle.properties:10` 钉 loader 0.11.2）。依据 https://docs.fabricmc.net/develop/loader/fabric-mod-json §Environment，读于 2026-09-13

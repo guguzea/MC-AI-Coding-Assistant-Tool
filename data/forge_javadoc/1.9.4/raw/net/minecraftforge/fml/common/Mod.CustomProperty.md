@@ -1,10 +1,23 @@
 ---
 title: "Mod.CustomProperty"
-description: ""
+description: "public static @interface Mod.CustomProperty"
 package: "net/minecraftforge/fml/common"
 version: "1.9.4"
+forgeBuild: "12.17.0.2051"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.9.4-12.17.0.2051/net/minecraftforge/fml/common/Mod.CustomProperty.html"
 sourceType: javadoc
 ---
 
 # Mod.CustomProperty
+
+## Class signature
+
+```java
+public static @interface Mod.CustomProperty
+```
+
+## Elements
+
+- `java.lang.String k` — A key.
+- `java.lang.String v` — A value.

@@ -1,1 +1,24 @@
 # ShapelessRecipes
+
+**Inheritance:** java.lang.Object → net.minecraft.item.crafting.ShapelessRecipes
+
+## Class signature
+
+```java
+public class ShapelessRecipes extends java.lang.Object implements IRecipe
+```
+
+## Constructors
+
+- `ShapelessRecipes(ItemStack p_i1918_1_, java.util.List p_i1918_2_)`
+
+## Methods
+
+- `ItemStack getCraftingResult(InventoryCrafting p_77572_1_)`
+- `ItemStack getRecipeOutput()`
+- `int getRecipeSize()`
+- `boolean matches(InventoryCrafting p_77569_1_, World p_77569_2_)`
+
+## Fields
+
+- `java.util.List recipeItems`

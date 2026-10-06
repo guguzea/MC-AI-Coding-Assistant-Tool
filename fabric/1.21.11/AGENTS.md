@@ -16,9 +16,9 @@
 | Minecraft 版本 | 1.21.11 |
 | 注册方式 | `Registry.register()` 在 `onInitialize()` 中执行 |
 | Java 版本 | **Java 21**（Fabric 1.21.x 最低要求） |
-| Gradle | Gradle 8.x + Loom |
-| Mappings | **Yarn**（`net.fabricmc:yarn:1.21.11+build.6:v2`）|
-| Build 工具 | Loom（`fabric-loom` 插件） |
+| Gradle | Gradle 9.5.1 + Loom remap（官方 example-mod 1.21.11 @ 8cd77ea） |
+| Mappings | **本档主用 Yarn**（1.21.11 **仍是混淆版，必须带映射**——官方 Loom 文档把 `net.fabricmc.fabric-loom-remap` 明确划给「obfuscated versions (Minecraft 1.21.11 or older)」，去混淆从 26.1 才开始；本档 build.gradle 示例与 scaffold 均按 Yarn 写）；坐标 `net.fabricmc:yarn:1.21.11+build.6:v2`，它是 2025 年以前的默认选择、目前处于退场期，官方移植页原话：「Note that Yarn is no longer officially supported by Fabric.」（`develop_porting_mappings_loom`）。**26.1+ 必须 Mojmap**，不要把 Yarn 抄到去混淆档。 |
+| Build 工具 | Loom（`net.fabricmc.fabric-loom-remap` `${loom_version}` = 1.17-SNAPSHOT） |
 | Mod 元数据 | `fabric.mod.json` |
 | Mixin 支持 | **Loom 一流支持**（无需额外插件）|
 
@@ -35,8 +35,8 @@ Decision: 本规则集是否适用？
         → 检查 build.gradle 中 Loom 配置
         → 继续加载本规则集（Fabric 1.21.11）
     → ELSE → fabric.mod.json schema 版本不匹配，跳转根目录 AGENTS.md
-→ ELSE IF 项目中存在 src/main/resources/META-INF/mods.toml
-    → 这是 Forge 项目，跳转到 ../forge/1.20.1/AGENTS.md
+→ ELSE IF 项目中存在 src/main/resources/META-INF/mods.toml 或 neoforge.mods.toml
+    → 回根目录 AGENTS.md 重判平台与精确版本。Forge 1.21.1 无规则树（PACK_NOT_FOUND）；NeoForge 读 neoforge/<精确版本>
 → ELSE → 无法判断，询问用户确认平台和版本
 ```
 
@@ -66,11 +66,11 @@ Decision: 本规则集是否适用？
 |------|-------|--------|
 | 注册时机 | modEventBus + `RegisterEvent` | `onInitialize()` 中直接调用 |
 | 注册 API | `DeferredRegister.create(...)` | `Registry.register(Registries.ITEM, id, item)` |
-| Mod 入口 | `@Mod` 注解 + `FMLJavaModLoadingContext` | `FabricMod` 接口 + `Fabric.mod.json` entrypoints |
+| Mod 入口 | `@Mod` 注解 + `FMLJavaModLoadingContext` | `ModInitializer` + `fabric.mod.json` entrypoints |
 | Mixin | 需配置 `org.spongepowered.mixin` 插件 | **Loom 原生支持**，无需额外插件 |
-| Mappings | MCP（方法名如 `func_12345_a`） | **Yarn**（方法名如 `method_12345`）|
+| Mappings | MCP（方法名如 `func_12345_a`） | **Yarn**（可读名如 `getHealth()`；`method_12345` 是 Intermediary）|
 | API 生态 | Forge 内置 | **Fabric API 模块化**（按需引入）|
-| 事件系统 | Forge 事件总线（`@SubscribeEvent`） | **Fabric 事件回调**（`EventDispatcher`）|
+| 事件系统 | Forge 事件总线（`@SubscribeEvent`） | **Fabric 事件回调**（`net.fabricmc.fabric.api.event.Event`，如 `AttackBlockCallback`）|
 
 ---
 
@@ -83,7 +83,7 @@ Yarn 使用清晰的命名风格：
 | 类名 | `ClassName` | `MinecraftClient`、`ItemStack` |
 | 方法名 | `camelCase` | `getHealth()`、`setPosition()` |
 | 字段名 | `camelCase` | `inventory`、`health` |
-| 混淆保留 | `class_NNNNN` / `method_NNNNN` | `class_12345` — 仅在 Yarn 未解析时出现 |
+| Intermediary（不是 Yarn） | `class_NNNNN` / `method_NNNNN` | Yarn 未映射时才会看到；不要当 Yarn 名用 |
 
 > **注意**：Forge 的 MCP 映射风格不同（如 `func_XXXXX`、`field_XXXXX`），混用会出错。
 
@@ -101,7 +101,7 @@ fabric-mod/
 └── src/main/
     ├── java/
     │   └── com/example/examplemod/
-    │       ├── ExampleMod.java    # implements FabricMod 入口类
+    │       ├── ExampleMod.java    # implements ModInitializer 入口类
     │       ├── registry/          # 注册类（可选）
     │       ├── mixins/            # Mixin 类（可选）
     │       └── ...
@@ -129,9 +129,9 @@ fabric-mod/
 # 运行服务端
 ./gradlew runServer
 
-# 刷新 Loom（修复混淆映射问题）
+# 刷新映射后的源码（修复混淆映射问题）
 ./gradlew clean
-./gradlew loom
+./gradlew genSources
 
 # 生成 IDE 项目文件
 ./gradlew idea   # IntelliJ IDEA
@@ -152,61 +152,39 @@ fabric-mod/
 
 ### 命名规范
 
-- `modId`：全小写，无 `-`，无空格
-- 注册名称：`Identifier(MOD_ID, "registry_name")`
+- `id`：全小写；允许下划线与连字符（须与 fabric.mod.json 一致）
+- 注册名称：`Identifier.of(MOD_ID, "registry_name")`（1.21 的 `Identifier` 构造器是 private，不要写 `Identifier(...)` / `new Identifier(...)`；见 `.cursor/rules/01-registry.mdc:16`）
 - 资源路径：`assets/{modid}/...` 全小写
 
 ### Minecraft 版本兼容性
 
 - Fabric 1.21.11 支持 Minecraft 1.21.11
-- Fabric Loader 0.16.x（推荐 0.16.9）
-- Fabric API 0.200.x+build.3 for 1.21.11
+- Fabric Loader **0.19.5**（2026-09-29 由 0.19.3 修正：既是 maven 最新，也是 Fabric Language Kotlin 现行构建的下限要求；0.19.3 是上游 example-mod 分支当时的钉值，与本仓 fabric/26.1.2 档已钉的 0.19.5 不一致）
+- Fabric API **0.141.6+1.21.11**（与 Loader 是不同制品，版本号互不相关）
 - Java 21+
 
 ---
 
-## 1.21.x 重要 API 变化
 
-### 网络通信变化（1.21+）
+## 1.21.x 网络与 Attachment
 
-从 1.21 开始，Fabric API 的网络系统有重大变化：
+网络：`CustomPayload` + `PayloadTypeRegistry.playC2S()` / `playS2C()` + `ServerPlayNetworking` / `ClientPlayNetworking`。不要 `FabricPacket`、`ClientSidePacketRegistry`。Yarn 用 `Identifier.of` 与 `net.minecraft.util.Identifier`。
 
-1. **使用 `PayloadTypeRegistry`** 代替旧的 `Identifier` 基于的注册方式
-2. **自定义 `FabricPacket` 接口** 已被移除，改用纯 `CustomPayload` 接口
-3. **注册示例**：
+Attachment（替代「能力」附加数据）：
 
 ```java
-// 旧方式（1.20.x）
-public class MyPacket implements FabricPacket {
-    public static final Packet<MyPacket> TYPE = new Packet<>(...);
-}
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.util.Identifier;
 
-// 新方式（1.21.x）
-public record MyPayload(int data) implements CustomPayload {
-    public static final CustomPayload.Id<MyPayload> ID = 
-        new CustomPayload.Id<>(new Identifier("modid", "my_packet"));
-    
-    public static final PacketType<MyPayload> TYPE = PacketType.create(ID);
-}
+public static final AttachmentType<Integer> CLICKS =
+    AttachmentRegistry.create(Identifier.of(MOD_ID, "clicks"));
+
+entity.setAttached(CLICKS, 1);
+Integer n = entity.getAttached(CLICKS);
 ```
 
-### Attachment vs Capability（1.21+）
-
-1.21.x 移除了对旧版 Capability API 的支持，统一使用 Attachment API：
-
-```java
-// Attachment 注册
-public static final Key<MyData> MY_DATA = Key.create(
-    Registries.ATTACHMENT_TYPE, 
-    new Identifier("modid", "my_data")
-);
-
-// 获取/设置
-entity.getData(MY_DATA);           // 获取
-entity.setData(MY_DATA, data);    // 设置
-```
-
----
+不要用 NeoForge 的 `Registries.ATTACHMENT_TYPE` / `getData` / `setData`。
 
 ## 规则文件索引
 
@@ -232,14 +210,18 @@ entity.setData(MY_DATA, data);    // 设置
 
 当 `mcp-server/` 存在时，可使用以下工具：
 
+> **查 API 分工（勿混用）**：本档 **1.21.11 无 `query_api` Parchment 索引**（`query_api --version=1.21.11` → `DATA_UNAVAILABLE`；**勿当 Yarn 签名工具**）。Vanilla 源码/签名 → `get_minecraft_source` 或 IDE `genSources`；Yarn 名互转 → `convert_mapping`；Fabric API → `query_loader_api`；教程/用法 → `search_fabric_docs`（version=1.21.11）。
+
 | 工具 | 功能 |
 |------|------|
-| `search_fabric_docs` | 搜索 Fabric Docs + Wiki |
+| `search_fabric_docs` | 搜索 Fabric Docs + Wiki（先 `list_fabric_versions`） |
 | `get_fabric_doc_summary` | 获取文档摘要 |
 | `get_fabric_doc_full` | 获取文档全文 |
-| `query_api` | 按类名查询 Yarn API 签名 |
-| `get_method_params` | 查询方法参数名 |
-| `convert_mapping` | Yarn ↔ Parchment ↔ Mojang 映射互转 |
+| `query_api` | **本档无索引**（1.21+ 不支持）；勿传本档 version 期待 Yarn/Parchment 签名 |
+| `get_method_params` | 同上；1.21+ 不可用 |
+| `query_loader_api` | **Fabric API** 类摘要（`platform=fabric` + `minecraftVersion=1.21.11`） |
+| `convert_mapping` | Yarn ↔ Mojang/Parchment/Intermediary（本档仍用 Yarn 映射） |
+| `get_minecraft_source` | 按需拉取/remap Vanilla 源码（Yarn 名） |
 | `diagnose_gradle` | 诊断 Gradle/Loom 构建问题 |
 
 ---
@@ -251,4 +233,19 @@ entity.setData(MY_DATA, data);    // 设置
 - [Fabric Docs](https://github.com/FabricMC/fabric-docs) — GitHub 文档仓库
 - [Mixin](https://github.com/SpongePowered/Mixin) — 字节码注入框架
 - [Yarn](https://github.com/FabricMC/yarn) — 社区维护映射
-- [Parchment](https://parchmentmc.org/) — 带参数的 Yarn（兼容 Fabric）
+- [Parchment](https://parchmentmc.org/) — 叠加在 Mojmap 上的参数名 + Javadoc 数据；Fabric 侧要用 `loom.layered { officialMojangMappings(); parchment("org.parchmentmc.data:parchment-1.21.11:<发布日期>@zip") }`，不是 Yarn 的扩展；Parchment maven（`https://maven.parchmentmc.org`）必须手动添加。本仓 `data/fabric_1.21.11/mappings/` 实钉的是 `parchment-1.21.11:2025.12.20`
+
+## 配置（不落盘树级 mc-config）
+
+不要为本档新写 `mc-config` Skill。配置走仓库根 `knowledge/libs/all-platforms/mc-config/SKILL.md` + `generate_config`（工作流 `mc-config`）。LiteLoader / Rift / ModLoader / 基岩不要套 Cloth / ForgeConfigSpec。
+
+<!-- MC_SKILL_WORKFLOW_NOTE -->
+
+## 工作流提醒（人在环）
+
+完整流程（从零建工程 / 完整新方块 / GUI / 崩溃分诊 / 移植 / 真机循环 / 汉化 / 发布 / 反编译研究）才调 `get_workflow_template`；改已有代码、补方法、查文档走规则 + Skill + `search_*_docs`，不要先调工作流。
+
+- 汉化：`localize_mod`（diff / draft_zh / jar extract / pack_draft；无机器翻译）。
+- 崩溃分诊：`crash_analyze`。
+- 发布：`mc-publish` 工作流 + `check_publish_ready`；不代跑 Gradle、不拷 jar、不上传。
+- 写盘 / Gradle / 拷 jar / 上传均须用户确认（人在环）。

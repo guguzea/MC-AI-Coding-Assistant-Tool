@@ -4,21 +4,24 @@
  */
 
 import { existsSync, readFileSync, statSync } from "fs";
-import { inflateRawSync } from "zlib";
 import { actionable, type ActionEnvelope } from "../utils/actionable.js";
+import { inflateZipEntry, zipCrc32 } from "../utils/zip-inflate.js";
 
-const LANG_ENTRY_RE = /^assets\/([^/]+)\/lang\/([^/]+)\.json$/i;
+const LANG_ENTRY_RE = /^assets\/([^/]+)\/lang\/([^/]+)\.(json|lang)$/i;
 
 export interface LangFileRef {
   namespace: string;
   locale: string;
   entryPath: string;
+  /** json = 现代扁平化格式；lang = pre-flattening（<1.13）/基岩行式格式 */
+  format: "json" | "lang";
 }
 
 export interface JarScan {
   ok: true;
   byNamespace: Record<string, LangFileRef[]>;
   availableNamespaces: string[];
+  skippedMinecraftLang?: number;
 }
 
 export type JarScanResult =
@@ -27,7 +30,8 @@ export type JarScanResult =
 
 function isUnsafePath(name: string): boolean {
   const n = name.replace(/\\/g, "/");
-  return n.includes("..") || n.startsWith("/") || /^[A-Za-z]:/.test(n);
+  if (n.startsWith("/") || /^[A-Za-z]:/.test(n)) return true;
+  return n.split("/").some((seg) => seg === "..");
 }
 
 function findEocd(buf: Buffer): number {
@@ -45,24 +49,35 @@ interface CdEntry {
   compressedSize: number;
   uncompressedSize: number;
   localHeaderOffset: number;
+  crc32: number;
 }
 
-function readCentralDirectory(buf: Buffer): CdEntry[] | null {
+function readCentralDirectory(buf: Buffer): CdEntry[] | { error: string } {
   const eocd = findEocd(buf);
-  if (eocd < 0) return null;
+  if (eocd < 0) return { error: "NO_EOCD" };
+  const cdSize = buf.readUInt32LE(eocd + 12);
   const cdOffset = buf.readUInt32LE(eocd + 16);
   const cdCount = buf.readUInt16LE(eocd + 10);
+  if (cdOffset === 0xffffffff || cdSize === 0xffffffff || cdCount === 0xffff) {
+    return { error: "UNSUPPORTED_ZIP64" };
+  }
+  if (cdOffset + cdSize > buf.length) {
+    return { error: "CD_OUT_OF_BOUNDS" };
+  }
   const entries: CdEntry[] = [];
   let pos = cdOffset;
   for (let i = 0; i < cdCount; i++) {
-    if (buf.readUInt32LE(pos) !== 0x02014b50) break;
+    if (pos + 46 > buf.length) return { error: "CD_OUT_OF_BOUNDS" };
+    if (buf.readUInt32LE(pos) !== 0x02014b50) return { error: "BAD_CD_SIGNATURE" };
     const compression = buf.readUInt16LE(pos + 10);
+    const crc = buf.readUInt32LE(pos + 16);
     const compressedSize = buf.readUInt32LE(pos + 20);
     const uncompressedSize = buf.readUInt32LE(pos + 24);
     const nameLen = buf.readUInt16LE(pos + 28);
     const extraLen = buf.readUInt16LE(pos + 30);
     const commentLen = buf.readUInt16LE(pos + 32);
     const localHeaderOffset = buf.readUInt32LE(pos + 42);
+    if (pos + 46 + nameLen > buf.length) return { error: "CD_OUT_OF_BOUNDS" };
     const name = buf.subarray(pos + 46, pos + 46 + nameLen).toString("utf8");
     if (name && !name.endsWith("/")) {
       entries.push({
@@ -71,6 +86,7 @@ function readCentralDirectory(buf: Buffer): CdEntry[] | null {
         compressedSize,
         uncompressedSize,
         localHeaderOffset,
+        crc32: crc,
       });
     }
     pos += 46 + nameLen + extraLen + commentLen;
@@ -80,20 +96,34 @@ function readCentralDirectory(buf: Buffer): CdEntry[] | null {
 
 function extractEntry(buf: Buffer, entry: CdEntry): Buffer {
   const off = entry.localHeaderOffset;
+  if (off < 0 || off + 30 > buf.length) {
+    throw new Error(`local header 越界: ${entry.name}`);
+  }
   if (buf.readUInt32LE(off) !== 0x04034b50) {
     throw new Error(`无效 local header: ${entry.name}`);
   }
   const nameLen = buf.readUInt16LE(off + 26);
   const extraLen = buf.readUInt16LE(off + 28);
   const dataStart = off + 30 + nameLen + extraLen;
+  if (dataStart < 0 || dataStart + entry.compressedSize > buf.length) {
+    throw new Error(`条目数据越界: ${entry.name}`);
+  }
   const compressed = buf.subarray(dataStart, dataStart + entry.compressedSize);
+  let out: Buffer;
   if (entry.compression === 0) {
-    return Buffer.from(compressed);
+    if (entry.compressedSize !== entry.uncompressedSize) {
+      throw new Error(`store 尺寸不一致: ${entry.name}`);
+    }
+    out = Buffer.from(compressed);
+  } else if (entry.compression === 8) {
+    out = inflateZipEntry(compressed, { name: entry.name, declaredSize: entry.uncompressedSize });
+  } else {
+    throw new Error(`不支持的压缩方式 ${entry.compression}: ${entry.name}`);
   }
-  if (entry.compression === 8) {
-    return inflateRawSync(compressed);
+  if (zipCrc32(out) !== (entry.crc32 >>> 0)) {
+    throw new Error(`CRC 不匹配: ${entry.name}`);
   }
-  throw new Error(`不支持的压缩方式 ${entry.compression}: ${entry.name}`);
+  return out;
 }
 
 export function loadJarBuffer(jarPath: string):
@@ -150,33 +180,31 @@ export function loadJarBuffer(jarPath: string):
 
 export function scanJarLangFiles(buf: Buffer): JarScanResult {
   const cd = readCentralDirectory(buf);
-  if (!cd) {
+  if (!Array.isArray(cd)) {
+    const code = cd.error === "UNSUPPORTED_ZIP64" ? "UNSUPPORTED" : "JAR_UNREADABLE";
     return {
       ok: false,
-      code: "JAR_UNREADABLE",
+      code,
       availableNamespaces: [],
-      action: actionable("JAR_UNREADABLE", "无法读取 ZIP 中央目录", ["确认 jar 完整"], ["localize_mod"]),
+      action: actionable(code, `无法读取 ZIP 中央目录（${cd.error}）`, ["确认 jar 完整", "本工具不支持 ZIP64"], ["localize_mod"]),
     };
   }
 
   const byNamespace: Record<string, LangFileRef[]> = {};
+  let skippedMinecraft = 0;
   for (const e of cd) {
     if (isUnsafePath(e.name)) {
-      return {
-        ok: false,
-        code: "JAR_UNREADABLE",
-        availableNamespaces: [],
-        action: actionable("JAR_UNREADABLE", `拒绝不安全路径: ${e.name}`, ["使用官方/可信模组 jar"], [
-          "localize_mod",
-        ]),
-      };
+      continue;
     }
     const m = e.name.match(LANG_ENTRY_RE);
     if (!m) continue;
     const namespace = m[1];
     const locale = m[2].toLowerCase();
-    if (namespace === "minecraft") continue;
-    const ref: LangFileRef = { namespace, locale, entryPath: e.name };
+    if (namespace === "minecraft") {
+      skippedMinecraft += 1;
+      continue;
+    }
+    const ref: LangFileRef = { namespace, locale, entryPath: e.name, format: m[3].toLowerCase() === "lang" ? "lang" : "json" };
     (byNamespace[namespace] ??= []).push(ref);
   }
 
@@ -185,20 +213,25 @@ export function scanJarLangFiles(buf: Buffer): JarScanResult {
   }
 
   const availableNamespaces = Object.keys(byNamespace).sort();
-  return { ok: true, byNamespace, availableNamespaces };
+  return {
+    ok: true,
+    byNamespace,
+    availableNamespaces,
+    ...(skippedMinecraft ? { skippedMinecraftLang: skippedMinecraft } : {}),
+  };
 }
 
 export function readJarEntryText(buf: Buffer, entryPath: string): string {
   const cd = readCentralDirectory(buf);
-  if (!cd) throw new Error("无法读取中央目录");
+  if (!Array.isArray(cd)) throw new Error(`无法读取中央目录: ${cd.error}`);
   const entry = cd.find((e) => e.name === entryPath || e.name.replace(/\\/g, "/") === entryPath);
   if (!entry) throw new Error(`条目不存在: ${entryPath}`);
   return extractEntry(buf, entry).toString("utf8");
 }
 
 export function isChineseLocale(locale: string): boolean {
-  const l = locale.toLowerCase().replace(/\.json$/, "");
-  return l === "zh_cn" || l === "zh_tw";
+  const l = locale.toLowerCase().replace(/\.json$/, "").replace(/-/g, "_");
+  return l === "zh" || l.startsWith("zh_");
 }
 
 export function canBeSourceLocale(locale: string): boolean {
@@ -233,7 +266,7 @@ export function normalizeLocaleToken(raw: string): string {
 export function pickSourceLocale(
   files: LangFileRef[],
   explicit?: string,
-): { locale: string; entryPath: string; fallback: boolean } | null {
+): { locale: string; entryPath: string; format: "json" | "lang"; fallback: boolean } | null {
   const usable = files.filter((f) => canBeSourceLocale(f.locale));
   if (usable.length === 0) return null;
 
@@ -241,21 +274,22 @@ export function pickSourceLocale(
     const want = normalizeLocaleToken(explicit);
     const hit = usable.find((f) => f.locale === want);
     if (!hit) return null;
-    return { locale: hit.locale, entryPath: hit.entryPath, fallback: hit.locale !== "en_us" };
+    return { locale: hit.locale, entryPath: hit.entryPath, format: hit.format, fallback: hit.locale !== "en_us" };
   }
 
   const enUs = usable.find((f) => f.locale === "en_us");
-  if (enUs) return { locale: enUs.locale, entryPath: enUs.entryPath, fallback: false };
+  if (enUs) return { locale: enUs.locale, entryPath: enUs.entryPath, format: enUs.format, fallback: false };
 
   const enOthers = usable.filter((f) => f.locale.startsWith("en_")).sort((a, b) => a.locale.localeCompare(b.locale));
   if (enOthers.length) {
-    return { locale: enOthers[0].locale, entryPath: enOthers[0].entryPath, fallback: true };
+    return { locale: enOthers[0].locale, entryPath: enOthers[0].entryPath, format: enOthers[0].format, fallback: true };
   }
 
   const rest = usable.slice().sort((a, b) => a.locale.localeCompare(b.locale));
-  return { locale: rest[0].locale, entryPath: rest[0].entryPath, fallback: true };
+  return { locale: rest[0].locale, entryPath: rest[0].entryPath, format: rest[0].format, fallback: true };
 }
 
 export function findZhCn(files: LangFileRef[]): LangFileRef | undefined {
-  return files.find((f) => f.locale === "zh_cn");
+  return files.find((f) => f.locale.replace(/-/g, "_") === "zh_cn")
+    ?? files.find((f) => isChineseLocale(f.locale));
 }

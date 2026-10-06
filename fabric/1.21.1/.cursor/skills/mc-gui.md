@@ -9,23 +9,25 @@ mappings: yarn
 
 # GUI 开发（Fabric 1.21.1）
 
+Yarn 移位是 `quickMove`。客户端只用 `HandledScreens.register`（loader-api 无 `ScreenRegistry`）。额外数据：`ExtendedScreenHandlerFactory#getScreenOpeningData`，不是 `writeScreenOpeningData`。
+
 ## 快速开始
 
 ```java
 // 服务端：ScreenHandler
 public class MyScreenHandler extends ScreenHandler {
     public MyScreenHandler(int syncId, PlayerInventory playerInventory) {
-        super(ModScreenHandlers.MY_SCREEN, syncId);
+        super(MY_SCREEN, syncId);
         // ...
     }
 }
 
 // 注册 ScreenHandler
-private static final RegistrySupplier<ScreenHandlerType<MyScreenHandler>> MY_SCREEN =
+private static final ScreenHandlerType<MyScreenHandler> MY_SCREEN =
     Registry.register(
-        Registries.MENU,
-        new Identifier(MOD_ID, "my_screen"),
-        new ScreenHandlerType<>(MyScreenHandler::new)
+        Registries.SCREEN_HANDLER,
+        Identifier.of(MOD_ID, "my_screen"),
+        new ScreenHandlerType<>(MyScreenHandler::new, FeatureFlags.VANILLA_FEATURES)
     );
 
 // 客户端：Screen
@@ -45,7 +47,7 @@ public class MyScreen extends Screen {
 public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        HandledScreens.register(MY_SCREEN.get(), MyScreen::new);
+        HandledScreens.register(MY_SCREEN, MyScreen::new);
     }
 }
 ```
@@ -60,7 +62,7 @@ IF 容器型界面（箱子）
   → ScreenHandler + HandledScreens
 
 IF 需要服务端数据同步
-  → TypedScreenHandlerFactory
+  → NamedScreenHandlerFactory
 ```
 
 ## 常见错误
@@ -68,6 +70,7 @@ IF 需要服务端数据同步
 - ❌在 `onInitialize()` 中注册 `HandledScreens` — 服务端崩溃
 - ❌在 Screen 中直接修改服务端数据 — 通过 ScreenHandler 同步
 - ❌忘记 `super.render()` — 背景和子元素不渲染
+- ❌抄 `ScreenRegistry.register` 或 `writeScreenOpeningData` — 本档无 ScreenRegistry；额外数据是 `getScreenOpeningData`
 
 ## 扩展点
 

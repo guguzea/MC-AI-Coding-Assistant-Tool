@@ -6,7 +6,7 @@
 
 | 维度 | Forge | Fabric |
 |------|-------|--------|
-| 入口注解 | `@Mod` | `FabricMod` 接口 + entrypoint |
+| 入口注解 | `@Mod` | `ModInitializer` 接口 + entrypoint |
 | Mod 配置 | `mods.toml` | `fabric.mod.json` |
 | 注册方式 | `DeferredRegister` + modEventBus | `Registry.register()` |
 | 注册时机 | `RegisterEvent` 自动触发 | `onInitialize()` 方法中执行 |
@@ -26,7 +26,7 @@ plugins {
     // ❌ Forge
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
     // ✅ Fabric
-    id 'fabric-loom' version '1.4-SNAPSHOT'
+    id 'fabric-loom' version '1.6.12'
 }
 
 dependencies {
@@ -80,8 +80,8 @@ dependencies {
 public class ExampleMod {
     public static final String MOD_ID = "examplemod";
 
-    public ExampleMod(FMLJavaModLoadingContext context) {
-        IEventBus modEventBus = context.getModBus();
+    public ExampleMod() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
     }
@@ -90,7 +90,7 @@ public class ExampleMod {
 
 ```java
 // ✅ Fabric
-public class ExampleMod implements FabricMod {
+public class ExampleMod implements ModInitializer {
     public static final String MOD_ID = "examplemod";
 
     @Override
@@ -116,8 +116,8 @@ public static final DeferredRegister<Block> BLOCKS =
 public static final RegistryObject<Block> MY_BLOCK = BLOCKS.register("my_block",
     () -> new Block(BlockBehaviour.Properties.of(Material.STONE)));
 
-// ✅ Fabric（1.20.x 使用 RegistrySupplier）
-private static final RegistrySupplier<Block> MY_BLOCK = Registry.register(
+// ✅ Fabric：保存 Registry.register 返回值
+private static final Block MY_BLOCK = Registry.register(
     Registries.BLOCK,
     new Identifier(MOD_ID, "my_block"),
     new Block(FabricBlockSettings.copyOf(Blocks.STONE))
@@ -138,7 +138,7 @@ public void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
 }
 
 // ✅ Fabric
-PlayerConnectEvents.JOIN.register((player, sender, server) -> {
+ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
     // 处理玩家加入
 });
 ```
@@ -149,7 +149,8 @@ PlayerConnectEvents.JOIN.register((player, sender, server) -> {
 
 ```java
 // Forge mixin 配置 (build.gradle)
-plugins { id 'org.spongepowered.mixin' version '0.7.+' }
+// 官方 1.20.1 Forge MDK **没有** `id 'org.spongepowered.mixin' version '0.7.+'`。Mixin 随 Forge 提供；核不到本档插件坐标就停。
+// 不要写：plugins { id 'org.spongepowered.mixin' version '0.7.+' }
 mixin { add sourceSets.main, "${mod_id}.refmap.json" }
 
 // ✅ Fabric mixin 配置（由 Loom 管理）

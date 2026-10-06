@@ -1,8 +1,10 @@
-# Configuration
-
-> 来源：https://docs.minecraftforge.net/en/1.20.1/misc/config
-> 版本：1.20.1
-
+---
+version: "1.20.1"
+forgeVersion: "47.2.0"
+chapter: "misc/config"
+source: "https://docs.minecraftforge.net/en/1.20.1/misc/config/"
+sourceType: mkdocs
+---
 # Configuration
 
 Configurations define settings and consumer preferences that can be applied to a mod instance. Forge uses a configuration system using [TOML](https://toml.io/) files and read with [NightConfig](https://github.com/TheElectronWill/night-config).
@@ -16,7 +18,7 @@ Method | Description
 `build` | Creates the `ForgeConfigSpec`.
 `configure` | Creates a pair of the class holding the config values and the `ForgeConfigSpec`.
 
-> **Note**: Note ForgeConfigSpec$Builder#configure is typically used with a static block and a class that takes in ForgeConfigSpec$Builder as part of its constructor to attach and hold the values: // In some config class ExampleConfig(ForgeConfigSpec.Builder builder) { // Define values here in final fields } // Somewhere the constructor is accessible static { Pair<ExampleConfig, ForgeConfigSpec> pair = new ForgeConfigSpec.Builder() .configure(ExampleConfig::new); // Store pair values in some constant field }
+> **Note**: Note ForgeConfigSpec$Builder#configure is typically used with a static block and a class that takes in ForgeConfigSpec$Builder as part of its constructor to attach and hold the values: // In some config class ExampleConfig(ForgeConfigSpec.Builder builder) { // Define values here in final fields } // Somewhere the constructor is accessible static { Pair pair = new ForgeConfigSpec.Builder() .configure(ExampleConfig::new); // Store pair values in some constant field }
 
 Each config value can be supplied with additional context to provide additional behavior. Contexts must be defined before the config value is fully built:
 
@@ -46,11 +48,12 @@ ConfigValue<T> value = builder.comment("Comment")
   .define("config_value_name", defaultValue);
 ```
 
+
 The values themselves can be obtained using `ConfigValue#get`. The values are additionally cached to prevent multiple readings from files.
 
 #### Additional Config Value Types
 
-- **Range Values**<ul> <li>Description: Value must be between the defined bounds
+- **Range Values** Description: Value must be between the defined bounds
 - Class Type: `Comparable<T>`
 - Method Name: `#defineInRange`
 - Additional Components:
@@ -59,16 +62,19 @@ The values themselves can be obtained using `ConfigValue#get`. The values are ad
 
 > **Note**: Note DoubleValues, IntValues, and LongValues are range values which specify the class as Double, Integer, and Long respectively.
 
-- 
-**Whitelisted Values** <ul> <li>Description: Value must be in supplied collection - Class Type: `T` - Method Name: `#defineInList` - Additional Components: - A collection of the allowed values the configuration can be <li> <p>**List Values**
+- **Whitelisted Values** Description: Value must be in supplied collection
+- Class Type: `T`
+- Method Name: `#defineInList`
+- Additional Components:
+- A collection of the allowed values the configuration can be
+
+**List Values**
 
 - Description: Value is a list of entries
 - Class Type: `List<T>`
 - Method Name: `#defineList`, `#defineListAllowEmpty` if list can be empty
 - Additional Components:
 - A validator to make sure a deserialized element from the list is valid
-
-<li>
 
 **Enum Values**
 
@@ -78,8 +84,6 @@ The values themselves can be obtained using `ConfigValue#get`. The values are ad
 - Additional Components:
 - A getter to convert a string or integer into an enum
 - A collection of the allowed values the configuration can be
-
-<li>
 
 **Boolean Values**
 
@@ -91,10 +95,12 @@ The values themselves can be obtained using `ConfigValue#get`. The values are ad
 
 Once a `ForgeConfigSpec` has been built, it must be registered to allow Forge to load, track, and sync the configuration settings as required. Configurations should be registered in the mod constructor via `ModLoadingContext#registerConfig`. A configuration can be registered with a given type representing the side the config belongs to, the `ForgeConfigSpec`, and optionally a specific file name for the configuration.
 
+
 ```
 // In the mod constructor with a ForgeConfigSpec CONFIG
 ModLoadingContext.get().registerConfig(Type.COMMON, CONFIG);
 ```
+
 
 Here is a list of the available configuration types:
 

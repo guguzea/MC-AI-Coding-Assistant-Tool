@@ -1,1 +1,18 @@
 # ChunkWatchEvent
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.eventhandler.Event → net.minecraftforge.event.world.ChunkWatchEvent
+
+## Class signature
+
+```java
+public class ChunkWatchEvent extends Event
+```
+
+## Constructors
+
+- `ChunkWatchEvent(ChunkPos chunk, EntityPlayerMP player)`
+
+## Methods
+
+- `ChunkPos getChunk()`
+- `EntityPlayerMP getPlayer()`

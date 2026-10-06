@@ -1,0 +1,697 @@
+{
+  "slug": "pehkui",
+  "modId": "pehkui",
+  "id": "authored/lib-pehkui",
+  "role": "api",
+  "source": {
+    "shard": "jsonl",
+    "dirs": [
+      "pehkui"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:26:02.764Z",
+  "versions": {
+    "21w10a": {
+      "packages": [
+        "virtuoel.pehkui",
+        "virtuoel.pehkui.api",
+        "virtuoel.pehkui.entity",
+        "virtuoel.pehkui.server.command",
+        "virtuoel.pehkui.server.command.arguments",
+        "virtuoel.pehkui.util"
+      ],
+      "classes": [
+        "virtuoel.pehkui.api.PehkuiConfig",
+        "virtuoel.pehkui.api.ScaleData",
+        "virtuoel.pehkui.api.ScaleEventCallback",
+        "virtuoel.pehkui.api.ScaleModifier",
+        "virtuoel.pehkui.api.ScaleRegistries",
+        "virtuoel.pehkui.api.ScaleType",
+        "virtuoel.pehkui.entity.ResizableEntity",
+        "virtuoel.pehkui.Pehkui",
+        "virtuoel.pehkui.PehkuiClient",
+        "virtuoel.pehkui.server.command.arguments.ScaleModifierArgumentType",
+        "virtuoel.pehkui.server.command.arguments.ScaleOperationArgumentType",
+        "virtuoel.pehkui.server.command.arguments.ScaleTypeArgumentType",
+        "virtuoel.pehkui.server.command.ScaleCommand",
+        "virtuoel.pehkui.util.CombinedScaleData",
+        "virtuoel.pehkui.util.CommandUtils",
+        "virtuoel.pehkui.util.ConfigHandler",
+        "virtuoel.pehkui.util.IdentityCompatibility",
+        "virtuoel.pehkui.util.JsonConfigHandler",
+        "virtuoel.pehkui.util.PehkuiBlockStateExtensions",
+        "virtuoel.pehkui.util.ScaleUtils",
+        "virtuoel.pehkui.util.VersionUtils"
+      ],
+      "methods": {
+        "virtuoel.pehkui.api.PehkuiConfig": [],
+        "virtuoel.pehkui.api.ScaleData": [
+          "of(class_1297, ScaleType)",
+          "of(class_1297)",
+          "tick()",
+          "getScaleType()",
+          "getEntity()",
+          "getBaseValueModifiers()",
+          "computeScale(float, Collection<ScaleModifier>, float)",
+          "getBaseScale()",
+          "getBaseScale(float)",
+          "setBaseScale(float)",
+          "getScale()",
+          "getScale(float)",
+          "setScale(float)",
+          "getInitialScale()",
+          "getTargetScale()",
+          "setTargetScale(float)",
+          "getScaleTickDelay()",
+          "setScaleTickDelay(int)",
+          "getPrevScale()",
+          "markForSync(boolean)",
+          "markForSync()",
+          "shouldSync()",
+          "onUpdate()",
+          "toPacketByteBuf(class_2540)",
+          "fromPacketByteBufToTag(class_2540)",
+          "fromTag(class_2487)",
+          "toTag(class_2487)",
+          "fromScale(ScaleData)",
+          "fromScale(ScaleData, boolean)",
+          "averagedFromScales(ScaleData, ScaleData...)",
+          "averagedFromScales(boolean, ScaleData, ScaleData...)",
+          "hashCode()",
+          "equals(final Object)"
+        ],
+        "virtuoel.pehkui.api.ScaleEventCallback": [],
+        "virtuoel.pehkui.api.ScaleModifier": [
+          "compareTo(ScaleModifier)",
+          "getPriority()",
+          "modifyScale(final ScaleData, final float, final float)"
+        ],
+        "virtuoel.pehkui.api.ScaleRegistries": [
+          "register(Map<class_2960, E>, class_2960, E)",
+          "getEntry(Map<class_2960, E>, class_2960)",
+          "getDefaultId(BiMap<class_2960, E>)",
+          "getId(BiMap<class_2960, E>, E)"
+        ],
+        "virtuoel.pehkui.api.ScaleType": [
+          "getScaleData(class_1297)",
+          "getDefaultBaseScale()",
+          "getDefaultTickDelay()",
+          "getDefaultBaseValueModifiers()",
+          "getScaleChangedEvent()",
+          "getPreTickEvent()",
+          "getPostTickEvent()",
+          "register(class_2960, ScaleType)"
+        ],
+        "virtuoel.pehkui.entity.ResizableEntity": [
+          "pehkui_constructScaleData(ScaleType)",
+          "pehkui_getScaleData(ScaleType)"
+        ],
+        "virtuoel.pehkui.Pehkui": [
+          "onInitialize()",
+          "id(String)"
+        ],
+        "virtuoel.pehkui.PehkuiClient": [
+          "onInitializeClient()"
+        ],
+        "virtuoel.pehkui.server.command.arguments.ScaleModifierArgumentType": [
+          "parse(StringReader)",
+          "listSuggestions(CommandContext<S>, SuggestionsBuilder)",
+          "getExamples()",
+          "scaleModifier()",
+          "getScaleModifierArgument(CommandContext<class_2168>, String)"
+        ],
+        "virtuoel.pehkui.server.command.arguments.ScaleOperationArgumentType": [
+          "operation()",
+          "getOperation(CommandContext<class_2168>, String)",
+          "parse(StringReader)",
+          "listSuggestions(CommandContext<S>, SuggestionsBuilder)",
+          "getExamples()"
+        ],
+        "virtuoel.pehkui.server.command.arguments.ScaleTypeArgumentType": [
+          "parse(StringReader)",
+          "listSuggestions(CommandContext<S>, SuggestionsBuilder)",
+          "getExamples()",
+          "scaleType()",
+          "getScaleTypeArgument(CommandContext<class_2168>, String)"
+        ],
+        "virtuoel.pehkui.server.command.ScaleCommand": [
+          "register(final CommandDispatcher<class_2168>, final boolean)"
+        ],
+        "virtuoel.pehkui.util.CombinedScaleData": [
+          "getData()",
+          "tick()",
+          "setBaseScale(float)",
+          "setTargetScale(float)",
+          "setScaleTickDelay(int)",
+          "markForSync(boolean)",
+          "onUpdate()",
+          "fromScale(ScaleData, boolean)",
+          "averagedFromScales(ScaleData, ScaleData...)",
+          "hashCode()",
+          "equals(final Object)"
+        ],
+        "virtuoel.pehkui.util.CommandUtils": [
+          "suggestIdentifiersIgnoringNamespace(String, Iterable<class_2960>, SuggestionsBuilder)",
+          "forEachMatchingIgnoringNamespace(String, Iterable<T>, String, Function<T, class_2960>, Consumer<T>)",
+          "wordStartsWith(String, String, char)"
+        ],
+        "virtuoel.pehkui.util.ConfigHandler": [
+          "getNamespace()",
+          "get()",
+          "load()",
+          "save()",
+          "save(S)",
+          "readConfig(Stream<String>)",
+          "writeConfig(S)",
+          "mergeConfigs(S, S)"
+        ],
+        "virtuoel.pehkui.util.IdentityCompatibility": [
+          "getIdentity(class_1657)"
+        ],
+        "virtuoel.pehkui.util.JsonConfigHandler": [
+          "readConfig(Stream<String>)",
+          "writeConfig(JsonObject)",
+          "mergeConfigs(JsonObject, JsonObject)"
+        ],
+        "virtuoel.pehkui.util.PehkuiBlockStateExtensions": [],
+        "virtuoel.pehkui.util.ScaleUtils": [
+          "tickScale(ScaleData)",
+          "loadAverageScales(class_1297, class_1297, class_1297...)",
+          "loadScale(class_1297, class_1297)",
+          "setScaleOfDrop(class_1297, class_1297)",
+          "setScaleOfProjectile(class_1297, class_1297)",
+          "setScaleOnSpawn(class_1297, float)",
+          "buildScaleNbtFromPacketByteBuf(class_2540)",
+          "syncScalesIfNeeded(class_1297, Consumer<class_2596<?>>)",
+          "syncScalesOnTrackingStart(class_1297, Consumer<class_2596<?>>)",
+          "syncScales(class_1297, Consumer<class_2596<?>>, Predicate<ScaleData>, boolean)",
+          "getWidthScale(class_1297)",
+          "getWidthScale(class_1297, float)",
+          "getHeightScale(class_1297)",
+          "getHeightScale(class_1297, float)",
+          "getMotionScale(class_1297)",
+          "getMotionScale(class_1297, float)",
+          "getReachScale(class_1297)",
+          "getReachScale(class_1297, float)",
+          "getAttackScale(class_1297)",
+          "getAttackScale(class_1297, float)",
+          "getDefenseScale(class_1297)",
+          "getDefenseScale(class_1297, float)",
+          "getHealthScale(class_1297)",
+          "getHealthScale(class_1297, float)",
+          "getDropScale(class_1297)",
+          "getDropScale(class_1297, float)",
+          "getProjectileScale(class_1297)",
+          "getProjectileScale(class_1297, float)",
+          "getExplosionScale(class_1297)",
+          "getExplosionScale(class_1297, float)",
+          "getConfigurableTypedScale(class_1297, ScaleType, String, float)",
+          "getTypedScale(class_1297, ScaleType, float)"
+        ],
+        "virtuoel.pehkui.util.VersionUtils": [
+          "shouldApplyCompatibilityMixin(String)"
+        ]
+      },
+      "sampleCount": 21
+    },
+    "1.18": {
+      "packages": [
+        "virtuoel.pehkui",
+        "virtuoel.pehkui.api",
+        "virtuoel.pehkui.command",
+        "virtuoel.pehkui.command.argument",
+        "virtuoel.pehkui.server.command",
+        "virtuoel.pehkui.util"
+      ],
+      "classes": [
+        "virtuoel.pehkui.api.PehkuiConfig",
+        "virtuoel.pehkui.api.ScaleData",
+        "virtuoel.pehkui.api.ScaleEventCallback",
+        "virtuoel.pehkui.api.ScaleModifier",
+        "virtuoel.pehkui.api.ScaleRegistries",
+        "virtuoel.pehkui.api.ScaleType",
+        "virtuoel.pehkui.api.TypedScaleModifier",
+        "virtuoel.pehkui.command.argument.ScaleModifierArgumentType",
+        "virtuoel.pehkui.command.argument.ScaleOperationArgumentType",
+        "virtuoel.pehkui.command.argument.ScaleTypeArgumentType",
+        "virtuoel.pehkui.command.PehkuiEntitySelectorOptions",
+        "virtuoel.pehkui.Pehkui",
+        "virtuoel.pehkui.PehkuiClient",
+        "virtuoel.pehkui.server.command.DebugCommand",
+        "virtuoel.pehkui.server.command.ScaleCommand",
+        "virtuoel.pehkui.util.CombinedScaleData",
+        "virtuoel.pehkui.util.CommandUtils",
+        "virtuoel.pehkui.util.ConfigHandler",
+        "virtuoel.pehkui.util.IdentityCompatibility",
+        "virtuoel.pehkui.util.JsonConfigHandler",
+        "virtuoel.pehkui.util.MixinConstants",
+        "virtuoel.pehkui.util.MixinTargetClasses",
+        "virtuoel.pehkui.util.NbtCompoundExtensions",
+        "virtuoel.pehkui.util.PehkuiBlockStateExtensions",
+        "virtuoel.pehkui.util.PehkuiEntityExtensions",
+        "virtuoel.pehkui.util.PehkuiEntitySelectorReaderExtensions",
+        "virtuoel.pehkui.util.ScaleUtils",
+        "virtuoel.pehkui.util.VersionUtils"
+      ],
+      "methods": {
+        "virtuoel.pehkui.api.PehkuiConfig": [],
+        "virtuoel.pehkui.api.ScaleData": [
+          "tick()",
+          "getScaleType()",
+          "getEntity()",
+          "getBaseValueModifiers()",
+          "computeScale(float, Collection<ScaleModifier>, float)",
+          "getBaseScale()",
+          "getBaseScale(float)",
+          "setBaseScale(float)",
+          "getScale()",
+          "getScale(float)",
+          "setScale(float)",
+          "getInitialScale()",
+          "getTargetScale()",
+          "setTargetScale(float)",
+          "getScaleTickDelay()",
+          "setScaleTickDelay(int)",
+          "getPrevScale()",
+          "getPrevBaseScale()",
+          "markForSync(boolean)",
+          "shouldSync()",
+          "onUpdate()",
+          "toPacket(class_2540)",
+          "readNbt(class_2487)",
+          "writeNbt(class_2487)",
+          "resetScale()",
+          "resetScale(boolean)",
+          "isReset()",
+          "fromScale(ScaleData)",
+          "fromScale(ScaleData, boolean)",
+          "averagedFromScales(ScaleData, ScaleData...)",
+          "hashCode()",
+          "equals(final Object)",
+          "equals(final ScaleData)"
+        ],
+        "virtuoel.pehkui.api.ScaleEventCallback": [],
+        "virtuoel.pehkui.api.ScaleModifier": [
+          "compareTo(ScaleModifier)",
+          "getPriority()",
+          "modifyScale(final ScaleData, final float, final float)",
+          "modifyPrevScale(final ScaleData, final float)"
+        ],
+        "virtuoel.pehkui.api.ScaleRegistries": [
+          "register(Map<class_2960, E>, class_2960, E)",
+          "getEntry(Map<class_2960, E>, class_2960)",
+          "getDefaultId(BiMap<class_2960, E>)",
+          "getId(BiMap<class_2960, E>, E)"
+        ],
+        "virtuoel.pehkui.api.ScaleType": [
+          "getScaleData(class_1297)",
+          "getDefaultBaseScale()",
+          "getDefaultTickDelay()",
+          "clampBaseScale(ScaleData, double)",
+          "clampTargetScale(ScaleData, double)",
+          "getDefaultBaseValueModifiers()",
+          "getScaleChangedEvent()",
+          "getPreTickEvent()",
+          "getPostTickEvent()"
+        ],
+        "virtuoel.pehkui.api.TypedScaleModifier": [
+          "getType()",
+          "modifyScale(final ScaleData, float, final float)",
+          "modifyPrevScale(final ScaleData, float)"
+        ],
+        "virtuoel.pehkui.command.argument.ScaleModifierArgumentType": [
+          "parse(StringReader)",
+          "listSuggestions(CommandContext<S>, SuggestionsBuilder)",
+          "getExamples()",
+          "scaleModifier()",
+          "getScaleModifierArgument(CommandContext<class_2168>, String)"
+        ],
+        "virtuoel.pehkui.command.argument.ScaleOperationArgumentType": [
+          "operation()",
+          "getOperation(CommandContext<class_2168>, String)",
+          "parse(StringReader)",
+          "listSuggestions(CommandContext<S>, SuggestionsBuilder)",
+          "getExamples()"
+        ],
+        "virtuoel.pehkui.command.argument.ScaleTypeArgumentType": [
+          "parse(StringReader)",
+          "listSuggestions(CommandContext<S>, SuggestionsBuilder)",
+          "getExamples()",
+          "scaleType()",
+          "getScaleTypeArgument(CommandContext<class_2168>, String)"
+        ],
+        "virtuoel.pehkui.command.PehkuiEntitySelectorOptions": [
+          "register()"
+        ],
+        "virtuoel.pehkui.Pehkui": [
+          "onInitialize()",
+          "id(String)",
+          "id(String, String...)"
+        ],
+        "virtuoel.pehkui.PehkuiClient": [
+          "onInitializeClient()"
+        ],
+        "virtuoel.pehkui.server.command.DebugCommand": [
+          "register(final CommandDispatcher<class_2168>, final boolean)",
+          "register(final CommandDispatcher<class_2168>)",
+          "unmarkEntityForScaleReset(final class_1297, final class_2487)",
+          "runMixinClassloadTests(final Consumer<class_2561>, final boolean, final boolean, final String[]...)",
+          "classloadMixinTargets(final String[], final boolean, final Collection<String>, final Collection<String>)"
+        ],
+        "virtuoel.pehkui.server.command.ScaleCommand": [
+          "register(final CommandDispatcher<class_2168>, final boolean)",
+          "register(final CommandDispatcher<class_2168>)"
+        ],
+        "virtuoel.pehkui.util.CombinedScaleData": [
+          "getData()",
+          "tick()",
+          "setBaseScale(float)",
+          "setTargetScale(float)",
+          "setScaleTickDelay(int)",
+          "markForSync(boolean)",
+          "onUpdate()",
+          "resetScale(boolean)",
+          "fromScale(ScaleData, boolean)",
+          "averagedFromScales(ScaleData, ScaleData...)",
+          "hashCode()",
+          "equals(final Object)"
+        ],
+        "virtuoel.pehkui.util.CommandUtils": [
+          "suggestIdentifiersIgnoringNamespace(String, Iterable<class_2960>, SuggestionsBuilder)",
+          "forEachMatchingIgnoringNamespace(String, Iterable<T>, String, Function<T, class_2960>, Consumer<T>)",
+          "wordStartsWith(String, String, char)"
+        ],
+        "virtuoel.pehkui.util.ConfigHandler": [
+          "getNamespace()",
+          "get()",
+          "load()",
+          "save()",
+          "save(S)",
+          "readConfig(Stream<String>)",
+          "writeConfig(S)",
+          "mergeConfigs(S, S)"
+        ],
+        "virtuoel.pehkui.util.IdentityCompatibility": [
+          "getIdentity(class_1657)"
+        ],
+        "virtuoel.pehkui.util.JsonConfigHandler": [
+          "readConfig(Stream<String>)",
+          "writeConfig(JsonObject)",
+          "mergeConfigs(JsonObject, JsonObject)"
+        ],
+        "virtuoel.pehkui.util.MixinConstants": [],
+        "virtuoel.pehkui.util.MixinTargetClasses": [],
+        "virtuoel.pehkui.util.NbtCompoundExtensions": [],
+        "virtuoel.pehkui.util.PehkuiBlockStateExtensions": [],
+        "virtuoel.pehkui.util.PehkuiEntityExtensions": [],
+        "virtuoel.pehkui.util.PehkuiEntitySelectorReaderExtensions": [],
+        "virtuoel.pehkui.util.ScaleUtils": [
+          "tickScale(ScaleData)",
+          "loadAverageScales(class_1297, class_1297, class_1297...)",
+          "loadScaleOnRespawn(class_1297, class_1297, boolean)",
+          "loadScale(class_1297, class_1297)",
+          "isAboveCollisionThreshold(class_1297)",
+          "modifyLimbDistance(float, class_1297)",
+          "modifyProjectionMatrixDepthByWidth(float, class_1297, float)",
+          "modifyProjectionMatrixDepthByHeight(float, class_1297, float)",
+          "modifyProjectionMatrixDepth(float, class_1297, float)",
+          "modifyProjectionMatrixDepth(float, float, class_1297, float)",
+          "setScaleOfDrop(class_1297, class_1297)",
+          "setScaleOfProjectile(class_1297, class_1297)",
+          "setScaleOnSpawn(class_1297, float)",
+          "buildScaleNbtFromPacketByteBuf(class_2540)",
+          "syncScalesIfNeeded(class_1297, Consumer<class_2596<?>>)",
+          "syncScalesOnTrackingStart(class_1297, Consumer<class_2596<?>>)",
+          "syncScales(class_1297, Consumer<class_2596<?>>, Predicate<ScaleData>, boolean)",
+          "getWidthScale(class_1297)",
+          "getWidthScale(class_1297, float)",
+          "getHeightScale(class_1297)",
+          "getHeightScale(class_1297, float)",
+          "getMotionScale(class_1297)",
+          "getMotionScale(class_1297, float)",
+          "getReachScale(class_1297)",
+          "getReachScale(class_1297, float)",
+          "getAttackScale(class_1297)",
+          "getAttackScale(class_1297, float)",
+          "getDefenseScale(class_1297)",
+          "getDefenseScale(class_1297, float)",
+          "getHealthScale(class_1297)",
+          "getHealthScale(class_1297, float)",
+          "getDropScale(class_1297)",
+          "getDropScale(class_1297, float)",
+          "getProjectileScale(class_1297)",
+          "getProjectileScale(class_1297, float)",
+          "getExplosionScale(class_1297)",
+          "getExplosionScale(class_1297, float)",
+          "getConfigurableTypedScale(class_1297, ScaleType, Supplier<Boolean>, float)",
+          "getTypedScale(class_1297, ScaleType, float)"
+        ],
+        "virtuoel.pehkui.util.VersionUtils": [
+          "shouldApplyCompatibilityMixin(String)"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.17": {
+      "packages": [
+        "virtuoel.pehkui",
+        "virtuoel.pehkui.api",
+        "virtuoel.pehkui.command",
+        "virtuoel.pehkui.command.argument",
+        "virtuoel.pehkui.server.command",
+        "virtuoel.pehkui.util"
+      ],
+      "classes": [
+        "virtuoel.pehkui.api.PehkuiConfig",
+        "virtuoel.pehkui.api.ScaleData",
+        "virtuoel.pehkui.api.ScaleEventCallback",
+        "virtuoel.pehkui.api.ScaleModifier",
+        "virtuoel.pehkui.api.ScaleRegistries",
+        "virtuoel.pehkui.api.ScaleType",
+        "virtuoel.pehkui.api.TypedScaleModifier",
+        "virtuoel.pehkui.command.argument.ScaleModifierArgumentType",
+        "virtuoel.pehkui.command.argument.ScaleOperationArgumentType",
+        "virtuoel.pehkui.command.argument.ScaleTypeArgumentType",
+        "virtuoel.pehkui.command.PehkuiEntitySelectorOptions",
+        "virtuoel.pehkui.Pehkui",
+        "virtuoel.pehkui.PehkuiClient",
+        "virtuoel.pehkui.server.command.DebugCommand",
+        "virtuoel.pehkui.server.command.ScaleCommand",
+        "virtuoel.pehkui.util.CombinedScaleData",
+        "virtuoel.pehkui.util.CommandUtils",
+        "virtuoel.pehkui.util.ConfigHandler",
+        "virtuoel.pehkui.util.IdentityCompatibility",
+        "virtuoel.pehkui.util.JsonConfigHandler",
+        "virtuoel.pehkui.util.MixinConstants",
+        "virtuoel.pehkui.util.MixinTargetClasses",
+        "virtuoel.pehkui.util.NbtCompoundExtensions",
+        "virtuoel.pehkui.util.PehkuiBlockStateExtensions",
+        "virtuoel.pehkui.util.PehkuiEntityExtensions",
+        "virtuoel.pehkui.util.PehkuiEntitySelectorReaderExtensions",
+        "virtuoel.pehkui.util.ScaleUtils",
+        "virtuoel.pehkui.util.VersionUtils"
+      ],
+      "methods": {
+        "virtuoel.pehkui.api.PehkuiConfig": [],
+        "virtuoel.pehkui.api.ScaleData": [
+          "tick()",
+          "getScaleType()",
+          "getEntity()",
+          "getBaseValueModifiers()",
+          "computeScale(float, Collection<ScaleModifier>, float)",
+          "getBaseScale()",
+          "getBaseScale(float)",
+          "setBaseScale(float)",
+          "getScale()",
+          "getScale(float)",
+          "setScale(float)",
+          "getInitialScale()",
+          "getTargetScale()",
+          "setTargetScale(float)",
+          "getScaleTickDelay()",
+          "setScaleTickDelay(int)",
+          "getPrevScale()",
+          "getPrevBaseScale()",
+          "markForSync(boolean)",
+          "shouldSync()",
+          "onUpdate()",
+          "toPacket(class_2540)",
+          "readNbt(class_2487)",
+          "writeNbt(class_2487)",
+          "resetScale()",
+          "resetScale(boolean)",
+          "isReset()",
+          "fromScale(ScaleData)",
+          "fromScale(ScaleData, boolean)",
+          "averagedFromScales(ScaleData, ScaleData...)",
+          "hashCode()",
+          "equals(final Object)",
+          "equals(final ScaleData)"
+        ],
+        "virtuoel.pehkui.api.ScaleEventCallback": [],
+        "virtuoel.pehkui.api.ScaleModifier": [
+          "compareTo(ScaleModifier)",
+          "getPriority()",
+          "modifyScale(final ScaleData, final float, final float)",
+          "modifyPrevScale(final ScaleData, final float)"
+        ],
+        "virtuoel.pehkui.api.ScaleRegistries": [
+          "register(Map<class_2960, E>, class_2960, E)",
+          "getEntry(Map<class_2960, E>, class_2960)",
+          "getDefaultId(BiMap<class_2960, E>)",
+          "getId(BiMap<class_2960, E>, E)"
+        ],
+        "virtuoel.pehkui.api.ScaleType": [
+          "getScaleData(class_1297)",
+          "getDefaultBaseScale()",
+          "getDefaultTickDelay()",
+          "clampBaseScale(ScaleData, double)",
+          "clampTargetScale(ScaleData, double)",
+          "getDefaultBaseValueModifiers()",
+          "getScaleChangedEvent()",
+          "getPreTickEvent()",
+          "getPostTickEvent()"
+        ],
+        "virtuoel.pehkui.api.TypedScaleModifier": [
+          "getType()",
+          "modifyScale(final ScaleData, float, final float)",
+          "modifyPrevScale(final ScaleData, float)"
+        ],
+        "virtuoel.pehkui.command.argument.ScaleModifierArgumentType": [
+          "parse(StringReader)",
+          "listSuggestions(CommandContext<S>, SuggestionsBuilder)",
+          "getExamples()",
+          "scaleModifier()",
+          "getScaleModifierArgument(CommandContext<class_2168>, String)"
+        ],
+        "virtuoel.pehkui.command.argument.ScaleOperationArgumentType": [
+          "operation()",
+          "getOperation(CommandContext<class_2168>, String)",
+          "parse(StringReader)",
+          "listSuggestions(CommandContext<S>, SuggestionsBuilder)",
+          "getExamples()"
+        ],
+        "virtuoel.pehkui.command.argument.ScaleTypeArgumentType": [
+          "parse(StringReader)",
+          "listSuggestions(CommandContext<S>, SuggestionsBuilder)",
+          "getExamples()",
+          "scaleType()",
+          "getScaleTypeArgument(CommandContext<class_2168>, String)"
+        ],
+        "virtuoel.pehkui.command.PehkuiEntitySelectorOptions": [
+          "register()"
+        ],
+        "virtuoel.pehkui.Pehkui": [
+          "onInitialize()",
+          "id(String)",
+          "id(String, String...)"
+        ],
+        "virtuoel.pehkui.PehkuiClient": [
+          "onInitializeClient()"
+        ],
+        "virtuoel.pehkui.server.command.DebugCommand": [
+          "register(final CommandDispatcher<class_2168>, final boolean)",
+          "register(final CommandDispatcher<class_2168>)",
+          "unmarkEntityForScaleReset(final class_1297, final class_2487)",
+          "runMixinClassloadTests(final Consumer<class_2561>, final boolean, final boolean, final String[]...)",
+          "classloadMixinTargets(final String[], final boolean, final Collection<String>, final Collection<String>)"
+        ],
+        "virtuoel.pehkui.server.command.ScaleCommand": [
+          "register(final CommandDispatcher<class_2168>, final boolean)",
+          "register(final CommandDispatcher<class_2168>)"
+        ],
+        "virtuoel.pehkui.util.CombinedScaleData": [
+          "getData()",
+          "tick()",
+          "setBaseScale(float)",
+          "setTargetScale(float)",
+          "setScaleTickDelay(int)",
+          "markForSync(boolean)",
+          "onUpdate()",
+          "resetScale(boolean)",
+          "fromScale(ScaleData, boolean)",
+          "averagedFromScales(ScaleData, ScaleData...)",
+          "hashCode()",
+          "equals(final Object)"
+        ],
+        "virtuoel.pehkui.util.CommandUtils": [
+          "suggestIdentifiersIgnoringNamespace(String, Iterable<class_2960>, SuggestionsBuilder)",
+          "forEachMatchingIgnoringNamespace(String, Iterable<T>, String, Function<T, class_2960>, Consumer<T>)",
+          "wordStartsWith(String, String, char)"
+        ],
+        "virtuoel.pehkui.util.ConfigHandler": [
+          "getNamespace()",
+          "get()",
+          "load()",
+          "save()",
+          "save(S)",
+          "readConfig(Stream<String>)",
+          "writeConfig(S)",
+          "mergeConfigs(S, S)"
+        ],
+        "virtuoel.pehkui.util.IdentityCompatibility": [
+          "getIdentity(class_1657)"
+        ],
+        "virtuoel.pehkui.util.JsonConfigHandler": [
+          "readConfig(Stream<String>)",
+          "writeConfig(JsonObject)",
+          "mergeConfigs(JsonObject, JsonObject)"
+        ],
+        "virtuoel.pehkui.util.MixinConstants": [],
+        "virtuoel.pehkui.util.MixinTargetClasses": [],
+        "virtuoel.pehkui.util.NbtCompoundExtensions": [],
+        "virtuoel.pehkui.util.PehkuiBlockStateExtensions": [],
+        "virtuoel.pehkui.util.PehkuiEntityExtensions": [],
+        "virtuoel.pehkui.util.PehkuiEntitySelectorReaderExtensions": [],
+        "virtuoel.pehkui.util.ScaleUtils": [
+          "tickScale(ScaleData)",
+          "loadAverageScales(class_1297, class_1297, class_1297...)",
+          "loadScaleOnRespawn(class_1297, class_1297, boolean)",
+          "loadScale(class_1297, class_1297)",
+          "isAboveCollisionThreshold(class_1297)",
+          "modifyLimbDistance(float, class_1297)",
+          "modifyProjectionMatrixDepthByWidth(float, class_1297, float)",
+          "modifyProjectionMatrixDepthByHeight(float, class_1297, float)",
+          "modifyProjectionMatrixDepth(float, class_1297, float)",
+          "modifyProjectionMatrixDepth(float, float, class_1297, float)",
+          "setScaleOfDrop(class_1297, class_1297)",
+          "setScaleOfProjectile(class_1297, class_1297)",
+          "setScaleOnSpawn(class_1297, float)",
+          "buildScaleNbtFromPacketByteBuf(class_2540)",
+          "syncScalesIfNeeded(class_1297, Consumer<class_2596<?>>)",
+          "syncScalesOnTrackingStart(class_1297, Consumer<class_2596<?>>)",
+          "syncScales(class_1297, Consumer<class_2596<?>>, Predicate<ScaleData>, boolean)",
+          "getWidthScale(class_1297)",
+          "getWidthScale(class_1297, float)",
+          "getHeightScale(class_1297)",
+          "getHeightScale(class_1297, float)",
+          "getMotionScale(class_1297)",
+          "getMotionScale(class_1297, float)",
+          "getReachScale(class_1297)",
+          "getReachScale(class_1297, float)",
+          "getAttackScale(class_1297)",
+          "getAttackScale(class_1297, float)",
+          "getDefenseScale(class_1297)",
+          "getDefenseScale(class_1297, float)",
+          "getHealthScale(class_1297)",
+          "getHealthScale(class_1297, float)",
+          "getDropScale(class_1297)",
+          "getDropScale(class_1297, float)",
+          "getProjectileScale(class_1297)",
+          "getProjectileScale(class_1297, float)",
+          "getExplosionScale(class_1297)",
+          "getExplosionScale(class_1297, float)",
+          "getConfigurableTypedScale(class_1297, ScaleType, Supplier<Boolean>, float)",
+          "getTypedScale(class_1297, ScaleType, float)"
+        ],
+        "virtuoel.pehkui.util.VersionUtils": [
+          "shouldApplyCompatibilityMixin(String)"
+        ]
+      },
+      "sampleCount": 28
+    }
+  },
+  "classCount": 77,
+  "methodCount": 422
+}

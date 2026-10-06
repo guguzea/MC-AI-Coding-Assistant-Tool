@@ -16,7 +16,7 @@ public static final ItemStack STACK = new ItemStack(MY_ITEM.get()); // NPE! MY_I
 ```java
 // ✅ 在 DeferredHolder 的 lambda 内部引用（延迟到注册完成后）
 public static final DeferredHolder<Item, Item> MY_ITEM = ITEMS.register("my_item",
-    () -> new Item(new Item.Properties().stacksTo(64).tab(CreativeModeTab.TAB_MISC))
+    () -> new Item(new Item.Properties().stacksTo(64))
 );
 
 // ✅ 或者在 modEventBus 回调中使用
@@ -56,7 +56,7 @@ ITEMS.register("my_block", () -> new BlockItem(EXAMPLE_BLOCK.get(), ...));
 ```java
 // ❌ 忘记
 public static final DeferredRegister<Block> BLOCKS =
-    DeferredRegister.create(NeoForgeRegistries.BLOCKS, MOD_ID);
+    DeferredRegister.create(BuiltInRegistries.BLOCK, MOD_ID);
 public static final DeferredHolder<Block, Block> MY_BLOCK = BLOCKS.register("my_block", ...);
 // mod 构造函数中没有：BLOCKS.register(modEventBus)
 ```
@@ -85,7 +85,7 @@ BLOCKS.register("example_block", () -> new Block(...));
 ```java
 // ✅ DeferredRegister.create 的第二个参数是 modId，所有注册自动使用该 namespace
 public static final DeferredRegister<Block> BLOCKS =
-    DeferredRegister.create(NeoForgeRegistries.BLOCKS, MOD_ID);
+    DeferredRegister.create(BuiltInRegistries.BLOCK, MOD_ID);
 // MOD_ID = "examplemod" → 注册到 examplemod:example_block
 ```
 
@@ -139,7 +139,7 @@ EntityType.Builder.of(MyEntity::new, MobCategory.CREATURE)
 **正确方案：**
 ```java
 public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
-    DeferredRegister.create(NeoForgeRegistries.ENTITY_TYPES, MOD_ID);
+    DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, MOD_ID);
 
 public static final DeferredHolder<EntityType<?>, EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPES.register(...);
 

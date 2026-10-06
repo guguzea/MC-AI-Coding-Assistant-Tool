@@ -1,0 +1,729 @@
+{
+  "ok": true,
+  "cache": "$MC_SKILL_CACHE",
+  "mappingsVersion": null,
+  "classCount": 6200,
+  "javaFileCount": 6757,
+  "issues": [],
+  "negativeMentions": [
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/00-project-setup.mdc",
+      "symbol": "net.minecraftforge",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/00-project-setup.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/01-registry.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/05-events.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/06-networking.mdc",
+      "symbol": "net.neoforged.neoforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/06-networking.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/06-networking.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/06-networking.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/06-networking.mdc",
+      "symbol": "net.minecraftforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.20.4/.cursor/rules/10-gui.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/00-project-setup.mdc",
+      "symbol": "net.minecraftforge",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/00-project-setup.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/01-registry.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/05-events.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/06-networking.mdc",
+      "symbol": "net.neoforged.neoforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/06-networking.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/06-networking.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/06-networking.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/06-networking.mdc",
+      "symbol": "net.minecraftforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.1/.cursor/rules/10-gui.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/00-project-setup.mdc",
+      "symbol": "net.minecraftforge",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/00-project-setup.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/01-registry.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/05-events.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/06-networking.mdc",
+      "symbol": "net.neoforged.neoforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/06-networking.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/06-networking.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/06-networking.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/06-networking.mdc",
+      "symbol": "net.minecraftforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/10-gui.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.3/.cursor/rules/10-gui.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/00-project-setup.mdc",
+      "symbol": "net.minecraftforge",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/00-project-setup.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/01-registry.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/05-events.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/06-networking.mdc",
+      "symbol": "net.neoforged.neoforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/06-networking.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/06-networking.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/06-networking.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/06-networking.mdc",
+      "symbol": "net.minecraftforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.8/.cursor/rules/10-gui.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/00-project-setup.mdc",
+      "symbol": "net.minecraftforge",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/00-project-setup.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/01-registry.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/05-events.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/06-networking.mdc",
+      "symbol": "net.neoforged.neoforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/06-networking.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/06-networking.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/06-networking.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/06-networking.mdc",
+      "symbol": "net.minecraftforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/1.21.11/.cursor/rules/10-gui.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/00-project-setup.mdc",
+      "symbol": "net.minecraftforge",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/00-project-setup.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/01-registry.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/05-events.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/06-networking.mdc",
+      "symbol": "net.neoforged.neoforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/06-networking.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/06-networking.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/06-networking.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/06-networking.mdc",
+      "symbol": "net.minecraftforge.network.NetworkRegistry",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "NeoForgeAddonPlugin",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/09-anti-patterns.mdc",
+      "symbol": "IMessage",
+      "kind": "negative_mention"
+    },
+    {
+      "file": "neoforge/26.1/.cursor/rules/10-gui.mdc",
+      "symbol": "SimpleChannel",
+      "kind": "negative_mention"
+    }
+  ],
+  "extractedSample": [
+    {
+      "fqcn": "org.dimdev.rift.listener.BlockAdder",
+      "methods": [
+        "registerBlocks"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.CustomPayloadHandler",
+      "methods": [
+        "clientHandlesChannel",
+        "clientHandleCustomPayload",
+        "serverHandlesChannel",
+        "serverHandleCustomPayload"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.client.GameGuiAdder",
+      "methods": [
+        "displayGui",
+        "displayContainerGui"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.ItemAdder",
+      "methods": [
+        "registerItems"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.MessageAdder",
+      "methods": [
+        "registerMessages"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.client.OverlayRenderer",
+      "methods": [
+        "renderOverlay"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.PacketAdder",
+      "methods": [
+        "registerPacket",
+        "registerHandshakingPackets",
+        "registerPlayPackets",
+        "registerStatusPackets",
+        "registerLoginPackets"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.TileEntityTypeAdder",
+      "methods": [
+        "registerTileEntityTypes"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ChunkRenderTypeSet",
+      "methods": [
+        "none",
+        "all",
+        "of",
+        "union",
+        "intersection",
+        "isEmpty",
+        "contains",
+        "iterator"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ClientCommandHandler",
+      "methods": [
+        "init",
+        "handleClientPlayerLogin",
+        "mergeServerCommands",
+        "getDispatcher",
+        "getSource",
+        "runCommand"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ClientCommandSourceStack",
+      "methods": [
+        "m_288197_",
+        "m_5983_",
+        "m_5982_",
+        "m_6860_",
+        "m_6553_",
+        "m_5894_",
+        "getScoreboard",
+        "getAdvancement"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ClientForgeMod",
+      "methods": [
+        "onRegisterGeometryLoaders",
+        "onRegisterReloadListeners",
+        "onRegisterNamedRenderTypes"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ColorResolverManager",
+      "methods": [
+        "init",
+        "registerBlockTintCaches"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ConfigScreenHandler",
+      "methods": [],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.CreativeModeTabSearchRegistry",
+      "methods": [
+        "getNameSearchKey",
+        "getTagSearchKey",
+        "createSearchTrees"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.DimensionSpecialEffectsManager",
+      "methods": [
+        "getForType",
+        "init",
+        "preRegisterVanillaEffects"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.EntitySpectatorShaderManager",
+      "methods": [
+        "get",
+        "init"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientChatEvent",
+      "methods": [
+        "getMessage",
+        "setMessage",
+        "getOriginalMessage"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientChatReceivedEvent",
+      "methods": [
+        "getMessage",
+        "setMessage",
+        "getBoundChatType",
+        "getSender",
+        "isSystem",
+        "getPlayerChatMessage",
+        "isOverlay"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientPauseChangeEvent",
+      "methods": [
+        "isPaused"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientPauseEvent",
+      "methods": [
+        "isPaused"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientPlayerChangeGameTypeEvent",
+      "methods": [
+        "getInfo",
+        "getCurrentGameType",
+        "getNewGameType"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientPlayerNetworkEvent",
+      "methods": [
+        "getMultiPlayerGameMode",
+        "getPlayer",
+        "getConnection",
+        "getOldPlayer",
+        "getNewPlayer"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ComputeFovModifierEvent",
+      "methods": [
+        "getPlayer",
+        "getFovModifier",
+        "getNewFovModifier",
+        "setNewFovModifier"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ContainerScreenEvent",
+      "methods": [
+        "getContainerScreen",
+        "getGuiGraphics",
+        "getMouseX",
+        "getMouseY"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.CustomizeGuiOverlayEvent",
+      "methods": [
+        "getWindow",
+        "getGuiGraphics",
+        "getPartialTick",
+        "getBossEvent",
+        "getX",
+        "getY",
+        "getIncrement",
+        "setIncrement"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.EntityRenderersEvent",
+      "methods": [
+        "registerLayerDefinition",
+        "getSkins",
+        "getEntityModels",
+        "getContext",
+        "getEntityModelSet",
+        "registerSkullModel"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ForgeEventFactoryClient",
+      "methods": [
+        "post",
+        "gatherLayers",
+        "onScreenMouseReleasedPre",
+        "onScreenMouseReleasedPost",
+        "onScreenMouseClickedPre",
+        "onScreenMouseClickedPost",
+        "onMouseButtonPre",
+        "onMouseButtonPost"
+      ],
+      "apiStatusInternal": false,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.InputEvent",
+      "methods": [
+        "getButton",
+        "getAction",
+        "getModifiers",
+        "getDeltaX",
+        "getDeltaY",
+        "isLeftDown",
+        "isRightDown",
+        "isMiddleDown"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ModelEvent",
+      "methods": [
+        "getModelBakery",
+        "getModelManager",
+        "register"
+      ],
+      "apiStatusInternal": true,
+      "environment": false
+    }
+  ],
+  "note": "摘要若写入核实表，必须另有 mappingsVersion（本脚本不臆造）。设置 MC_SKILL_MAPPINGS_VERSION 或由 decompile-loader-apis 写入。"
+}

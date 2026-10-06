@@ -1,1 +1,19 @@
 # ParticleNote
+
+**Inheritance:** java.lang.Object → net.minecraft.client.particle.Particle → net.minecraft.client.particle.ParticleNote
+
+## Class signature
+
+```java
+public class ParticleNote extends Particle
+```
+
+## Methods
+
+- `void onUpdate()`
+- `void renderParticle(BufferBuilder buffer, Entity entityIn, float partialTicks, float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ)`
+
+## Fields
+
+- `protected ParticleNote`
+- `protected ParticleNote`

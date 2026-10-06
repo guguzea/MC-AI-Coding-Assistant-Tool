@@ -5,7 +5,7 @@ In general projects, [semantic versioning](https://semver.org/) is often used (w
 
 <!-- key:🔴 role:新手必读 (Important) -->
 
-> **Important**: Important Forge uses Maven version ranges to compare version strings, which is not fully compatible with the Semantic Versioning 2.0.0 spec, such as the &lsquo;prerelease&rsquo; tag.
+> **Important**: Important Forge uses Maven version ranges to compare version strings, which is not fully compatible with the Semantic Versioning 2.0.0 spec, such as the ‘prerelease’ tag.
 
 ## Examples
 
@@ -24,7 +24,7 @@ Here is a list of examples that can increment the various variables.
 - `MINOR`
 - Adding items, blocks, block entities, etc.
 - Adding new mechanics.
-- Deprecating public methods. (This is not a `MAJORAPI` increment since it doesn&rsquo;t break an API.)
+- Deprecating public methods. (This is not a `MAJORAPI` increment since it doesn’t break an API.)
 - `PATCH`
 - Bugfixes.
 
@@ -44,7 +44,7 @@ When dropping support for a Minecraft version, the last build for that version s
 
 ### Pre-releases
 
-It is also possible to prerelease work-in-progress features, which means new features are released that are not quite done yet. These can be seen as a sort of &ldquo;beta&rdquo;. These versions should be appended with `-betaX`, where `X` is the number of the prerelease. (This guide does not use `-pre` since, at the time of writing, it is not a valid alias for `-beta`.) Note that already released versions and versions before the initial release can not go into prerelease; variables (mostly `MINOR`, but `MAJORAPI` and `MAJORMOD` can also prerelease) should be updated accordingly before adding the `-beta` suffix. Versions before the initial release are simply work-in-progress builds.
+It is also possible to prerelease work-in-progress features, which means new features are released that are not quite done yet. These can be seen as a sort of “beta”. These versions should be appended with `-betaX`, where `X` is the number of the prerelease. (This guide does not use `-pre` since, at the time of writing, it is not a valid alias for `-beta`.) Note that already released versions and versions before the initial release can not go into prerelease; variables (mostly `MINOR`, but `MAJORAPI` and `MAJORMOD` can also prerelease) should be updated accordingly before adding the `-beta` suffix. Versions before the initial release are simply work-in-progress builds.
 
 ### Release Candidates
 

@@ -1,1 +1,21 @@
 # EntityAIFollowGolem
+
+**Inheritance:** java.lang.Object → net.minecraft.entity.ai.EntityAIBase → net.minecraft.entity.ai.EntityAIFollowGolem
+
+## Class signature
+
+```java
+public class EntityAIFollowGolem extends EntityAIBase
+```
+
+## Constructors
+
+- `EntityAIFollowGolem(EntityVillager theVillagerIn)`
+
+## Methods
+
+- `boolean continueExecuting()`
+- `void resetTask()`
+- `boolean shouldExecute()`
+- `void startExecuting()`
+- `void updateTask()`

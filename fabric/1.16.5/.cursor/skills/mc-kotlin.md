@@ -2,12 +2,14 @@
 name: mc-kotlin
 description: Fabric Kotlin 语言支持。fabric-language-kotlin、kotlin("jvm")、@PublishedApi。触发词：Kotlin、fabric-language-kotlin、build.gradle.kts
 platform: fabric
-version: "1.20.1"
+version: "1.16.5"
 dependencies: []
 mappings: yarn
 ---
+<!-- external-apis: fabric-loom-gradle-dsl, jdk -->
 
-# Kotlin 语言支持（Fabric 1.20.1）
+
+# Kotlin 语言支持（Fabric 1.16.5）
 
 ## 概述
 
@@ -48,7 +50,7 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:${loader_version}")
     modImplementation("net.fabricmc:fabric-language-kotlin:1.10.0+kotlin.1.9.20")
 
-    modApi("net.fabric.sdk:fabric-api:${fabric_api_version}")
+    modApi("net.fabricmc.fabric-api:fabric-api:${fabric_api_version}")
 }
 
 tasks.processResources {
@@ -73,10 +75,10 @@ tasks.processResources {
 
 ```kotlin
 // ExampleMod.kt
-@AutoStorageAware
-class ExampleMod : FabricMod {
-    override val modId = "examplemod"
-    override val modName = "Example Mod"
+@AutoStorageAware  // 本件自造的示例注解：Fabric API 与 yarn 映射均零命中，禁止照抄
+class ExampleMod : ModInitializer {
+    override val modId = "examplemod"  // ModInitializer 没有可覆写的 modId——本行自造示例，禁止照抄
+    override val modName = "Example Mod"  // ModInitializer 没有可覆写的 modName——本行自造示例，禁止照抄
     override val version = "1.0.0"
 
     companion object {
@@ -98,8 +100,8 @@ class ExampleMod : FabricMod {
 // @PublishedApi 用于在 lambda 中安全访问私有字段
 class MyItem(settings: Settings) : Item(settings) {
     companion object {
-        val MY_ITEM: RegistrySupplier<Item> = Registry.register(
-            Registries.ITEM,
+        val MY_ITEM: Item = Registry.register(  // 示例名，本件自造，没有任何 MC 符号叫 MY_ITEM
+            Registry.ITEM,
             Identifier(MOD_ID, "my_item"),
             MyItem(Settings())
         )

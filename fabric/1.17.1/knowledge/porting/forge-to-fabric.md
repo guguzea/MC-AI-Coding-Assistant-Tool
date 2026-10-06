@@ -6,7 +6,7 @@
 
 | 维度 | Forge | Fabric |
 |------|-------|--------|
-| 入口注解 | `@Mod` | `FabricMod` 接口 + entrypoint |
+| 入口注解 | `@Mod` | `ModInitializer` 接口 + entrypoint |
 | Mod 配置 | `mods.toml` | `fabric.mod.json` |
 | 注册方式 | `DeferredRegister` + modEventBus | `Registry.register()` |
 | 注册时机 | `RegisterEvent` 自动触发 | `onInitialize()` 方法中执行 |
@@ -80,8 +80,8 @@ dependencies {
 public class ExampleMod {
     public static final String MOD_ID = "examplemod";
 
-    public ExampleMod(FMLJavaModLoadingContext context) {
-        IEventBus modEventBus = context.getModBus();
+    public ExampleMod() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
     }
@@ -141,7 +141,7 @@ public void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
 }
 
 // ✅ Fabric
-PlayerConnectEvents.JOIN.register((player, sender, server) -> {
+ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
     // 处理玩家加入
 });
 ```
@@ -152,7 +152,8 @@ PlayerConnectEvents.JOIN.register((player, sender, server) -> {
 
 ```java
 // Forge mixin 配置 (build.gradle)
-plugins { id 'org.spongepowered.mixin' version '0.7.+' }
+// 官方 1.20.1 Forge MDK **没有** `id 'org.spongepowered.mixin' version '0.7.+'`。Mixin 随 Forge 提供；核不到本档插件坐标就停。
+// 不要写：plugins { id 'org.spongepowered.mixin' version '0.7.+' }
 mixin { add sourceSets.main, "${mod_id}.refmap.json" }
 
 // ✅ Fabric mixin 配置（由 Loom 管理）
@@ -165,7 +166,7 @@ mixin { add sourceSets.main, "${mod_id}.refmap.json" }
   "required": true,
   "minVersion": "0.8",
   "package": "com.example.examplemod.mixin",
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_16",
   "client": ["client.MyMixin"],
   "mixins": []
 }
@@ -189,7 +190,7 @@ mixin { add sourceSets.main, "${mod_id}.refmap.json" }
 
 ## 常见陷阱
 
-1. **Java 版本**：Fabric 1.17.1 需要 Java 17
+1. **Java 版本**：Fabric 1.17.1 需要 Java 16
 2. **Mixin 包名**：确保 `fabric.mixins.json` 的 `package` 与实际包名一致
 3. **客户端/服务端分离**：GUI 和渲染相关必须在 `ClientModInitializer` 中处理
 4. **依赖传递**：`fabric-api` 应使用 `modApi` 而非 `modImplementation`

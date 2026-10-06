@@ -1,10 +1,10 @@
-﻿---
+---
 name: mc-capability
 description: Minecraft Forge Capability 系统。AttachCapabilitiesEvent、ICapabilitySerializable、getCapability 存储和查询模式。触发词：Capability、IStorage、ICapabilitySerializable、AttachCapabilitiesEvent、LazyOptional、getCapability
 platform: forge
 version: "1.20.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # Capability 系统（Forge 1.20.1）
@@ -55,7 +55,7 @@ public class CapabilityEvents {
         if (!(event.getObject() instanceof Player)) return;
         event.addCapability(
             new ResourceLocation(MOD_ID, "example_data"),
-            new ICapabilityProvider<>() {
+            new ICapabilityProvider() {
                 private final IExampleData instance = new ExampleData();
                 private final LazyOptional<IExampleData> opt = LazyOptional.of(() -> instance);
 
@@ -92,7 +92,7 @@ int val = player.getCapability(CAP).get().getValue(); // NPE!
 |------|------|
 | 玩家 / 所有实体 | `AttachCapabilitiesEvent<Entity>` + 检查 `instanceof Player` |
 | 方块实体 | `AttachCapabilitiesEvent<BlockEntity>` |
-| 物品 | `ItemStack.initCapabilities()`（无需事件） |
+| 物品 | `AttachCapabilitiesEvent<ItemStack>`（官方文档列出的合法泛型之一） |
 | 世界 / 区块 | `AttachCapabilitiesEvent<Level>` / `AttachCapabilitiesEvent<LevelChunk>` |
 
 ## 内置 Capability（无需注册）

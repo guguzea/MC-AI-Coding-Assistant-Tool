@@ -1,4 +1,4 @@
-﻿---
+---
 name: mc-fluid
 description: Minecraft Forge 流体开发。创建流体 Fluid、FluidType、FlowingFluid、桶物品。触发词：Fluid、FluidType、FlowingFluid、BucketItem、桶、bucket、流体
 platform: forge
@@ -77,7 +77,7 @@ public static final RegistryObject<FlowingFluid> MY_FLUID =
 public static final RegistryObject<LiquidBlock> MY_FLUID_BLOCK =
     BLOCKS.register("my_fluid",
         () -> new LiquidBlock(MY_FLUID_SOURCE.get(),
-            BlockBehaviour.Properties.of(Material.WATER)
+            BlockBehaviour.Properties.of().mapColor(MapColor.WATER)
                 .noCollision()
                 .strength(100.0f)
                 .noDrops()
@@ -88,7 +88,7 @@ public static final RegistryObject<LiquidBlock> MY_FLUID_BLOCK =
 ### 6. 注册桶物品
 
 ```java
-public static final RegistryObject<BUCKET_ITEM> MY_BUCKET =
+public static final RegistryObject<Item> MY_BUCKET =
     ITEMS.register("my_fluid_bucket",
         () -> new BucketItem(MY_FLUID_SOURCE.get(),
             new Item.Properties()
@@ -117,7 +117,8 @@ new FluidType(Properties.create()
     .lightLevel(0)             // 0-15，影响水下光照
     .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
     .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
-    .sound(SoundActions.STEP, SoundEvents.WATER_STEP)        // 可选
+    // 构件 javap 实证 2026-10-06：本档 net.minecraftforge.common.SoundActions 只有 BUCKET_FILL / BUCKET_EMPTY / FLUID_VAPORIZE 三个常量（无 STEP），SoundEvents 无 WATER_STEP
+    .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)   // 可选
     .descriptionId("fluid." + MOD_ID + ".my_fluid")           // 可选
 )
 ```
@@ -142,7 +143,7 @@ new FluidType(Properties.create()
 - ❌ 只注册 `Fluid` 而不注册 `FluidType` → 流体无法加载
 - ❌ `FluidType` 在 `ForgeRegistries.FLUIDS` 中注册 → 必须在 `ForgeRegistries.Keys.FLUID_TYPES` 中注册
 - ❌ `BucketItem` 引用了未注册的 `Fluid` → 桶无法装填
-- ❌ `LiquidBlock` 使用 `Material.WATER` 但未设置 `noDrops()` → 挖掘时掉落水桶物品
+- ❌ `LiquidBlock` 使用 `MapColor.WATER` 但未设置 `noDrops()` → 挖掘时掉落水桶物品
 - ❌ 密度/黏度设为 0 → 流体行为异常
 - ❌ 在服务端初始化流体相关资源 → 纹理等客户端资源必须客户端加载
 

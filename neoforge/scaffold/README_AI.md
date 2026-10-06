@@ -1,7 +1,8 @@
 # NeoForge 1.20.4 模组项目骨架说明
 
-> 本文件供 AI 编程助手阅读，描述每个文件的职责、修改注意事项和扩展位置。
-> 当 AI 开始一个新的 NeoForge 1.20.4 项目时，先读本文件。
+> ⚠️ **本目录已废弃**（见同目录 `README.md`）。这里的 `build.gradle` 用的是解析不到的插件 id + ForgeGradle 语法，**跑不通，别当模板**。
+> 新建 NeoForge 项目请读 `neoforge/<精确版本>/scaffold/`（ModDevGradle，`id 'net.neoforged.moddev'`），从零工程走 `download_official_mdk`。
+> 本文件保留只为说明旧扁平骨架的文件职责。
 
 ---
 
@@ -17,7 +18,7 @@ neoforge-1.20.4-mod/
 └── src/main/
     ├── java/
     │   └── com/example/examplemod/
-    │       └── ExampleMod.java   # BuildPlugin 入口类，所有注册的起点
+    │       └── ExampleMod.java   # @Mod 入口类（构造注入 IEventBus）
     │
     └── resources/
         ├── META-INF/
@@ -61,7 +62,7 @@ mod_description=Example mod description.\nAdd lines as needed.
 | 项目 | Forge 1.20.1 | NeoForge 1.20.4 |
 |------|---------------|------------------|
 | 元数据文件 | `mods.toml` | `neoforge.mods.toml` |
-| 入口模式 | `@Mod` 注解类 | `BuildPlugin` + `init(IEventBus)` |
+| 入口模式 | `@Mod` 注解类 | `@Mod` + 构造注入 `IEventBus`（禁止 `BuildPlugin` + `init(IEventBus)`） |
 | 包名空间 | `net.minecraftforge` | `net.neoforged` |
 | 事件总线 | `MinecraftForge.EVENT_BUS` | `NeoForge.EVENT_BUS` |
 | Gradle 插件 | `net.minecraftforge.gradle` | `neogradle` |
@@ -99,8 +100,10 @@ public static final DeferredHolder<Block, Block> MY_BLOCK = BLOCKS.register("my_
 public static final DeferredRegister<Item> ITEMS = ...;  // 已存在
 
 // 在 DeferredHolder 声明区域添加：
+// ⚠️ 1.20.4 实测更正（neoforge-20.4.251-merged.jar javap 2026-10-06）：Item$Properties 没有 tab()，
+//    CreativeModeTab 没有 TAB_* 常量；加入创造页改订阅 BuildCreativeModeTabContentsEvent（event.accept(...)）
 public static final DeferredHolder<Item, Item> MY_ITEM = ITEMS.register("my_item",
-    () -> new Item(new Item.Properties().tab(CreativeModeTab.TAB_MISC))
+    () -> new Item(new Item.Properties())
 );
 ```
 
@@ -159,16 +162,18 @@ public static final DeferredHolder<Item, BlockItem> MY_BLOCK_ITEM = ITEMS.regist
 
 ### 禁止硬编码版本号
 
-```properties
-# ❌ 错误：在 gradle.properties 中
-neoforge_version=20.4.237
+```groovy
+// ❌ 错误：版本写死在 build.gradle
+neoForge { version = '20.4.237' }
 
-# build.gradle 中
-minecraft "net.neoforged:neoforge:1.20.4-20.4.237"  # ❌ 硬编码
-
-# ✅ 正确：引用 gradle.properties 属性
-minecraft "net.neoforged:neoforge:${neoform_version}"
+// ✅ 正确：引用 gradle.properties 属性（官方 MDG scaffold 的键名是 neo_version）
+neoForge { version = project.neo_version }
 ```
+
+> 本废弃目录的 `build.gradle` 写的是 `minecraft "net.neoforged:neoforge:${neoform_version}"`——
+> 那是 ForgeGradle 的 `minecraft` 配置，本仓 9 份 MDG `neoforge/<ver>/scaffold/build.gradle` 里没有一行 `minecraft` 依赖；
+> `net.neoforged:neoforge:1.20.4-20.4.237` 这种「MC版本-Loader版本」坐标形态也不存在（NeoForge 制品只用 `20.4.237`）。
+> 本目录 `gradle.properties` 的 `neoforge_version` / `neoform_version` 同样是自造键名，官方模板用 `neo_version`。
 
 ### 禁止修改 settings.gradle
 
@@ -227,3 +232,10 @@ side="BOTH"                 # 加载侧：BOTH / CLIENT / SERVER
 ```
 
 > **AI 注意**：`neoforge.mods.toml` 中的 `modId`（如 `${mod_id}`）会在 Gradle 构建时替换为 `gradle.properties` 中的值。不要手动修改 `neoforge.mods.toml` 中的 `modId`，修改 `gradle.properties` 即可。
+
+## 兼容声明（钉值）
+
+- 本目录 `gradle.properties` / `build.gradle` 里的版本钉值随 modloader 与工具链演进，**可能过期或与最新构建不兼容**。实测例：`fabric-language-kotlin` 1.14.1 要求 `fabricloader >=0.19.5`，而某档钉 0.19.3 时 `runClient` 在依赖解析阶段直接拒启（`Incompatible mods found!`，无崩溃报告）。
+- **钉值仅供参考，一律以实际解析结果与该 loader / 库的官方发布为准**；引用前按当前 maven / Modrinth 事实核对。
+- 发现钉值过期或有误，请提 issue：<https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues>
+

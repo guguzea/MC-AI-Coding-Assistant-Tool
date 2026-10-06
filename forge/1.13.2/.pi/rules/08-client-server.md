@@ -1,4 +1,4 @@
-﻿---
+---
 description: 08 — 客户端/服务端分离
 ---
 
@@ -94,7 +94,7 @@ IF 代码涉及网络消息处理
 
 ```java
 // client/ClientSetup.java
-@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
@@ -117,7 +117,7 @@ public class ModKeyBindings {
         "key.examplemod.test",
         KeyConflictContext.IN_GAME,
         InputMappings.Type.KEYSYM,
-        Keyboard.KEY_G,
+        GLFW.GLFW_KEY_G, // InputMappings.Type.KEYSYM；1.13+ 不要用 LWJGL2 Keyboard.KEY_G
         "key.categories.examplemod"
     );
 
@@ -144,7 +144,7 @@ if (FMLEnvironment.dist == Dist.CLIENT) {
 }
 
 // 或者使用 DistExecutor
-DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> clientMethod());
+DistExecutor.runWhenOn(Dist.CLIENT, () -> () -> clientMethod());
 ```
 
-> 注意：`DistExecutor.unsafeRunForDist` 和类似方法用于在不同物理端运行不同代码。
+> 注意：`DistExecutor.runForDist` 和类似方法用于在不同物理端运行不同代码。

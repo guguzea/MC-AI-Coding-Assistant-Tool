@@ -1,10 +1,31 @@
 ---
 title: "ProgressManager"
-description: ""
+description: "public class ProgressManager extends java.lang.Object"
 package: "net/minecraftforge/fml/common"
 version: "1.8.9"
+forgeBuild: "11.15.1.2318"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.8.9-11.15.1.2318/net/minecraftforge/fml/common/ProgressManager.html"
 sourceType: javadoc
 ---
 
 # ProgressManager
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.ProgressManager
+
+## Class signature
+
+```java
+public class ProgressManager extends java.lang.Object
+```
+
+## Constructors
+
+- `ProgressManager()`
+
+## Methods
+
+- `static java.util.Iterator<ProgressManager.ProgressBar> barIterator()`
+- `static void pop(ProgressManager.ProgressBar bar)` — Not a fully fleshed out API, may change in future MC versions.
+- `static ProgressManager.ProgressBar push(java.lang.String title, int steps)` — Not a fully fleshed out API, may change in future MC versions.
+- `static ProgressManager.ProgressBar push(java.lang.String title, int steps, boolean timeEachStep)` — Not a fully fleshed out API, may change in future MC versions.

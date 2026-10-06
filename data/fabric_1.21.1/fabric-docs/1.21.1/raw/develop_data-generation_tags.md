@@ -1,51 +1,54 @@
-# data generation tags
+# Tag Generation
 
-> 来源：https://docs.fabricmc.net/develop/data-generation/tags
+> 来源：https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/tags.md
 > 版本：1.21.1
 > GitHub 路径：develop/data-generation/tags.md
-> 抓取源：vitepress
-> 抓取时间：2026-07-11T14:05:11.212Z
-> SHA256：67b92dbe694c174e9ba9bc0ec32f7c7bee33334dfb7624bcbb335c1c6a03cfc1
+> 抓取源：github_raw_versioned
+> 抓取时间：2026-08-20T06:01:17.473Z
+> SHA256：137e53c552270756de5f979ab61efc0335546a259390b6626d60f4dd080e6403
 > 分支：main
 
-# Tag Generation 26.1.2 ​
-A guide to setting up tag generation with datagen.PREREQUISITESMake sure you've completed the datagen setup process first.
+---
+title: Tag Generation
+description: A guide to setting up tag generation with datagen.
+authors:
+  - skycatminepokie
+  - IMB11
+  - Spinoscythe
+authors-nogithub:
+  - mcrafterzz
 
-## Setup ​
-Here we'll show how to create Item tags, but the same principle applies for other things.
+search: false
+---
 
-Fabric provides several helper tag providers including one for items; FabricTagsProvider.ItemTagsProvider. We will use this helper class for this example.
+::: info PREREQUISITES
+Make sure you've completed the [datagen setup](./setup) process first.
+:::
 
-You can create your own class that extends FabricTagsProvider, where T is the type of thing you'd like to provide a tag for. This is your provider.
+## Setup {#setup}
 
-Let your IDE fill in the required code, then replace the resourceKey constructor parameter with the ResourceKey for your type:
+First, create your own class that `extends FabricTagProvider<T>`, where `T` is the type of thing you'd like to provide a tag for. This is your **provider**. Here we'll show how to create `Item` tags, but the same principal applies for other things. Let your IDE fill in the required code, then replace the `registryKey` constructor parameter with the `ResourceKey` for your type:
 
-javapublic class ExampleModItemTagProvider extends FabricTagsProvider.ItemTagsProvider {
-	public ExampleModItemTagProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
-		super(output, registriesFuture);
-	}
+@[code lang=java transcludeWith=:::datagen-tags:provider](@/reference/1.21.1/src/client/java/com/example/docs/datagen/ExampleModItemTagProvider.java)
 
-	@Override
-	protected void addTags(HolderLookup.Provider wrapperLookup) {
-	}
-}123456789TIPYou will need a different provider for each type of tag (eg. one FabricTagsProvider> and one FabricTagsProvider).
+::: info NOTE
+You will need a different provider for each type of tag (eg. one `FabricTagProvider<EntityType<?>>` and one `FabricTagProvider<Item>`).
+:::
 
-To finish setup, add this provider to your DataGeneratorEntrypoint within the onInitializeDataGenerator method.
+To finish setup, add this provider to your `DataGeneratorEntrypoint` within the `onInitializeDataGenerator` method.
 
-javapack.addProvider(ExampleModItemTagProvider::new);1
-## Creating a Tag ​
-Now that you've created a provider, let's add a tag to it. First, create a TagKey:
+@[code lang=java transclude={28-28}](@/reference/1.21.1/src/client/java/com/example/docs/datagen/ExampleModDataGenerator.java)
 
-javapublic static final TagKey<Item> SMELLY_ITEMS = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(ExampleMod.MOD_ID, "smelly_items"));1Next, call valueLookupBuilder inside your provider's configure method. From there, you can add individual items, add other tags, or make this tag replace pre-existing tags.
+## Creating a Tag {#creating-a-tag}
 
-If you want to add a tag, use addOptionalTag, as the tag's contents may not be loaded during datagen. If you are certain the tag is loaded, call addTag.
+Now that you've created a provider, let's add a tag to it. First, create a `TagKey<T>`:
 
-To forcefully add a tag and ignore the broken format, use forceAddTag.
+@[code lang=java transcludeWith=:::datagen-tags:tag-key](@/reference/1.21.1/src/client/java/com/example/docs/datagen/ExampleModItemTagProvider.java)
 
-javavalueLookupBuilder(SMELLY_ITEMS)
-		.add(Items.SLIME_BALL)
-		.add(Items.ROTTEN_FLESH)
-		.addOptionalTag(ItemTags.DIRT)
-		.add(Items.OAK_PLANKS)
-		.forceAddTag(ItemTags.BANNERS)
-		.setReplace(true);1234567Copied
+Next, call `getOrCreateTagBuilder` inside your provider's `configure` method. From there, you can add individual items, add other tags, or make this tag replace pre-existing tags.
+
+If you want to add a tag, use `addOptionalTag`, as the tag's contents may not be loaded during datagen. If you are certain the tag is loaded, call `addTag`.
+
+To forcefully add a tag and ignore the broken format, use `forceAddTag`.
+
+@[code lang=java transcludeWith=:::datagen-tags:build](@/reference/1.21.1/src/client/java/com/example/docs/datagen/ExampleModItemTagProvider.java)

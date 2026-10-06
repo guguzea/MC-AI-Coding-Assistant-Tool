@@ -1,10 +1,36 @@
 ---
 title: "VertexTransformer"
-description: ""
+description: "public class VertexTransformer extends java.lang.Object implements IVertexConsumer"
 package: "net/minecraftforge/client/model/pipeline"
 version: "1.8.9"
+forgeBuild: "11.15.1.2318"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.8.9-11.15.1.2318/net/minecraftforge/client/model/pipeline/VertexTransformer.html"
 sourceType: javadoc
 ---
 
 # VertexTransformer
+
+**Inheritance:** java.lang.Object → net.minecraftforge.client.model.pipeline.VertexTransformer
+
+## Class signature
+
+```java
+public class VertexTransformer extends java.lang.Object implements IVertexConsumer
+```
+
+## Constructors
+
+- `VertexTransformer(IVertexConsumer parent)`
+
+## Methods
+
+- `VertexFormat getVertexFormat()`
+- `void put(int element, float... data)`
+- `void setQuadColored()`
+- `void setQuadOrientation(EnumFacing orientation)`
+- `void setQuadTint(int tint)`
+
+## Fields
+
+- `protected IVertexConsumer parent`

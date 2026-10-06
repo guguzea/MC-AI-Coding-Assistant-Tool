@@ -1,10 +1,33 @@
 ---
 title: "DemoWorldManager"
-description: ""
+description: "public class DemoWorldManager extends PlayerInteractionManager"
 package: "net/minecraft/world/demo"
 version: "1.9.4"
+forgeBuild: "12.17.0.2051"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.9.4-12.17.0.2051/net/minecraft/world/demo/DemoWorldManager.html"
 sourceType: javadoc
 ---
 
 # DemoWorldManager
+
+**Inheritance:** java.lang.Object → net.minecraft.server.management.PlayerInteractionManager → net.minecraft.world.demo.DemoWorldManager
+
+## Class signature
+
+```java
+public class DemoWorldManager extends PlayerInteractionManager
+```
+
+## Methods
+
+- `void blockRemoving(BlockPos pos)`
+- `void onBlockClicked(BlockPos pos, EnumFacing side)`
+- `EnumActionResult processRightClick(EntityPlayer player, World worldIn, ItemStack stack, EnumHand hand)`
+- `EnumActionResult processRightClickBlock(EntityPlayer player, World worldIn, ItemStack stack, EnumHand hand, BlockPos pos, EnumFacing facing, float hitX, float hitY, float hitZ)`
+- `boolean tryHarvestBlock(BlockPos pos)`
+- `void updateBlockRemoving()`
+
+## Fields
+
+- `DemoWorldManager`

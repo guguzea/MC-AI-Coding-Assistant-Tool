@@ -1,0 +1,3727 @@
+{
+  "slug": "forge-config-api-port",
+  "modId": "forgeconfigapiport",
+  "id": "authored/lib-forge-config-api-port",
+  "role": "api",
+  "source": {
+    "shard": "jsonl",
+    "dirs": [
+      "forgeconfigapiport"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:25:21.340Z",
+  "versions": {
+    "26.2": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "fuzs.forgeconfigapiport.forge.api.v5",
+        "fuzs.forgeconfigapiport.neoforge.api.v5",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs",
+        "fuzs.forgeconfigapiport.neoforge.api.v5.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.forge.api.v5.NeoForgeConfigRegistry"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ],
+        "fuzs.forgeconfigapiport.neoforge.api.v5.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.forge.api.v5.NeoForgeConfigRegistry": []
+      },
+      "sampleCount": 14
+    },
+    "26.1.2": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "fuzs.forgeconfigapiport.forge.api.v5",
+        "fuzs.forgeconfigapiport.neoforge.api.v5",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs",
+        "fuzs.forgeconfigapiport.neoforge.api.v5.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.forge.api.v5.NeoForgeConfigRegistry"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ],
+        "fuzs.forgeconfigapiport.neoforge.api.v5.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.forge.api.v5.NeoForgeConfigRegistry": []
+      },
+      "sampleCount": 14
+    },
+    "26.1.1": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "fuzs.forgeconfigapiport.forge.api.v5",
+        "fuzs.forgeconfigapiport.neoforge.api.v5",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs",
+        "fuzs.forgeconfigapiport.neoforge.api.v5.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.forge.api.v5.NeoForgeConfigRegistry"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ],
+        "fuzs.forgeconfigapiport.neoforge.api.v5.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.forge.api.v5.NeoForgeConfigRegistry": []
+      },
+      "sampleCount": 14
+    },
+    "26.1": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "fuzs.forgeconfigapiport.forge.api.v5",
+        "fuzs.forgeconfigapiport.neoforge.api.v5",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs",
+        "fuzs.forgeconfigapiport.neoforge.api.v5.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.forge.api.v5.NeoForgeConfigRegistry"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ],
+        "fuzs.forgeconfigapiport.neoforge.api.v5.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.forge.api.v5.NeoForgeConfigRegistry": []
+      },
+      "sampleCount": 14
+    },
+    "1.21.11": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 30
+    },
+    "1.21.10": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 30
+    },
+    "1.21.9": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 30
+    },
+    "1.21.8": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 30
+    },
+    "1.21.7": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 30
+    },
+    "1.21.6": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 30
+    },
+    "1.21.5": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.v5",
+        "fuzs.forgeconfigapiport.fabric.api.v5.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.v5.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 30
+    },
+    "1.21.4": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 36
+    },
+    "1.21.3": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 36
+    },
+    "1.21.1": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 36
+    },
+    "1.21": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig",
+        "net.neoforged.fml.config.ModConfigs"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.client.ConfigScreenFactoryRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "registerConfig(ModConfig.Type, IConfigSpec, String)",
+          "registerConfig(ModConfig.Type, IConfigSpec, String, String)",
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "acceptSyncedConfig(ModConfig, byte[])",
+          "loadDefaultServerConfigs()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getLoadedConfig()",
+          "getFullPath()"
+        ],
+        "net.neoforged.fml.config.ModConfigs": [
+          "getModConfigs(String)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "getConfigSet(ModConfig.Type)",
+          "getFileMap()"
+        ]
+      },
+      "sampleCount": 36
+    },
+    "1.20.6": {
+      "packages": [
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigFileTypeHandler",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigFileTypeHandler": [
+          "reader(Path)",
+          "unload(ModConfig)",
+          "backUpConfig(CommentedFileConfig)",
+          "backUpConfig(CommentedFileConfig, int)",
+          "backUpConfig(Path, int)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "loadConfigs(ModConfig.Type, Path)",
+          "loadConfigs(ModConfig.Type, Path, Path)",
+          "unloadConfigs(ModConfig.Type)",
+          "openConfig(ModConfig, Path, Path)",
+          "loadDefaultServerConfigs()",
+          "getConfigFileName(String, ModConfig.Type)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "configSets()",
+          "fileMap()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [
+          "self()"
+        ],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getSpec()",
+          "getModId()",
+          "getConfigData()",
+          "save()",
+          "getFullPath()",
+          "acceptSyncedConfig(byte[])"
+        ]
+      },
+      "sampleCount": 27
+    },
+    "1.20.4": {
+      "packages": [
+        "fuzs.forgeconfigapiport.api.config.v2",
+        "fuzs.forgeconfigapiport.api.config.v3",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths",
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents",
+        "fuzs.forgeconfigapiport.api.config.v3.ForgeConfigPaths",
+        "fuzs.forgeconfigapiport.api.config.v3.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.api.config.v3.ModConfigEvents",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigFileTypeHandler",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.api.config.v3.ForgeConfigPaths": [],
+        "fuzs.forgeconfigapiport.api.config.v3.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.api.config.v3.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigFileTypeHandler": [
+          "reader(Path)",
+          "unload(Path, ModConfig)",
+          "backUpConfig(CommentedFileConfig)",
+          "backUpConfig(CommentedFileConfig, int)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "loadConfigs(ModConfig.Type, Path)",
+          "unloadConfigs(ModConfig.Type, Path)",
+          "loadDefaultServerConfigs()",
+          "getConfigFileName(String, ModConfig.Type)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "configSets()",
+          "fileMap()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [
+          "self()"
+        ],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getHandler()",
+          "getSpec()",
+          "getModId()",
+          "getConfigData()",
+          "save()",
+          "getFullPath()",
+          "acceptSyncedConfig(byte[])"
+        ]
+      },
+      "sampleCount": 45
+    },
+    "1.20.2": {
+      "packages": [
+        "fuzs.forgeconfigapiport.api.config.v2",
+        "fuzs.forgeconfigapiport.api.config.v3",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4",
+        "net.minecraftforge.common",
+        "net.neoforged.fml.config"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths",
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents",
+        "fuzs.forgeconfigapiport.api.config.v3.ForgeConfigPaths",
+        "fuzs.forgeconfigapiport.api.config.v3.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.api.config.v3.ModConfigEvents",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec",
+        "net.neoforged.fml.config.ConfigFileTypeHandler",
+        "net.neoforged.fml.config.ConfigTracker",
+        "net.neoforged.fml.config.IConfigSpec",
+        "net.neoforged.fml.config.ModConfig"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.api.config.v3.ForgeConfigPaths": [],
+        "fuzs.forgeconfigapiport.api.config.v3.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.api.config.v3.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.forge.v4.ForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.fabric.api.neoforge.v4.NeoForgeModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ],
+        "net.neoforged.fml.config.ConfigFileTypeHandler": [
+          "reader(Path)",
+          "unload(Path, ModConfig)",
+          "backUpConfig(CommentedFileConfig)",
+          "backUpConfig(CommentedFileConfig, int)"
+        ],
+        "net.neoforged.fml.config.ConfigTracker": [
+          "loadConfigs(ModConfig.Type, Path)",
+          "unloadConfigs(ModConfig.Type, Path)",
+          "loadDefaultServerConfigs()",
+          "getConfigFileName(String, ModConfig.Type)",
+          "getConfigFileNames(String, ModConfig.Type)",
+          "configSets()",
+          "fileMap()"
+        ],
+        "net.neoforged.fml.config.IConfigSpec": [
+          "self()"
+        ],
+        "net.neoforged.fml.config.ModConfig": [
+          "getType()",
+          "getFileName()",
+          "getHandler()",
+          "getSpec()",
+          "getModId()",
+          "getConfigData()",
+          "save()",
+          "getFullPath()",
+          "acceptSyncedConfig(byte[])"
+        ]
+      },
+      "sampleCount": 45
+    },
+    "1.20.1": {
+      "packages": [
+        "com.electronwill.nightconfig.core",
+        "com.electronwill.nightconfig.core.conversion",
+        "com.electronwill.nightconfig.core.file",
+        "com.electronwill.nightconfig.core.io",
+        "com.electronwill.nightconfig.core.utils",
+        "com.electronwill.nightconfig.toml",
+        "fuzs.forgeconfigapiport.api.config.v2",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "com.electronwill.nightconfig.core.AbstractCommentedConfig",
+        "com.electronwill.nightconfig.core.AbstractConfig",
+        "com.electronwill.nightconfig.core.CommentedConfig",
+        "com.electronwill.nightconfig.core.ConcurrentConfigSpec",
+        "com.electronwill.nightconfig.core.Config",
+        "com.electronwill.nightconfig.core.ConfigFormat",
+        "com.electronwill.nightconfig.core.ConfigSpec",
+        "com.electronwill.nightconfig.core.conversion.AbstractConvertedCommentedConfig",
+        "com.electronwill.nightconfig.core.conversion.AbstractConvertedConfig",
+        "com.electronwill.nightconfig.core.conversion.AnnotationUtils",
+        "com.electronwill.nightconfig.core.conversion.ConversionTable",
+        "com.electronwill.nightconfig.core.conversion.ConvertedCommentedConfig",
+        "com.electronwill.nightconfig.core.conversion.ConvertedCommentedFileConfig",
+        "com.electronwill.nightconfig.core.conversion.ConvertedConfig",
+        "com.electronwill.nightconfig.core.conversion.ConvertedFileConfig",
+        "com.electronwill.nightconfig.core.conversion.ConvertedFormat",
+        "com.electronwill.nightconfig.core.conversion.Converter",
+        "com.electronwill.nightconfig.core.conversion.InvalidValueException",
+        "com.electronwill.nightconfig.core.conversion.ObjectBinder",
+        "com.electronwill.nightconfig.core.conversion.ObjectConverter",
+        "com.electronwill.nightconfig.core.conversion.ReflectionException",
+        "com.electronwill.nightconfig.core.EnumGetMethod",
+        "com.electronwill.nightconfig.core.file.CommentedFileConfig",
+        "com.electronwill.nightconfig.core.file.CommentedFileConfigBuilder",
+        "com.electronwill.nightconfig.core.file.FileConfig",
+        "com.electronwill.nightconfig.core.file.FileConfigBuilder",
+        "com.electronwill.nightconfig.core.file.FileNotFoundAction",
+        "com.electronwill.nightconfig.core.file.FileWatcher",
+        "com.electronwill.nightconfig.core.file.FormatDetector",
+        "com.electronwill.nightconfig.core.file.GenericBuilder",
+        "com.electronwill.nightconfig.core.file.NoFormatFoundException",
+        "com.electronwill.nightconfig.core.InMemoryCommentedFormat",
+        "com.electronwill.nightconfig.core.InMemoryFormat",
+        "com.electronwill.nightconfig.core.io.AbstractInput",
+        "com.electronwill.nightconfig.core.io.ArrayInput",
+        "com.electronwill.nightconfig.core.io.CharacterInput",
+        "com.electronwill.nightconfig.core.io.CharacterOutput",
+        "com.electronwill.nightconfig.core.io.CharsWrapper",
+        "com.electronwill.nightconfig.core.io.ConfigParser",
+        "com.electronwill.nightconfig.core.io.ConfigWriter",
+        "com.electronwill.nightconfig.core.io.IndentStyle",
+        "com.electronwill.nightconfig.core.io.NewlineStyle",
+        "com.electronwill.nightconfig.core.io.ParsingException",
+        "com.electronwill.nightconfig.core.io.ReaderInput",
+        "com.electronwill.nightconfig.core.io.Utils",
+        "com.electronwill.nightconfig.core.io.WriterOutput",
+        "com.electronwill.nightconfig.core.io.WritingException",
+        "com.electronwill.nightconfig.core.io.WritingMode",
+        "com.electronwill.nightconfig.core.NullObject",
+        "com.electronwill.nightconfig.core.SimpleCommentedConfig",
+        "com.electronwill.nightconfig.core.SimpleConfig",
+        "com.electronwill.nightconfig.core.UnmodifiableCommentedConfig",
+        "com.electronwill.nightconfig.core.UnmodifiableConfig",
+        "com.electronwill.nightconfig.core.utils.CommentedConfigWrapper",
+        "com.electronwill.nightconfig.core.utils.ConfigWrapper",
+        "com.electronwill.nightconfig.core.utils.FakeCommentedConfig",
+        "com.electronwill.nightconfig.core.utils.FakeUnmodifiableCommentedConfig",
+        "com.electronwill.nightconfig.core.utils.FastStringReader",
+        "com.electronwill.nightconfig.core.utils.IntDeque",
+        "com.electronwill.nightconfig.core.utils.ObservedEntry",
+        "com.electronwill.nightconfig.core.utils.ObservedIterator",
+        "com.electronwill.nightconfig.core.utils.ObservedMap",
+        "com.electronwill.nightconfig.core.utils.ObservedSet",
+        "com.electronwill.nightconfig.core.utils.StringUtils",
+        "com.electronwill.nightconfig.core.utils.TransformingCollection",
+        "com.electronwill.nightconfig.core.utils.TransformingIterator",
+        "com.electronwill.nightconfig.core.utils.TransformingMap",
+        "com.electronwill.nightconfig.core.utils.TransformingMapEntry",
+        "com.electronwill.nightconfig.core.utils.TransformingSet",
+        "com.electronwill.nightconfig.core.utils.TransformingSpliterator",
+        "com.electronwill.nightconfig.core.utils.UnmodifiableConfigWrapper",
+        "com.electronwill.nightconfig.core.utils.WriterSupplier",
+        "com.electronwill.nightconfig.toml.TomlFormat",
+        "com.electronwill.nightconfig.toml.TomlParser",
+        "com.electronwill.nightconfig.toml.TomlWriter",
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths",
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "com.electronwill.nightconfig.core.AbstractCommentedConfig": [
+          "getDefaultCommentMap(boolean)",
+          "getComment(List<String>)",
+          "setComment(List<String>, String)",
+          "removeComment(List<String>)",
+          "containsComment(List<String>)",
+          "commentMap()",
+          "entrySet()",
+          "clone()",
+          "clear()",
+          "clearComments()"
+        ],
+        "com.electronwill.nightconfig.core.AbstractConfig": [
+          "getDefaultMapCreator(boolean)",
+          "getWildcardMapCreator(Supplier<Map<String, Object>>)",
+          "getRaw(List<String>)",
+          "set(List<String>, Object)",
+          "add(List<String>, Object)",
+          "remove(List<String>)",
+          "contains(List<String>)",
+          "isNull(List<String>)",
+          "clear()",
+          "size()",
+          "valueMap()",
+          "entrySet()",
+          "clone()",
+          "hashCode()",
+          "equals(Object)",
+          "toString()"
+        ],
+        "com.electronwill.nightconfig.core.CommentedConfig": [
+          "setComment(String, String)",
+          "removeComment(String)",
+          "putAllComments(Map<String, UnmodifiableCommentedConfig.CommentNode>)",
+          "putAllComments(UnmodifiableCommentedConfig)",
+          "unmodifiable()",
+          "checked()"
+        ],
+        "com.electronwill.nightconfig.core.ConcurrentConfigSpec": [],
+        "com.electronwill.nightconfig.core.Config": [
+          "set(String, Object)",
+          "add(String, Object)",
+          "addAll(UnmodifiableConfig)",
+          "putAll(UnmodifiableConfig)",
+          "remove(String)",
+          "removeAll(UnmodifiableConfig)",
+          "unmodifiable()",
+          "checked()",
+          "update(String, Object)",
+          "update(List<String>, Object)"
+        ],
+        "com.electronwill.nightconfig.core.ConfigFormat": [
+          "createConfig()",
+          "createConcurrentConfig()",
+          "supportsType(Class<?>)",
+          "isInMemory()",
+          "initEmptyFile(Path)",
+          "initEmptyFile(File)",
+          "initEmptyFile(WriterSupplier)"
+        ],
+        "com.electronwill.nightconfig.core.ConfigSpec": [
+          "define(String, Object)",
+          "define(List<String>, Object)",
+          "define(String, Object, Predicate<Object>)",
+          "define(String, Supplier<?>, Predicate<Object>)",
+          "define(List<String>, Object, Predicate<Object>)",
+          "define(List<String>, Supplier<?>, Predicate<Object>)",
+          "defineOfClass(String, V, Class<? super V>)",
+          "defineOfClass(String, Supplier<V>, Class<? super V>)",
+          "defineOfClass(List<String>, V, Class<? super V>)",
+          "defineOfClass(List<String>, Supplier<V>, Class<? super V>)",
+          "defineInList(String, Object, Collection<?>)",
+          "defineInList(String, Supplier<?>, Collection<?>)",
+          "defineInList(List<String>, Object, Collection<?>)",
+          "defineInList(List<String>, Supplier<?>, Collection<?>)",
+          "defineInRange(String, V, V, V)",
+          "defineInRange(String, Supplier<V>, V, V)",
+          "defineInRange(List<String>, V, V, V)",
+          "defineInRange(List<String>, Supplier<V>, V, V)",
+          "defineList(String, List<?>, Predicate<Object>)",
+          "defineList(String, Supplier<List<?>>, Predicate<Object>)",
+          "defineList(List<String>, List<?>, Predicate<Object>)",
+          "defineList(List<String>, Supplier<List<?>>, Predicate<Object>)",
+          "defineEnum(String, T, EnumGetMethod)",
+          "defineEnum(List<String>, T, EnumGetMethod)",
+          "defineEnum(String, Class<T>, EnumGetMethod, Supplier<T>)",
+          "defineEnum(List<String>, Class<T>, EnumGetMethod, Supplier<T>)",
+          "defineRestrictedEnum(String, T, Collection<T>, EnumGetMethod)",
+          "defineRestrictedEnum(List<String>, T, Collection<T>, EnumGetMethod)",
+          "defineRestrictedEnum(String, Class<T>, Collection<T>, EnumGetMethod, Supplier<T>)",
+          "defineRestrictedEnum(List<String>, Class<T>, Collection<T>, EnumGetMethod, Supplier<T>)",
+          "undefine(String)",
+          "undefine(List<String>)",
+          "isDefined(String)",
+          "isDefined(List<String>)",
+          "isCorrect(String, Object)",
+          "isCorrect(List<String>, Object)",
+          "isCorrect(Config)",
+          "correct(String, Object)",
+          "correct(List<String>, Object)",
+          "correct(Config)",
+          "correct(Config, ConfigSpec.CorrectionListener)"
+        ],
+        "com.electronwill.nightconfig.core.conversion.AbstractConvertedCommentedConfig": [
+          "getComment(List<String>)",
+          "containsComment(List<String>)",
+          "setComment(List<String>, String)",
+          "removeComment(List<String>)",
+          "clearComments()",
+          "getComments()",
+          "putAllComments(Map<String, UnmodifiableCommentedConfig.CommentNode>)",
+          "putAllComments(UnmodifiableCommentedConfig)",
+          "commentMap()",
+          "entrySet()",
+          "createSubConfig()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.AbstractConvertedConfig": [
+          "set(List<String>, Object)",
+          "valueMap()",
+          "getRaw(List<String>)",
+          "configFormat()",
+          "toString()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.AnnotationUtils": [],
+        "com.electronwill.nightconfig.core.conversion.ConversionTable": [
+          "put(Class<T>, Function<? super T, Object>)",
+          "remove(Class<?>)",
+          "contains(Class<?>)",
+          "convert(Object)",
+          "convertShallow(Config)",
+          "convertDeep(Config)",
+          "chainThen(ConversionTable)",
+          "wrap(UnmodifiableConfig)",
+          "wrapRead(Config)",
+          "wrapRead(CommentedConfig)",
+          "wrapRead(FileConfig)",
+          "wrapRead(CommentedFileConfig)",
+          "wrapWrite(Config, Predicate<Class<?>>)",
+          "wrapWrite(CommentedConfig, Predicate<Class<?>>)",
+          "wrapWrite(FileConfig, Predicate<Class<?>>)",
+          "wrapWrite(CommentedFileConfig, Predicate<Class<?>>)",
+          "clone()",
+          "toString()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ConvertedCommentedConfig": [],
+        "com.electronwill.nightconfig.core.conversion.ConvertedCommentedFileConfig": [
+          "getFile()",
+          "getNioPath()",
+          "save()",
+          "load()",
+          "close()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ConvertedConfig": [
+          "entrySet()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ConvertedFileConfig": [
+          "getFile()",
+          "getNioPath()",
+          "save()",
+          "load()",
+          "close()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ConvertedFormat": [
+          "createWriter()",
+          "createParser()",
+          "createConfig()",
+          "createConcurrentConfig()",
+          "createConfig(Supplier<Map<String, Object>>)",
+          "supportsComments()",
+          "supportsType(Class<?>)"
+        ],
+        "com.electronwill.nightconfig.core.conversion.Converter": [],
+        "com.electronwill.nightconfig.core.conversion.InvalidValueException": [],
+        "com.electronwill.nightconfig.core.conversion.ObjectBinder": [
+          "bind(Class<?>)",
+          "bind(Class<?>, ConfigFormat<?>)",
+          "bind(Object)",
+          "bind(Object, ConfigFormat<?>)"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ObjectConverter": [
+          "toConfig(Object, Config)",
+          "toConfig(Class<?>, Config)",
+          "toConfig(Object, Supplier<C>)",
+          "toConfig(Class<?>, Supplier<C>)",
+          "toObject(UnmodifiableConfig, Object)",
+          "toObject(UnmodifiableConfig, Supplier<O>)"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ReflectionException": [],
+        "com.electronwill.nightconfig.core.EnumGetMethod": [
+          "isCaseSensitive()",
+          "isOrdinalOk()",
+          "get(Object, Class<T>)",
+          "validate(Object, Class<T>)"
+        ],
+        "com.electronwill.nightconfig.core.file.CommentedFileConfig": [
+          "checked()"
+        ],
+        "com.electronwill.nightconfig.core.file.CommentedFileConfigBuilder": [
+          "buildAutosave(FileConfig)",
+          "buildNormal(FileConfig)"
+        ],
+        "com.electronwill.nightconfig.core.file.FileConfig": [
+          "checked()"
+        ],
+        "com.electronwill.nightconfig.core.file.FileConfigBuilder": [
+          "buildAutosave(FileConfig)",
+          "buildNormal(FileConfig)"
+        ],
+        "com.electronwill.nightconfig.core.file.FileNotFoundAction": [],
+        "com.electronwill.nightconfig.core.file.FileWatcher": [
+          "defaultInstance()",
+          "addWatch(File, Runnable)",
+          "addWatch(Path, Runnable)",
+          "setWatch(File, Runnable)",
+          "setWatch(Path, Runnable)",
+          "removeWatch(File)",
+          "removeWatch(Path)",
+          "stop()"
+        ],
+        "com.electronwill.nightconfig.core.file.FormatDetector": [
+          "registerExtension(String, ConfigFormat<?>)",
+          "registerExtension(String, Supplier<ConfigFormat<?>>)",
+          "detect(File)",
+          "detect(Path)",
+          "detectByName(String)"
+        ],
+        "com.electronwill.nightconfig.core.file.GenericBuilder": [
+          "charset(Charset)",
+          "writingMode(WritingMode)",
+          "parsingMode(ParsingMode)",
+          "onFileNotFound(FileNotFoundAction)",
+          "defaultResource(String)",
+          "defaultData(File)",
+          "defaultData(Path)",
+          "defaultData(URL)",
+          "sync()",
+          "autosave()",
+          "autoreload()",
+          "concurrent()",
+          "preserveInsertionOrder()",
+          "backingMapCreator(Supplier<Map<String, Object>>)",
+          "build()",
+          "buildAutosave(FileConfig)",
+          "buildNormal(FileConfig)",
+          "getConfig()"
+        ],
+        "com.electronwill.nightconfig.core.file.NoFormatFoundException": [],
+        "com.electronwill.nightconfig.core.InMemoryCommentedFormat": [
+          "defaultInstance()",
+          "withSupport(Predicate<Class<?>>)",
+          "withUniversalSupport()",
+          "createWriter()",
+          "createParser()",
+          "createConfig(Supplier<Map<String, Object>>)",
+          "supportsComments()",
+          "supportsType(Class<?>)",
+          "isInMemory()"
+        ],
+        "com.electronwill.nightconfig.core.InMemoryFormat": [
+          "defaultInstance()",
+          "withSupport(Predicate<Class<?>>)",
+          "withUniversalSupport()",
+          "createWriter()",
+          "createParser()",
+          "createConfig(Supplier<Map<String, Object>>)",
+          "supportsComments()",
+          "supportsType(Class<?>)",
+          "isInMemory()"
+        ],
+        "com.electronwill.nightconfig.core.io.AbstractInput": [
+          "directRead()",
+          "directReadChar()",
+          "read()",
+          "readChar()",
+          "peek()",
+          "peek(int)",
+          "peekChar()",
+          "peekChar(int)",
+          "skipPeeks()",
+          "pushBack(char)",
+          "readUntil(char[])",
+          "readCharsUntil(char[])",
+          "consumeDeque(char[], int, boolean)"
+        ],
+        "com.electronwill.nightconfig.core.io.ArrayInput": [
+          "directRead()",
+          "directReadChar()",
+          "read(int)",
+          "readChars(int)"
+        ],
+        "com.electronwill.nightconfig.core.io.CharacterInput": [
+          "readAndSkip(char[])",
+          "readCharAndSkip(char[])",
+          "read(int)",
+          "readChars(int)"
+        ],
+        "com.electronwill.nightconfig.core.io.CharacterOutput": [
+          "write(char...)",
+          "write(String)",
+          "write(CharsWrapper)"
+        ],
+        "com.electronwill.nightconfig.core.io.CharsWrapper": [
+          "isEmpty()",
+          "length()",
+          "charAt(int)",
+          "get(int)",
+          "set(int, char)",
+          "replaceAll(char, char)",
+          "contains(char)",
+          "indexOf(char)",
+          "indexOfFirst(char...)",
+          "equals(Object)",
+          "equalsIgnoreCase(CharSequence)",
+          "contentEquals(CharSequence)",
+          "contentEquals(char[])",
+          "startsWith(CharSequence)",
+          "subSequence(int, int)",
+          "subView(int, int)",
+          "subView(int)",
+          "trimmedView()",
+          "toString()",
+          "hashCode()",
+          "clone()",
+          "iterator()"
+        ],
+        "com.electronwill.nightconfig.core.io.ConfigParser": [
+          "parse(String)",
+          "parse(String, Config, ParsingMode)",
+          "parse(InputStream)",
+          "parse(InputStream, Charset)",
+          "parse(InputStream, Config, ParsingMode)",
+          "parse(InputStream, Config, ParsingMode, Charset)",
+          "parse(File, FileNotFoundAction)",
+          "parse(File, FileNotFoundAction, Charset)",
+          "parse(File, Config, ParsingMode, FileNotFoundAction)",
+          "parse(File, Config, ParsingMode, FileNotFoundAction, Charset)",
+          "parse(Path, FileNotFoundAction)",
+          "parse(Path, FileNotFoundAction, Charset)",
+          "parse(Path, Config, ParsingMode, FileNotFoundAction)",
+          "parse(Path, Config, ParsingMode, FileNotFoundAction, Charset)",
+          "parse(URL)",
+          "parse(URL, Config, ParsingMode)"
+        ],
+        "com.electronwill.nightconfig.core.io.ConfigWriter": [
+          "write(UnmodifiableConfig, OutputStream, Charset)",
+          "write(UnmodifiableConfig, OutputStream)",
+          "write(UnmodifiableConfig, Path, WritingMode)",
+          "write(UnmodifiableConfig, Path, WritingMode, Charset)",
+          "write(UnmodifiableConfig, File, WritingMode)",
+          "write(UnmodifiableConfig, File, WritingMode, Charset)",
+          "write(UnmodifiableConfig, URL)",
+          "writeToString(UnmodifiableConfig)"
+        ],
+        "com.electronwill.nightconfig.core.io.IndentStyle": [],
+        "com.electronwill.nightconfig.core.io.NewlineStyle": [
+          "system()"
+        ],
+        "com.electronwill.nightconfig.core.io.ParsingException": [
+          "readFailed(Throwable)",
+          "notEnoughData()"
+        ],
+        "com.electronwill.nightconfig.core.io.ReaderInput": [
+          "directRead()",
+          "directReadChar()",
+          "read(int)",
+          "readChars(int)"
+        ],
+        "com.electronwill.nightconfig.core.io.Utils": [
+          "arrayContains(char[], char)",
+          "arrayIndexOf(char[], char)",
+          "parseLong(CharsWrapper, int)",
+          "parseInt(CharsWrapper, int)",
+          "parseDouble(CharsWrapper)"
+        ],
+        "com.electronwill.nightconfig.core.io.WriterOutput": [
+          "write(char)",
+          "write(char[], int, int)",
+          "write(String, int, int)"
+        ],
+        "com.electronwill.nightconfig.core.io.WritingException": [],
+        "com.electronwill.nightconfig.core.io.WritingMode": [],
+        "com.electronwill.nightconfig.core.NullObject": [
+          "toString()",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.SimpleCommentedConfig": [
+          "configFormat()",
+          "createSubConfig()",
+          "clone()"
+        ],
+        "com.electronwill.nightconfig.core.SimpleConfig": [
+          "configFormat()",
+          "createSubConfig()",
+          "clone()"
+        ],
+        "com.electronwill.nightconfig.core.UnmodifiableCommentedConfig": [
+          "getComment(String)",
+          "getOptionalComment(String)",
+          "getOptionalComment(List<String>)",
+          "containsComment(String)",
+          "getComments()",
+          "getComments(Map<String, UnmodifiableCommentedConfig.CommentNode>)"
+        ],
+        "com.electronwill.nightconfig.core.UnmodifiableConfig": [
+          "get(String)",
+          "get(List<String>)",
+          "getRaw(String)",
+          "getOptional(String)",
+          "getOptional(List<String>)",
+          "getOrElse(String, T)",
+          "getOrElse(List<String>, T)",
+          "getOrElse(List<String>, Supplier<T>)",
+          "getOrElse(String, Supplier<T>)",
+          "getEnum(String, Class<T>, EnumGetMethod)",
+          "getEnum(String, Class<T>)",
+          "getEnum(List<String>, Class<T>, EnumGetMethod)",
+          "getEnum(List<String>, Class<T>)",
+          "getOptionalEnum(String, Class<T>, EnumGetMethod)",
+          "getOptionalEnum(String, Class<T>)",
+          "getOptionalEnum(List<String>, Class<T>, EnumGetMethod)",
+          "getOptionalEnum(List<String>, Class<T>)",
+          "getEnumOrElse(String, T, EnumGetMethod)",
+          "getEnumOrElse(String, T)",
+          "getEnumOrElse(List<String>, T, EnumGetMethod)",
+          "getEnumOrElse(List<String>, T)",
+          "getEnumOrElse(String, Class<T>, EnumGetMethod, Supplier<T>)",
+          "getEnumOrElse(String, Class<T>, Supplier<T>)",
+          "getEnumOrElse(List<String>, Class<T>, EnumGetMethod, Supplier<T>)",
+          "getEnumOrElse(List<String>, Class<T>, Supplier<T>)",
+          "getInt(String)",
+          "getInt(List<String>)",
+          "getOptionalInt(String)",
+          "getOptionalInt(List<String>)",
+          "getIntOrElse(String, int)",
+          "getIntOrElse(List<String>, int)",
+          "getIntOrElse(String, IntSupplier)",
+          "getIntOrElse(List<String>, IntSupplier)",
+          "getLong(String)",
+          "getLong(List<String>)",
+          "getOptionalLong(String)",
+          "getOptionalLong(List<String>)",
+          "getLongOrElse(String, long)",
+          "getLongOrElse(List<String>, long)",
+          "getLongOrElse(String, LongSupplier)",
+          "getLongOrElse(List<String>, LongSupplier)",
+          "getByte(String)",
+          "getByte(List<String>)",
+          "getByteOrElse(String, byte)",
+          "getByteOrElse(List<String>, byte)",
+          "getShort(String)",
+          "getShort(List<String>)",
+          "getShortOrElse(String, short)",
+          "getShortOrElse(List<String>, short)",
+          "getChar(String)",
+          "getChar(List<String>)",
+          "getCharOrElse(String, char)",
+          "getCharOrElse(List<String>, char)",
+          "contains(String)",
+          "isNull(String)",
+          "isNull(List<String>)",
+          "isEmpty()",
+          "apply(String)",
+          "apply(List<String>)"
+        ],
+        "com.electronwill.nightconfig.core.utils.CommentedConfigWrapper": [
+          "getComment(List<String>)",
+          "containsComment(List<String>)",
+          "setComment(List<String>, String)",
+          "removeComment(List<String>)",
+          "commentMap()",
+          "entrySet()",
+          "clearComments()",
+          "putAllComments(Map<String, UnmodifiableCommentedConfig.CommentNode>)",
+          "putAllComments(UnmodifiableCommentedConfig)",
+          "getComments()",
+          "createSubConfig()",
+          "toString()"
+        ],
+        "com.electronwill.nightconfig.core.utils.ConfigWrapper": [
+          "entrySet()",
+          "set(List<String>, Object)",
+          "add(List<String>, Object)",
+          "remove(List<String>)",
+          "clear()",
+          "createSubConfig()",
+          "toString()"
+        ],
+        "com.electronwill.nightconfig.core.utils.FakeCommentedConfig": [
+          "getComment(List<String>)",
+          "containsComment(List<String>)",
+          "setComment(List<String>, String)",
+          "removeComment(List<String>)",
+          "clearComments()",
+          "getComments()",
+          "putAllComments(Map<String, UnmodifiableCommentedConfig.CommentNode>)",
+          "putAllComments(UnmodifiableCommentedConfig)",
+          "commentMap()",
+          "entrySet()",
+          "createSubConfig()"
+        ],
+        "com.electronwill.nightconfig.core.utils.FakeUnmodifiableCommentedConfig": [
+          "getComment(List<String>)",
+          "containsComment(List<String>)",
+          "getComments()",
+          "commentMap()",
+          "entrySet()"
+        ],
+        "com.electronwill.nightconfig.core.utils.FastStringReader": [
+          "read()",
+          "read(char[], int, int)",
+          "skip(long)",
+          "markSupported()",
+          "mark(int)",
+          "reset()",
+          "ready()",
+          "close()"
+        ],
+        "com.electronwill.nightconfig.core.utils.IntDeque": [
+          "clear()",
+          "isEmpty()",
+          "size()",
+          "compact()",
+          "addFirst(int)",
+          "addLast(int)",
+          "get(int)",
+          "getFirst()",
+          "getLast()",
+          "removeFirst()",
+          "removeLast()"
+        ],
+        "com.electronwill.nightconfig.core.utils.ObservedEntry": [
+          "getKey()",
+          "getValue()",
+          "setValue(V)",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.utils.ObservedIterator": [
+          "hasNext()",
+          "next()",
+          "remove()",
+          "forEachRemaining(Consumer<? super E>)",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.utils.ObservedMap": [
+          "size()",
+          "isEmpty()",
+          "containsKey(Object)",
+          "containsValue(Object)",
+          "get(Object)",
+          "put(K, V)",
+          "remove(Object)",
+          "putAll(Map<? extends K, ? extends V>)",
+          "replaceAll(BiFunction<? super K, ? super V, ? extends V>)",
+          "putIfAbsent(K, V)",
+          "remove(Object, Object)",
+          "replace(K, V, V)",
+          "replace(K, V)",
+          "computeIfAbsent(K, Function<? super K, ? extends V>)",
+          "computeIfPresent(K, BiFunction<? super K, ? super V, ? extends V>)",
+          "compute(K, BiFunction<? super K, ? super V, ? extends V>)",
+          "merge(K, V, BiFunction<? super V, ? super V, ? extends V>)",
+          "clear()",
+          "keySet()",
+          "values()",
+          "entrySet()",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.utils.ObservedSet": [
+          "size()",
+          "isEmpty()",
+          "contains(Object)",
+          "iterator()",
+          "toArray()",
+          "toArray(T[])",
+          "add(K)",
+          "remove(Object)",
+          "containsAll(Collection<?>)",
+          "addAll(Collection<? extends K>)",
+          "retainAll(Collection<?>)",
+          "removeAll(Collection<?>)",
+          "clear()",
+          "removeIf(Predicate<? super K>)",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.utils.StringUtils": [
+          "split(String, char)",
+          "split(String, char, List<String>)",
+          "splitLines(String)",
+          "splitLines(String, List<String>)"
+        ],
+        "com.electronwill.nightconfig.core.utils.TransformingCollection": [
+          "size()",
+          "isEmpty()",
+          "contains(Object)",
+          "iterator()",
+          "toArray()",
+          "toArray(T[])",
+          "add(ExternalV)",
+          "remove(Object)",
+          "containsAll(Collection<?>)",
+          "addAll(Collection<? extends ExternalV>)",
+          "removeAll(Collection<?>)",
+          "removeIf(Predicate<? super ExternalV>)",
+          "retainAll(Collection<?>)",
+          "clear()",
+          "spliterator()",
+          "stream()",
+          "parallelStream()",
+          "forEach(Consumer<? super ExternalV>)"
+        ],
+        "com.electronwill.nightconfig.core.utils.TransformingIterator": [
+          "hasNext()",
+          "next()",
+          "remove()",
+          "forEachRemaining(Consumer<? super ExternalV>)"
+        ],
+        "com.electronwill.nightconfig.core.utils.TransformingMap": [
+          "size()",
+          "isEmpty()",
+          "containsKey(Object)",
+          "containsValue(Object)",
+          "get(Object)",
+          "put(K, ExternalV)",
+          "remove(Object)",
+          "putAll(Map<? extends K, ? extends ExternalV>)",
+          "clear()",
+          "keySet()",
+          "values()",
+          "entrySet()",
+          "getOrDefault(Object, ExternalV)",
+          "forEach(BiConsumer<? super K, ? super ExternalV>)",
+          "replaceAll(BiFunction<? super K, ? super ExternalV, ? extends ExternalV>)",
+          "putIfAbsent(K, ExternalV)",
+          "remove(Object, Object)",
+          "replace(K, ExternalV, ExternalV)",
+          "replace(K, ExternalV)",
+          "computeIfAbsent(K, Function<? super K, ? extends ExternalV>)",
+          "computeIfPresent(K, BiFunction<? super K, ? super ExternalV, ? extends ExternalV>)",
+          "compute(K, BiFunction<? super K, ? super ExternalV, ? extends ExternalV>)",
+          "merge(K, ExternalV, BiFunction<? super ExternalV, ? super ExternalV, ? extends ExternalV>)"
+        ],
+        "com.electronwill.nightconfig.core.utils.TransformingMapEntry": [
+          "getKey()",
+          "getValue()",
+          "setValue(ExternalV)",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.utils.TransformingSet": [],
+        "com.electronwill.nightconfig.core.utils.TransformingSpliterator": [
+          "tryAdvance(Consumer<? super ExternalV>)",
+          "forEachRemaining(Consumer<? super ExternalV>)",
+          "trySplit()",
+          "estimateSize()",
+          "getExactSizeIfKnown()",
+          "characteristics()",
+          "hasCharacteristics(int)",
+          "getComparator()"
+        ],
+        "com.electronwill.nightconfig.core.utils.UnmodifiableConfigWrapper": [
+          "getRaw(List<String>)",
+          "valueMap()",
+          "entrySet()",
+          "contains(List<String>)",
+          "size()",
+          "isEmpty()",
+          "equals(Object)",
+          "hashCode()",
+          "configFormat()"
+        ],
+        "com.electronwill.nightconfig.core.utils.WriterSupplier": [],
+        "com.electronwill.nightconfig.toml.TomlFormat": [
+          "instance()",
+          "newConfig()",
+          "newConfig(Supplier<Map<String, Object>>)",
+          "newConcurrentConfig()",
+          "createWriter()",
+          "createParser()",
+          "createConfig(Supplier<Map<String, Object>>)",
+          "supportsComments()",
+          "supportsType(Class<?>)"
+        ],
+        "com.electronwill.nightconfig.toml.TomlParser": [
+          "parse(Reader)",
+          "parse(Reader, Config, ParsingMode)",
+          "isLenientWithSeparators()",
+          "setLenientWithSeparators(boolean)",
+          "isLenientWithBareKeys()",
+          "setLenientWithBareKeys(boolean)",
+          "setInitialStringBuilderCapacity(int)",
+          "setInitialListCapacity(int)",
+          "getFormat()"
+        ],
+        "com.electronwill.nightconfig.toml.TomlWriter": [
+          "write(UnmodifiableConfig, Writer)",
+          "isLenientWithBareKeys()",
+          "setLenientWithBareKeys(boolean)",
+          "setWriteTableInlinePredicate(Predicate<UnmodifiableConfig>)",
+          "setWriteStringLiteralPredicate(Predicate<String>)",
+          "setIndentArrayElementsPredicate(Predicate<List<?>>)",
+          "setIndent(IndentStyle)",
+          "setIndent(String)",
+          "setNewline(NewlineStyle)",
+          "setNewline(String)"
+        ],
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, ConfigSpec.CorrectionListener)",
+          "correct(CommentedConfig, ConfigSpec.CorrectionListener, ConfigSpec.CorrectionListener)"
+        ]
+      },
+      "sampleCount": 117
+    },
+    "1.20": {
+      "packages": [
+        "com.electronwill.nightconfig.core",
+        "com.electronwill.nightconfig.core.conversion",
+        "com.electronwill.nightconfig.core.file",
+        "com.electronwill.nightconfig.core.io",
+        "com.electronwill.nightconfig.core.utils",
+        "com.electronwill.nightconfig.toml",
+        "fuzs.forgeconfigapiport.api.config.v2",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "com.electronwill.nightconfig.core.AbstractCommentedConfig",
+        "com.electronwill.nightconfig.core.AbstractConfig",
+        "com.electronwill.nightconfig.core.CommentedConfig",
+        "com.electronwill.nightconfig.core.ConcurrentConfigSpec",
+        "com.electronwill.nightconfig.core.Config",
+        "com.electronwill.nightconfig.core.ConfigFormat",
+        "com.electronwill.nightconfig.core.ConfigSpec",
+        "com.electronwill.nightconfig.core.conversion.AbstractConvertedCommentedConfig",
+        "com.electronwill.nightconfig.core.conversion.AbstractConvertedConfig",
+        "com.electronwill.nightconfig.core.conversion.AnnotationUtils",
+        "com.electronwill.nightconfig.core.conversion.ConversionTable",
+        "com.electronwill.nightconfig.core.conversion.ConvertedCommentedConfig",
+        "com.electronwill.nightconfig.core.conversion.ConvertedCommentedFileConfig",
+        "com.electronwill.nightconfig.core.conversion.ConvertedConfig",
+        "com.electronwill.nightconfig.core.conversion.ConvertedFileConfig",
+        "com.electronwill.nightconfig.core.conversion.ConvertedFormat",
+        "com.electronwill.nightconfig.core.conversion.Converter",
+        "com.electronwill.nightconfig.core.conversion.InvalidValueException",
+        "com.electronwill.nightconfig.core.conversion.ObjectBinder",
+        "com.electronwill.nightconfig.core.conversion.ObjectConverter",
+        "com.electronwill.nightconfig.core.conversion.ReflectionException",
+        "com.electronwill.nightconfig.core.EnumGetMethod",
+        "com.electronwill.nightconfig.core.file.CommentedFileConfig",
+        "com.electronwill.nightconfig.core.file.CommentedFileConfigBuilder",
+        "com.electronwill.nightconfig.core.file.FileConfig",
+        "com.electronwill.nightconfig.core.file.FileConfigBuilder",
+        "com.electronwill.nightconfig.core.file.FileNotFoundAction",
+        "com.electronwill.nightconfig.core.file.FileWatcher",
+        "com.electronwill.nightconfig.core.file.FormatDetector",
+        "com.electronwill.nightconfig.core.file.GenericBuilder",
+        "com.electronwill.nightconfig.core.file.NoFormatFoundException",
+        "com.electronwill.nightconfig.core.InMemoryCommentedFormat",
+        "com.electronwill.nightconfig.core.InMemoryFormat",
+        "com.electronwill.nightconfig.core.io.AbstractInput",
+        "com.electronwill.nightconfig.core.io.ArrayInput",
+        "com.electronwill.nightconfig.core.io.CharacterInput",
+        "com.electronwill.nightconfig.core.io.CharacterOutput",
+        "com.electronwill.nightconfig.core.io.CharsWrapper",
+        "com.electronwill.nightconfig.core.io.ConfigParser",
+        "com.electronwill.nightconfig.core.io.ConfigWriter",
+        "com.electronwill.nightconfig.core.io.IndentStyle",
+        "com.electronwill.nightconfig.core.io.NewlineStyle",
+        "com.electronwill.nightconfig.core.io.ParsingException",
+        "com.electronwill.nightconfig.core.io.ReaderInput",
+        "com.electronwill.nightconfig.core.io.Utils",
+        "com.electronwill.nightconfig.core.io.WriterOutput",
+        "com.electronwill.nightconfig.core.io.WritingException",
+        "com.electronwill.nightconfig.core.io.WritingMode",
+        "com.electronwill.nightconfig.core.NullObject",
+        "com.electronwill.nightconfig.core.SimpleCommentedConfig",
+        "com.electronwill.nightconfig.core.SimpleConfig",
+        "com.electronwill.nightconfig.core.UnmodifiableCommentedConfig",
+        "com.electronwill.nightconfig.core.UnmodifiableConfig",
+        "com.electronwill.nightconfig.core.utils.CommentedConfigWrapper",
+        "com.electronwill.nightconfig.core.utils.ConfigWrapper",
+        "com.electronwill.nightconfig.core.utils.FakeCommentedConfig",
+        "com.electronwill.nightconfig.core.utils.FakeUnmodifiableCommentedConfig",
+        "com.electronwill.nightconfig.core.utils.FastStringReader",
+        "com.electronwill.nightconfig.core.utils.IntDeque",
+        "com.electronwill.nightconfig.core.utils.ObservedEntry",
+        "com.electronwill.nightconfig.core.utils.ObservedIterator",
+        "com.electronwill.nightconfig.core.utils.ObservedMap",
+        "com.electronwill.nightconfig.core.utils.ObservedSet",
+        "com.electronwill.nightconfig.core.utils.StringUtils",
+        "com.electronwill.nightconfig.core.utils.TransformingCollection",
+        "com.electronwill.nightconfig.core.utils.TransformingIterator",
+        "com.electronwill.nightconfig.core.utils.TransformingMap",
+        "com.electronwill.nightconfig.core.utils.TransformingMapEntry",
+        "com.electronwill.nightconfig.core.utils.TransformingSet",
+        "com.electronwill.nightconfig.core.utils.TransformingSpliterator",
+        "com.electronwill.nightconfig.core.utils.UnmodifiableConfigWrapper",
+        "com.electronwill.nightconfig.core.utils.WriterSupplier",
+        "com.electronwill.nightconfig.toml.TomlFormat",
+        "com.electronwill.nightconfig.toml.TomlParser",
+        "com.electronwill.nightconfig.toml.TomlWriter",
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths",
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "com.electronwill.nightconfig.core.AbstractCommentedConfig": [
+          "getDefaultCommentMap(boolean)",
+          "getComment(List<String>)",
+          "setComment(List<String>, String)",
+          "removeComment(List<String>)",
+          "containsComment(List<String>)",
+          "commentMap()",
+          "entrySet()",
+          "clone()",
+          "clear()",
+          "clearComments()"
+        ],
+        "com.electronwill.nightconfig.core.AbstractConfig": [
+          "getDefaultMapCreator(boolean)",
+          "getWildcardMapCreator(Supplier<Map<String, Object>>)",
+          "getRaw(List<String>)",
+          "set(List<String>, Object)",
+          "add(List<String>, Object)",
+          "remove(List<String>)",
+          "contains(List<String>)",
+          "isNull(List<String>)",
+          "clear()",
+          "size()",
+          "valueMap()",
+          "entrySet()",
+          "clone()",
+          "hashCode()",
+          "equals(Object)",
+          "toString()"
+        ],
+        "com.electronwill.nightconfig.core.CommentedConfig": [
+          "setComment(String, String)",
+          "removeComment(String)",
+          "putAllComments(Map<String, UnmodifiableCommentedConfig.CommentNode>)",
+          "putAllComments(UnmodifiableCommentedConfig)",
+          "unmodifiable()",
+          "checked()"
+        ],
+        "com.electronwill.nightconfig.core.ConcurrentConfigSpec": [],
+        "com.electronwill.nightconfig.core.Config": [
+          "set(String, Object)",
+          "add(String, Object)",
+          "addAll(UnmodifiableConfig)",
+          "putAll(UnmodifiableConfig)",
+          "remove(String)",
+          "removeAll(UnmodifiableConfig)",
+          "unmodifiable()",
+          "checked()",
+          "update(String, Object)",
+          "update(List<String>, Object)"
+        ],
+        "com.electronwill.nightconfig.core.ConfigFormat": [
+          "createConfig()",
+          "createConcurrentConfig()",
+          "supportsType(Class<?>)",
+          "isInMemory()",
+          "initEmptyFile(Path)",
+          "initEmptyFile(File)",
+          "initEmptyFile(WriterSupplier)"
+        ],
+        "com.electronwill.nightconfig.core.ConfigSpec": [
+          "define(String, Object)",
+          "define(List<String>, Object)",
+          "define(String, Object, Predicate<Object>)",
+          "define(String, Supplier<?>, Predicate<Object>)",
+          "define(List<String>, Object, Predicate<Object>)",
+          "define(List<String>, Supplier<?>, Predicate<Object>)",
+          "defineOfClass(String, V, Class<? super V>)",
+          "defineOfClass(String, Supplier<V>, Class<? super V>)",
+          "defineOfClass(List<String>, V, Class<? super V>)",
+          "defineOfClass(List<String>, Supplier<V>, Class<? super V>)",
+          "defineInList(String, Object, Collection<?>)",
+          "defineInList(String, Supplier<?>, Collection<?>)",
+          "defineInList(List<String>, Object, Collection<?>)",
+          "defineInList(List<String>, Supplier<?>, Collection<?>)",
+          "defineInRange(String, V, V, V)",
+          "defineInRange(String, Supplier<V>, V, V)",
+          "defineInRange(List<String>, V, V, V)",
+          "defineInRange(List<String>, Supplier<V>, V, V)",
+          "defineList(String, List<?>, Predicate<Object>)",
+          "defineList(String, Supplier<List<?>>, Predicate<Object>)",
+          "defineList(List<String>, List<?>, Predicate<Object>)",
+          "defineList(List<String>, Supplier<List<?>>, Predicate<Object>)",
+          "defineEnum(String, T, EnumGetMethod)",
+          "defineEnum(List<String>, T, EnumGetMethod)",
+          "defineEnum(String, Class<T>, EnumGetMethod, Supplier<T>)",
+          "defineEnum(List<String>, Class<T>, EnumGetMethod, Supplier<T>)",
+          "defineRestrictedEnum(String, T, Collection<T>, EnumGetMethod)",
+          "defineRestrictedEnum(List<String>, T, Collection<T>, EnumGetMethod)",
+          "defineRestrictedEnum(String, Class<T>, Collection<T>, EnumGetMethod, Supplier<T>)",
+          "defineRestrictedEnum(List<String>, Class<T>, Collection<T>, EnumGetMethod, Supplier<T>)",
+          "undefine(String)",
+          "undefine(List<String>)",
+          "isDefined(String)",
+          "isDefined(List<String>)",
+          "isCorrect(String, Object)",
+          "isCorrect(List<String>, Object)",
+          "isCorrect(Config)",
+          "correct(String, Object)",
+          "correct(List<String>, Object)",
+          "correct(Config)",
+          "correct(Config, ConfigSpec.CorrectionListener)"
+        ],
+        "com.electronwill.nightconfig.core.conversion.AbstractConvertedCommentedConfig": [
+          "getComment(List<String>)",
+          "containsComment(List<String>)",
+          "setComment(List<String>, String)",
+          "removeComment(List<String>)",
+          "clearComments()",
+          "getComments()",
+          "putAllComments(Map<String, UnmodifiableCommentedConfig.CommentNode>)",
+          "putAllComments(UnmodifiableCommentedConfig)",
+          "commentMap()",
+          "entrySet()",
+          "createSubConfig()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.AbstractConvertedConfig": [
+          "set(List<String>, Object)",
+          "valueMap()",
+          "getRaw(List<String>)",
+          "configFormat()",
+          "toString()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.AnnotationUtils": [],
+        "com.electronwill.nightconfig.core.conversion.ConversionTable": [
+          "put(Class<T>, Function<? super T, Object>)",
+          "remove(Class<?>)",
+          "contains(Class<?>)",
+          "convert(Object)",
+          "convertShallow(Config)",
+          "convertDeep(Config)",
+          "chainThen(ConversionTable)",
+          "wrap(UnmodifiableConfig)",
+          "wrapRead(Config)",
+          "wrapRead(CommentedConfig)",
+          "wrapRead(FileConfig)",
+          "wrapRead(CommentedFileConfig)",
+          "wrapWrite(Config, Predicate<Class<?>>)",
+          "wrapWrite(CommentedConfig, Predicate<Class<?>>)",
+          "wrapWrite(FileConfig, Predicate<Class<?>>)",
+          "wrapWrite(CommentedFileConfig, Predicate<Class<?>>)",
+          "clone()",
+          "toString()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ConvertedCommentedConfig": [],
+        "com.electronwill.nightconfig.core.conversion.ConvertedCommentedFileConfig": [
+          "getFile()",
+          "getNioPath()",
+          "save()",
+          "load()",
+          "close()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ConvertedConfig": [
+          "entrySet()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ConvertedFileConfig": [
+          "getFile()",
+          "getNioPath()",
+          "save()",
+          "load()",
+          "close()"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ConvertedFormat": [
+          "createWriter()",
+          "createParser()",
+          "createConfig()",
+          "createConcurrentConfig()",
+          "createConfig(Supplier<Map<String, Object>>)",
+          "supportsComments()",
+          "supportsType(Class<?>)"
+        ],
+        "com.electronwill.nightconfig.core.conversion.Converter": [],
+        "com.electronwill.nightconfig.core.conversion.InvalidValueException": [],
+        "com.electronwill.nightconfig.core.conversion.ObjectBinder": [
+          "bind(Class<?>)",
+          "bind(Class<?>, ConfigFormat<?>)",
+          "bind(Object)",
+          "bind(Object, ConfigFormat<?>)"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ObjectConverter": [
+          "toConfig(Object, Config)",
+          "toConfig(Class<?>, Config)",
+          "toConfig(Object, Supplier<C>)",
+          "toConfig(Class<?>, Supplier<C>)",
+          "toObject(UnmodifiableConfig, Object)",
+          "toObject(UnmodifiableConfig, Supplier<O>)"
+        ],
+        "com.electronwill.nightconfig.core.conversion.ReflectionException": [],
+        "com.electronwill.nightconfig.core.EnumGetMethod": [
+          "isCaseSensitive()",
+          "isOrdinalOk()",
+          "get(Object, Class<T>)",
+          "validate(Object, Class<T>)"
+        ],
+        "com.electronwill.nightconfig.core.file.CommentedFileConfig": [
+          "checked()"
+        ],
+        "com.electronwill.nightconfig.core.file.CommentedFileConfigBuilder": [
+          "buildAutosave(FileConfig)",
+          "buildNormal(FileConfig)"
+        ],
+        "com.electronwill.nightconfig.core.file.FileConfig": [
+          "checked()"
+        ],
+        "com.electronwill.nightconfig.core.file.FileConfigBuilder": [
+          "buildAutosave(FileConfig)",
+          "buildNormal(FileConfig)"
+        ],
+        "com.electronwill.nightconfig.core.file.FileNotFoundAction": [],
+        "com.electronwill.nightconfig.core.file.FileWatcher": [
+          "defaultInstance()",
+          "addWatch(File, Runnable)",
+          "addWatch(Path, Runnable)",
+          "setWatch(File, Runnable)",
+          "setWatch(Path, Runnable)",
+          "removeWatch(File)",
+          "removeWatch(Path)",
+          "stop()"
+        ],
+        "com.electronwill.nightconfig.core.file.FormatDetector": [
+          "registerExtension(String, ConfigFormat<?>)",
+          "registerExtension(String, Supplier<ConfigFormat<?>>)",
+          "detect(File)",
+          "detect(Path)",
+          "detectByName(String)"
+        ],
+        "com.electronwill.nightconfig.core.file.GenericBuilder": [
+          "charset(Charset)",
+          "writingMode(WritingMode)",
+          "parsingMode(ParsingMode)",
+          "onFileNotFound(FileNotFoundAction)",
+          "defaultResource(String)",
+          "defaultData(File)",
+          "defaultData(Path)",
+          "defaultData(URL)",
+          "sync()",
+          "autosave()",
+          "autoreload()",
+          "concurrent()",
+          "preserveInsertionOrder()",
+          "backingMapCreator(Supplier<Map<String, Object>>)",
+          "build()",
+          "buildAutosave(FileConfig)",
+          "buildNormal(FileConfig)",
+          "getConfig()"
+        ],
+        "com.electronwill.nightconfig.core.file.NoFormatFoundException": [],
+        "com.electronwill.nightconfig.core.InMemoryCommentedFormat": [
+          "defaultInstance()",
+          "withSupport(Predicate<Class<?>>)",
+          "withUniversalSupport()",
+          "createWriter()",
+          "createParser()",
+          "createConfig(Supplier<Map<String, Object>>)",
+          "supportsComments()",
+          "supportsType(Class<?>)",
+          "isInMemory()"
+        ],
+        "com.electronwill.nightconfig.core.InMemoryFormat": [
+          "defaultInstance()",
+          "withSupport(Predicate<Class<?>>)",
+          "withUniversalSupport()",
+          "createWriter()",
+          "createParser()",
+          "createConfig(Supplier<Map<String, Object>>)",
+          "supportsComments()",
+          "supportsType(Class<?>)",
+          "isInMemory()"
+        ],
+        "com.electronwill.nightconfig.core.io.AbstractInput": [
+          "directRead()",
+          "directReadChar()",
+          "read()",
+          "readChar()",
+          "peek()",
+          "peek(int)",
+          "peekChar()",
+          "peekChar(int)",
+          "skipPeeks()",
+          "pushBack(char)",
+          "readUntil(char[])",
+          "readCharsUntil(char[])",
+          "consumeDeque(char[], int, boolean)"
+        ],
+        "com.electronwill.nightconfig.core.io.ArrayInput": [
+          "directRead()",
+          "directReadChar()",
+          "read(int)",
+          "readChars(int)"
+        ],
+        "com.electronwill.nightconfig.core.io.CharacterInput": [
+          "readAndSkip(char[])",
+          "readCharAndSkip(char[])",
+          "read(int)",
+          "readChars(int)"
+        ],
+        "com.electronwill.nightconfig.core.io.CharacterOutput": [
+          "write(char...)",
+          "write(String)",
+          "write(CharsWrapper)"
+        ],
+        "com.electronwill.nightconfig.core.io.CharsWrapper": [
+          "isEmpty()",
+          "length()",
+          "charAt(int)",
+          "get(int)",
+          "set(int, char)",
+          "replaceAll(char, char)",
+          "contains(char)",
+          "indexOf(char)",
+          "indexOfFirst(char...)",
+          "equals(Object)",
+          "equalsIgnoreCase(CharSequence)",
+          "contentEquals(CharSequence)",
+          "contentEquals(char[])",
+          "startsWith(CharSequence)",
+          "subSequence(int, int)",
+          "subView(int, int)",
+          "subView(int)",
+          "trimmedView()",
+          "toString()",
+          "hashCode()",
+          "clone()",
+          "iterator()"
+        ],
+        "com.electronwill.nightconfig.core.io.ConfigParser": [
+          "parse(String)",
+          "parse(String, Config, ParsingMode)",
+          "parse(InputStream)",
+          "parse(InputStream, Charset)",
+          "parse(InputStream, Config, ParsingMode)",
+          "parse(InputStream, Config, ParsingMode, Charset)",
+          "parse(File, FileNotFoundAction)",
+          "parse(File, FileNotFoundAction, Charset)",
+          "parse(File, Config, ParsingMode, FileNotFoundAction)",
+          "parse(File, Config, ParsingMode, FileNotFoundAction, Charset)",
+          "parse(Path, FileNotFoundAction)",
+          "parse(Path, FileNotFoundAction, Charset)",
+          "parse(Path, Config, ParsingMode, FileNotFoundAction)",
+          "parse(Path, Config, ParsingMode, FileNotFoundAction, Charset)",
+          "parse(URL)",
+          "parse(URL, Config, ParsingMode)"
+        ],
+        "com.electronwill.nightconfig.core.io.ConfigWriter": [
+          "write(UnmodifiableConfig, OutputStream, Charset)",
+          "write(UnmodifiableConfig, OutputStream)",
+          "write(UnmodifiableConfig, Path, WritingMode)",
+          "write(UnmodifiableConfig, Path, WritingMode, Charset)",
+          "write(UnmodifiableConfig, File, WritingMode)",
+          "write(UnmodifiableConfig, File, WritingMode, Charset)",
+          "write(UnmodifiableConfig, URL)",
+          "writeToString(UnmodifiableConfig)"
+        ],
+        "com.electronwill.nightconfig.core.io.IndentStyle": [],
+        "com.electronwill.nightconfig.core.io.NewlineStyle": [
+          "system()"
+        ],
+        "com.electronwill.nightconfig.core.io.ParsingException": [
+          "readFailed(Throwable)",
+          "notEnoughData()"
+        ],
+        "com.electronwill.nightconfig.core.io.ReaderInput": [
+          "directRead()",
+          "directReadChar()",
+          "read(int)",
+          "readChars(int)"
+        ],
+        "com.electronwill.nightconfig.core.io.Utils": [
+          "arrayContains(char[], char)",
+          "arrayIndexOf(char[], char)",
+          "parseLong(CharsWrapper, int)",
+          "parseInt(CharsWrapper, int)",
+          "parseDouble(CharsWrapper)"
+        ],
+        "com.electronwill.nightconfig.core.io.WriterOutput": [
+          "write(char)",
+          "write(char[], int, int)",
+          "write(String, int, int)"
+        ],
+        "com.electronwill.nightconfig.core.io.WritingException": [],
+        "com.electronwill.nightconfig.core.io.WritingMode": [],
+        "com.electronwill.nightconfig.core.NullObject": [
+          "toString()",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.SimpleCommentedConfig": [
+          "configFormat()",
+          "createSubConfig()",
+          "clone()"
+        ],
+        "com.electronwill.nightconfig.core.SimpleConfig": [
+          "configFormat()",
+          "createSubConfig()",
+          "clone()"
+        ],
+        "com.electronwill.nightconfig.core.UnmodifiableCommentedConfig": [
+          "getComment(String)",
+          "getOptionalComment(String)",
+          "getOptionalComment(List<String>)",
+          "containsComment(String)",
+          "getComments()",
+          "getComments(Map<String, UnmodifiableCommentedConfig.CommentNode>)"
+        ],
+        "com.electronwill.nightconfig.core.UnmodifiableConfig": [
+          "get(String)",
+          "get(List<String>)",
+          "getRaw(String)",
+          "getOptional(String)",
+          "getOptional(List<String>)",
+          "getOrElse(String, T)",
+          "getOrElse(List<String>, T)",
+          "getOrElse(List<String>, Supplier<T>)",
+          "getOrElse(String, Supplier<T>)",
+          "getEnum(String, Class<T>, EnumGetMethod)",
+          "getEnum(String, Class<T>)",
+          "getEnum(List<String>, Class<T>, EnumGetMethod)",
+          "getEnum(List<String>, Class<T>)",
+          "getOptionalEnum(String, Class<T>, EnumGetMethod)",
+          "getOptionalEnum(String, Class<T>)",
+          "getOptionalEnum(List<String>, Class<T>, EnumGetMethod)",
+          "getOptionalEnum(List<String>, Class<T>)",
+          "getEnumOrElse(String, T, EnumGetMethod)",
+          "getEnumOrElse(String, T)",
+          "getEnumOrElse(List<String>, T, EnumGetMethod)",
+          "getEnumOrElse(List<String>, T)",
+          "getEnumOrElse(String, Class<T>, EnumGetMethod, Supplier<T>)",
+          "getEnumOrElse(String, Class<T>, Supplier<T>)",
+          "getEnumOrElse(List<String>, Class<T>, EnumGetMethod, Supplier<T>)",
+          "getEnumOrElse(List<String>, Class<T>, Supplier<T>)",
+          "getInt(String)",
+          "getInt(List<String>)",
+          "getOptionalInt(String)",
+          "getOptionalInt(List<String>)",
+          "getIntOrElse(String, int)",
+          "getIntOrElse(List<String>, int)",
+          "getIntOrElse(String, IntSupplier)",
+          "getIntOrElse(List<String>, IntSupplier)",
+          "getLong(String)",
+          "getLong(List<String>)",
+          "getOptionalLong(String)",
+          "getOptionalLong(List<String>)",
+          "getLongOrElse(String, long)",
+          "getLongOrElse(List<String>, long)",
+          "getLongOrElse(String, LongSupplier)",
+          "getLongOrElse(List<String>, LongSupplier)",
+          "getByte(String)",
+          "getByte(List<String>)",
+          "getByteOrElse(String, byte)",
+          "getByteOrElse(List<String>, byte)",
+          "getShort(String)",
+          "getShort(List<String>)",
+          "getShortOrElse(String, short)",
+          "getShortOrElse(List<String>, short)",
+          "getChar(String)",
+          "getChar(List<String>)",
+          "getCharOrElse(String, char)",
+          "getCharOrElse(List<String>, char)",
+          "contains(String)",
+          "isNull(String)",
+          "isNull(List<String>)",
+          "isEmpty()",
+          "apply(String)",
+          "apply(List<String>)"
+        ],
+        "com.electronwill.nightconfig.core.utils.CommentedConfigWrapper": [
+          "getComment(List<String>)",
+          "containsComment(List<String>)",
+          "setComment(List<String>, String)",
+          "removeComment(List<String>)",
+          "commentMap()",
+          "entrySet()",
+          "clearComments()",
+          "putAllComments(Map<String, UnmodifiableCommentedConfig.CommentNode>)",
+          "putAllComments(UnmodifiableCommentedConfig)",
+          "getComments()",
+          "createSubConfig()",
+          "toString()"
+        ],
+        "com.electronwill.nightconfig.core.utils.ConfigWrapper": [
+          "entrySet()",
+          "set(List<String>, Object)",
+          "add(List<String>, Object)",
+          "remove(List<String>)",
+          "clear()",
+          "createSubConfig()",
+          "toString()"
+        ],
+        "com.electronwill.nightconfig.core.utils.FakeCommentedConfig": [
+          "getComment(List<String>)",
+          "containsComment(List<String>)",
+          "setComment(List<String>, String)",
+          "removeComment(List<String>)",
+          "clearComments()",
+          "getComments()",
+          "putAllComments(Map<String, UnmodifiableCommentedConfig.CommentNode>)",
+          "putAllComments(UnmodifiableCommentedConfig)",
+          "commentMap()",
+          "entrySet()",
+          "createSubConfig()"
+        ],
+        "com.electronwill.nightconfig.core.utils.FakeUnmodifiableCommentedConfig": [
+          "getComment(List<String>)",
+          "containsComment(List<String>)",
+          "getComments()",
+          "commentMap()",
+          "entrySet()"
+        ],
+        "com.electronwill.nightconfig.core.utils.FastStringReader": [
+          "read()",
+          "read(char[], int, int)",
+          "skip(long)",
+          "markSupported()",
+          "mark(int)",
+          "reset()",
+          "ready()",
+          "close()"
+        ],
+        "com.electronwill.nightconfig.core.utils.IntDeque": [
+          "clear()",
+          "isEmpty()",
+          "size()",
+          "compact()",
+          "addFirst(int)",
+          "addLast(int)",
+          "get(int)",
+          "getFirst()",
+          "getLast()",
+          "removeFirst()",
+          "removeLast()"
+        ],
+        "com.electronwill.nightconfig.core.utils.ObservedEntry": [
+          "getKey()",
+          "getValue()",
+          "setValue(V)",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.utils.ObservedIterator": [
+          "hasNext()",
+          "next()",
+          "remove()",
+          "forEachRemaining(Consumer<? super E>)",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.utils.ObservedMap": [
+          "size()",
+          "isEmpty()",
+          "containsKey(Object)",
+          "containsValue(Object)",
+          "get(Object)",
+          "put(K, V)",
+          "remove(Object)",
+          "putAll(Map<? extends K, ? extends V>)",
+          "replaceAll(BiFunction<? super K, ? super V, ? extends V>)",
+          "putIfAbsent(K, V)",
+          "remove(Object, Object)",
+          "replace(K, V, V)",
+          "replace(K, V)",
+          "computeIfAbsent(K, Function<? super K, ? extends V>)",
+          "computeIfPresent(K, BiFunction<? super K, ? super V, ? extends V>)",
+          "compute(K, BiFunction<? super K, ? super V, ? extends V>)",
+          "merge(K, V, BiFunction<? super V, ? super V, ? extends V>)",
+          "clear()",
+          "keySet()",
+          "values()",
+          "entrySet()",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.utils.ObservedSet": [
+          "size()",
+          "isEmpty()",
+          "contains(Object)",
+          "iterator()",
+          "toArray()",
+          "toArray(T[])",
+          "add(K)",
+          "remove(Object)",
+          "containsAll(Collection<?>)",
+          "addAll(Collection<? extends K>)",
+          "retainAll(Collection<?>)",
+          "removeAll(Collection<?>)",
+          "clear()",
+          "removeIf(Predicate<? super K>)",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.utils.StringUtils": [
+          "split(String, char)",
+          "split(String, char, List<String>)",
+          "splitLines(String)",
+          "splitLines(String, List<String>)"
+        ],
+        "com.electronwill.nightconfig.core.utils.TransformingCollection": [
+          "size()",
+          "isEmpty()",
+          "contains(Object)",
+          "iterator()",
+          "toArray()",
+          "toArray(T[])",
+          "add(ExternalV)",
+          "remove(Object)",
+          "containsAll(Collection<?>)",
+          "addAll(Collection<? extends ExternalV>)",
+          "removeAll(Collection<?>)",
+          "removeIf(Predicate<? super ExternalV>)",
+          "retainAll(Collection<?>)",
+          "clear()",
+          "spliterator()",
+          "stream()",
+          "parallelStream()",
+          "forEach(Consumer<? super ExternalV>)"
+        ],
+        "com.electronwill.nightconfig.core.utils.TransformingIterator": [
+          "hasNext()",
+          "next()",
+          "remove()",
+          "forEachRemaining(Consumer<? super ExternalV>)"
+        ],
+        "com.electronwill.nightconfig.core.utils.TransformingMap": [
+          "size()",
+          "isEmpty()",
+          "containsKey(Object)",
+          "containsValue(Object)",
+          "get(Object)",
+          "put(K, ExternalV)",
+          "remove(Object)",
+          "putAll(Map<? extends K, ? extends ExternalV>)",
+          "clear()",
+          "keySet()",
+          "values()",
+          "entrySet()",
+          "getOrDefault(Object, ExternalV)",
+          "forEach(BiConsumer<? super K, ? super ExternalV>)",
+          "replaceAll(BiFunction<? super K, ? super ExternalV, ? extends ExternalV>)",
+          "putIfAbsent(K, ExternalV)",
+          "remove(Object, Object)",
+          "replace(K, ExternalV, ExternalV)",
+          "replace(K, ExternalV)",
+          "computeIfAbsent(K, Function<? super K, ? extends ExternalV>)",
+          "computeIfPresent(K, BiFunction<? super K, ? super ExternalV, ? extends ExternalV>)",
+          "compute(K, BiFunction<? super K, ? super ExternalV, ? extends ExternalV>)",
+          "merge(K, ExternalV, BiFunction<? super ExternalV, ? super ExternalV, ? extends ExternalV>)"
+        ],
+        "com.electronwill.nightconfig.core.utils.TransformingMapEntry": [
+          "getKey()",
+          "getValue()",
+          "setValue(ExternalV)",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "com.electronwill.nightconfig.core.utils.TransformingSet": [],
+        "com.electronwill.nightconfig.core.utils.TransformingSpliterator": [
+          "tryAdvance(Consumer<? super ExternalV>)",
+          "forEachRemaining(Consumer<? super ExternalV>)",
+          "trySplit()",
+          "estimateSize()",
+          "getExactSizeIfKnown()",
+          "characteristics()",
+          "hasCharacteristics(int)",
+          "getComparator()"
+        ],
+        "com.electronwill.nightconfig.core.utils.UnmodifiableConfigWrapper": [
+          "getRaw(List<String>)",
+          "valueMap()",
+          "entrySet()",
+          "contains(List<String>)",
+          "size()",
+          "isEmpty()",
+          "equals(Object)",
+          "hashCode()",
+          "configFormat()"
+        ],
+        "com.electronwill.nightconfig.core.utils.WriterSupplier": [],
+        "com.electronwill.nightconfig.toml.TomlFormat": [
+          "instance()",
+          "newConfig()",
+          "newConfig(Supplier<Map<String, Object>>)",
+          "newConcurrentConfig()",
+          "createWriter()",
+          "createParser()",
+          "createConfig(Supplier<Map<String, Object>>)",
+          "supportsComments()",
+          "supportsType(Class<?>)"
+        ],
+        "com.electronwill.nightconfig.toml.TomlParser": [
+          "parse(Reader)",
+          "parse(Reader, Config, ParsingMode)",
+          "isLenientWithSeparators()",
+          "setLenientWithSeparators(boolean)",
+          "isLenientWithBareKeys()",
+          "setLenientWithBareKeys(boolean)",
+          "setInitialStringBuilderCapacity(int)",
+          "setInitialListCapacity(int)",
+          "getFormat()"
+        ],
+        "com.electronwill.nightconfig.toml.TomlWriter": [
+          "write(UnmodifiableConfig, Writer)",
+          "isLenientWithBareKeys()",
+          "setLenientWithBareKeys(boolean)",
+          "setWriteTableInlinePredicate(Predicate<UnmodifiableConfig>)",
+          "setWriteStringLiteralPredicate(Predicate<String>)",
+          "setIndentArrayElementsPredicate(Predicate<List<?>>)",
+          "setIndent(IndentStyle)",
+          "setIndent(String)",
+          "setNewline(NewlineStyle)",
+          "setNewline(String)"
+        ],
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, ConfigSpec.CorrectionListener)",
+          "correct(CommentedConfig, ConfigSpec.CorrectionListener, ConfigSpec.CorrectionListener)"
+        ]
+      },
+      "sampleCount": 117
+    },
+    "1.19.4": {
+      "packages": [
+        "fuzs.forgeconfigapiport.api.config.v2",
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths",
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents",
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvents",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 8
+    },
+    "1.19.3": {
+      "packages": [
+        "fuzs.forgeconfigapiport.api.config.v2",
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths",
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry",
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents",
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvents",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigPaths": [
+          "getClientConfigPath()",
+          "getCommonConfigPath()",
+          "getServerConfigPath(MinecraftServer)",
+          "getDefaultConfigsPath()"
+        ],
+        "fuzs.forgeconfigapiport.api.config.v2.ForgeConfigRegistry": [],
+        "fuzs.forgeconfigapiport.api.config.v2.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 8
+    },
+    "1.19.2": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvents",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)",
+          "isVisibleOnModConfigScreen()"
+        ]
+      },
+      "sampleCount": 6
+    },
+    "1.19.1": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvents",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)",
+          "isVisibleOnModConfigScreen()"
+        ]
+      },
+      "sampleCount": 6
+    },
+    "1.19": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvents",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvents": [
+          "loading(String)",
+          "reloading(String)",
+          "unloading(String)"
+        ],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "getLevelComment(List<String>)",
+          "getLevelTranslationKey(List<String>)",
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)",
+          "isVisibleOnModConfigScreen()"
+        ]
+      },
+      "sampleCount": 6
+    },
+    "1.18.2": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    },
+    "1.18.1": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    },
+    "1.18": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    },
+    "1.17.1": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    },
+    "1.17": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    },
+    "1.16.5": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    },
+    "1.16.4": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    },
+    "1.16.3": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    },
+    "1.16.2": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    },
+    "1.16.1": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    },
+    "1.16": {
+      "packages": [
+        "net.minecraftforge.api",
+        "net.minecraftforge.api.fml.config",
+        "net.minecraftforge.api.fml.event.config",
+        "net.minecraftforge.common"
+      ],
+      "classes": [
+        "net.minecraftforge.api.ConfigPaths",
+        "net.minecraftforge.api.fml.config.IConfigTracker",
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent",
+        "net.minecraftforge.api.ModLoadingContext",
+        "net.minecraftforge.common.ForgeConfigSpec"
+      ],
+      "methods": {
+        "net.minecraftforge.api.ConfigPaths": [],
+        "net.minecraftforge.api.fml.config.IConfigTracker": [],
+        "net.minecraftforge.api.fml.event.config.ModConfigEvent": [],
+        "net.minecraftforge.api.ModLoadingContext": [
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>)",
+          "registerConfig(String, ModConfig.Type, IConfigSpec<?>, String)"
+        ],
+        "net.minecraftforge.common.ForgeConfigSpec": [
+          "setConfig(CommentedConfig)",
+          "acceptConfig(CommentedConfig)",
+          "isCorrecting()",
+          "isLoaded()",
+          "getSpec()",
+          "getValues()",
+          "afterReload()",
+          "save()",
+          "isCorrect(CommentedConfig)",
+          "correct(CommentedConfig)",
+          "correct(CommentedConfig, CorrectionListener)",
+          "correct(CommentedConfig, CorrectionListener, CorrectionListener)"
+        ]
+      },
+      "sampleCount": 5
+    }
+  },
+  "classCount": 422,
+  "methodCount": 2101
+}

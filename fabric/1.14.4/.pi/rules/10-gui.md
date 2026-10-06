@@ -1,4 +1,4 @@
-﻿---
+---
 description: 10 — GUI / Screen 开发
 ---
 
@@ -13,9 +13,9 @@ description: 10 — GUI / Screen 开发
 ### 核心原则
 
 - GUI 代码**仅在客户端**执行（`ClientModInitializer`）
-- Screen 类继承 `Screen` 或其子类
-- Screen 通过 `ScreenRegistry` 注册
-- **禁止**在服务端引用任何 GUI 类
+- Screen 类继承 `Screen` 或其子类（容器屏通常再包一层 HandledScreen / ContainerScreen）
+- 容器屏通过 `ScreenProviderRegistry.INSTANCE.registerFactory` 注册（loader-api 已核；与 `ContainerProviderRegistry` 共用同一个 `Identifier`）
+- **禁止**在服务端引用任何 GUI 类（`Screen`、`ButtonWidget` 等）。不要抄 1.20+ `DrawContext`
 
 ---
 
@@ -24,46 +24,47 @@ description: 10 — GUI / Screen 开发
 ### Decision: 选择 GUI 框架
 
 ```
-IF 简单的输入界面（文本框）
-  → Screen + TextFieldWidget
+IF 简单的输入界面（文本框、按钮、说明）
+  → Screen + TextFieldWidget + ButtonWidget
 
-IF 容器型 GUI（如箱子、熔炉）
-  → Screen + HandledContainerScreen + ScreenHandler
+IF 容器型 GUI（箱子、熔炉、机器）
+  → Container + ContainerScreen + ScreenProviderRegistry / ContainerProviderRegistry
 
-IF 使用 Fabric API Screen 模块
-  → ScreenApi + HandledContainerScreen
+IF 打开时要同步额外数据（坐标、流体量等）
+  → 额外数据：openContainer 的 PacketByteBuf writer
+
+IF 给原版 Screen 加控件
+  → 只能改自己的 Screen.init()；本档无 ScreenEvents.AFTER_INIT
 ```
 
 ---
 
 ## 基本 Screen
 
+按钮在 `init()` 里创建；**标题/说明文字在 `render()` 里画**，不要在 `init()` 里 `drawString`。
+不要用 `TextWidget`（部分档没有）或 `SimpleNamedWidget`（编造）。
+
+Yarn 1.14.4 `Screen` 构造是 `(Text title)`（[yarn 1.14.4 Screen.mapping](https://github.com/FabricMC/yarn/blob/1.14.4/mappings/net/minecraft/client/gui/screen/Screen.mapping)）。`ButtonWidget` 第 5 参是 `String`。`render` 无 `MatrixStack`。`renderBackground` 只有 `(int alpha)`。
+
 ```java
 public class MyScreen extends Screen {
-    private final Text title;
-
     public MyScreen(Text title) {
         super(title);
-        this.title = title;
     }
 
     @Override
     protected void init() {
-        // 添加按钮
         addButton(new ButtonWidget(width / 2 - 50, height / 2 + 20, 100, 20,
-            new TextComponent("Click Me"), btn -> {
-                // 按钮点击逻辑
-                this.closeScreen();
+            "Click Me", btn -> {
+                this.minecraft.openScreen(null);
             }));
-
-        // 添加文本
-        drawString(this.font, "Hello Fabric!", width / 2 - 50, height / 2 - 20, 0xFFFFFF);
     }
 
     @Override
-    public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
-        this.renderBackground(matrices);
-        super.render(matrices, mouseX, mouseY, delta);
+    public void render(int mouseX, int mouseY, float delta) {
+        this.renderBackground(0);
+        this.drawString(this.font, "Hello Fabric!", width / 2 - 50, height / 2 - 20, 0xFFFFFF);
+        super.render(mouseX, mouseY, delta);
     }
 }
 ```
@@ -71,34 +72,41 @@ public class MyScreen extends Screen {
 ## 注册 Screen
 
 ```java
-// 在 ClientModInitializer 中注册
 public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ScreenRegistry.register(
-            ModScreenHandlers.MY_SCREEN_HANDLER,
-            MyScreen::new
+        ScreenProviderRegistry.INSTANCE.registerFactory(
+            new Identifier("examplemod", "my_screen"),
+            (ContainerScreenFactory<MyContainer>) container -> new MyScreen(new TranslatableText("gui.examplemod.my_screen"))
         );
     }
 }
 ```
 
-## ScreenHandler（服务端数据）
+## Container（服务端数据）
+
+`BasicInventory` 是本档（1.14.4 Yarn）的正确类名：由该档映射证出 `class_1277` → `net/minecraft/inventory/BasicInventory`，且该包下没有 `SimpleInventory`（后者是 1.16.5+ 才有的名字）。构造子形状未核实：该档映射库 `methods` 表没有任何 `<init>` 行、语料里也没有 `new BasicInventory(...)` 原文，所以下面 `new BasicInventory(9)` 的参数个数与语义请对照你手上的 1.14.4 Yarn 源码复核后再用（`Inventory` 接口本身在本档映射里有类）。
 
 ```java
-// ScreenHandler 在服务端创建
-public class MyScreenHandler extends HandledContainerScreenHandler {
+public class MyContainer extends Container {
     private final Inventory playerInventory;
     private final Inventory blockInventory;
 
-    public MyScreenHandler(int syncId, PlayerInventory playerInventory, Inventory blockInventory) {
-        super(new SimpleNamedContainerProvider(
-            (id, inv, player) -> new MyScreenHandler(id, inv, blockInventory),
-            new TextComponent("My Block")
-        ), syncId);
+    public MyContainer(int syncId, PlayerInventory playerInventory) {
+        this(syncId, playerInventory, new BasicInventory(9));
+    }
+
+    public MyContainer(int syncId, PlayerInventory playerInventory, Inventory blockInventory) {
+        super(MY_CONTAINER, syncId); // Yarn：Container(ContainerType, int)
         this.playerInventory = playerInventory;
         this.blockInventory = blockInventory;
-        // ...
+        // 给方块槽和玩家物品栏 addSlot(...)
+    }
+
+    // Yarn 1.14.4 移位是 transferSlot，不是 wiki 现页的 quickMove
+    @Override
+    public ItemStack transferSlot(PlayerEntity player, int invSlot) {
+        return ItemStack.EMPTY; // 按槽位 insertItem，参考 wiki 现页逻辑但用本档方法名
     }
 
     @Override
@@ -107,59 +115,62 @@ public class MyScreenHandler extends HandledContainerScreenHandler {
     }
 }
 
-// 注册 ScreenHandler Type
-public static final RegistryObject<ContainerType<MyScreenHandler>> MY_SCREEN_HANDLER =
-    Registry.register(Registry.MENU,
-        new Identifier(MOD_ID, "my_screen"),
-        new ContainerType<>(MyScreenHandler::new)
-    );
+public static final Identifier MY_SCREEN_ID = new Identifier("examplemod", "my_screen");
+
+// 1.14.4 用 Container / ContainerType / Registry.CONTAINER，不是 ScreenHandler
+public static final ContainerType<MyContainer> MY_CONTAINER = Registry.register(
+    Registry.CONTAINER,
+    MY_SCREEN_ID,
+    new ContainerType<>(MyContainer::new)
+);
 ```
 
-## 打开 Screen
+## 打开容器（服务端）
+
+1.14.4 用 Fabric `ContainerProviderRegistry`（loader-api：`registerFactory` + `openContainer`），不要 `player.openHandledScreen` / `NamedScreenHandlerFactory`。
+
+服务端先按同一 `Identifier` 注册工厂，再打开：
 
 ```java
-// 在服务端触发打开（通过网络包）
+// 主入口（逻辑服务端也要有工厂）
+ContainerProviderRegistry.INSTANCE.registerFactory(
+    MY_SCREEN_ID,
+    (syncId, identifier, player, buf) -> new MyContainer(syncId, player.inventory)
+);
+
 public void openScreen(PlayerEntity player) {
-    player.openContainer(new SimpleNamedContainerProvider(
-        (id, inv, p) -> new MyScreenHandler(id, inv, blockInventory),
-        new TextComponent("My Block")
-    ));
+    if (!(player instanceof ServerPlayerEntity serverPlayer)) return;
+    ContainerProviderRegistry.INSTANCE.openContainer(
+        MY_SCREEN_ID,
+        serverPlayer,
+        buf -> {
+            // 需要同步到客户端的额外数据写进 PacketByteBuf
+        }
+    );
 }
 ```
 
-## Fabric Screen API（fabric-screen-api-v1）
+`ContainerFactory#create(int, Identifier, PlayerEntity, PacketByteBuf)` 已核 loader-api。不要编造 1.16 `ExtendedScreenHandlerFactory`。
 
-```groovy
-// build.gradle
-modImplementation "net.fabric.sdk:fabric-screen-api-v1:1.1.2+build.8"
-```
+## 给已有 Screen 加控件
 
-```java
-// 使用 Screen API 的 Widget
-public class MyWidgetScreen extends Screen {
-    private SimpleWidget titleWidget;
-
-    @Override
-    protected void init() {
-        titleWidget = new SimpleWidget(width / 2, height / 2, new TextComponent("My Title"));
-        addChild(titleWidget);
-    }
-}
-```
+1.14.4 索引里**没有** `ScreenEvents.AFTER_INIT`。给自己的 Screen 在 `init()` 里 `addButton`。
+不要编造 `SimpleWidget` / `SimpleNamedWidget`，也不要写 `net.fabricmc.fabric-api:...`。
 
 ## 常见错误
 
-- ❌ 在 `onInitialize()` 中注册 `ScreenRegistry` — 服务端崩溃，应在 `ClientModInitializer`
-- ❌ 在 Screen 类中直接操作服务端数据 — 应通过 `ScreenHandler` 同步
-- ❌ 在 `render()` 方法中创建新对象 — 性能问题，应在 `init()` 中创建
-- ❌ `ScreenHandler` 中忘记调用 `putStackInSlot` — 玩家物品栏不显示
-- ❌ 在 Screen 中忘记调用 `super.render()` — 背景和子元素不渲染
+- ❌ 在 `onInitialize()`（主 entrypoint）里注册客户端 Screen — 专用服务端会崩溃，应在 `ClientModInitializer`
+- ❌ 在 Screen 类中直接改服务端库存/方块实体 — 应通过 Container 的槽位/同步
+- ❌ 在 `render()` 里 `new` 按钮或分配大对象 — 控件在 `init()` 创建
+- ❌ 忘记给玩家物品栏 `addSlot` — 物品栏不显示（没有 `addPlayerInventory()` 这种原版方法）
+- ❌ 在 Screen 中忘记 `super.render(...)` — 背景和子控件不渲染
+- ❌ 使用 `TypedScreenHandlerFactory` / `HandlerScreen` / `Menu`（Yarn 容器是 Container，不是 Mojmap Menu）
 
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
-|------------|---------|
-| `mc-registry` | ScreenHandler 通过 Registry.register() 注册 |
-| `mc-item` | 物品可以触发打开 Screen |
-| `mc-block` | 方块实体可以提供 ScreenHandler |
-| `mc-networking` | 网络包用于打开/关闭 Screen |
+|-----------|---------|
+| `mc-registry` | Container / ContainerType 通过 `Registry.register` 注册 |
+| `mc-item` | 物品右键走 `ContainerProviderRegistry.openContainer`（不要抄 1.16 `openHandledScreen`） |
+| `mc-block` | 方块实体提供 Factory / 打开包数据 |
+| `mc-networking` | 槽位不够时再用自定义 Payload 同步进度条等 |

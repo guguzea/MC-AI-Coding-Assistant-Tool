@@ -14,13 +14,13 @@ public static final DeferredRegister<Block> BLOCKS =
     DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
 
 public static final RegistryObject<Block> STONE_BLOCK = BLOCKS.register("stone_block",
-    () -> new Block(Block.Properties.of(Material.STONE)
+    () -> new Block(AbstractBlock.Properties.of(Material.STONE)
         .strength(1.5f, 6.0f)
-        .requiresTool()
+        .requiresCorrectToolForDrops()
     )
 );
 
-// ItemBlock
+// BlockItem
 public static final RegistryObject<Item> STONE_BLOCK_ITEM = ITEMS.register("stone_block",
     () -> new BlockItem(STONE_BLOCK.get(), new Item.Properties()
         .tab(ItemGroup.TAB_BUILDING_BLOCKS)
@@ -31,19 +31,21 @@ public static final RegistryObject<Item> STONE_BLOCK_ITEM = ITEMS.register("ston
 ## 带变体的方块（Faced / Horizontal / Axis）
 
 ```java
+// official 构件实证（javap @1.16.5-36.2.34_mapped_official，2026-10-05）：状态容器类 = StateContainer（❌ StateDefinition
+// 是 1.17+ 名）；BlockState 属性读写 = getValue/setValue（❌ get/with 是 MCP 层名）；setBlock / hasNeighborSignal /
+// defaultBlockState / getHorizontalDirection / getDirection 为 official 名。
 // BlockState 定义
 @Override
-protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+protected void createBlockStateDefinition(StateContainer.Builder<Block, BlockState> builder) {
     builder.add(FACING, POWERED);
 }
 
 // getStateForPlacement 返回初始状态
 @Override
-public BlockState getStateForPlacement(PlayerEntity player, Hand hand,
-        BlockRayTraceResult result) {
-    return this.getDefaultState()
-        .with(FACING, player.getHorizontalFacing().getOpposite())
-        .with(POWERED, false);
+public BlockState getStateForPlacement(BlockItemUseContext context) {
+    return this.defaultBlockState()
+        .setValue(FACING, context.getHorizontalDirection().getOpposite())
+        .setValue(POWERED, false);
 }
 
 // 放置时更新临接方块
@@ -51,10 +53,10 @@ public BlockState getStateForPlacement(PlayerEntity player, Hand hand,
 public void neighborChanged(BlockState state, World world, BlockPos pos,
         Block block, BlockPos fromPos, boolean isMoving) {
     super.neighborChanged(state, world, pos, block, fromPos, isMoving);
-    if (!world.isRemote) {
-        boolean powered = world.isBlockPowered(pos);
-        if (powered != state.get(POWERED)) {
-            world.setBlockState(pos, state.with(POWERED, powered), 2);
+    if (!world.isClientSide) {
+        boolean powered = world.hasNeighborSignal(pos);
+        if (powered != state.getValue(POWERED)) {
+            world.setBlock(pos, state.setValue(POWERED, powered), 2);
         }
     }
 }
@@ -85,7 +87,7 @@ public class MachineTileEntity extends TileEntity {
         super(TYPE);
     }
 
-    public static void tick(Level world, BlockPos pos, BlockState state, MachineTileEntity tile) {
+    public static void tick(World world, BlockPos pos, BlockState state, MachineTileEntity tile) {
         if (world.isClientSide) return;
         // 定时逻辑
     }
@@ -127,9 +129,9 @@ public class MachineTileEntity extends TileEntity {
 
 ```java
 public static final RegistryObject<Block> MY_ORE = BLOCKS.register("my_ore",
-    () -> new Block(Block.Properties.of(Material.STONE)
+    () -> new Block(AbstractBlock.Properties.of(Material.STONE)
         .strength(3.0f, 3.0f)
-        .requiresTool()
+        .requiresCorrectToolForDrops()
     )
 );
 ```

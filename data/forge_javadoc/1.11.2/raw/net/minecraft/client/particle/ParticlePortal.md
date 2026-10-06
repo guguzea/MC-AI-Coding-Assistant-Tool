@@ -1,10 +1,31 @@
 ---
 title: "ParticlePortal"
-description: ""
+description: "public class ParticlePortal extends Particle"
 package: "net/minecraft/client/particle"
 version: "1.11.2"
+forgeBuild: "13.20.0.2228"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.11.2-13.20.0.2228/net/minecraft/client/particle/ParticlePortal.html"
 sourceType: javadoc
 ---
 
 # ParticlePortal
+
+**Inheritance:** java.lang.Object → net.minecraft.client.particle.Particle → net.minecraft.client.particle.ParticlePortal
+
+## Class signature
+
+```java
+public class ParticlePortal extends Particle
+```
+
+## Methods
+
+- `int getBrightnessForRender(float p_189214_1_)`
+- `void move(double x, double y, double z)`
+- `void onUpdate()`
+- `void renderParticle(VertexBuffer buffer, Entity entityIn, float partialTicks, float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ)`
+
+## Fields
+
+- `protected ParticlePortal`

@@ -1,0 +1,2220 @@
+{
+  "slug": "terrablender",
+  "modId": "terrablender",
+  "id": "authored/lib-terrablender",
+  "role": "api",
+  "source": {
+    "shard": "jsonl",
+    "dirs": [
+      "terrablender"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:26:21.911Z",
+  "versions": {
+    "26.2": {
+      "packages": [
+        "terrablender.api",
+        "terrablender.api.data",
+        "terrablender.api.data.condition"
+      ],
+      "classes": [
+        "terrablender.api.data.BiomeMapping",
+        "terrablender.api.data.condition.AlwaysTrueCondition",
+        "terrablender.api.data.condition.BiomeMappingCondition",
+        "terrablender.api.data.condition.BiomeMappingConditionType",
+        "terrablender.api.data.condition.BiomeMappingConditionTypes",
+        "terrablender.api.data.DataDrivenRegion",
+        "terrablender.api.data.RegionDefinition",
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.data.BiomeMapping": [
+          "addBiomeSimilar(ResourceKey<Biome>, ResourceKey<Biome>)"
+        ],
+        "terrablender.api.data.condition.AlwaysTrueCondition": [
+          "test(ResourceKey<Biome>, ParameterPoint)",
+          "getType()"
+        ],
+        "terrablender.api.data.condition.BiomeMappingCondition": [
+          "test(ResourceKey<Biome>, ParameterPoint)",
+          "getType()"
+        ],
+        "terrablender.api.data.condition.BiomeMappingConditionType": [],
+        "terrablender.api.data.condition.BiomeMappingConditionTypes": [
+          "initialize(BiConsumer<Identifier, BiomeMappingConditionType<?>>)"
+        ],
+        "terrablender.api.data.DataDrivenRegion": [
+          "addBiomes(Registry<Biome>, Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>)"
+        ],
+        "terrablender.api.data.RegionDefinition": [],
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(ResourceKey<Biome>, int)",
+          "registerMidlandsBiome(ResourceKey<Biome>, int)",
+          "registerEdgeBiome(ResourceKey<Biome>, int)",
+          "registerIslandBiome(ResourceKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(ResourceKey<Biome>, ResourceKey<Biome>)",
+          "replaceBiome(ParameterPoint, ResourceKey<Biome>)",
+          "replaceParameter(ParameterPoint, ParameterPoint)",
+          "removeParameter(ParameterPoint)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Parameter, Parameter, Parameter, Parameter, Parameter, Parameter, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterPoint, ResourceKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ResourceKey<Biome>, ResourceKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "loadDataDrivenRegions(RegistryAccess)",
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [
+          "getSerializedName()"
+        ],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, SurfaceRuleManager.RuleBuilder)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, SurfaceRuleManager.RuleBuilder)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleBuilder)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, HolderGetter<Biome>)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)",
+          "repopulateRules(HolderGetter<Biome>)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "pickBeachBiome(int, int)",
+          "pickPeakBiome(int, int, Parameter)",
+          "pickSlopeBiome(int, int, Parameter)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(ParameterPoint, ResourceKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 49
+    },
+    "26.1.2": {
+      "packages": [
+        "terrablender.api",
+        "terrablender.api.data",
+        "terrablender.api.data.condition"
+      ],
+      "classes": [
+        "terrablender.api.data.BiomeMapping",
+        "terrablender.api.data.condition.AlwaysTrueCondition",
+        "terrablender.api.data.condition.BiomeMappingCondition",
+        "terrablender.api.data.condition.BiomeMappingConditionType",
+        "terrablender.api.data.condition.BiomeMappingConditionTypes",
+        "terrablender.api.data.DataDrivenRegion",
+        "terrablender.api.data.RegionDefinition",
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.data.BiomeMapping": [
+          "addBiomeSimilar(ResourceKey<Biome>, ResourceKey<Biome>)"
+        ],
+        "terrablender.api.data.condition.AlwaysTrueCondition": [
+          "test(ResourceKey<Biome>, ParameterPoint)",
+          "getType()"
+        ],
+        "terrablender.api.data.condition.BiomeMappingCondition": [
+          "test(ResourceKey<Biome>, ParameterPoint)",
+          "getType()"
+        ],
+        "terrablender.api.data.condition.BiomeMappingConditionType": [],
+        "terrablender.api.data.condition.BiomeMappingConditionTypes": [
+          "initialize(BiConsumer<Identifier, BiomeMappingConditionType<?>>)"
+        ],
+        "terrablender.api.data.DataDrivenRegion": [
+          "addBiomes(Registry<Biome>, Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>)"
+        ],
+        "terrablender.api.data.RegionDefinition": [],
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(ResourceKey<Biome>, int)",
+          "registerMidlandsBiome(ResourceKey<Biome>, int)",
+          "registerEdgeBiome(ResourceKey<Biome>, int)",
+          "registerIslandBiome(ResourceKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(ResourceKey<Biome>, ResourceKey<Biome>)",
+          "replaceBiome(ParameterPoint, ResourceKey<Biome>)",
+          "replaceParameter(ParameterPoint, ParameterPoint)",
+          "removeParameter(ParameterPoint)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Parameter, Parameter, Parameter, Parameter, Parameter, Parameter, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterPoint, ResourceKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ResourceKey<Biome>, ResourceKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "loadDataDrivenRegions(RegistryAccess)",
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [
+          "getSerializedName()"
+        ],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, RuleSource)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, RuleSource)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "pickBeachBiome(int, int)",
+          "pickPeakBiome(int, int, Parameter)",
+          "pickSlopeBiome(int, int, Parameter)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(ParameterPoint, ResourceKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 49
+    },
+    "26.1.1": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder",
+        "terrablender.api.TerraBlenderApi"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(ResourceKey<Biome>, int)",
+          "registerMidlandsBiome(ResourceKey<Biome>, int)",
+          "registerEdgeBiome(ResourceKey<Biome>, int)",
+          "registerIslandBiome(ResourceKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(ResourceKey<Biome>, ResourceKey<Biome>)",
+          "replaceBiome(ParameterPoint, ResourceKey<Biome>)",
+          "replaceParameter(ParameterPoint, ParameterPoint)",
+          "removeParameter(ParameterPoint)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Parameter, Parameter, Parameter, Parameter, Parameter, Parameter, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterPoint, ResourceKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ResourceKey<Biome>, ResourceKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, RuleSource)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, RuleSource)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "pickBeachBiome(int, int)",
+          "pickPeakBiome(int, int, Parameter)",
+          "pickSlopeBiome(int, int, Parameter)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(ParameterPoint, ResourceKey<Biome>)",
+          "build()"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "26.1": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(ResourceKey<Biome>, int)",
+          "registerMidlandsBiome(ResourceKey<Biome>, int)",
+          "registerEdgeBiome(ResourceKey<Biome>, int)",
+          "registerIslandBiome(ResourceKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(ResourceKey<Biome>, ResourceKey<Biome>)",
+          "replaceBiome(ParameterPoint, ResourceKey<Biome>)",
+          "replaceParameter(ParameterPoint, ParameterPoint)",
+          "removeParameter(ParameterPoint)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Parameter, Parameter, Parameter, Parameter, Parameter, Parameter, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterPoint, ResourceKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ResourceKey<Biome>, ResourceKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, RuleSource)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, RuleSource)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "pickBeachBiome(int, int)",
+          "pickPeakBiome(int, int, Parameter)",
+          "pickSlopeBiome(int, int, Parameter)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(ParameterPoint, ResourceKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21.11": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder",
+        "terrablender.api.TerraBlenderApi"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(ResourceKey<Biome>, int)",
+          "registerMidlandsBiome(ResourceKey<Biome>, int)",
+          "registerEdgeBiome(ResourceKey<Biome>, int)",
+          "registerIslandBiome(ResourceKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(ResourceKey<Biome>, ResourceKey<Biome>)",
+          "replaceBiome(ParameterPoint, ResourceKey<Biome>)",
+          "replaceParameter(ParameterPoint, ParameterPoint)",
+          "removeParameter(ParameterPoint)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Parameter, Parameter, Parameter, Parameter, Parameter, Parameter, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterPoint, ResourceKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ResourceKey<Biome>, ResourceKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, RuleSource)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, RuleSource)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "pickBeachBiome(int, int)",
+          "pickPeakBiome(int, int, Parameter)",
+          "pickSlopeBiome(int, int, Parameter)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(ParameterPoint, ResourceKey<Biome>)",
+          "build()"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21.10": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21.9": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21.8": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21.7": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21.6": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21.5": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21.4": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21.3": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21.1": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder",
+        "terrablender.api.TerraBlenderApi"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(ResourceKey<Biome>, int)",
+          "registerMidlandsBiome(ResourceKey<Biome>, int)",
+          "registerEdgeBiome(ResourceKey<Biome>, int)",
+          "registerIslandBiome(ResourceKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(ResourceKey<Biome>, ResourceKey<Biome>)",
+          "replaceBiome(ParameterPoint, ResourceKey<Biome>)",
+          "replaceParameter(ParameterPoint, ParameterPoint)",
+          "removeParameter(ParameterPoint)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Parameter, Parameter, Parameter, Parameter, Parameter, Parameter, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterPoint, ResourceKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ResourceKey<Biome>, ResourceKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(ResourceLocation, Region)",
+          "register(ResourceLocation, int, Region)",
+          "register(Region)",
+          "remove(RegionType, ResourceLocation)",
+          "get(RegionType)",
+          "getIndex(RegionType, ResourceLocation)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, RuleSource)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, RuleSource)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "pickBeachBiome(int, int)",
+          "pickPeakBiome(int, int, Parameter)",
+          "pickSlopeBiome(int, int, Parameter)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(ParameterPoint, ResourceKey<Biome>)",
+          "build()"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.21": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.20.6": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.20.5": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder",
+        "terrablender.api.TerraBlenderApi"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(ResourceKey<Biome>, int)",
+          "registerMidlandsBiome(ResourceKey<Biome>, int)",
+          "registerEdgeBiome(ResourceKey<Biome>, int)",
+          "registerIslandBiome(ResourceKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(ResourceKey<Biome>, ResourceKey<Biome>)",
+          "replaceBiome(ParameterPoint, ResourceKey<Biome>)",
+          "replaceParameter(ParameterPoint, ParameterPoint)",
+          "removeParameter(ParameterPoint)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Parameter, Parameter, Parameter, Parameter, Parameter, Parameter, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, ResourceKey<Biome>)",
+          "addBiome(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ParameterPoint, ResourceKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, ResourceKey<Biome>, ResourceKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<ParameterPoint, ResourceKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(ResourceLocation, Region)",
+          "register(ResourceLocation, int, Region)",
+          "register(Region)",
+          "remove(RegionType, ResourceLocation)",
+          "get(RegionType)",
+          "getIndex(RegionType, ResourceLocation)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, RuleSource)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, RuleSource)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, RuleSource)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "pickBeachBiome(int, int)",
+          "pickPeakBiome(int, int, Parameter)",
+          "pickSlopeBiome(int, int, Parameter)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(ParameterPoint, ResourceKey<Biome>)",
+          "build()"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ]
+      },
+      "sampleCount": 19
+    },
+    "1.20.4": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.EndBiomeRegistry",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.EndBiomeRegistry": [
+          "registerHighlandsBiome(RegistryKey<Biome>, int)",
+          "registerMidlandsBiome(RegistryKey<Biome>, int)",
+          "registerEdgeBiome(RegistryKey<Biome>, int)",
+          "registerIslandBiome(RegistryKey<Biome>, int)",
+          "getHighlandsBiomes()",
+          "getMidlandsBiomes()",
+          "getEdgeBiomes()",
+          "getIslandBiomes()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 28
+    },
+    "1.20.3": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 22
+    },
+    "1.20.2": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 22
+    },
+    "1.20.1": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.TerrablenderOverworldBiomeBuilder",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.TerrablenderOverworldBiomeBuilder": [
+          "method_38181(int, int)",
+          "method_38204(int, int, ParameterRange)",
+          "method_38205(int, int, ParameterRange)"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 17
+    },
+    "1.20": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 15
+    },
+    "1.19.4": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.VanillaParameterOverlayBuilder"
+      ],
+      "methods": {
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ],
+        "terrablender.api.VanillaParameterOverlayBuilder": [
+          "add(NoiseHypercube, RegistryKey<Biome>)",
+          "build()"
+        ]
+      },
+      "sampleCount": 15
+    },
+    "1.19.3": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi"
+      ],
+      "methods": {
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ]
+      },
+      "sampleCount": 13
+    },
+    "1.19.2": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi"
+      ],
+      "methods": {
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ]
+      },
+      "sampleCount": 13
+    },
+    "1.19.1": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi"
+      ],
+      "methods": {
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ]
+      },
+      "sampleCount": 13
+    },
+    "1.19": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi"
+      ],
+      "methods": {
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ]
+      },
+      "sampleCount": 13
+    },
+    "1.18.2": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.Region",
+        "terrablender.api.Regions",
+        "terrablender.api.RegionType",
+        "terrablender.api.SurfaceRuleManager",
+        "terrablender.api.TerraBlenderApi"
+      ],
+      "methods": {
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "removeParameter(NoiseHypercube)",
+          "build()"
+        ],
+        "terrablender.api.ParameterUtils": [],
+        "terrablender.api.Region": [
+          "getName()",
+          "getType()",
+          "getWeight()",
+          "addBiomes(Registry<Biome>, Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, NoiseHypercube, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<NoiseHypercube, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.Regions": [
+          "register(Identifier, Region)",
+          "register(Identifier, int, Region)",
+          "register(Region)",
+          "remove(RegionType, Identifier)",
+          "get(RegionType)",
+          "getIndex(RegionType, Identifier)",
+          "getCount(RegionType)"
+        ],
+        "terrablender.api.RegionType": [],
+        "terrablender.api.SurfaceRuleManager": [
+          "addSurfaceRules(SurfaceRuleManager.RuleCategory, String, MaterialRule)",
+          "addToDefaultSurfaceRulesAtStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage, int, MaterialRule)",
+          "setDefaultSurfaceRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "removeSurfaceRules(SurfaceRuleManager.RuleCategory, String)",
+          "getNamespacedRules(SurfaceRuleManager.RuleCategory, MaterialRule)",
+          "getDefaultSurfaceRuleAdditionsForStage(SurfaceRuleManager.RuleCategory, SurfaceRuleManager.RuleStage)",
+          "getDefaultSurfaceRules(SurfaceRuleManager.RuleCategory)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()"
+        ]
+      },
+      "sampleCount": 13
+    },
+    "1.18.1": {
+      "packages": [
+        "terrablender.api"
+      ],
+      "classes": [
+        "terrablender.api.BiomeProvider",
+        "terrablender.api.BiomeProviders",
+        "terrablender.api.BiomeStructures",
+        "terrablender.api.GenerationSettings",
+        "terrablender.api.ModifiedVanillaOverworldBuilder",
+        "terrablender.api.ParameterUtils",
+        "terrablender.api.TerraBlenderApi",
+        "terrablender.api.WorldPresetUtils"
+      ],
+      "methods": {
+        "terrablender.api.BiomeProvider": [
+          "addOverworldBiomes(Registry<Biome>, Consumer<Pair<TBClimate.ParameterPoint, RegistryKey<Biome>>>)",
+          "addNetherBiomes(Registry<Biome>, Consumer<Pair<TBClimate.ParameterPoint, RegistryKey<Biome>>>)",
+          "getSpawnTargets()",
+          "getOverworldSurfaceRules()",
+          "getNetherSurfaceRules()",
+          "getName()",
+          "getOverworldWeight()",
+          "getNetherWeight()",
+          "getIndex()",
+          "getUniquenessParameter()",
+          "addBiome(Consumer<Pair<TBClimate.ParameterPoint, RegistryKey<Biome>>>, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, ParameterRange, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<TBClimate.ParameterPoint, RegistryKey<Biome>>>, ParameterUtils.Temperature, ParameterUtils.Humidity, ParameterUtils.Continentalness, ParameterUtils.Erosion, ParameterUtils.Weirdness, ParameterUtils.Depth, float, RegistryKey<Biome>)",
+          "addBiome(Consumer<Pair<TBClimate.ParameterPoint, RegistryKey<Biome>>>, TBClimate.ParameterPoint, RegistryKey<Biome>)",
+          "addBiomeSimilar(Consumer<Pair<TBClimate.ParameterPoint, RegistryKey<Biome>>>, RegistryKey<Biome>, RegistryKey<Biome>)",
+          "addModifiedVanillaOverworldBiomes(Consumer<Pair<TBClimate.ParameterPoint, RegistryKey<Biome>>>, Consumer<ModifiedVanillaOverworldBuilder>)"
+        ],
+        "terrablender.api.BiomeProviders": [
+          "register(Identifier, BiomeProvider)",
+          "register(Identifier, int, BiomeProvider)",
+          "register(BiomeProvider)",
+          "remove(Identifier)",
+          "get()",
+          "addIndexResetListener(Runnable)",
+          "getIndex(Identifier)",
+          "getCount()"
+        ],
+        "terrablender.api.BiomeStructures": [
+          "addRegisterStructuresCallback(Consumer<BiomeStructures.StructureMapper>)",
+          "registerStructures(BiomeStructures.StructureMapper)"
+        ],
+        "terrablender.api.GenerationSettings": [
+          "setDefaultOverworldSurfaceRules(MaterialRule)",
+          "setDefaultNetherSurfaceRules(MaterialRule)",
+          "addBeforeBedrockOverworldSurfaceRules(int, MaterialRule)",
+          "addBeforeBedrockOverworldSurfaceRules(MaterialRule)",
+          "addAfterBedrockOverworldSurfaceRules(int, MaterialRule)",
+          "addAfterBedrockOverworldSurfaceRules(MaterialRule)",
+          "addBeforeBedrockNetherSurfaceRules(int, MaterialRule)",
+          "addBeforeBedrockNetherSurfaceRules(MaterialRule)",
+          "addAfterBedrockNetherSurfaceRules(int, MaterialRule)",
+          "addAfterBedrockNetherSurfaceRules(MaterialRule)",
+          "getDefaultOverworldSurfaceRules()",
+          "getDefaultNetherSurfaceRules()",
+          "getBeforeBedrockOverworldSurfaceRules()",
+          "getAfterBedrockOverworldSurfaceRules()",
+          "getBeforeBedrockNetherSurfaceRules()",
+          "getAfterBedrockNetherSurfaceRules()"
+        ],
+        "terrablender.api.ModifiedVanillaOverworldBuilder": [
+          "replaceBiome(RegistryKey<Biome>, RegistryKey<Biome>)",
+          "replaceBiome(NoiseHypercube, RegistryKey<Biome>)",
+          "replaceParameter(NoiseHypercube, NoiseHypercube)",
+          "build(ParameterRange)"
+        ],
+        "terrablender.api.ParameterUtils": [
+          "getVanillaParameterPoints(RegistryKey<Biome>)",
+          "convertParameterPoint(NoiseHypercube, ParameterRange)"
+        ],
+        "terrablender.api.TerraBlenderApi": [
+          "onTerraBlenderInitialized()",
+          "getDefaultOverworldSurfaceRules()",
+          "getDefaultNetherSurfaceRules()"
+        ],
+        "terrablender.api.WorldPresetUtils": [
+          "overworldChunkGenerator(DynamicRegistryManager, long)",
+          "largeBiomesChunkGenerator(DynamicRegistryManager, long)",
+          "amplifiedChunkGenerator(DynamicRegistryManager, long)",
+          "netherChunkGenerator(DynamicRegistryManager, long)",
+          "settings(DynamicRegistryManager, long, boolean, boolean, SimpleRegistry<DimensionOptions>, ChunkGenerator)",
+          "chunkGenerator(DynamicRegistryManager, long, Supplier<ChunkGeneratorSettings>)",
+          "dimensions(DynamicRegistryManager, long)"
+        ]
+      },
+      "sampleCount": 15
+    }
+  },
+  "classCount": 278,
+  "methodCount": 1132
+}

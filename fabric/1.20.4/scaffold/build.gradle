@@ -1,0 +1,106 @@
+plugins {
+    id 'fabric-loom' version '1.6.12'
+    id 'maven-publish'
+    id 'eclipse'
+    id 'idea'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.mod_id
+}
+
+repositories {
+    mavenCentral()
+    maven { url "https://maven.fabricmc.net/" }
+}
+
+loom {
+    // accessWidenerPath = file("src/main/resources/examplemod.accesswidener")
+
+    // 游玩自测（可选；正常开发不需要）：本档属 `fabric 1.20.4 / 1.21.1 / 1.21.3` 同族，
+    // 进程内驱动**不能**靠 IntegratedServerLoader.start 自己进世界 —— 该调用会把 Render thread
+    // 冻在 MinecraftClient.startIntegratedServer 的 Thread.sleep（jstack 实测 2026-10-01），
+    // 客户端整只停住、心跳停，而桥 /status 仍答 ready=true（极具误导）。
+    // 改用 vanilla quick play：取消下面注释，并把存档目录名换成你自己的（存档须已存在）：
+    // runs {
+    //     client {
+    //         programArgs "--quickPlaySingleplayer", "playtest_demo"
+    //     }
+    // }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    // 开发期 loader：优先用 `loader_version_dev`（若有），否则回落到发布件声明下限 `loader_version`
+    // （拆分原因：加 FLK 需抬开发期 loader，但不该抬高 fabric.mod.json 的玩家侧门槛）
+    modImplementation "net.fabricmc:fabric-loader:${project.hasProperty('loader_version_dev') ? project.loader_version_dev : project.loader_version}"
+
+    // Fabric API
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // Cloth Config（配置系统）
+    // modApi("me.shedaniel.cloth:cloth-config-fabric:${cloth_config_version}") {
+    //     exclude group: "net.fabricmc.fabric-api"
+    // }
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "minecraft_version", project.minecraft_version
+    inputs.property "yarn_mappings", project.yarn_mappings
+    inputs.property "loader_version", project.loader_version
+
+    inputs.property "mod_name", project.mod_name
+    inputs.property "mod_description", project.mod_description
+    inputs.property "mod_authors", project.mod_authors
+    inputs.property "mod_license", project.mod_license
+
+    filesMatching(["fabric.mod.json", "pack.mcmeta", "examplemod.mixins.json"]) {
+        expand "version": project.version,
+            "minecraft_version": project.minecraft_version,
+            "yarn_mappings": project.yarn_mappings,
+            "loader_version": project.loader_version,
+            "mod_id": project.mod_id,
+            "mod_name": project.mod_name,
+            "mod_description": project.mod_description,
+            "mod_authors": project.mod_authors,
+            "mod_license": project.mod_license,
+            "maven_group": project.maven_group
+    }
+}
+
+tasks.named('jar').configure {
+    manifest {
+        attributes(
+            "Fabric-ModuleType": "Lib",
+            "Implementation-Title": project.name,
+            "Implementation-Version": project.jar.archiveVersion,
+            "Implementation-Vendor": project.maven_group
+        )
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 17
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+}
+
+// 中文注释在 Windows 默认码集（GBK）下会让 :javadoc 报「编码 GBK 的不可映射字符」
+tasks.withType(Javadoc).configureEach {
+    it.options.encoding = 'UTF-8'
+}

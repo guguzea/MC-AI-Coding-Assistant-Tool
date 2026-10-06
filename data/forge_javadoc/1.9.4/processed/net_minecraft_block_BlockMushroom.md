@@ -1,1 +1,29 @@
 # BlockMushroom
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.registry.IForgeRegistryEntry.Impl<Block> → net.minecraft.block.Block → net.minecraft.block.BlockBush → net.minecraft.block.BlockMushroom
+
+## Class signature
+
+```java
+public class BlockMushroom extends BlockBush implements IGrowable
+```
+
+## Constructors
+
+- `BlockMushroom()`
+
+## Methods
+
+- `boolean canBlockStay(World worldIn, BlockPos pos, IBlockState state)`
+- `boolean canGrow(World worldIn, BlockPos pos, IBlockState state, boolean isClient)`
+- `boolean canPlaceBlockAt(World worldIn, BlockPos pos)`
+- `protected boolean canSustainBush(IBlockState state)`
+- `boolean canUseBonemeal(World worldIn, java.util.Random rand, BlockPos pos, IBlockState state)`
+- `boolean generateBigMushroom(World worldIn, BlockPos pos, IBlockState state, java.util.Random rand)`
+- `AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos)`
+- `void grow(World worldIn, java.util.Random rand, BlockPos pos, IBlockState state)`
+- `void updateTick(World worldIn, BlockPos pos, IBlockState state, java.util.Random rand)`
+
+## Fields
+
+- `protected static AxisAlignedBB MUSHROOM_AABB`

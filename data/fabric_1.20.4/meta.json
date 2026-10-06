@@ -23,297 +23,553 @@
     "maven": "net.fabricmc:fabric-installer:1.1.1"
   },
   "meta": {
-    "lastUpdatedAt": "2026-08-06",
+    "lastUpdatedAt": "2026-08-20",
     "platform": "fabric",
     "mcVersion": "1.20.4",
-    "fetchedAt": "2026-08-06T04:40:41.769Z",
+    "fetchedAt": "2026-08-20T09:42:48.753Z",
     "docs": {
       "sourceRepo": "FabricMC/fabric-docs",
       "branch": "main",
-      "archiveBranches": [
-        "1.20.4.x-archive",
-        "versions/1.20.4",
-        "archive/1.20.4",
-        "archive/1.20.4.x"
+      "sourceTreeSha": "53dd9650e7ecb3566b03bfe260556407b5ff4267",
+      "sourceTreeTruncated": false,
+      "acceptedSources": [
+        "github_raw_versioned",
+        "github_archive"
       ],
       "pages": [
         {
-          "id": "networking",
-          "gitPath": "develop/networking.md",
-          "filename": "develop_networking.md",
-          "source": "vitepress",
-          "url": "https://docs.fabricmc.net/develop/networking",
+          "id": "develop-blocks-blockstates",
+          "gitPath": "develop/blocks/blockstates.md",
+          "filename": "develop_blocks_blockstates.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/blocks/blockstates.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:34.248Z",
-          "sha256": "0f0b261e81a72bbe4db67b93b0e4966a1646381b233f2d51ff280bdfe61269f2",
-          "bytes": 11994
+          "fetchedAt": "2026-08-20T09:42:22.918Z",
+          "sha256": "6613e53a7f1a419d43947a983b52f1478ce60e9bb51d143a3f2543b96d2788b4",
+          "bytes": 7370
         },
         {
-          "id": "fabric-mod-json",
-          "gitPath": "develop/loader/fabric-mod-json.md",
-          "filename": "develop_loader_fabric-mod-json.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/loader/fabric-mod-json.md",
-          "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:34.888Z",
-          "sha256": "e1b607c4f14ec911924952f00f155b13846b2c5936d2f45fcb9ad8454fb7cd5c",
-          "bytes": 16516
-        },
-        {
-          "id": "items-first-item",
-          "gitPath": "develop/items/first-item.md",
-          "filename": "develop_items_first-item.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/items/first-item.md",
-          "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:35.028Z",
-          "sha256": "bb61ae92ef61e43be33986d8a4a43b2b4f6b661fc3ad092a11a214f85c9daf06",
-          "bytes": 10199
-        },
-        {
-          "id": "items-item-models",
-          "gitPath": "develop/items/item-models.md",
-          "filename": "develop_items_item-models.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/items/item-models.md",
-          "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:35.172Z",
-          "sha256": "952ae4e3d3339d4eb5e1d53c332f33931eef80b27f85557102d7cda38e311de5",
-          "bytes": 9161
-        },
-        {
-          "id": "items-custom-tools",
-          "gitPath": "develop/items/custom-tools.md",
-          "filename": "develop_items_custom-tools.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/items/custom-tools.md",
-          "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:35.308Z",
-          "sha256": "ab72ab6e1deb1e3ed56ec7cff2747c7567b19378b25b0f5b8e5c5b043b0d71e8",
-          "bytes": 8545
-        },
-        {
-          "id": "blocks-first-block",
+          "id": "develop-blocks-first-block",
           "gitPath": "develop/blocks/first-block.md",
           "filename": "develop_blocks_first-block.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/blocks/first-block.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/blocks/first-block.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:35.473Z",
-          "sha256": "7a0b6159d8f43b26f7176389376ce2fbb202791185be6a72c84ef4a28fc374fe",
-          "bytes": 10915
+          "fetchedAt": "2026-08-20T06:00:09.485Z",
+          "sha256": "52012805f47d361b018d86327f4bb2f6bb26b9d2dcfd5f787afb24cfbf8c25d0",
+          "bytes": 8395
         },
         {
-          "id": "blocks-block-models",
-          "gitPath": "develop/blocks/block-models.md",
-          "filename": "develop_blocks_block-models.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/blocks/block-models.md",
+          "id": "develop-codecs",
+          "gitPath": "develop/codecs.md",
+          "filename": "develop_codecs.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/codecs.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:35.614Z",
-          "sha256": "f75c79f19b19827926c24798c3e01c0e1ba6a0b578e0e59d872dd62cf162c99e",
-          "bytes": 5348
+          "fetchedAt": "2026-08-20T06:00:41.108Z",
+          "sha256": "7acdabe63823ed46fddf9e23f7d39b0087c28e37e727aad7c599a23b3ae07dd2",
+          "bytes": 20099
         },
         {
-          "id": "blocks-block-entities",
-          "gitPath": "develop/blocks/block-entities.md",
-          "filename": "develop_blocks_block-entities.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/blocks/block-entities.md",
+          "id": "develop-commands-arguments",
+          "gitPath": "develop/commands/arguments.md",
+          "filename": "develop_commands_arguments.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/commands/arguments.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:35.761Z",
-          "sha256": "a1805f74265242aa8e84a51f3d5900650080dfc8b38041d50912d3832fa5c602",
-          "bytes": 8841
+          "fetchedAt": "2026-08-20T09:42:24.134Z",
+          "sha256": "4254c14a2a8758eb03a4d6f04aa93124599703280d0efa3ba1bb02fa77844a7a",
+          "bytes": 3148
         },
         {
-          "id": "events",
-          "gitPath": "develop/events.md",
-          "filename": "develop_events.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/events.md",
-          "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:35.907Z",
-          "sha256": "692e49281dcec8cdfd4d16fc44c55caf1085a61edd76bdef6ec4be5c9c053e5c",
-          "bytes": 6843
-        },
-        {
-          "id": "entities-first-entity",
-          "gitPath": "develop/entities/first-entity.md",
-          "filename": "develop_entities_first-entity.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/entities/first-entity.md",
-          "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:36.062Z",
-          "sha256": "63c3d708a0b593bec1b0dc36e2c48348ec5bbe5c3b6da51a5ccd1910ca597939",
-          "bytes": 13542
-        },
-        {
-          "id": "commands-basics",
+          "id": "develop-commands-basics",
           "gitPath": "develop/commands/basics.md",
           "filename": "develop_commands_basics.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/commands/basics.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/commands/basics.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:36.208Z",
-          "sha256": "39ae941ffb02c20011a6f1f068eba39a54bda5fd945472bacf1f42c1be227da3",
-          "bytes": 10435
+          "fetchedAt": "2026-08-20T06:00:19.233Z",
+          "sha256": "71a574f458349e94a525356bf56f3eb991c7671f10108414fa28a87874372e0b",
+          "bytes": 9295
         },
         {
-          "id": "data-generation-setup",
-          "gitPath": "develop/data-generation/setup.md",
-          "filename": "develop_data-generation_setup.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/data-generation/setup.md",
+          "id": "develop-commands-suggestions",
+          "gitPath": "develop/commands/suggestions.md",
+          "filename": "develop_commands_suggestions.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/commands/suggestions.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:36.338Z",
-          "sha256": "7968fa4c08acea80e85021c0fdd8a7ebb524d3ee85bbd0029c3431e1976d1895",
-          "bytes": 3015
+          "fetchedAt": "2026-08-20T09:42:24.699Z",
+          "sha256": "099b3e14fdcc78e71e1976bebe17e4c5358559c26727926036ecced4ca96213d",
+          "bytes": 2916
         },
         {
-          "id": "data-generation-recipes",
-          "gitPath": "develop/data-generation/recipes.md",
-          "filename": "develop_data-generation_recipes.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/data-generation/recipes.md",
+          "id": "develop-entities-damage-types",
+          "gitPath": "develop/entities/damage-types.md",
+          "filename": "develop_entities_damage-types.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/entities/damage-types.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:36.469Z",
-          "sha256": "66f9cb6b3ca195715e28abf9654eb9cc36190337c207436c6302bbc995d6784a",
-          "bytes": 2782
+          "fetchedAt": "2026-08-20T09:42:25.284Z",
+          "sha256": "5072963a02237b338edfb1db9a19dc5ca667092bcbdeee7d8d311eb261d629a9",
+          "bytes": 3850
         },
         {
-          "id": "data-generation-loot-tables",
-          "gitPath": "develop/data-generation/loot-tables.md",
-          "filename": "develop_data-generation_loot-tables.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/data-generation/loot-tables.md",
+          "id": "develop-entities-effects",
+          "gitPath": "develop/entities/effects.md",
+          "filename": "develop_entities_effects.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/entities/effects.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:36.603Z",
-          "sha256": "69c2cb97e622c59d21fd7cb1f533f012a9814b6e2d375276edfd959642f501ea",
-          "bytes": 3454
+          "fetchedAt": "2026-08-20T09:42:26.062Z",
+          "sha256": "c9679ca92f806a58d6b9328239b14065e816a3eb0c78794893b31bb12a594dfa",
+          "bytes": 2189
         },
         {
-          "id": "data-generation-tags",
-          "gitPath": "develop/data-generation/tags.md",
-          "filename": "develop_data-generation_tags.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/data-generation/tags.md",
+          "id": "develop-events",
+          "gitPath": "develop/events.md",
+          "filename": "develop_events.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/events.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:36.741Z",
-          "sha256": "a216b0a9927cdfa1026024dc45e34daf1a832cbcd182c44836188f22715347c0",
-          "bytes": 2146
+          "fetchedAt": "2026-08-20T06:00:15.842Z",
+          "sha256": "70f3cd8f744d64e965f8a54296e5758e9a83c34626ac24e08199e98bf0c1df8d",
+          "bytes": 7129
         },
         {
-          "id": "mixins-bytecode",
-          "gitPath": "develop/mixins/bytecode.md",
-          "filename": "develop_mixins_bytecode.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/mixins/bytecode.md",
-          "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:36.898Z",
-          "sha256": "fe6d0a21441e70bd8a0fbd53fda6f4fe0a1c0f14bafa6a2af9f228c521a8a47c",
-          "bytes": 21681
-        },
-        {
-          "id": "getting-started-creating-a-project",
+          "id": "develop-getting-started-creating-a-project",
           "gitPath": "develop/getting-started/creating-a-project.md",
           "filename": "develop_getting-started_creating-a-project.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/getting-started/creating-a-project.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/getting-started/creating-a-project.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:37.037Z",
-          "sha256": "a129886ed5553f7b68bbce966e94b7c1036da48cc55ab288df51217a426e34bd",
-          "bytes": 4535
+          "fetchedAt": "2026-08-20T06:00:31.353Z",
+          "sha256": "36c6aa239a7821693f5f43272d285595fd9f7d35c1662fcd4640cd968c735745",
+          "bytes": 4156
         },
         {
-          "id": "getting-started-building-a-mod",
-          "gitPath": "develop/getting-started/building-a-mod.md",
-          "filename": "develop_getting-started_building-a-mod.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/getting-started/building-a-mod.md",
+          "id": "develop-getting-started-introduction-to-fabric-and-modding",
+          "gitPath": "develop/getting-started/introduction-to-fabric-and-modding.md",
+          "filename": "develop_getting-started_introduction-to-fabric-and-modding.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/getting-started/introduction-to-fabric-and-modding.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:37.176Z",
-          "sha256": "6426a2804ac4dcda6ef325a4433b9604ed918cdc377406f09c2762b64f6414ec",
-          "bytes": 1677
+          "fetchedAt": "2026-08-20T09:42:27.572Z",
+          "sha256": "6c4ed2364037325a9da49ffc7e236d4b54b8dcd215576c191dd3c0fcf6f2e4b1",
+          "bytes": 4207
         },
         {
-          "id": "loom",
-          "gitPath": "develop/loom/index.md",
-          "filename": "develop_loom_index.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/loom/index.md",
+          "id": "develop-getting-started-launching-the-game",
+          "gitPath": "develop/getting-started/launching-the-game.md",
+          "filename": "develop_getting-started_launching-the-game.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/getting-started/launching-the-game.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:37.312Z",
-          "sha256": "661472a4f5da3c5322ab4da451d0831e2781b7fbf48635764c9f3cc4159027bb",
-          "bytes": 7689
+          "fetchedAt": "2026-08-20T09:42:28.296Z",
+          "sha256": "3fc610a9bab7feb55e3c6188617306e96c6c5fb4804dd64007bf0b35d57e02c4",
+          "bytes": 2662
         },
         {
-          "id": "rendering-basic-concepts",
+          "id": "develop-getting-started-project-structure",
+          "gitPath": "develop/getting-started/project-structure.md",
+          "filename": "develop_getting-started_project-structure.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/getting-started/project-structure.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:29.196Z",
+          "sha256": "96046003140eab9a11a31064e9c59b959d519d29bd892f816abc385a0b4c9950",
+          "bytes": 2851
+        },
+        {
+          "id": "develop-getting-started-setting-up-a-development-environment",
+          "gitPath": "develop/getting-started/setting-up-a-development-environment.md",
+          "filename": "develop_getting-started_setting-up-a-development-environment.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/getting-started/setting-up-a-development-environment.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:30.178Z",
+          "sha256": "dc59ca58deb1d90055e9240266cce3f7f7fde6b6cec5de3c7e79fe731c8196bc",
+          "bytes": 2382
+        },
+        {
+          "id": "develop-index",
+          "gitPath": "develop/index.md",
+          "filename": "develop_index.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/index.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:31.338Z",
+          "sha256": "b1ba9b5f03d92e957d1fad6a003492f8c6e57c68b89b4e4a1da9ec2e0c95be1d",
+          "bytes": 824
+        },
+        {
+          "id": "develop-items-custom-armor",
+          "gitPath": "develop/items/custom-armor.md",
+          "filename": "develop_items_custom-armor.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/items/custom-armor.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:32.269Z",
+          "sha256": "b8ad58e62da7dd8b3b53f16e1ce37ffa14293163fc01d5b34fd124bf10cff008",
+          "bytes": 6559
+        },
+        {
+          "id": "develop-items-custom-creative-tabs",
+          "gitPath": "develop/items/custom-creative-tabs.md",
+          "filename": "develop_items_custom-creative-tabs.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/items/custom-creative-tabs.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:33.374Z",
+          "sha256": "8fe314b69a2e878db0123fa5195fc369538abf0232c3b4a3a4398c1c7b99fcf7",
+          "bytes": 1724
+        },
+        {
+          "id": "develop-items-custom-item-interactions",
+          "gitPath": "develop/items/custom-item-interactions.md",
+          "filename": "develop_items_custom-item-interactions.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/items/custom-item-interactions.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:35.900Z",
+          "sha256": "db5c089d1746388497cc35cb673da3c40b4d16a9015641067da448e386dd1777",
+          "bytes": 3427
+        },
+        {
+          "id": "develop-items-custom-tools",
+          "gitPath": "develop/items/custom-tools.md",
+          "filename": "develop_items_custom-tools.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/items/custom-tools.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T06:00:08.759Z",
+          "sha256": "9e79011c55cfc9bae912a05a0c68fc0193add79d3e4918e302605722d4f2c077",
+          "bytes": 4268
+        },
+        {
+          "id": "develop-items-first-item",
+          "gitPath": "develop/items/first-item.md",
+          "filename": "develop_items_first-item.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/items/first-item.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T06:00:06.052Z",
+          "sha256": "14fc4bedb2aaf0bd52259656b1f9970eb733f18cdbd058cf750f7e99f4333438",
+          "bytes": 7130
+        },
+        {
+          "id": "develop-items-food",
+          "gitPath": "develop/items/food.md",
+          "filename": "develop_items_food.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/items/food.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:36.547Z",
+          "sha256": "aff38b5e4c4b8752ef80af458a29ce2bd6d0565f286b00b6b360dcbafc32eb9e",
+          "bytes": 3050
+        },
+        {
+          "id": "develop-items-potions",
+          "gitPath": "develop/items/potions.md",
+          "filename": "develop_items_potions.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/items/potions.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:37.680Z",
+          "sha256": "7812631a30dbd81515a1d88be0dc35d7a767c193f30260cae313f92eb160dcbd",
+          "bytes": 2861
+        },
+        {
+          "id": "develop-rendering-basic-concepts",
           "gitPath": "develop/rendering/basic-concepts.md",
           "filename": "develop_rendering_basic-concepts.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/rendering/basic-concepts.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/rendering/basic-concepts.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:37.689Z",
-          "sha256": "16ea803669b2e1631734b2bcae9f79292bb5e09950ab108cc4902794989a0311",
-          "bytes": 12466
+          "fetchedAt": "2026-08-20T06:00:37.022Z",
+          "sha256": "2583068c7ac27688ee96c91a50490abeb4d6be15c3002d1c3b851942df5b8b60",
+          "bytes": 11116
         },
         {
-          "id": "rendering-gui-custom-screens",
+          "id": "develop-rendering-gui-custom-screens",
           "gitPath": "develop/rendering/gui/custom-screens.md",
           "filename": "develop_rendering_gui_custom-screens.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/rendering/gui/custom-screens.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/rendering/gui/custom-screens.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:37.818Z",
-          "sha256": "f64de5484cb134ac73da29312dd83d389359e4d17be843404bdd9ff0683d955c",
-          "bytes": 2792
+          "fetchedAt": "2026-08-20T06:00:37.777Z",
+          "sha256": "43fb08412d3df26109638d1d960d62eff1385fc1347c55bc3b6d652de3bae085",
+          "bytes": 2816
         },
         {
-          "id": "key-mappings",
-          "gitPath": "develop/key-mappings.md",
-          "filename": "develop_key-mappings.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/key-mappings.md",
+          "id": "develop-rendering-gui-custom-widgets",
+          "gitPath": "develop/rendering/gui/custom-widgets.md",
+          "filename": "develop_rendering_gui_custom-widgets.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/rendering/gui/custom-widgets.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:41.627Z",
-          "sha256": "0e926f50eef7069c4cc2ef798021fca4293b87955f8140937d981d515b56b5ad",
-          "bytes": 3121
+          "fetchedAt": "2026-08-20T09:42:40.905Z",
+          "sha256": "2aa40a17ce248873808ca826634182ddd5739b4d53830cdadf41998923f44f48",
+          "bytes": 2328
         },
         {
-          "id": "porting-index",
-          "gitPath": "develop/porting/index.md",
-          "filename": "develop_porting_index.md",
-          "source": "github_raw",
-          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/porting/index.md",
+          "id": "develop-rendering-gui-graphics",
+          "gitPath": "develop/rendering/gui-graphics.md",
+          "filename": "develop_rendering_gui-graphics.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/rendering/gui-graphics.md",
           "branch": "main",
-          "fetchedAt": "2026-08-06T04:40:41.755Z",
-          "sha256": "1b3de27d633183f3293145d8ed376d231d9817dee91c1eb07cbb5e8af5de6759",
-          "bytes": 2612
+          "fetchedAt": "2026-08-20T09:42:39.804Z",
+          "sha256": "b673b378d9acdb559eea484f8bf44b9ea9d43d58c46ff1f81e5838cf6f6ca551",
+          "bytes": 4810
+        },
+        {
+          "id": "develop-rendering-hud",
+          "gitPath": "develop/rendering/hud.md",
+          "filename": "develop_rendering_hud.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/rendering/hud.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:41.613Z",
+          "sha256": "79c63fd0f78517d272a350b7c1dad219abb575ae1bdfcddceafe6479b3d39d3c",
+          "bytes": 1450
+        },
+        {
+          "id": "develop-rendering-particles-creating-particles",
+          "gitPath": "develop/rendering/particles/creating-particles.md",
+          "filename": "develop_rendering_particles_creating-particles.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/rendering/particles/creating-particles.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:43.581Z",
+          "sha256": "8502a7cb91380977a0adb7e95715342c842f5aaa36926a1553c73eee6b795109",
+          "bytes": 3645
+        },
+        {
+          "id": "develop-sounds-custom",
+          "gitPath": "develop/sounds/custom.md",
+          "filename": "develop_sounds_custom.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/sounds/custom.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:44.407Z",
+          "sha256": "a6476b463d56abccb1013af31c633f0e4f4c65835403e160b1187dd3398e8024",
+          "bytes": 3920
+        },
+        {
+          "id": "develop-sounds-using-sounds",
+          "gitPath": "develop/sounds/using-sounds.md",
+          "filename": "develop_sounds_using-sounds.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/sounds/using-sounds.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:46.749Z",
+          "sha256": "83153a3f70fcb6786d50ef7983ab364418f6b2827789205a7a9caca8f7e249f6",
+          "bytes": 2067
+        },
+        {
+          "id": "develop-text-and-translations",
+          "gitPath": "develop/text-and-translations.md",
+          "filename": "develop_text-and-translations.md",
+          "source": "github_raw_versioned",
+          "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/text-and-translations.md",
+          "branch": "main",
+          "fetchedAt": "2026-08-20T09:42:48.578Z",
+          "sha256": "f068cd08ed2eb0263050d28521cc3ef2411761da801c222352756483ee8f0f6b",
+          "bytes": 6184
         }
       ],
       "failures": [
         {
+          "id": "networking",
+          "gitPath": "develop/networking.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/networking.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/networking.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/networking.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/networking.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/networking.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/networking"
+          ]
+        },
+        {
+          "id": "fabric-mod-json",
+          "gitPath": "develop/loader/fabric-mod-json.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/loader/fabric-mod-json.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/loader/fabric-mod-json.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/loader/fabric-mod-json.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/loader/fabric-mod-json.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/loader/fabric-mod-json.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/loader/fabric-mod-json"
+          ]
+        },
+        {
+          "id": "items-item-models",
+          "gitPath": "develop/items/item-models.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/items/item-models.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/items/item-models.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/items/item-models.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/items/item-models.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/items/item-models.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/items/item-models"
+          ]
+        },
+        {
+          "id": "blocks-block-models",
+          "gitPath": "develop/blocks/block-models.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/blocks/block-models.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/blocks/block-models.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/blocks/block-models.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/blocks/block-models.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/blocks/block-models.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/blocks/block-models"
+          ]
+        },
+        {
+          "id": "blocks-block-entities",
+          "gitPath": "develop/blocks/block-entities.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/blocks/block-entities.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/blocks/block-entities.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/blocks/block-entities.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/blocks/block-entities.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/blocks/block-entities.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/blocks/block-entities"
+          ]
+        },
+        {
+          "id": "entities-first-entity",
+          "gitPath": "develop/entities/first-entity.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/entities/first-entity.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/entities/first-entity.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/entities/first-entity.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/entities/first-entity.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/entities/first-entity.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/entities/first-entity"
+          ]
+        },
+        {
+          "id": "data-generation-setup",
+          "gitPath": "develop/data-generation/setup.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/data-generation/setup.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/data-generation/setup.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/data-generation/setup.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/data-generation/setup.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/data-generation/setup.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/data-generation/setup"
+          ]
+        },
+        {
+          "id": "data-generation-recipes",
+          "gitPath": "develop/data-generation/recipes.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/data-generation/recipes.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/data-generation/recipes.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/data-generation/recipes.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/data-generation/recipes.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/data-generation/recipes.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/data-generation/recipes"
+          ]
+        },
+        {
+          "id": "data-generation-loot-tables",
+          "gitPath": "develop/data-generation/loot-tables.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/data-generation/loot-tables.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/data-generation/loot-tables.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/data-generation/loot-tables.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/data-generation/loot-tables.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/data-generation/loot-tables.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/data-generation/loot-tables"
+          ]
+        },
+        {
+          "id": "data-generation-tags",
+          "gitPath": "develop/data-generation/tags.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/data-generation/tags.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/data-generation/tags.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/data-generation/tags.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/data-generation/tags.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/data-generation/tags.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/data-generation/tags"
+          ]
+        },
+        {
+          "id": "mixins-bytecode",
+          "gitPath": "develop/mixins/bytecode.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/mixins/bytecode.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/mixins/bytecode.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/mixins/bytecode.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/mixins/bytecode.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/mixins/bytecode.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/mixins/bytecode"
+          ]
+        },
+        {
+          "id": "getting-started-building-a-mod",
+          "gitPath": "develop/getting-started/building-a-mod.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/getting-started/building-a-mod.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/getting-started/building-a-mod.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/getting-started/building-a-mod.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/getting-started/building-a-mod.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/getting-started/building-a-mod.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/getting-started/building-a-mod"
+          ]
+        },
+        {
+          "id": "loom",
+          "gitPath": "develop/loom/index.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/loom/index.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/loom/index.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/loom/index.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/loom/index.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/loom/index.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/loom"
+          ]
+        },
+        {
           "id": "saved-data",
           "gitPath": "develop/saved-data.md",
           "tried": [
-            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/saved-data.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/saved-data.md",
             "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/saved-data.md",
             "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/saved-data.md",
             "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/saved-data.md",
             "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/saved-data.md",
-            "vitepress:https://docs.fabricmc.net/develop/saved-data"
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/saved-data"
           ]
         },
         {
-          "id": "codecs",
-          "gitPath": "develop/codecs.md",
+          "id": "key-mappings",
+          "gitPath": "develop/key-mappings.md",
           "tried": [
-            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/develop/codecs.md",
-            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/codecs.md",
-            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/codecs.md",
-            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/codecs.md",
-            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/codecs.md",
-            "vitepress:https://docs.fabricmc.net/develop/codecs"
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/key-mappings.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/key-mappings.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/key-mappings.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/key-mappings.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/key-mappings.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/key-mappings"
+          ]
+        },
+        {
+          "id": "porting-index",
+          "gitPath": "develop/porting/index.md",
+          "tried": [
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.20.4/develop/porting/index.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/1.20.4.x-archive/develop/porting/index.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/versions/1.20.4/develop/porting/index.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4/develop/porting/index.md",
+            "https://raw.githubusercontent.com/FabricMC/fabric-docs/archive/1.20.4.x/develop/porting/index.md",
+            "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/porting"
           ]
         }
       ]

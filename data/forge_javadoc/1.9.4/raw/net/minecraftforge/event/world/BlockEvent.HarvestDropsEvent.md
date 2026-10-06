@@ -1,10 +1,33 @@
 ---
 title: "BlockEvent.HarvestDropsEvent"
-description: ""
+description: "public static class BlockEvent.HarvestDropsEvent extends BlockEvent"
 package: "net/minecraftforge/event/world"
 version: "1.9.4"
+forgeBuild: "12.17.0.2051"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.9.4-12.17.0.2051/net/minecraftforge/event/world/BlockEvent.HarvestDropsEvent.html"
 sourceType: javadoc
 ---
 
 # BlockEvent.HarvestDropsEvent
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.eventhandler.Event → net.minecraftforge.event.world.BlockEvent → net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent
+
+## Class signature
+
+```java
+public static class BlockEvent.HarvestDropsEvent extends BlockEvent
+```
+
+## Constructors
+
+- `HarvestDropsEvent(World world, BlockPos pos, IBlockState state, int fortuneLevel, float dropChance, java.util.List<ItemStack> drops, EntityPlayer harvester, boolean isSilkTouching)`
+
+## Methods
+
+- `float getDropChance()`
+- `java.util.List<ItemStack> getDrops()`
+- `int getFortuneLevel()`
+- `EntityPlayer getHarvester()`
+- `boolean isSilkTouching()`
+- `void setDropChance(float dropChance)`

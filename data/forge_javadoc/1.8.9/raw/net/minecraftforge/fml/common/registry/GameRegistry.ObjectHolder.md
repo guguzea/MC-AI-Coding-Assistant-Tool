@@ -1,10 +1,22 @@
 ---
 title: "GameRegistry.ObjectHolder"
-description: ""
+description: "public static @interface GameRegistry.ObjectHolder"
 package: "net/minecraftforge/fml/common/registry"
 version: "1.8.9"
+forgeBuild: "11.15.1.2318"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.8.9-11.15.1.2318/net/minecraftforge/fml/common/registry/GameRegistry.ObjectHolder.html"
 sourceType: javadoc
 ---
 
 # GameRegistry.ObjectHolder
+
+## Class signature
+
+```java
+public static @interface GameRegistry.ObjectHolder
+```
+
+## Elements
+
+- `java.lang.String value` — If used on a class, this represents a modid only.

@@ -1,4 +1,4 @@
-﻿---
+---
 name: mc-kotlin
 description: Fabric Kotlin 语言支持。fabric-language-kotlin、kotlin("jvm")、@PublishedApi。触发词：Kotlin、fabric-language-kotlin、build.gradle.kts
 platform: fabric
@@ -6,6 +6,8 @@ version: "1.17.1"
 dependencies: []
 mappings: yarn
 ---
+<!-- external-apis: fabric-loom-gradle-dsl, jdk -->
+
 
 # Kotlin 语言支持（Fabric 1.17.1）
 

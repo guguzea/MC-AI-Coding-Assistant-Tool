@@ -1,10 +1,10 @@
-﻿---
+---
 name: mc-potion
 description: 药水与酿造。触发词：Potion、BrewingRecipe
 platform: forge
 version: "1.18.2"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # mc-potion

@@ -1,1 +1,22 @@
 # StructureStrongholdPieces.Crossing
+
+**Inheritance:** java.lang.Object → net.minecraft.world.gen.structure.StructureComponent → net.minecraft.world.gen.structure.StructureStrongholdPieces.Stronghold → net.minecraft.world.gen.structure.StructureStrongholdPieces.Crossing
+
+## Class signature
+
+```java
+public static class StructureStrongholdPieces.Crossing extends StructureStrongholdPieces.Stronghold
+```
+
+## Methods
+
+- `boolean addComponentParts(World worldIn, java.util.Random randomIn, StructureBoundingBox structureBoundingBoxIn)`
+- `void buildComponent(StructureComponent componentIn, java.util.List<StructureComponent> listIn, java.util.Random rand)`
+- `static StructureStrongholdPieces.Crossing createPiece(java.util.List<StructureComponent> p_175866_0_, java.util.Random p_175866_1_, int p_175866_2_, int p_175866_3_, int p_175866_4_, EnumFacing p_175866_5_, int p_175866_6_)`
+- `protected void readStructureFromNBT(NBTTagCompound tagCompound, TemplateManager p_143011_2_)`
+- `protected void writeStructureToNBT(NBTTagCompound tagCompound)`
+
+## Fields
+
+- `Crossing`
+- `Crossing`

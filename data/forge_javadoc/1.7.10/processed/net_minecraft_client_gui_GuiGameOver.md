@@ -1,1 +1,23 @@
 # GuiGameOver
+
+**Inheritance:** java.lang.Object → net.minecraft.client.gui.Gui → net.minecraft.client.gui.GuiScreen → net.minecraft.client.gui.GuiGameOver
+
+## Class signature
+
+```java
+public class GuiGameOver extends GuiScreen implements GuiYesNoCallback
+```
+
+## Methods
+
+- `protected void actionPerformed(GuiButton p_146284_1_)`
+- `void confirmClicked(boolean p_73878_1_, int p_73878_2_)`
+- `boolean doesGuiPauseGame()`
+- `void drawScreen(int p_73863_1_, int p_73863_2_, float p_73863_3_)`
+- `void initGui()`
+- `protected void keyTyped(char p_73869_1_, int p_73869_2_)`
+- `void updateScreen()`
+
+## Fields
+
+- `GuiGameOver`

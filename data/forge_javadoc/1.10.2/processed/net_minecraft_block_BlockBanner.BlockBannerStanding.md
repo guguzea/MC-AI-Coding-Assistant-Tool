@@ -1,1 +1,23 @@
 # BlockBanner.BlockBannerStanding
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.registry.IForgeRegistryEntry.Impl<Block> → net.minecraft.block.Block → net.minecraft.block.BlockContainer → net.minecraft.block.BlockBanner → net.minecraft.block.BlockBanner.BlockBannerStanding
+
+## Class signature
+
+```java
+public static class BlockBanner.BlockBannerStanding extends BlockBanner
+```
+
+## Methods
+
+- `protected BlockStateContainer createBlockState()`
+- `AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos)`
+- `int getMetaFromState(IBlockState state)`
+- `IBlockState getStateFromMeta(int meta)`
+- `void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn)`
+- `IBlockState withMirror(IBlockState state, Mirror mirrorIn)`
+- `IBlockState withRotation(IBlockState state, Rotation rot)`
+
+## Fields
+
+- `BlockBannerStanding`

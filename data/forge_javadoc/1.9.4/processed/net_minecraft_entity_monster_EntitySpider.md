@@ -1,1 +1,35 @@
 # EntitySpider
+
+**Inheritance:** java.lang.Object → net.minecraft.entity.Entity → net.minecraft.entity.EntityLivingBase → net.minecraft.entity.EntityLiving → net.minecraft.entity.EntityCreature → net.minecraft.entity.monster.EntityMob → net.minecraft.entity.monster.EntitySpider
+
+## Class signature
+
+```java
+public class EntitySpider extends EntityMob
+```
+
+## Methods
+
+- `protected void applyEntityAttributes()`
+- `protected void entityInit()`
+- `protected SoundEvent getAmbientSound()`
+- `EnumCreatureAttribute getCreatureAttribute()`
+- `protected SoundEvent getDeathSound()`
+- `float getEyeHeight()`
+- `protected SoundEvent getHurtSound()`
+- `protected ResourceLocation getLootTable()`
+- `double getMountedYOffset()`
+- `protected PathNavigate getNewNavigator(World worldIn)`
+- `protected void initEntityAI()`
+- `boolean isBesideClimbableBlock()`
+- `boolean isOnLadder()`
+- `boolean isPotionApplicable(PotionEffect potioneffectIn)`
+- `IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, IEntityLivingData livingdata)`
+- `void onUpdate()`
+- `protected void playStepSound(BlockPos pos, Block blockIn)`
+- `void setBesideClimbableBlock(boolean climbing)`
+- `void setInWeb()`
+
+## Fields
+
+- `EntitySpider`

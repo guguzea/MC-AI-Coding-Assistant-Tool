@@ -1,1 +1,13 @@
 # SidedProxy
+
+## Class signature
+
+```java
+public @interface SidedProxy
+```
+
+## Elements
+
+- `java.lang.String clientSide` — The full name of the client side class to load and populate.
+- `java.lang.String modId` — The name of a mod to load this proxy for.
+- `java.lang.String serverSide` — The full name of the server side class to load and populate.

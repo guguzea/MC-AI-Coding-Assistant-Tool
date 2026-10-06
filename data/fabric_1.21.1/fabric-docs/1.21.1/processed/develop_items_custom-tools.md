@@ -1,105 +1,111 @@
 
-# Tools and Weapons 26.1.2 ​
-Learn how to create your own tools and configure their properties.Tools are essential for survival and progression, allowing players to gather resources, construct buildings, and defend themselves.
+---
+title: Tools and Weapons
+description: Learn how to create your own tools and configure their properties.
+authors:
+  - IMB11
 
-## Creating a Tool Material ​
-You can create a tool material by instantiating a new ToolMaterial object and storing it in a field that can be used later to create the tool items that use the material.
+search: false
+---
 
-javapublic static final ToolMaterial GUIDITE_TOOL_MATERIAL = new ToolMaterial(
+Tools are essential for survival and progression, allowing players to gather resources, construct buildings, and defend themselves.
 
-<!-- key:🟠 role:常见错误 -->
+## Creating a Tool Material {#creating-a-tool-material}
 
-		INCORRECT_FOR_GUIDITE_TOOL, // incorrect blocks for drops
-		455, // durability
-		5.0F, // speed
-		1.5F, // attack damage bonus
-		22, // enchantment value
-		GuiditeArmorMaterial.REPAIRS_GUIDITE_ARMOR // repair items
-);12345678The ToolMaterial constructor accepts the following parameters, in this specific order:
+::: info
+If you're creating multiple tool materials, consider using an `Enum` to store them. Vanilla does this in the `ToolMaterials` class, which stores all the tool materials that are used in the game.
 
+This class can also be used to determine your tool material's properties in relation to vanilla tool materials.
+:::
 
-<!-- key:🟠 role:常见错误 -->
+You can create a tool material by creating a new class that inherits it - in this example, I'll be creating "Guidite" tools:
 
-ParameterDescription`incorrectBlocksForDrops`If a block is in the `incorrectBlocksForDrops` tag, it means that when you use a tool made from this `ToolMaterial` on that block, the block will not drop any items.`durability`The durability of all tools that are of this `ToolMaterial`.`speed`The mining speed of the tools that are of this `ToolMaterial`.`attackDamageBonus`The additional attack damage of the tools that are of this `ToolMaterial` will have.`enchantmentValue`The "Enchantability" of tools which are of this `ToolMaterial`.`repairItems`Any items within this tag can be used to repair tools of this `ToolMaterial` in an anvil.For this example, we will use the same repair item tag we will be using for armor. We define the tag reference as follows:
+@[code transcludeWith=:::1](@/reference/1.21.1/src/main/java/com/example/docs/item/tool/GuiditeMaterial.java)
 
-javapublic static final TagKey<Item> REPAIRS_GUIDITE_ARMOR = TagKey.create(BuiltInRegistries.ITEM.key(), Identifier.fromNamespaceAndPath(ExampleMod.MOD_ID, "repairs_guidite_armor"));1If you're struggling to determine balanced values for any of the numerical parameters, you should consider looking at the vanilla tool material constants, such as ToolMaterial.STONE or ToolMaterial.DIAMOND.
+Once you have created your tool material and tweaked it to your likings, you can create an instance of it to be used in the tool item constructors.
 
-### Creating the Tool Material Tag ​
+@[code transcludeWith=:::8](@/reference/1.21.1/src/main/java/com/example/docs/item/tool/GuiditeMaterial.java)
 
-<!-- key:🟠 role:常见错误 -->
+The tool material tells the game the following information:
 
-For our incorrectBlocksForDrops tag, we can create a tag similar to vanilla's minecraft:incorrect_for_*_drops tags, which determines the blocks that will not drop when mined with the material. Let's define the tag reference as follows:
+### Durability - `getUses()` {#durability}
 
+How many times the tool can be used before breaking:
 
-<!-- key:🟠 role:常见错误 -->
+@[code transcludeWith=:::2](@/reference/1.21.1/src/main/java/com/example/docs/item/tool/GuiditeMaterial.java)
 
-javapublic static final TagKey<Block> INCORRECT_FOR_GUIDITE_TOOL = TagKey.create(BuiltInRegistries.BLOCK.key(),
+### Mining Speed - `getSpeed()` {#mining-speed}
 
-<!-- key:🟠 role:常见错误 -->
+If the tool is used to break blocks, how fast should it break the blocks?
 
-		Identifier.fromNamespaceAndPath(ExampleMod.MOD_ID, "incorrect_for_guidite_tool"));12Next, we define the tag's contents using a tag JSON. Let's make Guidite tools be able to mine the same blocks as wooden tools, plus Copper Ore and Deepslate Copper Ore:
+@[code transcludeWith=:::3](@/reference/1.21.1/src/main/java/com/example/docs/item/tool/GuiditeMaterial.java)
 
-json{
+For reference purposes, the diamond tool material has a mining speed of `8.0F` whilst the stone tool material has a mining speed of `4.0F`.
 
-<!-- key:🟠 role:常见错误 -->
+### Attack Damage - `getAttackDamageBonus()` {#attack-damage}
 
-  "values": ["#minecraft:incorrect_for_wooden_tool"],
-  "fabric:remove": ["#minecraft:copper_ores"]
-}1234Note that this example inherits from a weaker tool material and removes entries that our stronger material can mine, inheriting all of the other blocks that wood cannot.
+How many points of damage should the tool do when used as a weapon against another entity?
 
-TIPWe could also do the reverse: inherit from a stronger tool and append additional blocks that Guidite tools are unfit for.
-
-
-<!-- key:🟠 role:常见错误 -->
-
-As an example, if we wanted to create a tool that worked like iron but couldn't mine Diamond Ore, values would need to contain #minecraft:incorrect_for_iron_tool and #minecraft:diamond_ores.
+@[code transcludeWith=:::4](@/reference/1.21.1/src/main/java/com/example/docs/item/tool/GuiditeMaterial.java)
 
 
 <!-- key:🟠 role:常见错误 -->
 
-If you want to make your tool material mine the same blocks as an existing one, you can include the respective tag in your tag's definition without any additions or removals. This is recommended over passing the existing tag as your material's incorrectBlocksForDrops so that users can configure the incorrect blocks for each of the materials independently.
+### Inverse Tag - `getIncorrectBlocksForDrops()` {#inverse-tag}
 
-## Registering Tool Items ​
-Using the same utility function as in the Creating Your First Item guide, you can create your tool items:
 
-javapublic static final Item GUIDITE_SWORD = register(
-		"guidite_sword",
-		Item::new,
-		new Item.Properties().sword(GUIDITE_TOOL_MATERIAL, 1f, 1f)
-);12345The two float values (1f, 1f) refer to the attack damage of the tool and the attack speed of the tool respectively.
+<!-- key:🟠 role:常见错误 -->
 
-For shovels, axes, and hoes, you should create a ShovelItem, AxeItem, or HoeItem instead of a generic Item, as these implement tool-specific right-click actions:
+The inverse tag shows what the tool _**cannot**_ mine. For instance, using the `BlockTags.INCORRECT_FOR_WOODEN_TOOL` tag stops the tool from mining certain blocks:
 
-javapublic static final Item GUIDITE_AXE = register(
-				"guidite_axe",
-				settings -> new AxeItem(GUIDITE_TOOL_MATERIAL, 5.0F, -3.0F, settings),
-				new Item.Properties());1234INFOShovelItem, AxeItem, and HoeItem call the shovel, axe, or hoe method of Item.Properties in their constructors.
+```json
+{
+  "values": [
+    "#minecraft:needs_diamond_tool",
+    "#minecraft:needs_iron_tool",
+    "#minecraft:needs_stone_tool"
+  ]
+}
+```
+
+This means the tool can't mine blocks that need a diamond, iron, or stone tool.
+
+Let's use the iron tool tag. This stops Guidite tools from mining blocks that require a stronger tool than iron.
+
+@[code transcludeWith=:::5](@/reference/1.21.1/src/main/java/com/example/docs/item/tool/GuiditeMaterial.java)
+
+You can use `TagKey.of(...)` to create a custom tag key if you want to use a custom tag.
+
+### Enchantability - `getEnchantmentValue()` {#enchantability}
+
+How easy is it to get better and higher level enchantments with this item? For reference, Gold has an enchantability of 22 whilst Netherite has an enchantability of 15.
+
+@[code transcludeWith=:::6](@/reference/1.21.1/src/main/java/com/example/docs/item/tool/GuiditeMaterial.java)
+
+### Repair Ingredient(s) - `getRepairIngredient()` {#repair-ingredient}
+
+What item or items are used to repair the tool?
+
+@[code transcludeWith=:::7](@/reference/1.21.1/src/main/java/com/example/docs/item/tool/GuiditeMaterial.java)
+
+## Creating Tool Items {#creating-tool-items}
+
+Using the same utility function as in the [Creating Your First Item](./first-item) guide, you can create your tool items:
+
+@[code transcludeWith=:::7](@/reference/1.21.1/src/main/java/com/example/docs/item/ModItems.java)
 
 Remember to add them to a creative tab if you want to access them from the creative inventory!
 
-javaCreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-		.register((creativeTab) -> creativeTab.accept(ModItems.GUIDITE_SWORD));12You will also have to add a texture, item translation and item model. However, for the item model, you'll want to use the item/handheld model as your parent instead of the usual item/generated.
+@[code transcludeWith=:::8](@/reference/1.21.1/src/main/java/com/example/docs/item/ModItems.java)
 
-## Assets ​
-You will also have to add a texture, translation, client item, and item model. However, for the item model, you'll want to use the item/handheld model as your parent instead of the usual item/generated.
+You will also have to add a texture, item translation and item model. However, for the item model, you'll want to use the `item/handheld` model as your parent.
 
-For this example, we will be defining the following client item, model and texture for the "Guidite Sword" item:
+For this example, I will be using the following model and texture for the "Guidite Sword" item:
 
-Source CodeClient ItemItem ModelTextureINFOThis model can be data generated. For more information, see the documentation on generating item models.
+@[code](@/reference/1.21.1/src/main/resources/assets/example-mod/models/item/guidite_sword.json)
 
-javaitemModelGenerator.generateFlatItem(ModItems.GUIDITE_SWORD, ModelTemplates.FLAT_HANDHELD_ITEM);1A similar pattern applies to the "Guidite Axe" item.
+<DownloadEntry visualURL="/assets/develop/items/tools_0.png" downloadURL="/assets/develop/items/tools_0_small.png">Texture</DownloadEntry>
 
-Source CodeClient ItemItem ModelTexturejavaitemModelGenerator.generateFlatItem(ModItems.GUIDITE_AXE, ModelTemplates.FLAT_HANDHELD_ITEM);1
-## Tagging Tool Items ​
-PREREQUISITESFor more information, see the documentation on generating item tags.
+That's pretty much it! If you go in-game you should see your tool item(s) in the tools tab of the creative inventory menu.
 
-It's also recommended to place your tool in the appropriate item tags. Tools have their own individual tags, such as ItemTags.SWORDS, which are used for enchantability and other specific logic, like whether to apply sweeping damage.
-
-In your item tag provider, add the following lines to addTags:
-
-javavalueLookupBuilder(ItemTags.SWORDS)
-				.add(ModItems.GUIDITE_SWORD);
-valueLookupBuilder(ItemTags.AXES)
-				.add(ModItems.GUIDITE_AXE);1234That's pretty much it! If you go in-game you should see your tools in the "Tools and Utilities" tab of the creative inventory menu.
-
-Copied
+![Finished tools in inventory](/assets/develop/items/tools_1.png)

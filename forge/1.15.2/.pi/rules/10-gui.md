@@ -1,4 +1,4 @@
-﻿---
+---
 description: Client-Server separation and GUI (Forge 1.15.2)
 ---
 
@@ -52,12 +52,12 @@ if (FMLEnvironment.dist == Dist.CLIENT) {
 Player interacts
       │
       ▼
-Block#onBlockActivated (Server) ──► creates ITextComponent ──► openContainer (Server)
+Block#use (Server) ──► creates ITextComponent ──► openContainer (Server)
                                                        │
                                                        ▼
                                               Container + ContainerScreen pair
                                                        │
-                                               ContainerScreens.register()
+                                               ScreenManager.registerFactory()
                                                        │
                                                        ▼
                                                    Renders Screen
@@ -81,8 +81,10 @@ IF inventory with multiple slots
 ```java
 // 1. Define the Container class
 public class MyContainer extends Container {
-    public MyContainer(int windowId, PlayerInventory inv, IInteractionObject target) {
-        super(null, windowId);
+    // 工厂契约（IForgeContainerType.create(MyContainer::new)）的第三参是 PacketBuffer（IContainerFactory 签名），
+    // 不是 IInteractionObject —— 第三参类型不符则方法引用编译不过（W3-2 同族，2026-09-21 修）。
+    public MyContainer(int windowId, PlayerInventory inv, PacketBuffer data) {
+        super(MyContainers.MY_CONTAINER.get(), windowId);
         // slot layout...
     }
 
@@ -101,18 +103,18 @@ public class MyContainer extends Container {
 // 2. Register ContainerType
 public static final RegistryObject<ContainerType<MyContainer>> MY_CONTAINER =
     CONTAINERS.register("my_container",
-        () -> IForgeContainer.create().type(MyContainer::new).windowId().build(null)
+        () -> IForgeContainerType.create(MyContainer::new)
     );
 ```
 
 ## Screen registration (CLIENT ONLY)
 
 ```java
-@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     @SubscribeEvent
     public static void init(FMLClientSetupEvent event) {
-        ContainerScreens.register(MyContainers.MY_CONTAINER.get(), MyScreen::new);
+        ScreenManager.registerFactory(MyContainers.MY_CONTAINER.get(), MyScreen::new);
     }
 }
 ```
@@ -125,22 +127,22 @@ public class ClientSetup {
 private int syncData;
 
 @Override
-public NBTTagCompound getUpdatePacket() {
-    NBTTagCompound nbt = new NBTTagCompound();
+public CompoundNBT getUpdateTag() {
+    CompoundNBT nbt = super.getUpdateTag();
     nbt.putInt("syncData", syncData);
     return nbt;
 }
 
 @Override
-public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity pkt) {
-    syncData = pkt.getNbtCompound().getInt("syncData");
+public SUpdateTileEntityPacket getUpdatePacket() {
+    return new SUpdateTileEntityPacket(this.pos, -1, this.getUpdateTag());
 }
 
 // Set from server
 public void setSyncData(int value) {
     this.syncData = value;
-    this.markDirty();
-    this.world.notifyBlockUpdate(pos, getBlockState(), getBlockState(), 3);
+    this.setChanged(); // markDirty = MCP 层名，152 official TileEntity = setChanged（构件实证 2026-10-05）
+    this.level.notifyBlockUpdate(pos, getBlockState(), getBlockState(), 3); // TileEntity official 字段 = level（无 world/getWorld）
 }
 ```
 
@@ -149,18 +151,20 @@ public void setSyncData(int value) {
 ```java
 public class MyBlock extends Block {
     @Override
-    public boolean onBlockActivated(BlockState state, World world, BlockPos pos,
+    // official 构件实证（javap @1.15.2-31.2.50_mapped_official，2026-10-05）：右键回调 = use(...) 返回 ActionResultType；
+    // MCP 层旧形态的右键回调返回 boolean——本档 official 没有该形态（判死与正解见 02-block.mdc:13）
+    public ActionResultType use(BlockState state, World world, BlockPos pos,
             PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
-        if (!world.isRemote) {
+        if (!world.isClientSide) {
             NetworkHooks.openGui(
                 (ServerPlayerEntity) player,
                 new SimpleNamedContainerProvider(
                     (id, inv, p) -> new MyContainer(id, inv, target),
-                    Component.translatable("container.my_container")
+                    new TranslationTextComponent("container.my_container")
                 )
             );
         }
-        return true;
+        return ActionResultType.SUCCESS;
     }
 }
 ```
@@ -168,7 +172,7 @@ public class MyBlock extends Block {
 ## Common errors
 
 - ❌ Opening a Container on the server without a registered `ContainerType` → crash
-- ❌ `ContainerScreens.register()` called on server → `FMLClientSetupEvent` already prevents this, but guard with `@OnlyIn(Dist.CLIENT)`
+- ❌ `ScreenManager.registerFactory()` called on server → `FMLClientSetupEvent` already prevents this, but guard with `@OnlyIn(Dist.CLIENT)`
 - ❌ `transferStackInSlot` not implemented → Shift-click does nothing
 - ❌ Modifying world state in `Container` constructor → too early, use `onContainerOpened()`
 - ❌ Data set from client → must be set server-side only

@@ -20,7 +20,7 @@
 - ❌ 不要混用 Fabric 的 `fabric-loom` 插件和 Forge 的 `forge` 插件
 - ❌ 不要删除 `loom` 配置块中的必需行
 - ❌ 不要在 `minecraft {}` 块中修改版本号（应通过 `dependencies` 或 `mappings` 配置）
-- ❌ 不要在 `onInitialize()` 之外注册任何内容（Mixin 初始化除外）
+- ❌ 不要只 `new` 不 `Registry.register`；禁止先 `new` 再在 `static {}` 里 register。静态字段上的 `Registry.register` 合法，但必须在 `onInitialize()` 引用该类以触发加载
 
 #### 正确的构建命令
 
@@ -34,8 +34,8 @@
 # 仅重新编译资源文件
 ./gradlew processResources
 
-# 刷新 Loom（修复 mappings 问题后必需执行）
-./gradlew clean loom
+# 刷新映射后的源码（修复 mappings 问题后执行；任务名以 ./gradlew tasks 为准）
+./gradlew clean genSources
 
 # 在 IDEA 中同步项目后，使用 IDE 内置构建
 ```
@@ -92,7 +92,7 @@ IF 报错包含 "Could not find net.fabricmc:yarn"
 IF 报错包含 "Mixin injection failed"
   → 确认 fabric.mixins.json 格式正确
   → 确认 mixin 包的包名与 fabric.mixins.json 中的 package 一致
-  → 运行 ./gradlew clean loom
+  → 运行 ./gradlew clean genSources
 
 IF 报错包含 "No resource bundling found"
   → 这是正常的（非客户端打包时），可忽略
@@ -195,8 +195,8 @@ tasks.named('jar').configure {
 }
 ```
 
-- `id` 禁止包含 `-`，必须全小写
+- `id` 必须全小写；允许字母/数字/下划线/连字符（官方示例 `example-mod`）
 - `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
-- `entrypoints` 中的类必须实现 `FabricMod` 接口
+- `entrypoints` 中的类必须实现 `ModInitializer`（client 为 `ClientModInitializer`）
 - `depends` 中的 `fabricloader`、`minecraft` 是必需依赖
 - `environment`：`"*"` 表示全平台，`"client"` 仅客户端，`"server"` 仅服务端

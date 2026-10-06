@@ -1,4 +1,4 @@
-﻿---
+---
 name: mc-registry
 description: Minecraft Forge 注册系统。注册方块、物品、实体、方块实体等。触发词：注册、register、RegistryObject、DeferredRegister、ForgeRegistries、@Mod
 platform: forge
@@ -47,16 +47,16 @@ IF 需要在 mod constructor 执行前引用已注册对象
 |----------|---------------------|------|
 | 方块 | `ForgeRegistries.BLOCKS` | |
 | 物品 | `ForgeRegistries.ITEMS` | |
-| 方块实体 | `ForgeRegistries.BLOCKENTITIES` | |
-| 实体类型 | `ForgeRegistries.ENTITYTYPES` | |
+| 方块实体 | `ForgeRegistries.BLOCK_ENTITIES` | |
+| 实体类型 | `ForgeRegistries.ENTITIES` | 1.19+ 为 `ENTITY_TYPES` |
 | 生物群系 | `ForgeRegistries.BIOMES` | |
-| 声音事件 | `ForgeRegistries.SOUNDEVENTS` | |
+| 声音事件 | `ForgeRegistries.SOUND_EVENTS` | |
 | 附魔 | `ForgeRegistries.ENCHANTMENTS` | |
 | 药水 | `ForgeRegistries.POTIONS` | |
 
-## 注册 ItemBlock
+## 注册 BlockItem
 
-方块的 ItemBlock 与方块同名注册，Forge 自动关联：
+方块的 BlockItem 与方块同名注册，Forge 自动关联：
 
 ```java
 public static final RegistryObject<Item> MY_BLOCK_ITEM = ITEMS.register("my_block",
@@ -83,11 +83,11 @@ public class MyBlock extends Block implements EntityBlock {
 }
 
 // 注册 BlockEntityType
-public static final DeferredRegister<BlockEntityType<?>> BLOCKENTITIES =
-    DeferredRegister.create(ForgeRegistries.BLOCKENTITIES, MOD_ID);
+public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+    DeferredRegister.create(ForgeRegistries.BLOCK_ENTITIES, MOD_ID);
 
 public static final RegistryObject<BlockEntityType<MyBlockEntity>> MY_BLOCK_ENTITY =
-    BLOCKENTITIES.register("my_block",
+    BLOCK_ENTITIES.register("my_block",
         () -> BlockEntityType.Builder.of(MyBlockEntity::new, EXAMPLE_BLOCK.get())
             .build(null)
     );
@@ -108,13 +108,10 @@ public static final RegistryObject<Attribute> MY_ATTRIBUTE =
 // 在 mod 构造函数中
 ATTRIBUTES.register(modEventBus);
 
-// 实体上使用属性
-@Override
-protected void registerAttributes() {
-    super.registerAttributes();
-    this.getAttribute(ATTRIBUTES.get("my_attribute")).ifPresent(attr ->
-        this.getAttributeMap().registerAttribute(attr)
-    );
+// 自定义 Attribute 写进 createAttributes，再用 EntityAttributeCreationEvent.put
+public static AttributeSupplier.Builder createAttributes() {
+    return Mob.createMobAttributes()
+        .add(MY_ATTRIBUTE.get(), 100.0D);
 }
 ```
 

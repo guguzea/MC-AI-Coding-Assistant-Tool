@@ -3,8 +3,10 @@
  */
 import { existsSync, readdirSync, readFileSync } from "fs";
 import { join } from "path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
+import { openDatabaseSync } from "../utils/sqlite-runtime.js";
 import { resolveDataDir } from "../utils/path.js";
+import { parseJsonUtf8 } from "../utils/json-utf8.js";
 
 export interface RegistryJsonEntry {
   id: string;
@@ -29,7 +31,7 @@ export function vanillaRegistrySqlitePath(version: string): string {
 }
 
 function loadRegistryJson(filePath: string): RegistryJsonEntry[] {
-  const raw = JSON.parse(readFileSync(filePath, "utf8")) as unknown;
+  const raw = parseJsonUtf8(readFileSync(filePath, "utf8")) as unknown;
   if (Array.isArray(raw)) {
     return raw.filter((e): e is RegistryJsonEntry => typeof e === "object" && e !== null && "id" in e);
   }
@@ -55,23 +57,39 @@ export function buildRegistryIndex(
   }
   const sqlitePath = options?.sqlitePath ?? vanillaRegistrySqlitePath(version);
   if (existsSync(sqlitePath) && !options?.force) {
-    const db = new DatabaseSync(sqlitePath, { readOnly: true });
-    const rows = db.prepare("SELECT registry, COUNT(*) AS c FROM entries GROUP BY registry").all() as Array<{
-      registry: string;
-      c: number;
-    }>;
-    db.close();
-    const registries = rows.map((r) => ({ name: r.registry, count: r.c }));
-    return {
-      version,
-      sourceDir,
-      sqlitePath,
-      registries,
-      totalEntries: registries.reduce((s, r) => s + r.count, 0),
-    };
+    try {
+      const db = openDatabaseSync(sqlitePath, { readOnly: true });
+      try {
+        const metaRow = db.prepare("SELECT value FROM meta WHERE key = 'mcVersion'").get() as { value?: string } | undefined;
+        if (metaRow?.value && metaRow.value !== version) {
+          db.close();
+        } else if (metaRow?.value === version) {
+          const rows = db.prepare("SELECT registry, COUNT(*) AS c FROM entries GROUP BY registry").all() as Array<{
+            registry: string;
+            c: number;
+          }>;
+          db.close();
+          const registries = rows.map((r) => ({ name: r.registry, count: r.c }));
+          return {
+            version,
+            sourceDir,
+            sqlitePath,
+            registries,
+            totalEntries: registries.reduce((s, r) => s + r.count, 0),
+          };
+        } else {
+          db.close();
+        }
+      } catch (err) {
+        try { db.close(); } catch { /* ignore */ }
+        console.warn(`[registry] 复用 sqlite 失败，将重建: ${(err as Error).message}`);
+      }
+    } catch {
+      /* rebuild */
+    }
   }
 
-  const db = new DatabaseSync(sqlitePath);
+  const db = openDatabaseSync(sqlitePath);
   db.exec("DROP TABLE IF EXISTS entries");
   db.exec("DROP TABLE IF EXISTS meta");
   db.exec(`

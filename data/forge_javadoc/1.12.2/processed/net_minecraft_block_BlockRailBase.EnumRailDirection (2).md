@@ -1,1 +1,0 @@
-# BlockRailBase.EnumRailDirection

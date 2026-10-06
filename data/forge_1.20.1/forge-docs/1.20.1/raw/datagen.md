@@ -1,13 +1,15 @@
-# Data Generation
-
-> 来源：https://docs.minecraftforge.net/en/1.20.1/datagen
-> 版本：1.20.1
-
+---
+version: "1.20.1"
+forgeVersion: "47.2.0"
+chapter: "datagen"
+source: "https://docs.minecraftforge.net/en/1.20.1/datagen/"
+sourceType: mkdocs
+---
 # Data Generators
 
 Data generators are a way to programmatically generate the assets and data of mods. It allows the definition of the contents of these files in the code and their automatic generation, without worrying about the specifics.
 
-The data generator system is loaded by the main class `net.minecraft.data.Main`. Different command-line arguments can be passed to customize which mods&rsquo; data are gathered, what existing files are considered, etc. The class responsible for data generation is `net.minecraft.data.DataGenerator`.
+The data generator system is loaded by the main class `net.minecraft.data.Main`. Different command-line arguments can be passed to customize which mods’ data are gathered, what existing files are considered, etc. The class responsible for data generation is `net.minecraft.data.DataGenerator`.
 
 The default configurations in the MDK `build.gradle` adds the `runData` task for running the data generators.
 
@@ -48,10 +50,10 @@ The `GatherDataEvent` is fired on the mod event bus when the data generator is b
 
 - [`net.minecraftforge.common.data.LanguageProvider`](client/localization/) - for [language strings](https://minecraft.wiki/w/Language); implement `#addTranslations`
 - [`net.minecraftforge.common.data.SoundDefinitionsProvider`](client/sounds/) - for [`sounds.json`](https://minecraft.wiki/w/Sounds.json); implement `#registerSounds`
-- [`net.minecraftforge.client.model.generators.ModelProvider<?>`](client/modelproviders/) - for [models](../resources/client/models/); implement `#registerModels`<ul> <li>[`ItemModelProvider`](client/modelproviders/#itemmodelprovider) - for item models
+- [`net.minecraftforge.client.model.generators.ModelProvider<?>`](client/modelproviders/) - for [models](../resources/client/models/); implement `#registerModels` [`ItemModelProvider`](client/modelproviders/#itemmodelprovider) - for item models
 - [`BlockModelProvider`](client/modelproviders/#blockmodelprovider) - for block models
 
-<li>[`net.minecraftforge.client.model.generators.BlockStateProvider`](client/modelproviders/#block-state-provider) - for blockstate JSONs and their block and item models; implement `#registerStatesAndModels`
+[`net.minecraftforge.client.model.generators.BlockStateProvider`](client/modelproviders/#block-state-provider) - for blockstate JSONs and their block and item models; implement `#registerStatesAndModels`
 
 ### Server Data
 

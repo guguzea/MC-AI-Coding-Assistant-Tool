@@ -1,1 +1,17 @@
 # Util
+
+**Inheritance:** java.lang.Object → net.minecraft.util.Util
+
+## Class signature
+
+```java
+public class Util extends java.lang.Object
+```
+
+## Constructors
+
+- `Util()`
+
+## Methods
+
+- `static Util.EnumOS getOSType()`

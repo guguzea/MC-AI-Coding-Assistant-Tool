@@ -1,4 +1,4 @@
-﻿---
+---
 name: mc-block
 description: Minecraft Forge 方块开发。创建方块、方块实体、方块状态属性、实体方块接口。触发词：方块、Block、BlockEntity、EntityBlock、BlockBehaviour.Properties、方块实体
 platform: forge
@@ -38,7 +38,7 @@ IF 需要流体
 ## BlockBehaviour.Properties 常用配置
 
 ```java
-BlockBehaviour.Properties.of(Material.WOOD)
+BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
     .strength(1.5f, 6.0f)              // 硬度和抗爆性
     .requiresCorrectToolForDrops()       // 需要正确工具才能掉落
     .noOcclusion()                      // 不阻挡光影
@@ -47,17 +47,17 @@ BlockBehaviour.Properties.of(Material.WOOD)
     .isViewBlocking(...)                // 阻挡视角
     .hasPostProcess(...)               // 后处理效果
     .emissiveRendering(...)            // 自发光
-    .noLootTablePoolsBuilder()         // 无掉落表
+    .noLootTable()                   // 无掉落表（构件 javap 实证 2026-10-06：Properties 实名 = noLootTable()，无 "noLootTablePoolsBuilder"）
 ```
 
-## Decision: 物品形态（ItemBlock）
+## Decision: 物品形态（BlockItem）
 
 ```
 IF 方块在创意模式标签中有对应物品
-  → 注册同名 ItemBlock（Forge 自动关联显示）
+  → 注册同名 BlockItem（Forge 自动关联显示）
 
 IF 方块不应出现在物品栏（如空气、光源方块）
-  → 不注册 ItemBlock
+  → 不注册 BlockItem
 ```
 
 ## EntityBlock 方块

@@ -10,7 +10,7 @@
 
 - **必须使用 Java 17**（Fabric 1.19.x 要求；Java 21 仅在 Minecraft 1.21+ 才需要）
 - `build.gradle` 中声明 `java.toolchain.languageVersion = JavaLanguageVersion.of(17)` 或 `sourceCompatibility = JavaVersion.VERSION_17`
-- Gradle Wrapper 版本不低于 **Gradle 7.6**
+- Gradle Wrapper 使用 **Gradle 8.4**（Loom 1.0.18 配对 Gradle 8；禁止降到 7.5 / 7.6）
 - IDE（IDEA / VSCode）需配置相同的 JDK 版本
 
 ### Loom / Gradle 约束
@@ -34,8 +34,8 @@
 # 仅重新编译资源文件
 ./gradlew processResources
 
-# 刷新 Loom（修复 mappings 问题后必需执行）
-./gradlew clean loom
+# 刷新映射后的源码（修复 mappings 问题后执行；任务名以 ./gradlew tasks 为准）
+./gradlew clean genSources
 
 # 在 IDEA 中同步项目后，使用 IDE 内置构建
 ```
@@ -48,7 +48,7 @@
   minecraft_version=1.19.4
   yarn_mappings=1.19.4+build.2
   loader_version=0.14.21
-  fabric_api_version=0.76.1+1.19.4
+  fabric_api_version=0.87.2+1.19.4
   ```
 - **禁止**在 `build.gradle` 中直接写版本号，必须引用 `${minecraft_version}` 等属性
 
@@ -68,7 +68,7 @@
 ```
 IF 这是新项目（没有 build.gradle）
   → 使用 fabric/1.19.4/scaffold/ 中的模板生成项目骨架
-  → README_AI.md 包含每个文件的职责说明
+  → 本档 scaffold 无 README_AI.md；各文件职责见本文件「示例：正确的 build.gradle 结构（Fabric 1.19.4）」与「fabric.mod.json 字段说明」两节
 
 IF 这是已有项目
   → 读取 gradle.properties 获取版本配置
@@ -92,7 +92,7 @@ IF 报错包含 "Could not find net.fabricmc:yarn"
 IF 报错包含 "Mixin injection failed"
   → 确认 fabric.mixins.json 格式正确
   → 确认 mixin 包的包名与 fabric.mixins.json 中的 package 一致
-  → 运行 ./gradlew clean loom
+  → 运行 ./gradlew clean genSources
 
 IF 报错包含 "No resource bundling found"
   → 这是正常的（非客户端打包时），可忽略
@@ -104,7 +104,7 @@ IF 报错包含 "No resource bundling found"
 
 ```groovy
 plugins {
-    id 'fabric-loom' version '0.14-SNAPSHOT'
+    id 'fabric-loom' version '1.0.18'
     id 'maven-publish'
     id 'eclipse'
     id 'idea'
@@ -132,7 +132,7 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
     // Fabric API（选择性引入，* 表示兼容版本）
-    modImplementation "net.fabric.sdk:fabric-api:${project.fabric_api_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 processResources {
@@ -196,7 +196,7 @@ tasks.named('jar').configure {
 
 > **注意**：Fabric 1.19.4 的 `fabric.mod.json` **没有** `environment` 字段，这是 1.20+ 才引入的。
 
-- `id` 禁止包含 `-`，必须全小写
+- `id` 必须全小写；允许字母/数字/下划线/连字符（官方示例 `example-mod`）
 - `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
-- `entrypoints` 中的类必须实现 `FabricMod` 接口
+- `entrypoints` 中的类必须实现 `ModInitializer`（client 为 `ClientModInitializer`）
 - `depends` 中的 `fabricloader`、`minecraft` 是必需依赖

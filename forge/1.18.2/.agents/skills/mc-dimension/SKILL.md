@@ -1,10 +1,10 @@
-﻿---
+---
 name: mc-dimension
 description: 自定义维度、DimensionType、传送与跨维度逻辑。触发词：dimension、DimensionType、teleport
 platform: forge
 version: "1.18.2"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # mc-dimension

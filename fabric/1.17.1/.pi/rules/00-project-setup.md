@@ -1,4 +1,4 @@
-﻿---
+---
 description: 00 — 项目结构与构建
 ---
 
@@ -12,9 +12,9 @@ description: 00 — 项目结构与构建
 
 ### Java 版本
 
-- **必须使用 Java 17**（Fabric 1.17.1 要求；Java 21 仅在 Minecraft 1.21+ 才需要）
-- `build.gradle` 中声明 `java.toolchain.languageVersion = JavaLanguageVersion.of(17)` 或 `sourceCompatibility = JavaVersion.VERSION_17`
-- Gradle Wrapper 版本不低于 **Gradle 7.3**（适配 Loom 0.11-SNAPSHOT）
+- **必须使用 Java 16**（Minecraft 1.17.1 要求；Java 21 仅在 Minecraft 1.21+ 才需要）
+- `build.gradle` 中声明 `java.toolchain.languageVersion = JavaLanguageVersion.of(16)` 或 `sourceCompatibility = JavaVersion.VERSION_16`（A-43 更正：Minecraft 1.17.1 是 **Java 16** 时代，原写 17 与上一条自相矛盾）
+- Gradle Wrapper 版本不低于 **Gradle 7.3**（适配 Loom 0.10.31 —— A-43 更正：原写 0.11-SNAPSHOT，与 scaffold 实测钉值不符且 SNAPSHOT 不可复现）
 - IDE（IDEA / VSCode）需配置相同的 JDK 版本
 
 ### Loom / Gradle 约束
@@ -38,8 +38,8 @@ description: 00 — 项目结构与构建
 # 仅重新编译资源文件
 ./gradlew processResources
 
-# 刷新 Loom（修复 mappings 问题后必需执行）
-./gradlew clean loom
+# 刷新映射后的源码（修复 mappings 问题后执行；任务名以 ./gradlew tasks 为准）
+./gradlew clean genSources
 
 # 在 IDEA 中同步项目后，使用 IDE 内置构建
 ```
@@ -52,7 +52,7 @@ description: 00 — 项目结构与构建
   minecraft_version=1.17.1
   yarn_mappings=1.17.1+build.65
   loader_version=0.11.7
-  fabric_api_version=0.31.1+build.1
+  fabric_api_version=0.46.1+1.17
   ```
 - **禁止**在 `build.gradle` 中直接写版本号，必须引用 `${minecraft_version}` 等属性
 
@@ -88,7 +88,7 @@ IF 报错包含 "Could not resolve net.fabricmc"
   → 检查网络连接
 
 IF 报错包含 "Incompatible Java version"
-  → 确认使用 Java 17，不兼容 Java 8 或 Java 21
+  → 确认使用 Java 16，不兼容 Java 8 或 Java 21
 
 IF 报错包含 "Could not find net.fabricmc:yarn"
   → 确认 gradle.properties 中 yarn_mappings 版本格式正确（如 1.20.1+build.10）
@@ -96,7 +96,7 @@ IF 报错包含 "Could not find net.fabricmc:yarn"
 IF 报错包含 "Mixin injection failed"
   → 确认 fabric.mixins.json 格式正确
   → 确认 mixin 包的包名与 fabric.mixins.json 中的 package 一致
-  → 运行 ./gradlew clean loom
+  → 运行 ./gradlew clean genSources
 
 IF 报错包含 "No resource bundling found"
   → 这是正常的（非客户端打包时），可忽略
@@ -104,11 +104,11 @@ IF 报错包含 "No resource bundling found"
 
 ---
 
-## 示例：正确的 build.gradle 结构（Fabric 1.20.1）
+## 示例：正确的 build.gradle 结构（Fabric 1.17.1）
 
 ```groovy
 plugins {
-    id 'fabric-loom' version '0.11-SNAPSHOT'
+    id 'fabric-loom' version '0.10.31'
     id 'maven-publish'
     id 'eclipse'
     id 'idea'
@@ -193,14 +193,14 @@ tasks.named('jar').configure {
     "fabricloader": ">=0.11.0",
     "fabric-api": "*",
     "minecraft": ">=1.17.1",
-    "java": ">=17"
+    "java": ">=16"
   },
   "suggests": {}
 }
 ```
 
-- `id` 禁止包含 `-`，必须全小写
+- `id` 必须全小写；允许字母/数字/下划线/连字符（官方示例 `example-mod`）
 - `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
-- `entrypoints` 中的类必须实现 `FabricMod` 接口
+- `entrypoints` 中的类必须实现 `ModInitializer`（client 为 `ClientModInitializer`）
 - `depends` 中的 `fabricloader`、`minecraft` 是必需依赖
-- `environment`：`"*"` 表示全平台，`"client"` 仅客户端，`"server"` 仅服务端
+- `environment`：`"*"` 表示全平台，`"client"` 仅客户端，`"server"` 仅服务端（`fabric.mod.json` v1 schema 核心字段，本档 loader 0.11.7 支持；官方规范未列最低 loader 版本门槛，与 1.16.5 同口径）

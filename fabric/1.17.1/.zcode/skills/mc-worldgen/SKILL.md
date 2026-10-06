@@ -1,4 +1,4 @@
-﻿---
+---
 name: mc-worldgen
 description: configured/placed feature、biome modifier。触发词：worldgen、placed_feature
 platform: fabric
@@ -7,16 +7,34 @@ dependencies: []
 mappings: yarn
 ---
 
-# mc-worldgen
+# 世界生成（Fabric 1.17.1）
 
-> Wave D 技能骨架（fabric 1.17.1）。详细规则见对应 `.cursor/rules/` 与 MCP `search_fabric_docs` / 专题工具。
+loader-api：`addFeature` 仍是 **ConfiguredFeature** 的 `RegistryKey`（与 1.16.5 同形）。Yarn。
 
-## 快速入口
+```java
+// MY_CONFIGURED_FEATURE：示例名（本件自造，非 Fabric API 符号）= 指向数据包 configured_feature JSON 的 RegistryKey<ConfiguredFeature<?, ?>>
+public static final RegistryKey<ConfiguredFeature<?, ?>> MY_CONFIGURED_FEATURE = // 示例名，本件自造，没有任何 MC 符号叫 MY_CONFIGURED_FEATURE
+    RegistryKey.of(Registry.CONFIGURED_FEATURE_KEY, new Identifier(MOD_ID, "my_feature"));
 
-- 注册与生命周期：`mc-registry`、`01-registry.mdc`
-- 数据与资源：`mc-datagen`、`mc-datapack`、`generate_*` MCP 工具
-- 反模式：`fabric/1.17.1/knowledge/antipatterns/`
+BiomeModifications.addFeature(
+    BiomeSelectors.foundInOverworld(),
+    GenerationStep.Feature.VEGETAL_DECORATION,
+    MY_CONFIGURED_FEATURE  // 示例名，本件自造，没有任何 MC 符号叫 MY_CONFIGURED_FEATURE
+);
+```
 
-## 下一步
+已核：`addFeature` / `addStructure` / `addCarver(3 参含 GenerationStep.Carver)` / `addSpawn(..., SpawnGroup, ...)` / `create(Identifier)`。
 
-根据任务打开官方文档全文（`get_doc_full`）或社区短文（遵守 `community_knowledge/AGENT_USAGE.md`）。
+## Decision Flow
+
+```
+IF 1.18+ 写法
+→ 不得用 PlacedFeature：本档还没有（那是 1.18+ 别的版本的名字）
+IF 生物
+  → addSpawn
+```
+
+## 常见错误
+
+- ❌ `PlacedFeature` 当 addFeature 第三参
+- ❌ 26.1.2 Mojmap 名

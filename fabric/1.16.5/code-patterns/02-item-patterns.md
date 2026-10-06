@@ -1,4 +1,4 @@
-# 物品模式（Fabric 1.20.1）
+# 物品模式（Fabric 1.16.5）
 
 ## 模式 1：基础物品
 
@@ -9,8 +9,8 @@
 依赖: []
 扩展点: [BlockItem]
 ---
-private static final RegistrySupplier<Item> MY_ITEM = Registry.register(
-    Registries.ITEM,
+private static final Item MY_ITEM = Registry.register(
+    Registry.ITEM,
     new Identifier(MOD_ID, "my_item"),
     new Item(new Item.Settings().maxCount(64))
 );
@@ -25,8 +25,8 @@ private static final RegistrySupplier<Item> MY_ITEM = Registry.register(
 依赖: []
 扩展点: [StatusEffect]
 ---
-private static final RegistrySupplier<Item> MY_APPLE = Registry.register(
-    Registries.ITEM,
+private static final Item MY_APPLE = Registry.register(
+    Registry.ITEM,
     new Identifier(MOD_ID, "my_golden_apple"),
     new Item(new Item.Settings()
         .food(new FoodComponent.Builder()
@@ -51,16 +51,15 @@ private static final RegistrySupplier<Item> MY_APPLE = Registry.register(
 扩展点: [ToolMaterial]
 ---
 public enum MyToolMaterial implements ToolMaterial {
-    COPPER(2, 250, 6.0f, 2.0f, 15,
-        FabricToolTags.PICKAXES, () -> Items.COPPER_INGOT);
+    IRON_LIKE(2, 250, 6.0f, 2.0f, 14, Ingredient.ofItems(Items.IRON_INGOT));
 
-    // ... getDurability, getMiningSpeed, getAttackDamage, etc.
+    // getDurability, getMiningSpeedMultiplier, getAttackDamage, getMiningLevel, getEnchantability, getRepairIngredient
 }
 
-private static final RegistrySupplier<Item> COPPER_SWORD = Registry.register(
-    Registries.ITEM,
-    new Identifier(MOD_ID, "copper_sword"),
-    new SwordItem(MyToolMaterial.COPPER, 3, 1.6f,
+private static final Item IRON_LIKE_SWORD = Registry.register(
+    Registry.ITEM,
+    new Identifier(MOD_ID, "iron_like_sword"),
+    new SwordItem(MyToolMaterial.IRON_LIKE, 3, -2.4f,
         new Item.Settings().maxDamage(250))
 );
 ```
@@ -74,8 +73,8 @@ private static final RegistrySupplier<Item> COPPER_SWORD = Registry.register(
 依赖: []
 扩展点: [Custom behavior]
 ---
-private static final RegistrySupplier<Item> MY_HAMMER = Registry.register(
-    Registries.ITEM,
+private static final Item MY_HAMMER = Registry.register(
+    Registry.ITEM,
     new Identifier(MOD_ID, "my_hammer"),
     new Item(new Item.Settings().maxDamage(100)) {
         @Override
@@ -108,10 +107,10 @@ public class MyWandItem extends Item {
             // 服务端逻辑：给予效果、生成实体等
             player.addStatusEffect(
                 new StatusEffectInstance(StatusEffects.SPEED, 600, 0));
-            player.getItemStack(hand).damage(1, player,
+            player.getStackInHand(hand).damage(1, player,
                 (p) -> p.sendToolBreakStatus(hand));
         }
-        return TypedActionResult.success(player.getItemStack(hand));
+        return TypedActionResult.success(player.getStackInHand(hand));
     }
 }
 ```

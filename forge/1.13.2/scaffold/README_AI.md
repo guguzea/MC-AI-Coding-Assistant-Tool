@@ -37,8 +37,8 @@ minecraft_version=1.13.2
 forge_version=25.0.219
 
 # ---- Mappings（MCP SRG 格式）----
-mapping_channel=mcp
-mapping_version=1.13.2
+mapping_channel=snapshot
+mapping_version=20180921-1.13
 
 # ---- Mod 元数据 ----
 mod_id=examplemod          # 全部小写，禁止含 `-`
@@ -86,7 +86,7 @@ public void onBlocksRegistry(RegistryEvent.Register<Block> event) {
 // 定义物品（静态字段）
 public static final Item MY_ITEM = new Item(
     new Item.Properties()
-        .group(ItemGroup.TAB_MISC)
+        .group(ItemGroup.MISC)
         .maxStackSize(64)
 );
 
@@ -138,7 +138,7 @@ minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
 ### pack_format
 
-Forge 1.13.2 使用 `pack_format = 6`（在 pack.mcmeta 中）。
+Forge 1.13.2 使用 `pack_format = 4`（与同档 `pack.mcmeta:4` 一致；6 是 1.16.2+ 的号）。
 
 ---
 
@@ -191,3 +191,19 @@ side="BOTH"
 ```
 
 > **AI 注意**：`mods.toml` 中的 `modId`（如 `${mod_id}`）会在 Gradle 构建时替换为 `gradle.properties` 中的值。
+
+---
+
+## Gradle / ForgeGradle 3（本档不能用系统 Gradle 8 + JDK 17 直接 `properties`）
+
+`plugins { id 'net.minecraftforge.gradle' version '[3.2,3.3)' }` **永远解析不到**：Gradle plugin marker 线上只有 `3.0.196` / `3.0.197`（无 3.2.x）。
+
+本 scaffold 已按官方 **1.13.2-25.0.223 MDK** 落盘：`buildscript { classpath 'net.minecraftforge.gradle:ForgeGradle:3.+' }` + wrapper **Gradle 4.9** + `sourceCompatibility = 1.8` + forge `25.0.223` + mappings `snapshot 20180921-1.13`。需要 Java 8，不要用系统 Gradle 8/9。
+
+
+## 兼容声明（钉值）
+
+- 本目录 `gradle.properties` / `build.gradle` 里的版本钉值随 modloader 与工具链演进，**可能过期或与最新构建不兼容**。实测例：`fabric-language-kotlin` 1.14.1 要求 `fabricloader >=0.19.5`，而某档钉 0.19.3 时 `runClient` 在依赖解析阶段直接拒启（`Incompatible mods found!`，无崩溃报告）。
+- **钉值仅供参考，一律以实际解析结果与该 loader / 库的官方发布为准**；引用前按当前 maven / Modrinth 事实核对。
+- 发现钉值过期或有误，请提 issue：<https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues>
+

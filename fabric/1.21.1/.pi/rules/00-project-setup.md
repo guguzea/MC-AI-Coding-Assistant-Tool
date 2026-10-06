@@ -1,4 +1,4 @@
-﻿---
+---
 description: 00 — 项目结构与构建
 ---
 
@@ -38,8 +38,8 @@ description: 00 — 项目结构与构建
 # 仅重新编译资源文件
 ./gradlew processResources
 
-# 刷新 Loom（修复 mappings 问题后必需执行）
-./gradlew clean loom
+# 刷新映射后的源码（修复 mappings 问题后执行；任务名以 ./gradlew tasks 为准）
+./gradlew clean genSources
 
 # 在 IDEA 中同步项目后，使用 IDE 内置构建
 ```
@@ -52,7 +52,7 @@ description: 00 — 项目结构与构建
   minecraft_version=1.21.1
   yarn_mappings=1.21.1+build.2
   loader_version=0.16.9
-  fabric_api_version=0.200.1+build.3
+  fabric_api_version=0.115.6+1.21.1
   ```
 - **禁止**在 `build.gradle` 中直接写版本号，必须引用 `${minecraft_version}` 等属性
 
@@ -96,7 +96,7 @@ IF 报错包含 "Could not find net.fabricmc:yarn"
 IF 报错包含 "Mixin injection failed"
   → 确认 fabric.mixins.json 格式正确
   → 确认 mixin 包的包名与 fabric.mixins.json 中的 package 一致
-  → 运行 ./gradlew clean loom
+  → 运行 ./gradlew clean genSources
 
 IF 报错包含 "No resource bundling found"
   → 这是正常的（非客户端打包时），可忽略
@@ -108,7 +108,7 @@ IF 报错包含 "No resource bundling found"
 
 ```groovy
 plugins {
-    id 'fabric-loom' version '1.3-SNAPSHOT'
+    id 'fabric-loom' version '1.6-SNAPSHOT' // A-43 更正：原写 1.3-SNAPSHOT，与 scaffold 实测钉值多重矛盾 ⇒ 统一取 scaffold 实值（档位-版本对照未逐档上游核实，TODO）
     id 'maven-publish'
     id 'eclipse'
     id 'idea'
@@ -199,8 +199,8 @@ tasks.named('jar').configure {
 }
 ```
 
-- `id` 禁止包含 `-`，必须全小写
+- `id` 必须全小写；允许字母/数字/下划线/连字符（官方示例 `example-mod`）
 - `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
-- `entrypoints` 中的类必须实现 `FabricMod` 接口
+- `entrypoints` 中的类必须实现 `ModInitializer`（client 为 `ClientModInitializer`）
 - `depends` 中的 `fabricloader`、`minecraft` 是必需依赖
 - `environment`：`"*"` 表示全平台，`"client"` 仅客户端，`"server"` 仅服务端

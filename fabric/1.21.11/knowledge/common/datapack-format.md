@@ -2,22 +2,24 @@
 
 > Fabric 和 Forge 共享相同的数据包格式。本文件仅列出关键格式参考。
 >
-> **1.21.x Pack Format: `34`**
+> **资源包 pack_format: `75`**（wiki 1.21.11）。数据包数值勿写 34；未在本轮官方表给出 1.21.11 数据编号时，以 minecraft.wiki data pack 页为准。
 
 ## 目录结构
 
 ```
 src/main/resources/
 └── data/{namespace}/
-    ├── advancements/{id}.json
-    ├── loot_tables/{id}.json
-    ├── recipes/{id}.json
+    ├── advancement/{id}.json
+    ├── loot_table/{id}.json
+    ├── recipe/{id}.json
     ├── tags/
     │   ├── block/{id}.json
     │   ├── item/{id}.json
     │   └── entity_type/{id}.json
     └── dimension_type/{id}.json
 ```
+
+> 1.21 起这些分类目录名是**单数**（`advancement` / `loot_table` / `recipe` / `structure`），不要再抄 1.20.x 的复数写法；本档语料同形（`data/example-mod/loot_table/blocks/`、`data/example-mod/recipe/…`、`data/example-mod/advancement/get_dirt.json`），`mc-loottable` Skill 同口径。
 
 ## 配方格式
 

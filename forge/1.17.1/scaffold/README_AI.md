@@ -34,13 +34,12 @@ forge-1.17.1-mod/
 ```properties
 # ---- Minecraft / Forge 版本（必须与 Forge 版本匹配）----
 minecraft_version=1.17.1
-forge_version=37.1.0
+forge_version=37.1.1
 
 # ---- Mappings ----
-# official: MCP（默认，无参数名）
-# parchment: 社区映射（有参数名和 javadoc，推荐用于开发）
+# official: 官方 1.17.1 MDK 用 version: '1.17.1'（不是日期戳）
 mapping_channel=official
-mapping_version=20210624.103621
+mapping_version=1.17.1
 
 # ---- Mod 元数据 ----
 mod_id=examplemod          # 全部小写，禁止含 `-`
@@ -202,3 +201,10 @@ side="BOTH"                 # 加载侧：BOTH / CLIENT / SERVER
 ```
 
 > **AI 注意**：`mods.toml` 中的 `modId`（如 `${mod_id}`）会在 Gradle 构建时替换为 `gradle.properties` 中的值。不要手动修改 `mods.toml` 中的 `modId`，修改 `gradle.properties` 即可。
+
+## 兼容声明（钉值）
+
+- 本目录 `gradle.properties` / `build.gradle` 里的版本钉值随 modloader 与工具链演进，**可能过期或与最新构建不兼容**。实测例：`fabric-language-kotlin` 1.14.1 要求 `fabricloader >=0.19.5`，而某档钉 0.19.3 时 `runClient` 在依赖解析阶段直接拒启（`Incompatible mods found!`，无崩溃报告）。
+- **钉值仅供参考，一律以实际解析结果与该 loader / 库的官方发布为准**；引用前按当前 maven / Modrinth 事实核对。
+- 发现钉值过期或有误，请提 issue：<https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues>
+

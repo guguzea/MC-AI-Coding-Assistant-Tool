@@ -1,1 +1,22 @@
 # EntityAIEatGrass
+
+**Inheritance:** java.lang.Object → net.minecraft.entity.ai.EntityAIBase → net.minecraft.entity.ai.EntityAIEatGrass
+
+## Class signature
+
+```java
+public class EntityAIEatGrass extends EntityAIBase
+```
+
+## Constructors
+
+- `EntityAIEatGrass(EntityLiving grassEaterEntityIn)`
+
+## Methods
+
+- `boolean continueExecuting()`
+- `int getEatingGrassTimer()`
+- `void resetTask()`
+- `boolean shouldExecute()`
+- `void startExecuting()`
+- `void updateTask()`

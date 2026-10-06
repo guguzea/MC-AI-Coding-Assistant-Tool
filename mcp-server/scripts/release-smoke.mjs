@@ -10,9 +10,11 @@ import {
   mkdtempSync,
   rmSync,
   writeFileSync,
+  readFileSync,
   mkdirSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
+import { copyTree } from "../../scripts/_lib/copy-tree.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,10 +31,10 @@ const serverDir = join(staging, "mcp-server");
 const dataDir = join(staging, "data");
 
 mkdirSync(serverDir, { recursive: true });
-cpSync(join(REPO, "dist"), join(serverDir, "dist"), { recursive: true });
+copyTree(join(REPO, "dist"), join(serverDir, "dist"));
 cpSync(join(REPO, "package.json"), join(serverDir, "package.json"));
 cpSync(join(REPO, "package-lock.json"), join(serverDir, "package-lock.json"));
-cpSync(join(REPO, "node_modules"), join(serverDir, "node_modules"), { recursive: true });
+copyTree(join(REPO, "node_modules"), join(serverDir, "node_modules"));
 // Copy data (may take a while on full tree). Prefer MC_SKILL_SMOKE_DATA_LINK=1 to junction.
 if (process.env.MC_SKILL_SMOKE_DATA_LINK === "1") {
   // Windows junction / posix symlink for speed
@@ -44,7 +46,7 @@ if (process.env.MC_SKILL_SMOKE_DATA_LINK === "1") {
   }
 } else {
   console.log("Copying data/ into staging (set MC_SKILL_SMOKE_DATA_LINK=1 to junction)...");
-  cpSync(DATA, dataDir, { recursive: true });
+  copyTree(DATA, dataDir);
 }
 
 let nextId = 1;
@@ -104,10 +106,33 @@ try {
   });
 
   const list = await rpc("tools/list", {});
-  const names = (list.result?.tools ?? []).map((t) => t.name);
+  const tools = list.result?.tools ?? [];
+  const names = tools.map((t) => t.name);
   assert.ok(names.includes("search_fabric_docs"));
   assert.ok(names.includes("convert_mapping"));
-  assert.equal(names.length, 31);
+  assert.ok(names.includes("lookup_obfuscated"));
+  assert.ok(names.includes("get_minecraft_source"));
+  assert.ok(names.includes("validate_at"));
+  assert.ok(names.includes("validate_aw"));
+  assert.ok(names.includes("analyze_mod_jar"));
+  const registrySrc = readFileSync(join(REPO, "src", "tool-registry.ts"), "utf8");
+  const waveSrc = readFileSync(join(REPO, "src", "wave", "register.ts"), "utf8");
+  const expectedToolCount =
+    [...registrySrc.matchAll(/\.registerTool\(/g)].length +
+    [...waveSrc.matchAll(/server\.registerTool\(/g)].length;
+  assert.equal(names.length, expectedToolCount);
+
+  assert.ok(names.includes("download_official_mdk"));
+
+  const convertSchema = tools.find((t) => t.name === "convert_mapping")?.inputSchema;
+  const fromEnum = convertSchema?.properties?.from?.enum ?? convertSchema?.properties?.from?.anyOf;
+  const enumVals = Array.isArray(fromEnum)
+    ? fromEnum.flatMap((x) => (typeof x === "string" ? [x] : x?.enum ?? []))
+    : convertSchema?.properties?.from?.enum;
+  assert.ok(
+    Array.isArray(enumVals) && enumVals.includes("obfuscated") && enumVals.includes("intermediary"),
+    "convert_mapping schema must expose obfuscated/intermediary",
+  );
 
   const fabric = await rpc("tools/call", {
     name: "search_fabric_docs",
@@ -128,6 +153,46 @@ try {
   const yarnBody = JSON.parse(yarn.result.content[0].text);
   assert.equal(yarnBody.found, true);
   assert.ok(!(yarnBody.notes ?? []).join(" ").includes("JSON.parse"));
+
+  const obf = await rpc("tools/call", {
+    name: "convert_mapping",
+    arguments: {
+      from: "intermediary",
+      to: "obfuscated",
+      memberName: "method_6032",
+      version: "1.20.1",
+    },
+  });
+  const obfBody = JSON.parse(obf.result.content[0].text);
+  assert.equal(obfBody.found, true);
+  assert.equal(obfBody.converted, "er");
+
+  const lookup = await rpc("tools/call", {
+    name: "lookup_obfuscated",
+    arguments: { name: "method_6032", version: "1.20.1" },
+  });
+  const lookupBody = JSON.parse(lookup.result.content[0].text);
+  assert.equal(lookupBody.found, true);
+
+  const atMiss = await rpc("tools/call", {
+    name: "validate_at",
+    arguments: {
+      atContent: "public net.minecraft.world.entity.LivingEntity getHealth()F",
+      version: "1.20.1",
+    },
+  });
+  const atBody = JSON.parse(atMiss.result.content[0].text);
+  assert.ok(
+    atBody.action?.code === "CACHE_MISS" || atBody.found === false || Array.isArray(atBody.errors),
+    "validate_at should return CACHE_MISS or structured result",
+  );
+
+  const analyzeBad = await rpc("tools/call", {
+    name: "analyze_mod_jar",
+    arguments: { jarPath: "relative/not-absolute.jar" },
+  });
+  const analyzeBody = JSON.parse(analyzeBad.result.content[0].text);
+  assert.equal(analyzeBody.found, false);
 
   const rss = process.memoryUsage().rss;
   console.log(JSON.stringify({ ok: true, tools: names.length, rssMb: Math.round(rss / 1024 / 1024), staging }, null, 2));

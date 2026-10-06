@@ -1,0 +1,472 @@
+{
+  "slug": "collective",
+  "modId": "collective",
+  "id": "authored/lib-collective",
+  "role": "author_shared",
+  "source": {
+    "shard": "jsonl",
+    "dirs": [
+      "collective-fabric"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:25:19.329Z",
+  "versions": {
+    "1.16.5": {
+      "packages": [
+        "com.natamus.collective_fabric",
+        "com.natamus.collective_fabric.check",
+        "com.natamus.collective_fabric.config",
+        "com.natamus.collective_fabric.data",
+        "com.natamus.collective_fabric.events",
+        "com.natamus.collective_fabric.fabric.callbacks",
+        "com.natamus.collective_fabric.fakeplayer",
+        "com.natamus.collective_fabric.functions",
+        "com.natamus.collective_fabric.objects",
+        "com.natamus.collective_fabric.schematic",
+        "com.natamus.collective_fabric.util"
+      ],
+      "classes": [
+        "com.natamus.collective_fabric.check.RegisterMod",
+        "com.natamus.collective_fabric.CollectiveFabric",
+        "com.natamus.collective_fabric.config.CollectiveConfigHandler",
+        "com.natamus.collective_fabric.config.CollectiveModMenu",
+        "com.natamus.collective_fabric.config.DuskConfig",
+        "com.natamus.collective_fabric.data.GlobalObjects",
+        "com.natamus.collective_fabric.data.GlobalVariables",
+        "com.natamus.collective_fabric.events.CollectiveEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveAnimalEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveAnvilEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveBlockEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveChatEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveCommandEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveCropEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveEntityEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveExplosionEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveFurnaceEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveItemEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveLifecycleEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveMinecraftServerEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectivePlayerEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveRenderEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveSoundEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveSpawnEvents",
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveWorldEvents",
+        "com.natamus.collective_fabric.fakeplayer.FakePlayer",
+        "com.natamus.collective_fabric.fakeplayer.FakePlayerFactory",
+        "com.natamus.collective_fabric.functions.BlockFunctions",
+        "com.natamus.collective_fabric.functions.BlockPosFunctions",
+        "com.natamus.collective_fabric.functions.CommandFunctions",
+        "com.natamus.collective_fabric.functions.CompareBlockFunctions",
+        "com.natamus.collective_fabric.functions.CompareItemFunctions",
+        "com.natamus.collective_fabric.functions.ConfigFunctions",
+        "com.natamus.collective_fabric.functions.CropFunctions",
+        "com.natamus.collective_fabric.functions.DataFunctions",
+        "com.natamus.collective_fabric.functions.DateFunctions",
+        "com.natamus.collective_fabric.functions.DimensionFunctions",
+        "com.natamus.collective_fabric.functions.EntityFunctions",
+        "com.natamus.collective_fabric.functions.ExperienceFunctions",
+        "com.natamus.collective_fabric.functions.FABFunctions",
+        "com.natamus.collective_fabric.functions.FeatureFunctions",
+        "com.natamus.collective_fabric.functions.GameSettingsFunctions",
+        "com.natamus.collective_fabric.functions.HeadFunctions",
+        "com.natamus.collective_fabric.functions.ItemFunctions",
+        "com.natamus.collective_fabric.functions.JsonFunctions",
+        "com.natamus.collective_fabric.functions.MessageFunctions",
+        "com.natamus.collective_fabric.functions.NumberFunctions",
+        "com.natamus.collective_fabric.functions.PlayerFunctions",
+        "com.natamus.collective_fabric.functions.RayTraceFunctions",
+        "com.natamus.collective_fabric.functions.SignFunctions",
+        "com.natamus.collective_fabric.functions.SpawnEntityFunctions",
+        "com.natamus.collective_fabric.functions.StringFunctions",
+        "com.natamus.collective_fabric.functions.TaskFunctions",
+        "com.natamus.collective_fabric.functions.TileEntityFunctions",
+        "com.natamus.collective_fabric.functions.ToolFunctions",
+        "com.natamus.collective_fabric.functions.UUIDFunctions",
+        "com.natamus.collective_fabric.functions.WorldFunctions",
+        "com.natamus.collective_fabric.objects.RandomCollection",
+        "com.natamus.collective_fabric.objects.SAMObject",
+        "com.natamus.collective_fabric.objects.Triplet",
+        "com.natamus.collective_fabric.schematic.ParsedSchematicObject",
+        "com.natamus.collective_fabric.schematic.ParseSchematicFile",
+        "com.natamus.collective_fabric.schematic.Schematic",
+        "com.natamus.collective_fabric.schematic.SchematicBlockObject",
+        "com.natamus.collective_fabric.util.Reference"
+      ],
+      "methods": {
+        "com.natamus.collective_fabric.check.RegisterMod": [
+          "register(String, String, String, String)",
+          "initialProcess()",
+          "joinWorldProcess(World, PlayerEntity)"
+        ],
+        "com.natamus.collective_fabric.CollectiveFabric": [
+          "onInitialize()"
+        ],
+        "com.natamus.collective_fabric.config.CollectiveConfigHandler": [],
+        "com.natamus.collective_fabric.config.CollectiveModMenu": [
+          "getModConfigScreenFactory()"
+        ],
+        "com.natamus.collective_fabric.config.DuskConfig": [
+          "init(String, Class<?>)",
+          "write(String)",
+          "getScreen(Screen, String)",
+          "loadJson(Path, String)",
+          "requireNonNullElseGet(T, Supplier<? extends T>)"
+        ],
+        "com.natamus.collective_fabric.data.GlobalObjects": [],
+        "com.natamus.collective_fabric.data.GlobalVariables": [
+          "generateHashMaps()"
+        ],
+        "com.natamus.collective_fabric.events.CollectiveEvents": [
+          "onWorldLoad(ServerWorld)",
+          "onWorldTick(ServerWorld)",
+          "onEntityJoinLevel(World, Entity)"
+        ],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveAnimalEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveAnvilEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveBlockEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveChatEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveCommandEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveCropEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveEntityEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveExplosionEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveFurnaceEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveItemEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveLifecycleEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveMinecraftServerEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectivePlayerEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveRenderEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveSoundEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveSpawnEvents": [],
+        "com.natamus.collective_fabric.fabric.callbacks.CollectiveWorldEvents": [],
+        "com.natamus.collective_fabric.fakeplayer.FakePlayer": [
+          "method_19538()",
+          "method_24515()",
+          "method_7353(Text, boolean)",
+          "method_9203(Text, UUID)",
+          "method_7342(Stat<?>, int)",
+          "method_5679(DamageSource)",
+          "method_7256(PlayerEntity)",
+          "method_6078(DamageSource)",
+          "method_5773()",
+          "method_14213(ClientSettingsC2SPacket)"
+        ],
+        "com.natamus.collective_fabric.fakeplayer.FakePlayerFactory": [
+          "getMinecraft(ServerWorld)",
+          "get(ServerWorld, GameProfile)",
+          "unloadWorld(ServerWorld)"
+        ],
+        "com.natamus.collective_fabric.functions.BlockFunctions": [
+          "isSpecificBlock(Block, Block)",
+          "isSpecificBlock(Block, ItemStack)",
+          "isSpecificBlock(Block, World, BlockPos)",
+          "dropBlock(World, BlockPos)",
+          "isOneOfBlocks(List<Block>, Block)",
+          "isOneOfBlocks(List<Block>, ItemStack)",
+          "isOneOfBlocks(List<Block>, World, BlockPos)",
+          "isGrowBlock(Block)",
+          "isStoneTypeBlock(Block)",
+          "isFilledPortalFrame(BlockState)",
+          "blockToReadableString(Block, int)",
+          "blockToReadableString(Block)"
+        ],
+        "com.natamus.collective_fabric.functions.BlockPosFunctions": [
+          "getBlocksAround(BlockPos, boolean)",
+          "getBlocksNextToEachOther(World, BlockPos, List<Block>)",
+          "getBlocksNextToEachOther(World, BlockPos, List<Block>, int)",
+          "getBlocksNextToEachOtherMaterial(World, BlockPos, List<Material>)",
+          "getBlocksNextToEachOtherMaterial(World, BlockPos, List<Material>, int)",
+          "getSurfaceBlockPos(ServerWorld, int, int)",
+          "getSurfaceBlockPos(ServerWorld, int, int, boolean)",
+          "getCenterNearbyVillage(ServerWorld)",
+          "getNearbyVillage(ServerWorld, BlockPos)",
+          "getCenterNearbyBiome(ServerWorld, String)",
+          "getNearbyBiome(ServerWorld, BlockPos, String)",
+          "getCenterNearbyStructure(ServerWorld, StructureFeature<?>)",
+          "getNearbyStructure(ServerWorld, StructureFeature<?>, BlockPos)",
+          "getNearbyStructure(ServerWorld, StructureFeature<?>, BlockPos, int)",
+          "getCenterBiome(ServerWorld, Biome)",
+          "getBlockPlayerIsLookingAt(World, PlayerEntity, boolean)",
+          "getRandomCoordinatesInNearestUngeneratedChunk(ServerWorld, BlockPos)",
+          "isOnSurface(World, BlockPos)",
+          "isOnSurface(World, Vec3d)",
+          "withinDistance(BlockPos, BlockPos, int)",
+          "withinDistance(BlockPos, BlockPos, double)",
+          "getBlockPosFromHitResult(HitResult)"
+        ],
+        "com.natamus.collective_fabric.functions.CommandFunctions": [
+          "getRawCommandOutput(ServerWorld, Vec3d, String)"
+        ],
+        "com.natamus.collective_fabric.functions.CompareBlockFunctions": [
+          "isStoneBlock(Block)",
+          "isNetherStoneBlock(Block)",
+          "isTreeLeaf(Block, boolean)",
+          "isTreeLeaf(Block)",
+          "isTreeLog(Block)",
+          "isSapling(Block)",
+          "isDirtBlock(Block)",
+          "isPortalBlock(Block)",
+          "isAirOrOverwritableBlock(Block)"
+        ],
+        "com.natamus.collective_fabric.functions.CompareItemFunctions": [
+          "isSapling(Item)",
+          "isSapling(ItemStack)",
+          "isLog(Item)",
+          "isLog(ItemStack)",
+          "isPlank(Item)",
+          "isPlank(ItemStack)",
+          "isChest(Item)",
+          "isChest(ItemStack)",
+          "isStone(Item)",
+          "isStone(ItemStack)",
+          "isSlab(Item)",
+          "isSlab(ItemStack)"
+        ],
+        "com.natamus.collective_fabric.functions.ConfigFunctions": [
+          "getRawConfigValues(String)",
+          "getRawConfigValues(String, boolean)",
+          "getDictValues(String)",
+          "getDictValues(String, boolean)"
+        ],
+        "com.natamus.collective_fabric.functions.CropFunctions": [
+          "applyBonemeal(ItemStack, World, BlockPos, PlayerEntity)",
+          "growCrop(World, PlayerEntity, BlockState, BlockPos)",
+          "growCactus(World, BlockPos)",
+          "growSugarcane(World, BlockPos)",
+          "growVine(World, BlockPos)"
+        ],
+        "com.natamus.collective_fabric.functions.DataFunctions": [
+          "readStringFromURL(String)",
+          "getCurrentMinecraftVersion()",
+          "getGameDirectory()",
+          "getModDirectory()",
+          "getConfigDirectory()",
+          "getInstalledModJars()",
+          "setBit(byte, int, boolean)"
+        ],
+        "com.natamus.collective_fabric.functions.DateFunctions": [
+          "ymdhisToReadable(String)",
+          "getNowInYmdhis()"
+        ],
+        "com.natamus.collective_fabric.functions.DimensionFunctions": [
+          "getSimpleDimensionString(World)"
+        ],
+        "com.natamus.collective_fabric.functions.EntityFunctions": [
+          "isHorse(Entity)",
+          "isModdedVillager(String)",
+          "isModdedVillager(Entity)",
+          "isMilkable(Entity)",
+          "getEntityString(Entity)",
+          "nameEntity(Entity, String)",
+          "addPotionEffect(Entity, StatusEffect, Integer)",
+          "removePotionEffect(Entity, StatusEffect)",
+          "chargeEntity(Entity)",
+          "setEntityFlag(Entity, int, boolean)",
+          "resetMerchantOffers(VillagerEntity)",
+          "resetMerchantOffers(WanderingTraderEntity)",
+          "resetMerchantOffer(TradeOffer)",
+          "forceSetHealth(LivingEntity, float)",
+          "fishingHookHasCatch(FishingBobberEntity)",
+          "transferItemsBetweenEntities(Entity, Entity, boolean)",
+          "transferItemsBetweenEntities(Entity, Entity)",
+          "doesEntitySurviveThisDamage(PlayerEntity, int)",
+          "doesEntitySurviveThisDamage(LivingEntity, int)",
+          "isEntityFromSpawner(Entity)"
+        ],
+        "com.natamus.collective_fabric.functions.ExperienceFunctions": [
+          "canConsumeXp(PlayerEntity, int)",
+          "consumeXp(PlayerEntity, int)",
+          "getPlayerXP(PlayerEntity)",
+          "addPlayerXP(PlayerEntity, int)",
+          "getLevelForExperience(int)",
+          "xpBarCap(int)",
+          "getExperienceForLevel(int)"
+        ],
+        "com.natamus.collective_fabric.functions.FABFunctions": [
+          "getBlockEntitiesAroundPosition(World, BlockPos, Integer)",
+          "getAllTaggedTileEntityPositionsNearbyEntity(Tag<Block>, Integer, World, Entity)",
+          "getAllTaggedTileEntityPositionsNearbyPosition(Tag<Block>, Integer, World, BlockPos)",
+          "getAllTileEntityPositionsNearbyEntity(BlockEntityType<?>, Integer, World, Entity)",
+          "getAllTileEntityPositionsNearbyPosition(BlockEntityType<?>, Integer, World, BlockPos)",
+          "getRequestedBlockAroundEntitySpawn(Block, Integer, Double, World, Entity)",
+          "updatePlacedBlock(Block, BlockPos, World)"
+        ],
+        "com.natamus.collective_fabric.functions.FeatureFunctions": [
+          "placeBonusChest(World, BlockPos)"
+        ],
+        "com.natamus.collective_fabric.functions.GameSettingsFunctions": [
+          "setGamma(GameOptions, double)",
+          "getGamma(GameOptions)"
+        ],
+        "com.natamus.collective_fabric.functions.HeadFunctions": [
+          "getPlayerHead(String, Integer)",
+          "getTexturedHead(String, String, String, Integer)",
+          "hasStandardHead(String)"
+        ],
+        "com.natamus.collective_fabric.functions.ItemFunctions": [
+          "generateEntityDropsFromLootTable(World)",
+          "isTool(ItemStack)",
+          "shrinkGiveOrDropItemStack(PlayerEntity, Hand, ItemStack, ItemStack)",
+          "giveOrDropItemStack(PlayerEntity, ItemStack)",
+          "itemHurtBreakAndEvent(ItemStack, ServerPlayerEntity, Hand, int)",
+          "isStoneTypeItem(Item)",
+          "itemToReadableString(Item, int)",
+          "itemToReadableString(Item)",
+          "getNBTStringFromItemStack(ItemStack)",
+          "getNBTStringFromItemStack(ItemStack, boolean)"
+        ],
+        "com.natamus.collective_fabric.functions.JsonFunctions": [
+          "JsonStringToHashMap(String)",
+          "HashMapToJsonString(HashMap<String, String>)"
+        ],
+        "com.natamus.collective_fabric.functions.MessageFunctions": [
+          "sendMessage(ServerCommandSource, MutableText)",
+          "sendMessage(PlayerEntity, MutableText)",
+          "sendMessage(ServerCommandSource, String, Formatting)",
+          "sendMessage(PlayerEntity, String, Formatting)",
+          "sendMessage(ServerCommandSource, String, Formatting, boolean)",
+          "sendMessage(PlayerEntity, String, Formatting, boolean)",
+          "sendMessage(ServerCommandSource, String, Formatting, String)",
+          "sendMessage(PlayerEntity, String, Formatting, String)",
+          "sendMessage(ServerCommandSource, String, Formatting, boolean, String)",
+          "sendMessage(ServerCommandSource, MutableText, boolean)",
+          "sendMessage(PlayerEntity, String, Formatting, boolean, String)",
+          "sendMessage(PlayerEntity, MutableText, boolean)",
+          "broadcastMessage(World, String, Formatting)",
+          "broadcastMessage(World, MutableText)",
+          "sendMessageToPlayersAround(World, BlockPos, int, String, Formatting)",
+          "sendMessageToPlayersAround(World, BlockPos, int, MutableText)"
+        ],
+        "com.natamus.collective_fabric.functions.NumberFunctions": [
+          "getEnchantingTableLevel(int, int)",
+          "moveToZero(int)",
+          "isNumeric(String)"
+        ],
+        "com.natamus.collective_fabric.functions.PlayerFunctions": [
+          "respawnPlayer(World, PlayerEntity)",
+          "matchPlayer(PlayerEntity, String)",
+          "matchPlayer(World, String)",
+          "isHoldingWater(PlayerEntity)",
+          "isJoiningWorldForTheFirstTime(PlayerEntity, String)",
+          "isJoiningWorldForTheFirstTime(PlayerEntity, String, boolean)",
+          "getSpawnPoint(World, PlayerEntity)",
+          "getSpawnVec(World, PlayerEntity)",
+          "getOtherHand(Hand)",
+          "getPlayerGearString(PlayerEntity)",
+          "getPlayerGearStringFromHashMap(HashMap<String, ItemStack>)",
+          "setPlayerGearFromString(PlayerEntity, String)"
+        ],
+        "com.natamus.collective_fabric.functions.RayTraceFunctions": [
+          "rayTrace(World, PlayerEntity, boolean)"
+        ],
+        "com.natamus.collective_fabric.functions.SignFunctions": [
+          "getSignText(SignBlockEntity)"
+        ],
+        "com.natamus.collective_fabric.functions.SpawnEntityFunctions": [
+          "spawnEntityOnNextTick(ServerWorld, Entity)",
+          "startRidingEntityOnNextTick(ServerWorld, Entity, Entity)"
+        ],
+        "com.natamus.collective_fabric.functions.StringFunctions": [
+          "sendMessage(ServerCommandSource, String, Formatting)",
+          "sendMessage(PlayerEntity, String, Formatting)",
+          "sendMessage(ServerCommandSource, String, Formatting, boolean)",
+          "sendMessage(PlayerEntity, String, Formatting, boolean)",
+          "sendMessage(ServerCommandSource, String, Formatting, String)",
+          "sendMessage(PlayerEntity, String, Formatting, String)",
+          "sendMessage(ServerCommandSource, String, Formatting, boolean, String)",
+          "sendMessage(PlayerEntity, String, Formatting, boolean, String)",
+          "broadcastMessage(World, String, Formatting)",
+          "sendMessageToPlayersAround(World, BlockPos, int, String, Formatting)",
+          "capitalizeFirst(String)",
+          "capitalizeEveryWord(String)",
+          "escapeSpecialRegexChars(String)",
+          "getRandomName(boolean, boolean)",
+          "getPCLocalTime(boolean, boolean)",
+          "sequenceCount(String, String)",
+          "joinListWithCommaAnd(List<String>)"
+        ],
+        "com.natamus.collective_fabric.functions.TaskFunctions": [
+          "enqueueImmediateTask(World, Runnable, boolean)",
+          "enqueueTask(World, Runnable, int)"
+        ],
+        "com.natamus.collective_fabric.functions.TileEntityFunctions": [
+          "updateTileEntity(World, BlockPos)",
+          "updateTileEntity(World, BlockPos, BlockEntity)",
+          "updateTileEntity(World, BlockPos, BlockState, BlockEntity)",
+          "setMobSpawnerDelay(MobSpawnerLogic, int)",
+          "resetMobSpawnerDelay(MobSpawnerLogic, int, int)",
+          "resetMobSpawnerDelay(MobSpawnerLogic)"
+        ],
+        "com.natamus.collective_fabric.functions.ToolFunctions": [
+          "isTool(ItemStack)",
+          "isSword(ItemStack)",
+          "isBow(ItemStack)",
+          "isPickaxe(ItemStack)",
+          "isAxe(ItemStack)",
+          "isShovel(ItemStack)",
+          "isHoe(ItemStack)",
+          "isShears(ItemStack)"
+        ],
+        "com.natamus.collective_fabric.functions.UUIDFunctions": [
+          "oldIdToIntArray(String)"
+        ],
+        "com.natamus.collective_fabric.functions.WorldFunctions": [
+          "setWorldTime(ServerWorld, Integer)",
+          "getTotalTimePassed(ServerWorld)",
+          "getTotalDaysPassed(ServerWorld)",
+          "getWorldTime(ServerWorld)",
+          "getWorldDimensionName(World)",
+          "isOverworld(World)",
+          "isNether(World)",
+          "isEnd(World)",
+          "getWorldIfInstanceOfAndNotRemote(WorldAccess)",
+          "getWorldPath(ServerWorld)"
+        ],
+        "com.natamus.collective_fabric.objects.RandomCollection": [
+          "add(double, E)",
+          "next()"
+        ],
+        "com.natamus.collective_fabric.objects.SAMObject": [],
+        "com.natamus.collective_fabric.objects.Triplet": [
+          "getFirst()",
+          "getSecond()",
+          "getThird()"
+        ],
+        "com.natamus.collective_fabric.schematic.ParsedSchematicObject": [
+          "placeBlockEntitiesInWorld(World)",
+          "getBlockEntities(World)"
+        ],
+        "com.natamus.collective_fabric.schematic.ParseSchematicFile": [
+          "getParsedSchematicObject(InputStream, World, BlockPos, int, boolean)",
+          "getParsedSchematicObject(InputStream, World, BlockPos, int, boolean, boolean)"
+        ],
+        "com.natamus.collective_fabric.schematic.Schematic": [
+          "isOldVersion()",
+          "getBlockState(BlockPos)",
+          "getSize()",
+          "getBlocks()",
+          "getStateFromID(int)",
+          "getBlockEntities()",
+          "getEntityRelativePosPairs()",
+          "getTileEntity(BlockPos)",
+          "getBlockPosFromCompoundTag(NbtCompound)",
+          "getWidth()",
+          "getHeight()",
+          "getLength()",
+          "getOffsetX()",
+          "getOffsetY()",
+          "getOffsetZ()"
+        ],
+        "com.natamus.collective_fabric.schematic.SchematicBlockObject": [
+          "getPosition()",
+          "getState()",
+          "getPositionWithOfsset(int, int, int)"
+        ],
+        "com.natamus.collective_fabric.util.Reference": []
+      },
+      "sampleCount": 65
+    }
+  },
+  "classCount": 65,
+  "methodCount": 260
+}

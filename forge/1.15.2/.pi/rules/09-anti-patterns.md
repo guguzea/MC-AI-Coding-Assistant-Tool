@@ -1,4 +1,4 @@
-﻿---
+---
 description: 09 — 反模式库
 ---
 
@@ -23,14 +23,13 @@ public MyEntity(EntityType<?> type, World world) {
 
 **错误症状**：`NullPointerException` 或属性不生效
 
-**正确方案**：使用 `DeferredRegister<Attribute>` + modEventBus（在 mod 构造函数中完成）
+**正确方案**：在 `registerAttributes()` 里设置基值，不要 `ForgeRegistries.ATTRIBUTES`（1.16+）。
 
 ```java
-public static final DeferredRegister<Attribute> ATTRIBUTES =
-    DeferredRegister.create(ForgeRegistries.ATTRIBUTES, MOD_ID);
-
-public static void register(IEventBus eventBus) {
-    ATTRIBUTES.register(eventBus);
+@Override
+protected void registerAttributes() {
+    super.registerAttributes();
+    this.getAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(20.0D);
 }
 ```
 
@@ -84,7 +83,7 @@ private static final String MOD_ID = "examplemod";
 ```java
 // 错误
 @Override
-public void read(NBTTagCompound nbt) {
+public void read(CompoundNBT nbt) {
     super.read(nbt);
     BlockState state = world.getBlockState(pos); // ❌ world 可能为 null 或 world 未完全加载
     if (state.getBlock() == Blocks.DIAMOND_BLOCK) {
@@ -95,7 +94,7 @@ public void read(NBTTagCompound nbt) {
 
 **错误症状**：`NullPointerException`，游戏崩溃在 `TileEntity.read`
 
-**正确方案**：在 `markDirty()` 或单独的同步方法中处理需要世界数据的逻辑
+**正确方案**：在 `setChanged()` 或单独的同步方法中处理需要世界数据的逻辑
 
 ---
 
@@ -138,7 +137,7 @@ public void invalidate() {
 @SubscribeEvent
 public static void onMessage(MyMessage message, Supplier<NetworkEvent.Context> ctx) {
     ServerPlayerEntity player = ctx.get().getSender();
-    player.getEntityWorld().setBlockState(player.getPosition(), Blocks.AIR.getDefaultState()); // ❌ 不安全
+    player.getCommandSenderWorld().setBlock(player.getCommandSenderBlockPosition(), Blocks.AIR.defaultBlockState(), 2); // ❌ 不安全
 }
 ```
 
@@ -152,7 +151,7 @@ public static void onMessage(MyMessage message, Supplier<NetworkEvent.Context> c
     ctx.get().enqueueWork(() -> {
         ServerPlayerEntity player = ctx.get().getSender();
         if (player != null) {
-            player.getEntityWorld().setBlockState(player.getPosition(), Blocks.AIR.getDefaultState());
+            player.getCommandSenderWorld().setBlock(player.getCommandSenderBlockPosition(), Blocks.AIR.defaultBlockState(), 2);
         }
     });
     ctx.get().setPacketHandled(true);
@@ -172,12 +171,12 @@ channel.sendToServer(new SyncFieldMessage("field3", value3)); // ❌ 高网络�
 
 **错误症状**：网络阻塞，服务器卡顿，玩家感受到明显延迟
 
-**正确方案**：使用 `NBTTagCompound` 或自定义 `PacketBuffer` 批量序列化
+**正确方案**：使用 `CompoundNBT` 或自定义 `PacketBuffer` 批量序列化
 
 ```java
 // 正确：单次批量同步
-public class SyncAllDataMessage implements IMessage {
-    private NBTTagCompound data;
+public class SyncAllDataMessage {
+    private CompoundNBT data;
 
     public void toBytes(PacketBuffer buf) {
         buf.writeCompoundTag(data);
@@ -236,7 +235,7 @@ public void onServerTick(TickEvent.ServerTickEvent event) {
 // 错误（客户端代码）
 @SubscribeEvent
 public void onRender(RenderGameOverlayEvent.Post event) {
-    world.setBlockState(pos, Blocks.DIRT.getDefaultState()); // ❌ 禁止在渲染线程修改世界
+    world.setBlock(pos, Blocks.DIRT.defaultBlockState(), 3); // ❌ 禁止在渲染线程修改世界
 }
 ```
 
@@ -262,7 +261,7 @@ public void onRender(RenderGameOverlayEvent.Post event) {
 // 错误
 @SubscribeEvent
 public static void onClientSetup(FMLClientSetupEvent event) {
-    world.setBlockState(pos, Blocks.DIRT.getDefaultState()); // ❌ 禁止在客户端修改世界数据
+    world.setBlock(pos, Blocks.DIRT.defaultBlockState(), 3); // ❌ 禁止在客户端修改世界数据
 }
 ```
 

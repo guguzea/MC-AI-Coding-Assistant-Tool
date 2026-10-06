@@ -1,10 +1,28 @@
 ---
 title: "NettyPacketDecoder"
-description: ""
+description: "public class NettyPacketDecoder extends io.netty.handler.codec.ByteToMessageDecoder"
 package: "net/minecraft/network"
 version: "1.9.4"
+forgeBuild: "12.17.0.2051"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.9.4-12.17.0.2051/net/minecraft/network/NettyPacketDecoder.html"
 sourceType: javadoc
 ---
 
 # NettyPacketDecoder
+
+**Inheritance:** java.lang.Object → io.netty.channel.ChannelHandlerAdapter → io.netty.channel.ChannelInboundHandlerAdapter → io.netty.handler.codec.ByteToMessageDecoder → net.minecraft.network.NettyPacketDecoder
+
+## Class signature
+
+```java
+public class NettyPacketDecoder extends io.netty.handler.codec.ByteToMessageDecoder
+```
+
+## Constructors
+
+- `NettyPacketDecoder(EnumPacketDirection direction)`
+
+## Methods
+
+- `protected void decode(io.netty.channel.ChannelHandlerContext p_decode_1_, io.netty.buffer.ByteBuf p_decode_2_, java.util.List<java.lang.Object> p_decode_3_)`

@@ -1,10 +1,29 @@
 ---
 title: "RenderWitherSkull"
-description: ""
+description: "public class RenderWitherSkull extends Render<EntityWitherSkull>"
 package: "net/minecraft/client/renderer/tileentity"
 version: "1.9.4"
+forgeBuild: "12.17.0.2051"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.9.4-12.17.0.2051/net/minecraft/client/renderer/tileentity/RenderWitherSkull.html"
 sourceType: javadoc
 ---
 
 # RenderWitherSkull
+
+**Inheritance:** java.lang.Object → net.minecraft.client.renderer.entity.Render<EntityWitherSkull> → net.minecraft.client.renderer.tileentity.RenderWitherSkull
+
+## Class signature
+
+```java
+public class RenderWitherSkull extends Render<EntityWitherSkull>
+```
+
+## Methods
+
+- `void doRender(EntityWitherSkull entity, double x, double y, double z, float entityYaw, float partialTicks)`
+- `protected ResourceLocation getEntityTexture(EntityWitherSkull entity)`
+
+## Fields
+
+- `RenderWitherSkull`

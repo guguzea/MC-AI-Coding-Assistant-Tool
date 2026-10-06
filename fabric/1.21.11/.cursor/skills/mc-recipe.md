@@ -1,6 +1,6 @@
 ---
 name: mc-recipe
-description: Fabric 配方系统。ShapedRecipeJsonBuilder、ShapelessRecipeJsonBuilder。触发词：配方、Recipe、ShapedRecipe、ShapelessRecipe
+description: Fabric 配方系统。ShapedRecipeJsonBuilder / FabricRecipeProvider。触发词：配方、Recipe、ShapedRecipe、ShapelessRecipe
 platform: fabric
 version: "1.21.11"
 dependencies: []
@@ -11,35 +11,49 @@ mappings: yarn
 
 ## 快速开始
 
-通过 DataGen 生成配方（推荐），或手动注册。
+通过 DataGen 生成配方（推荐），或手写 JSON。
 
 ### 通过 DataGen（推荐）
 
 ```java
-// 在 DataGeneratorInitializer 中
-public class MyRecipeProvider implements DataStreamOutputSupplier.Writer {
+public class MyRecipeProvider extends FabricRecipeProvider {
+    public MyRecipeProvider(FabricDataOutput output,
+                            CompletableFuture<RegistryWrapper.WrapperLookup> registriesFuture) {
+        super(output, registriesFuture);
+    }
+
+    // 1.21.11：子类只造 vanilla 生成器，配方在返回对象的无参 generate() 里
     @Override
-    public void generate(RegistryWrapper.WrapperLookup registries,
-                         DataGenerator.GeneratorOutput output,
-                         ExistingFileHelper existingFileHelper) {
-        offerShapedRecipe(output, "my_recipe", MY_ITEM.get(), """
-            AAA
-            A A
-            AAA
-            """,
-            Map.of('A', Registries.ITEM.getId(Items.DIAMOND))
-        );
+    protected RecipeGenerator getRecipeGenerator(RegistryWrapper.WrapperLookup registries,
+                                                 RecipeExporter exporter) {
+        return new RecipeGenerator(registries, exporter) {
+            @Override
+            protected void generate() {
+                RegistryEntryLookup<Item> items = registries.getOrThrow(RegistryKeys.ITEM);
+                ShapedRecipeJsonBuilder.create(items, RecipeCategory.MISC, MY_ITEM) // MY_ITEM：本件自造的示例物品常量（没有外部声明出处；换成你自己注册的 Item 常量）
+                    .pattern("AAA")
+                    .pattern("A A")
+                    .pattern(" A ")
+                    .input('A', Items.DIAMOND)
+                    .criterion(hasItem(Items.DIAMOND), conditionsFromItem(Items.DIAMOND))
+                    .offerTo(exporter, RegistryKey.of(RegistryKeys.RECIPE,
+                        Identifier.of("examplemod", "my_item")));
+            }
+        };
     }
 }
 ```
 
+完整口径与 Yarn↔Mojmap 对照见规则 `07-datagen` 「生成配方」。
+
+在 `DataGeneratorEntrypoint` 里 `addProvider(MyRecipeProvider::new)`（1.18.2）或 `pack.addProvider(MyRecipeProvider::new)`（1.19.4+）。不要 `DataGeneratorInitializer`。
+
 ### 手动注册（不推荐）
 
 ```java
-// 在 onInitialize() 中
 @Override
 public void onInitialize() {
-    // 手动注册（通常不推荐，数据包更灵活）
+    // 通常不推荐，数据包更灵活
 }
 ```
 
@@ -50,7 +64,7 @@ IF 使用配方数据
   → DataGen 生成配方 JSON
 
 IF 在代码中动态创建配方
-  → 手动注册（仅用于自定义逻辑）
+  → 仅用于自定义逻辑
 ```
 
 ## 扩展点

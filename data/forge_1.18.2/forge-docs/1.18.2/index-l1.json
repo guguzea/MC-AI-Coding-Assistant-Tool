@@ -3,7 +3,7 @@
     "id": "1.18.2/advanced_accesstransformers",
     "version": "1.18.2",
     "label": "Access Transformers",
-    "url": "https://docs.readthedocs.net/en/1.18.x/advanced/accesstransformers/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/advanced/accesstransformers/",
     "tags": [
       "advanced"
     ],
@@ -22,7 +22,7 @@
       {
         "title": "Access Modifiers",
         "level": 2,
-        "summary": "Access modifiers specify to what new member visibility the given target will be transformed to. In decreasing order of visibility: - <li>public - visible to all classes inside and outside its packa..."
+        "summary": "Access modifiers specify to what new member visibility the given target will be transformed to. In decreasing order of visibility: - public - visible to all classes inside and outside its package -..."
       },
       {
         "title": "Targets and Directives",
@@ -40,7 +40,7 @@
     "id": "1.18.2/blockentities",
     "version": "1.18.2",
     "label": "BlockEntities",
-    "url": "https://docs.readthedocs.net/en/1.18.x/blockentities/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/blockentities/",
     "tags": [
       "block"
     ],
@@ -52,24 +52,24 @@
         "summary": "Block Entities are created and removed dynamically and as such are not registry objects on their own. In order to create a BlockEntity, you need to extend the BlockEntity class."
       },
       {
-        "title": "Creating a `BlockEntity",
+        "title": "Creating a `BlockEntity`",
         "level": 2,
-        "summary": "To create a <code>BlockEntity and attach it to a Block, the EntityBlock interface must be implemented on your Block subclass."
+        "summary": "To create a BlockEntity and attach it to a Block, the EntityBlock interface must be implemented on your Block subclass."
       },
       {
-        "title": "Storing Data within your `BlockEntity",
+        "title": "Storing Data within your `BlockEntity`",
         "level": 2,
-        "summary": "In order to save data, override the following two methods: `` BlockEntity#saveAdditional(CompoundTag tag) BlockEntity#load(CompoundTag tag) ` These methods are called whenever the <code>LevelChunk ..."
+        "summary": "In order to save data, override the following two methods: BlockEntity#load(CompoundTag tag) [CODE_BLOCK]"
       },
       {
-        "title": "Ticking `BlockEntities",
+        "title": "Ticking `BlockEntities`",
         "level": 2,
-        "summary": "If you need a ticking <code>BlockEntity, for example to keep track of the progress during a smelting process, another method must be implemented and overridden within EntityBlock: EntityBlock#getTi..."
+        "summary": "If you need a ticking BlockEntity, for example to keep track of the progress during a smelting process, another method must be implemented and overridden within EntityBlock: EntityBlock#getTicker(L..."
       },
       {
         "title": "Synchronizing the Data to the Client",
         "level": 2,
-        "summary": "There are three ways of syncing data to the client: synchronizing on chunk load, on block updates, and with a custom network message."
+        "summary": "There are three ways of syncing data to the client: synchronizing on chunk load, on block updates, and with a custom network message. For this you need to override"
       }
     ]
   },
@@ -77,16 +77,16 @@
     "id": "1.18.2/blockentities_ber",
     "version": "1.18.2",
     "label": "BlockEntityRenderer",
-    "url": "https://docs.readthedocs.net/en/1.18.x/blockentities/ber/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/blockentities/ber/",
     "tags": [
       "block"
     ],
-    "firstParagraph": "To create a BER, create a class that inherits from BlockEntityRenderer. It takes a generic argument specifying the block&rsquo;s BlockEntity class.",
+    "firstParagraph": "To create a BER, create a class that inherits from BlockEntityRenderer. It takes a generic argument specifying the block’s BlockEntity class. The generic argument is used in the BER’s render method.",
     "sections": [
       {
         "title": "Creating a BER",
         "level": 2,
-        "summary": "To create a BER, create a class that inherits from BlockEntityRenderer. It takes a generic argument specifying the block&rsquo;s BlockEntity class."
+        "summary": "To create a BER, create a class that inherits from BlockEntityRenderer. It takes a generic argument specifying the block’s BlockEntity class. The generic argument is used in the BER’s render method."
       },
       {
         "title": "Registering a BER",
@@ -99,7 +99,7 @@
     "id": "1.18.2/blocks",
     "version": "1.18.2",
     "label": "Blocks",
-    "url": "https://docs.readthedocs.net/en/1.18.x/blocks/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/blocks/",
     "tags": [
       "block"
     ],
@@ -113,7 +113,7 @@
       {
         "title": "Registering a Block",
         "level": 2,
-        "summary": "Blocks must be registered to function. > Important: Important A block in the level and a &ldquo;block&rdquo; in an inventory are very different things."
+        "summary": "Blocks must be registered to function. > Important: Important A block in the level and a “block” in an inventory are very different things."
       },
       {
         "title": "Further Reading",
@@ -126,7 +126,7 @@
     "id": "1.18.2/blocks_states",
     "version": "1.18.2",
     "label": "Block States",
-    "url": "https://docs.readthedocs.net/en/1.18.x/blocks/states/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/blocks/states/",
     "tags": [
       "block"
     ],
@@ -153,9 +153,9 @@
         "summary": "In your Block class, create or reference static final Property<?> objects for every property that your Block has. You are free to make your own Property<?"
       },
       {
-        "title": "Using `BlockState&rsquo;s",
+        "title": "Using `BlockState`’s",
         "level": 2,
-        "summary": "You can get the value of a property by calling <code>BlockState#getValue(Property<?>), passing it the property you want to get the value of."
+        "summary": "You can get the value of a property by calling BlockState#getValue(Property<?>), passing it the property you want to get the value of."
       }
     ]
   },
@@ -163,7 +163,7 @@
     "id": "1.18.2/concepts_events",
     "version": "1.18.2",
     "label": "Events",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/events/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/events/",
     "tags": [
       "event"
     ],
@@ -205,7 +205,7 @@
     "id": "1.18.2/concepts_internationalization",
     "version": "1.18.2",
     "label": "Internationalization and Localization",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/internationalization/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/internationalization/",
     "tags": [],
     "firstParagraph": "Language files are located by assets/[namespace]/lang/[locale].json (e.g. all US English translations provided by examplemod would be within assets/examplemod/lang/en_us.json).",
     "sections": [
@@ -230,7 +230,7 @@
     "id": "1.18.2/concepts_lifecycle",
     "version": "1.18.2",
     "label": "Mod Lifecycle",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/lifecycle/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/lifecycle/",
     "tags": [
       "lifecycle"
     ],
@@ -244,7 +244,7 @@
       {
         "title": "Data Generation",
         "level": 2,
-        "summary": "If the game is setup to run data generators, then the GatherDataEvent will be the last event to fire. This event is for registering mods&rsquo; data providers to their associated data generator."
+        "summary": "If the game is setup to run data generators, then the GatherDataEvent will be the last event to fire. This event is for registering mods’ data providers to their associated data generator."
       },
       {
         "title": "Common Setup",
@@ -267,7 +267,7 @@
     "id": "1.18.2/concepts_registries",
     "version": "1.18.2",
     "label": "Registries",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/registries/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/registries/",
     "tags": [
       "registry"
     ],
@@ -299,14 +299,14 @@
     "id": "1.18.2/concepts_resources",
     "version": "1.18.2",
     "label": "Resources",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/resources/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/resources/",
     "tags": [],
-    "firstParagraph": "Minecraft identifies resources using <code>ResourceLocations. A ResourceLocation contains two parts: a namespace and a path.",
+    "firstParagraph": "Minecraft identifies resources using ResourceLocations. A ResourceLocation contains two parts: a namespace and a path.",
     "sections": [
       {
-        "title": "`ResourceLocation",
+        "title": "`ResourceLocation`",
         "level": 2,
-        "summary": "Minecraft identifies resources using <code>ResourceLocations. A ResourceLocation contains two parts: a namespace and a path."
+        "summary": "Minecraft identifies resources using ResourceLocations. A ResourceLocation contains two parts: a namespace and a path."
       }
     ]
   },
@@ -314,21 +314,21 @@
     "id": "1.18.2/concepts_sides",
     "version": "1.18.2",
     "label": "Sides in Minecraft",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/sides/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/sides/",
     "tags": [
       "sides"
     ],
-    "firstParagraph": "When we say &ldquo;client&rdquo; or &ldquo;server&rdquo;, it usually follows with a fairly intuitive understanding of what part of the game we are talking about.",
+    "firstParagraph": "When we say “client” or “server”, it usually follows with a fairly intuitive understanding of what part of the game we are talking about.",
     "sections": [
       {
         "title": "Different Kinds of Sides",
         "level": 2,
-        "summary": "When we say &ldquo;client&rdquo; or &ldquo;server&rdquo;, it usually follows with a fairly intuitive understanding of what part of the game we are talking about."
+        "summary": "When we say “client” or “server”, it usually follows with a fairly intuitive understanding of what part of the game we are talking about."
       },
       {
         "title": "Performing Side-Specific Operations",
         "level": 2,
-        "summary": "This boolean check will be your most used way to check sides. Querying this field on a <code>Level object establishes the logical side the level belongs to."
+        "summary": "This boolean check will be your most used way to check sides. Querying this field on a Level object establishes the logical side the level belongs to."
       },
       {
         "title": "Common Mistakes",
@@ -338,7 +338,22 @@
       {
         "title": "Writing One-Sided Mods",
         "level": 2,
-        "summary": "In recent versions, Minecraft Forge has removed a &ldquo;sidedness&rdquo; attribute from the mods.toml."
+        "summary": "In recent versions, Minecraft Forge has removed a “sidedness” attribute from the mods.toml. This means that your mods are expected to work whether they are loaded on the physical client or the phys..."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/contributing",
+    "version": "1.18.2",
+    "label": "Contributing to This Documentation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/contributing/",
+    "tags": [],
+    "firstParagraph": "> Important: Important Please use two spaces to indent, not tabs.",
+    "sections": [
+      {
+        "title": "Style Guide",
+        "level": 2,
+        "summary": "> Important: Important Please use two spaces to indent, not tabs. Titles should be capitalized in the standard titling format. For example,"
       }
     ]
   },
@@ -346,7 +361,7 @@
     "id": "1.18.2/datagen",
     "version": "1.18.2",
     "label": "Data Generators",
-    "url": "https://docs.readthedocs.net/en/1.18.x/datagen/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/",
     "tags": [
       "datagen",
       "tag"
@@ -371,10 +386,216 @@
     ]
   },
   {
+    "id": "1.18.2/datagen_client_localization",
+    "version": "1.18.2",
+    "label": "Language Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/client/localization/",
+    "tags": [
+      "datagen",
+      "tag"
+    ],
+    "firstParagraph": "Each language provider is simple a map of strings where each translation key is mapped to a localized name. A translation key mapping can be added using #add.",
+    "sections": [
+      {
+        "title": "`LanguageProvider`",
+        "level": 2,
+        "summary": "Each language provider is simple a map of strings where each translation key is mapped to a localized name. A translation key mapping can be added using #add."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/datagen_client_modelproviders",
+    "version": "1.18.2",
+    "label": "Model Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/client/modelproviders/",
+    "tags": [
+      "datagen",
+      "tag"
+    ],
+    "firstParagraph": "A ModelFile acts as the base for all models referenced or generated by a provider. Each model file stores the location relative to the models subdirectory and can assert whether the file exists.",
+    "sections": [
+      {
+        "title": "Model Files",
+        "level": 2,
+        "summary": "A ModelFile acts as the base for all models referenced or generated by a provider. Each model file stores the location relative to the models subdirectory and can assert whether the file exists."
+      },
+      {
+        "title": "Model Builders",
+        "level": 2,
+        "summary": "A ModelBuilder represents a to-be-generated ModelFile. It contains all the data about a model: its parent, faces, textures, transformations, lighting, and loader."
+      },
+      {
+        "title": "Model Providers",
+        "level": 2,
+        "summary": "The ModelProvider subclasses are responsible for generating the constructed ModelBuilders. The provider takes in the generator, mod id, subdirectory in the models folder to generate within, a Model..."
+      },
+      {
+        "title": "Block State Provider",
+        "level": 2,
+        "summary": "A BlockStateProvider is responsible for generating block state JSONs in blockstates, block models in models/block, and item models in models/item for said blocks."
+      },
+      {
+        "title": "Model Loader Builders",
+        "level": 2,
+        "summary": "Custom model loaders can also be generated for a given ModelBuilder. Custom model loaders subclass CustomLoaderBuilder and can be applied to a ModelBuilder via #customLoader."
+      },
+      {
+        "title": "Custom Model Loader Builders",
+        "level": 2,
+        "summary": "Custom loader builders can be created by extending CustomLoaderBuilder. The constructor can still have a protected visibility with the ResourceLocation hardcoded to the loader id registered via Mod..."
+      },
+      {
+        "title": "Custom Model Providers",
+        "level": 2,
+        "summary": "Custom model providers require a ModelBuilder subclass, which defines the base of the model to generate, and a ModelProvider subclass, which generates the models."
+      },
+      {
+        "title": "Custom Model Consumers",
+        "level": 2,
+        "summary": "Custom model consumers like BlockStateProvider can be created by manually generating the models themselves."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/datagen_client_sounds",
+    "version": "1.18.2",
+    "label": "Sound Definition Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/client/sounds/",
+    "tags": [
+      "datagen",
+      "tag",
+      "sounds"
+    ],
+    "firstParagraph": "A sound definition can be generated by specifying the sound name and definition via #add. The sound name can either be provided from a SoundEvent, ResourceLocation, or string.",
+    "sections": [
+      {
+        "title": "Adding a Sound",
+        "level": 2,
+        "summary": "A sound definition can be generated by specifying the sound name and definition via #add. The sound name can either be provided from a SoundEvent, ResourceLocation, or string."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/datagen_server_advancements",
+    "version": "1.18.2",
+    "label": "Advancement Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/server/advancements/",
+    "tags": [
+      "datagen",
+      "tag"
+    ],
+    "firstParagraph": "Advancement$Builder is a convenience implementation for creating Advancements to generate. It allows the definition of the parent advancement, the display information, the rewards when the advancem...",
+    "sections": [
+      {
+        "title": "`Advancement$Builder`",
+        "level": 2,
+        "summary": "Advancement$Builder is a convenience implementation for creating Advancements to generate. It allows the definition of the parent advancement, the display information, the rewards when the advancem..."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/datagen_server_glm",
+    "version": "1.18.2",
+    "label": "Global Loot Modifier Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/server/glm/",
+    "tags": [
+      "datagen",
+      "tag"
+    ],
+    "firstParagraph": "",
+    "sections": []
+  },
+  {
+    "id": "1.18.2/datagen_server_loottables",
+    "version": "1.18.2",
+    "label": "Loot Table Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/server/loottables/",
+    "tags": [
+      "datagen",
+      "loot",
+      "tag"
+    ],
+    "firstParagraph": "LootTableProvider is simplified into two methods: #getTables, which collect the table builders, and #validate, which checks whether the generated loot tables are valid.",
+    "sections": [
+      {
+        "title": "The `LootTableProvider` Subclass",
+        "level": 2,
+        "summary": "LootTableProvider is simplified into two methods: #getTables, which collect the table builders, and #validate, which checks whether the generated loot tables are valid."
+      },
+      {
+        "title": "Table Builders",
+        "level": 2,
+        "summary": "Each table builder has a method which takes in the writer to generate a table. This is typically done implementing a Consumer<BiConsumer<ResourceLocation, LootTable.Builder>>."
+      },
+      {
+        "title": "Loot Table Builders",
+        "level": 2,
+        "summary": "To generate loot tables, they are accepted by the LootTableProvider as a LootTable$Builder. Afterwards, the specified LootContextParamSet is set and then built via #build."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/datagen_server_recipes",
+    "version": "1.18.2",
+    "label": "Recipe Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/server/recipes/",
+    "tags": [
+      "datagen",
+      "recipe",
+      "tag"
+    ],
+    "firstParagraph": "RecipeBuilder is a convenience implementation for creating FinishedRecipes to generate. It provides basic definitions for unlocking, grouping, saving, and getting the result of a recipe.",
+    "sections": [
+      {
+        "title": "`RecipeBuilder`",
+        "level": 2,
+        "summary": "RecipeBuilder is a convenience implementation for creating FinishedRecipes to generate. It provides basic definitions for unlocking, grouping, saving, and getting the result of a recipe."
+      },
+      {
+        "title": "Non-`RecipeBuilder` Builders",
+        "level": 2,
+        "summary": "Some recipe builders do not implement RecipeBuilder due to lacking features used by all previously mentioned recipes. UpgradeRecipeBuilder is used to generate smithing recipes."
+      },
+      {
+        "title": "Conditional Recipes",
+        "level": 2,
+        "summary": "Conditional recipes can also be data generated via ConditionalRecipe$Builder. The builder can be obtained using #builder."
+      },
+      {
+        "title": "Custom Recipe Serializers",
+        "level": 2,
+        "summary": "Custom recipe serializers can be data generated by creating a builder that can construct a FinishedRecipe."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/datagen_server_tags",
+    "version": "1.18.2",
+    "label": "Tag Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/server/tags/",
+    "tags": [
+      "datagen",
+      "tag"
+    ],
+    "firstParagraph": "The tags provider has two methods used for generating tags: creating a tag with objects and other tags via #tag, or using tags from other object types to generate the tag data via #getOrCreateRawBu...",
+    "sections": [
+      {
+        "title": "`TagsProvider`",
+        "level": 2,
+        "summary": "The tags provider has two methods used for generating tags: creating a tag with objects and other tags via #tag, or using tags from other object types to generate the tag data via #getOrCreateRawBu..."
+      },
+      {
+        "title": "Custom Tag Providers",
+        "level": 2,
+        "summary": "A custom tag provider can be created via a TagsProvider subclass which takes in the Registry to generate tags for."
+      }
+    ]
+  },
+  {
     "id": "1.18.2/datastorage_capabilities",
     "version": "1.18.2",
     "label": "The Capability System",
-    "url": "https://docs.readthedocs.net/en/1.18.x/datastorage/capabilities/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datastorage/capabilities/",
     "tags": [
       "capability"
     ],
@@ -423,7 +644,7 @@
       {
         "title": "Migrating from IExtendedEntityProperties",
         "level": 2,
-        "summary": "Although the Capability system can do everything IEEPs (IExtendedEntityProperties) did and more, the two concepts don&rsquo;t fully match 1:1."
+        "summary": "Although the Capability system can do everything IEEPs (IExtendedEntityProperties) did and more, the two concepts don’t fully match 1:1."
       }
     ]
   },
@@ -431,14 +652,14 @@
     "id": "1.18.2/datastorage_saveddata",
     "version": "1.18.2",
     "label": "Saved Data",
-    "url": "https://docs.readthedocs.net/en/1.18.x/datastorage/saveddata/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datastorage/saveddata/",
     "tags": [],
     "firstParagraph": "Each SD implementation must subtype the SavedData class. There are two important methods to be aware of:",
     "sections": [
       {
         "title": "Declaration",
         "level": 2,
-        "summary": "Each SD implementation must subtype the SavedData class. There are two important methods to be aware of: - <li>save: Allows the implementation to write NBT data to the level."
+        "summary": "Each SD implementation must subtype the SavedData class. There are two important methods to be aware of: - save: Allows the implementation to write NBT data to the level."
       },
       {
         "title": "Attaching to a Level",
@@ -448,10 +669,85 @@
     ]
   },
   {
+    "id": "1.18.2/forgedev",
+    "version": "1.18.2",
+    "label": "Getting Started",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/forgedev/",
+    "tags": [],
+    "firstParagraph": "Like most major open source projects you will find, Forge is hosted on GitHub. If you have contributed to another project before, you will know this process already and can skip right ahead to the ...",
+    "sections": [
+      {
+        "title": "Forking and Cloning the Repository",
+        "level": 2,
+        "summary": "Like most major open source projects you will find, Forge is hosted on GitHub. If you have contributed to another project before, you will know this process already and can skip right ahead to the ..."
+      },
+      {
+        "title": "Setting Up the Environment",
+        "level": 2,
+        "summary": "Depending on your favorite IDE, there is a different set of recommended steps you have to follow to successfully set up a development environment."
+      },
+      {
+        "title": "Making Changes and Pull Requests",
+        "level": 2,
+        "summary": "Once you have set up your development environment, it is time to make some changes to Forge’s codebase. There are, however, some pitfalls you have to avoid when editing the project’s code."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/forgedev_prguidelines",
+    "version": "1.18.2",
+    "label": "Pull Request Guidelines",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/forgedev/prguidelines/",
+    "tags": [],
+    "firstParagraph": "At a high level, Forge is a mod compatibility layer on top of Minecraft. Early mods edited Minecraft’s code directly (like coremods do now), but they ran into conflicts with each other when they ed...",
+    "sections": [
+      {
+        "title": "What Exactly is Forge?",
+        "level": 2,
+        "summary": "At a high level, Forge is a mod compatibility layer on top of Minecraft. Early mods edited Minecraft’s code directly (like coremods do now), but they ran into conflicts with each other when they ed..."
+      },
+      {
+        "title": "Patches",
+        "level": 2,
+        "summary": "Patches are applied as direct changes to Minecraft’s source code, and aim to be as minimal as possible."
+      },
+      {
+        "title": "Forge Code",
+        "level": 2,
+        "summary": "Aside from the patches, Forge code is just normal Java code. It can be event code, compatibility features, or anything else that is not directly editing Minecraft code."
+      },
+      {
+        "title": "Explain Yourself",
+        "level": 2,
+        "summary": "All Pull Requests need to answer the question: why is this necessary? Any code added to Forge needs to be maintained, and more code means more potential for bugs, so solid justification is needed f..."
+      },
+      {
+        "title": "Show that it Works",
+        "level": 2,
+        "summary": "The code you submit to Forge should work perfectly, and it is up to you to convince the reviewers that it does."
+      },
+      {
+        "title": "Breaking Changes in Forge",
+        "level": 2,
+        "summary": "Forge cannot make changes that break the mods that depend on it. This means that Pull Requests have to ensure that they do not break binary compatibility with previous Forge versions."
+      },
+      {
+        "title": "Be Patient, Civil, and Empathetic",
+        "level": 2,
+        "summary": "When submitting Pull Requests, you will often have to survive code review and make several changes before it is the best Pull Request possible."
+      },
+      {
+        "title": "Review",
+        "level": 2,
+        "summary": "If you do your best to understand the slow and perfectionistic nature of the Pull Request process, we will do our best to understand your point of view as well."
+      }
+    ]
+  },
+  {
     "id": "1.18.2/gameeffects_particles",
     "version": "1.18.2",
     "label": "Particles",
-    "url": "https://docs.readthedocs.net/en/1.18.x/gameeffects/particles/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/gameeffects/particles/",
     "tags": [
       "particles"
     ],
@@ -473,7 +769,7 @@
     "id": "1.18.2/gameeffects_sounds",
     "version": "1.18.2",
     "label": "Sounds",
-    "url": "https://docs.readthedocs.net/en/1.18.x/gameeffects/sounds/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/gameeffects/sounds/",
     "tags": [
       "sounds"
     ],
@@ -485,9 +781,9 @@
         "summary": "Term | Description --- | --- Sound Events | Something that triggers a sound effect. Examples include minecraft:block.anvil.hit or botania:spreader_fire."
       },
       {
-        "title": "`sounds.json",
+        "title": "`sounds.json`",
         "level": 2,
-        "summary": "This JSON defines sound events, and defines which sound files they play, the subtitle, etc. Sound events are identified with <code>ResourceLocations. sounds."
+        "summary": "This JSON defines sound events, and defines which sound files they play, the subtitle, etc. Sound events are identified with ResourceLocations. sounds."
       },
       {
         "title": "Creating Sound Events",
@@ -505,14 +801,14 @@
     "id": "1.18.2/gettingstarted",
     "version": "1.18.2",
     "label": "Getting Started with Forge",
-    "url": "https://docs.readthedocs.net/en/1.18.x/gettingstarted/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/gettingstarted/",
     "tags": [],
-    "firstParagraph": "1. <li>Obtain a Java 17 Development Kit (JDK) and a 64-bit Java Virtual Machine (JVM). Minecraft and MinecraftForge both compile against Java 17 and as such should be used for development.",
+    "firstParagraph": "1. Obtain a Java 17 Development Kit (JDK) and a 64-bit Java Virtual Machine (JVM). Minecraft and MinecraftForge both compile against Java 17 and as such should be used for development.",
     "sections": [
       {
         "title": "From Zero to Modding",
         "level": 2,
-        "summary": "1. <li>Obtain a Java 17 Development Kit (JDK) and a 64-bit Java Virtual Machine (JVM). Minecraft and MinecraftForge both compile against Java 17 and as such should be used for development."
+        "summary": "1. Obtain a Java 17 Development Kit (JDK) and a 64-bit Java Virtual Machine (JVM). Minecraft and MinecraftForge both compile against Java 17 and as such should be used for development."
       },
       {
         "title": "Customizing Your Mod Information",
@@ -522,7 +818,7 @@
       {
         "title": "Building and Testing Your Mod",
         "level": 2,
-        "summary": "1. <li>To build your mod, run gradlew build. This will output a file in build/libs with the name [archivesBaseName]-[version].jar."
+        "summary": "1. To build your mod, run gradlew build. This will output a file in build/libs with the name [archivesBaseName]-[version].jar."
       }
     ]
   },
@@ -530,19 +826,19 @@
     "id": "1.18.2/gettingstarted_structuring",
     "version": "1.18.2",
     "label": "Structuring Your Mod",
-    "url": "https://docs.readthedocs.net/en/1.18.x/gettingstarted/structuring/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/gettingstarted/structuring/",
     "tags": [
       "meta"
     ],
-    "firstParagraph": "Pick a unique package name. If you own a URL associated with your project, you can use it as your top level package. For example if you own &ldquo;example.com&rdquo;, you may use com.",
+    "firstParagraph": "Pick a unique package name. If you own a URL associated with your project, you can use it as your top level package. For example if you own “example.com”, you may use com.",
     "sections": [
       {
         "title": "Packaging",
         "level": 2,
-        "summary": "Pick a unique package name. If you own a URL associated with your project, you can use it as your top level package. For example if you own &ldquo;example.com&rdquo;, you may use com."
+        "summary": "Pick a unique package name. If you own a URL associated with your project, you can use it as your top level package. For example if you own “example.com”, you may use com."
       },
       {
-        "title": "The `mods.toml file",
+        "title": "The `mods.toml` file",
         "level": 2,
         "summary": "> Important: Important The license field in the mods.toml is required. If it is not provided, an error will occur. See your choices at https://choosealicense."
       },
@@ -552,9 +848,9 @@
         "summary": "Generally, we will start with a file named after your mod and put into your package. This is the entry point to your mod and will contain some special indicators marking it as such."
       },
       {
-        "title": "What is `@Mod?",
+        "title": "What is `@Mod`?",
         "level": 2,
-        "summary": "This is an annotation indicating to the Forge Mod Loader that the class is a Mod entry point. The <code>@Mod annotation&rsquo;s value should match a mod id in the src/main/resources/META-INF/mods."
+        "summary": "This is an annotation indicating to the Forge Mod Loader that the class is a Mod entry point. The @Mod annotation’s value should match a mod id in the src/main/resources/META-INF/mods.toml file."
       },
       {
         "title": "Keeping Your Code Clean Using Sub-packages",
@@ -572,7 +868,7 @@
     "id": "1.18.2/gettingstarted_versioning",
     "version": "1.18.2",
     "label": "Versioning",
-    "url": "https://docs.readthedocs.net/en/1.18.x/gettingstarted/versioning/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/gettingstarted/versioning/",
     "tags": [
       "meta"
     ],
@@ -581,15 +877,24 @@
       {
         "title": "Examples",
         "level": 2,
-        "summary": "Here is a list of examples that can increment the various variables. - <li>MCVERSION - <li>Always matches the Minecraft version the mod is for."
+        "summary": "Here is a list of examples that can increment the various variables. - MCVERSION - Always matches the Minecraft version the mod is for. - MAJORMOD - Removing items, blocks, block entities, etc."
       }
     ]
+  },
+  {
+    "id": "1.18.2/index",
+    "version": "1.18.2",
+    "label": "MinecraftForge Documentation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/",
+    "tags": [],
+    "firstParagraph": "",
+    "sections": []
   },
   {
     "id": "1.18.2/items",
     "version": "1.18.2",
     "label": "Items",
-    "url": "https://docs.readthedocs.net/en/1.18.x/items/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/items/",
     "tags": [
       "item"
     ],
@@ -611,7 +916,7 @@
     "id": "1.18.2/items_bewlr",
     "version": "1.18.2",
     "label": "BlockEntityWithoutLevelRenderer",
-    "url": "https://docs.readthedocs.net/en/1.18.x/items/bewlr/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/items/bewlr/",
     "tags": [
       "item"
     ],
@@ -628,7 +933,7 @@
     "id": "1.18.2/legacy",
     "version": "1.18.2",
     "label": "Documentation for Legacy Versions",
-    "url": "https://docs.readthedocs.net/en/1.18.x/legacy/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/legacy/",
     "tags": [],
     "firstParagraph": "",
     "sections": []
@@ -637,7 +942,7 @@
     "id": "1.18.2/legacy_porting",
     "version": "1.18.2",
     "label": "Porting to Minecraft 1.18",
-    "url": "https://docs.readthedocs.net/en/1.18.x/legacy/porting/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/legacy/porting/",
     "tags": [],
     "firstParagraph": "",
     "sections": []
@@ -646,7 +951,7 @@
     "id": "1.18.2/misc_config",
     "version": "1.18.2",
     "label": "Configuration",
-    "url": "https://docs.readthedocs.net/en/1.18.x/misc/config/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/misc/config/",
     "tags": [
       "config"
     ],
@@ -673,7 +978,7 @@
     "id": "1.18.2/misc_debugprofiler",
     "version": "1.18.2",
     "label": "Debug Profiler",
-    "url": "https://docs.readthedocs.net/en/1.18.x/misc/debugprofiler/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/misc/debugprofiler/",
     "tags": [],
     "firstParagraph": "The Debug Profiler is very simple to use. It requires the debug keybind F3 + L to start the profiler. After 10 seconds, it will automatically stop; however, it can be stopped earlier by pressing th...",
     "sections": [
@@ -690,7 +995,7 @@
       {
         "title": "Profiling your own code",
         "level": 2,
-        "summary": "The Debug Profiler has basic support for Entity and BlockEntity. If you would like to profile something else, you may need to manually create your sections like so: `` ProfilerFiller#push(yourSecti..."
+        "summary": "The Debug Profiler has basic support for Entity and BlockEntity. If you would like to profile something else, you may need to manually create your sections like so: You can obtain the ProfilerFille..."
       }
     ]
   },
@@ -698,7 +1003,7 @@
     "id": "1.18.2/misc_gametest",
     "version": "1.18.2",
     "label": "Game Tests",
-    "url": "https://docs.readthedocs.net/en/1.18.x/misc/gametest/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/misc/gametest/",
     "tags": [
       "tests"
     ],
@@ -707,7 +1012,7 @@
       {
         "title": "Creating a Game Test",
         "level": 2,
-        "summary": "A standard Game Test follows three basic steps: 1. <li>A structure, or template, is loaded holding the scene on which the interaction or behavior is tested. 2."
+        "summary": "A standard Game Test follows three basic steps: 1. A structure, or template, is loaded holding the scene on which the interaction or behavior is tested. 2."
       },
       {
         "title": "Registering a Game Test",
@@ -735,7 +1040,7 @@
     "id": "1.18.2/misc_updatechecker",
     "version": "1.18.2",
     "label": "Forge Update Checker",
-    "url": "https://docs.readthedocs.net/en/1.18.x/misc/updatechecker/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/misc/updatechecker/",
     "tags": [],
     "firstParagraph": "The first thing you want to do is specify the updateJSONURL parameter in your mods.toml file. The value of this parameter should be a valid URL pointing to an update JSON file.",
     "sections": [
@@ -748,6 +1053,11 @@
         "title": "Update JSON format",
         "level": 2,
         "summary": "The JSON itself has a relatively simple format as follows: This is fairly self-explanatory, but some notes:"
+      },
+      {
+        "title": "Retrieving Update Check Results",
+        "level": 2,
+        "summary": "You can retrieve the results of the Forge Update Checker using VersionChecker#getResult(IModInfo). You can obtain your IModInfo via ModContainer#getModInfo."
       }
     ]
   },
@@ -755,7 +1065,7 @@
     "id": "1.18.2/networking",
     "version": "1.18.2",
     "label": "Networking",
-    "url": "https://docs.readthedocs.net/en/1.18.x/networking/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/networking/",
     "tags": [
       "networking"
     ],
@@ -766,7 +1076,7 @@
     "id": "1.18.2/networking_entities",
     "version": "1.18.2",
     "label": "Entities",
-    "url": "https://docs.readthedocs.net/en/1.18.x/networking/entities/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/networking/entities/",
     "tags": [
       "networking"
     ],
@@ -788,7 +1098,7 @@
     "id": "1.18.2/networking_simpleimpl",
     "version": "1.18.2",
     "label": "SimpleImpl",
-    "url": "https://docs.readthedocs.net/en/1.18.x/networking/simpleimpl/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/networking/simpleimpl/",
     "tags": [
       "networking"
     ],
@@ -807,7 +1117,7 @@
       {
         "title": "Registering Packets",
         "level": 2,
-        "summary": "Next, we must declare the types of messages that we would like to send and receive. This is done using INSTANCE#registerMessage, which takes 5 parameters: - <li>The first parameter is the discrimin..."
+        "summary": "Next, we must declare the types of messages that we would like to send and receive. This is done using INSTANCE#registerMessage, which takes 5 parameters: - The first parameter is the discriminator..."
       },
       {
         "title": "Handling Packets",
@@ -825,7 +1135,7 @@
     "id": "1.18.2/rendering_modelloaders",
     "version": "1.18.2",
     "label": "Custom Model Loaders",
-    "url": "https://docs.readthedocs.net/en/1.18.x/rendering/modelloaders/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/rendering/modelloaders/",
     "tags": [
       "rendering"
     ],
@@ -839,10 +1149,112 @@
     ]
   },
   {
+    "id": "1.18.2/rendering_modelloaders_bakedmodel",
+    "version": "1.18.2",
+    "label": "`BakedModel`",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/rendering/modelloaders/bakedmodel/",
+    "tags": [
+      "rendering"
+    ],
+    "firstParagraph": "",
+    "sections": []
+  },
+  {
+    "id": "1.18.2/rendering_modelloaders_itemoverrides",
+    "version": "1.18.2",
+    "label": "`ItemOverrides`",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/rendering/modelloaders/itemoverrides/",
+    "tags": [
+      "item",
+      "rendering"
+    ],
+    "firstParagraph": "This class represents a vanilla item override, which holds several ItemOverrides$PropertyMatcher for the properties on an item and a model to use in case those matchers are satisfied.",
+    "sections": [
+      {
+        "title": "`BakedOverride`",
+        "level": 2,
+        "summary": "This class represents a vanilla item override, which holds several ItemOverrides$PropertyMatcher for the properties on an item and a model to use in case those matchers are satisfied."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/rendering_modelloaders_perspective",
+    "version": "1.18.2",
+    "label": "Perspective",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/rendering/modelloaders/perspective/",
+    "tags": [
+      "rendering"
+    ],
+    "firstParagraph": "THIRDPERSONLEFTHAND/THIRDPERSONRIGHTHAND/FIRSTPERSONLEFTHAND/FIRSTPERSONRIGHTHAND - The first person values represent when the player is holding the item in their own hand.",
+    "sections": [
+      {
+        "title": "`TransformType`",
+        "level": 2,
+        "summary": "THIRDPERSONLEFTHAND/THIRDPERSONRIGHTHAND/FIRSTPERSONLEFTHAND/FIRSTPERSONRIGHTHAND - The first person values represent when the player is holding the item in their own hand."
+      },
+      {
+        "title": "The Vanilla Way",
+        "level": 2,
+        "summary": "The vanilla way of handling perspective is through BakedModel#getTransforms. This method returns an ItemTransforms, which is a simple object that contains various ItemTransforms as public final fie..."
+      },
+      {
+        "title": "The Forge Way",
+        "level": 2,
+        "summary": "The Forge way of handling transforms is #handlePerspective, a method patched into BakedModel. It supersedes the #getTransforms method."
+      }
+    ]
+  },
+  {
     "id": "1.18.2/resources_client",
     "version": "1.18.2",
     "label": "Resource Packs",
-    "url": "https://docs.readthedocs.net/en/1.18.x/resources/client/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/client/",
+    "tags": [],
+    "firstParagraph": "",
+    "sections": []
+  },
+  {
+    "id": "1.18.2/resources_client_models",
+    "version": "1.18.2",
+    "label": "Models",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/client/models/",
+    "tags": [],
+    "firstParagraph": "Models and textures are linked through ResourceLocations but are stored in the ModelManager using ModelResourceLocations.",
+    "sections": [
+      {
+        "title": "Model Files",
+        "level": 2,
+        "summary": "Models and textures are linked through ResourceLocations but are stored in the ModelManager using ModelResourceLocations."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/resources_client_models_itemproperties",
+    "version": "1.18.2",
+    "label": "Item Properties",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/client/models/itemproperties/",
+    "tags": [
+      "item"
+    ],
+    "firstParagraph": "ItemProperties#register is used to add a property to a certain item. The Item parameter is the item the property is being attached to (e.g. ExampleItems#APPLE).",
+    "sections": [
+      {
+        "title": "Adding Properties to Items",
+        "level": 2,
+        "summary": "ItemProperties#register is used to add a property to a certain item. The Item parameter is the item the property is being attached to (e.g. ExampleItems#APPLE)."
+      },
+      {
+        "title": "Using Overrides",
+        "level": 2,
+        "summary": "The format of an override can be seen on the wiki, and a good example can be found in model/item/bow.json. For reference, here is a hypothetical example of an item with an examplemod:power property."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/resources_client_models_tinting",
+    "version": "1.18.2",
+    "label": "Coloring Textures",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/client/models/tinting/",
     "tags": [],
     "firstParagraph": "",
     "sections": []
@@ -851,9 +1263,271 @@
     "id": "1.18.2/resources_server",
     "version": "1.18.2",
     "label": "Datapacks",
-    "url": "https://docs.readthedocs.net/en/1.18.x/resources/server/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/",
     "tags": [],
     "firstParagraph": "",
     "sections": []
+  },
+  {
+    "id": "1.18.2/resources_server_advancements",
+    "version": "1.18.2",
+    "label": "Advancements",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/advancements/",
+    "tags": [],
+    "firstParagraph": "To unlock an advancement, the specified criteria must be met. Criteria are tracked through triggers which execute when a certain action is performed: killing an entity, changing an inventory, bread...",
+    "sections": [
+      {
+        "title": "Advancement Criteria",
+        "level": 2,
+        "summary": "To unlock an advancement, the specified criteria must be met. Criteria are tracked through triggers which execute when a certain action is performed: killing an entity, changing an inventory, bread..."
+      },
+      {
+        "title": "Advancement Rewards",
+        "level": 2,
+        "summary": "When an advancement is completed, rewards may be given out. These can be a combination of experience points, loot tables, recipes for the recipe book, or a function) executed as a creative player."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/resources_server_conditional",
+    "version": "1.18.2",
+    "label": "Conditionally-Loaded Data",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/conditional/",
+    "tags": [],
+    "firstParagraph": "Currently, conditional loading is implemented for recipes and advancements. For any conditional recipe or advancement, a list of conditions to datum pair is loaded.",
+    "sections": [
+      {
+        "title": "Implementations",
+        "level": 2,
+        "summary": "Currently, conditional loading is implemented for recipes and advancements. For any conditional recipe or advancement, a list of conditions to datum pair is loaded."
+      },
+      {
+        "title": "Conditions",
+        "level": 2,
+        "summary": "Conditions are specified by setting type to the name of the condition as specified by IConditionSerializer#getID. Boolean conditions consist of no data and return the expected value of the condition."
+      },
+      {
+        "title": "Creating Custom Conditions",
+        "level": 2,
+        "summary": "Custom conditions can be created by implementing ICondition and its associated IConditionSerializer. Any condition only need to implement two methods:"
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/resources_server_glm",
+    "version": "1.18.2",
+    "label": "Global Loot Modifiers",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/glm/",
+    "tags": [],
+    "firstParagraph": "1. Create a globallootmodifiers.json.- This will tell Forge about your modifiers and works similar to tags. 2. A serialized json representing your modifier.",
+    "sections": [
+      {
+        "title": "Registering a Global Loot Modifier",
+        "level": 2,
+        "summary": "You will need 4 things: 1. Create a globallootmodifiers.json.- This will tell Forge about your modifiers and works similar to tags. 2. A serialized json representing your modifier."
+      },
+      {
+        "title": "The `global_loot_modifiers.json`",
+        "level": 2,
+        "summary": "The globallootmodifiers.json represents all loot modifiers to be loaded into the game. This file MUST be placed within data/forge/lootmodifiers/globalloot_modifiers.json."
+      },
+      {
+        "title": "The Serialized JSON",
+        "level": 2,
+        "summary": "This file contains all of the potential variables related to your modifier, including the conditions that must be met prior to modifying any loot."
+      },
+      {
+        "title": "`IGlobalLootModifier`",
+        "level": 2,
+        "summary": "To supply the functionality a global loot modifier specifies, a IGlobalLootModifier implementation must be specified."
+      },
+      {
+        "title": "`GlobalLootModifierSerializer`",
+        "level": 2,
+        "summary": "The connector between the JSON and the IGlobalLootModifier instance is the GlobalLootModifierSerializer<T> implementation, where T represents the type of the IGlobalLootModifier to use."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/resources_server_loottables",
+    "version": "1.18.2",
+    "label": "Loot Tables",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/loottables/",
+    "tags": [
+      "loot"
+    ],
+    "firstParagraph": "Most loot tables within vanilla are data driven via JSON. This means that a mod is not necessary to create a new loot table, only a Data pack.",
+    "sections": [
+      {
+        "title": "Data-Driven Tables",
+        "level": 2,
+        "summary": "Most loot tables within vanilla are data driven via JSON. This means that a mod is not necessary to create a new loot table, only a Data pack."
+      },
+      {
+        "title": "Using a Loot Table",
+        "level": 2,
+        "summary": "A loot table is referenced by its ResourceLocation which points to data/<namespace>/loot_tables/<path>.json."
+      },
+      {
+        "title": "Additional Features",
+        "level": 2,
+        "summary": "Forge provides some additional behavior to loot tables for greater control of the system. LootTableLoadEvent is an event fired on the Forge event bus which is fired whenever a loot table is loaded."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/resources_server_recipes",
+    "version": "1.18.2",
+    "label": "Recipes",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/recipes/",
+    "tags": [
+      "recipe"
+    ],
+    "firstParagraph": "Most recipe implementations within vanilla are data driven via JSON. This means that a mod is not necessary to create a new recipe, only a Data pack.",
+    "sections": [
+      {
+        "title": "Data-Driven Recipes",
+        "level": 2,
+        "summary": "Most recipe implementations within vanilla are data driven via JSON. This means that a mod is not necessary to create a new recipe, only a Data pack."
+      },
+      {
+        "title": "Recipe Manager",
+        "level": 2,
+        "summary": "Recipes are loaded and stored via the RecipeManager. Any operations relating to getting available recipe(s) are handled by this manager."
+      },
+      {
+        "title": "Additional Features",
+        "level": 2,
+        "summary": "Forge provides some additional behavior to the recipe schema and its implementations for greater control of the system."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/resources_server_recipes_custom",
+    "version": "1.18.2",
+    "label": "Custom Recipes",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/recipes/custom/",
+    "tags": [
+      "recipe"
+    ],
+    "firstParagraph": "The Recipe interface describes the recipe data and the execution logic. This includes matching the inputs and providing the associated result.",
+    "sections": [
+      {
+        "title": "Recipe",
+        "level": 2,
+        "summary": "The Recipe interface describes the recipe data and the execution logic. This includes matching the inputs and providing the associated result."
+      },
+      {
+        "title": "RecipeType",
+        "level": 2,
+        "summary": "RecipeType is responsible for defining the category or context the recipe will be used within. For example, if a recipe was going to be smelted in a furnace, it would have a type of RecipeType#SMEL..."
+      },
+      {
+        "title": "RecipeSerializer",
+        "level": 2,
+        "summary": "A RecipeSerializer is responsible for decoding JSONs and communicating across the network for an associated Recipe subtype."
+      },
+      {
+        "title": "Building the JSON",
+        "level": 2,
+        "summary": "Custom Recipe JSONs are stored in the same place as other recipes. The specified type should represent the registry name of the recipe serializer."
+      },
+      {
+        "title": "Non-Item Logic",
+        "level": 2,
+        "summary": "If items are not used as part of the input or result of a recipe, then the normal methods provided in RecipeManager will not be useful."
+      },
+      {
+        "title": "Data Generation",
+        "level": 2,
+        "summary": "All custom recipes, regardless of input or output data, can be created into a FinishedRecipe for data generation using the RecipeProvider."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/resources_server_recipes_incode",
+    "version": "1.18.2",
+    "label": "Non-Datapack Recipes",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/recipes/incode/",
+    "tags": [
+      "recipe"
+    ],
+    "firstParagraph": "Brewing is one of the few recipes that still exist in code. Brewing recipes are added as part of a bootstrap within PotionBrewing for their containers, container recipes, and potion mixes.",
+    "sections": [
+      {
+        "title": "Brewing Recipes",
+        "level": 2,
+        "summary": "Brewing is one of the few recipes that still exist in code. Brewing recipes are added as part of a bootstrap within PotionBrewing for their containers, container recipes, and potion mixes."
+      },
+      {
+        "title": "Anvil Recipes",
+        "level": 2,
+        "summary": "Anvils are responsible for taking a damaged input and given some material or a similar input, remove some of the damage on the input result. As such, its system is not easily data-driven."
+      },
+      {
+        "title": "Loom Recipes",
+        "level": 2,
+        "summary": "Looms are responsible for applying a dye and pattern (either from the loom or from an item) to a banner."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/resources_server_recipes_ingredients",
+    "version": "1.18.2",
+    "label": "Ingredients",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/recipes/ingredients/",
+    "tags": [
+      "recipe"
+    ],
+    "firstParagraph": "Custom ingredients can be specified by setting type to the name of the ingredient’s serializer, with the exception of compound ingredients.",
+    "sections": [
+      {
+        "title": "Custom Ingredients",
+        "level": 2,
+        "summary": "Custom ingredients can be specified by setting type to the name of the ingredient’s serializer, with the exception of compound ingredients."
+      },
+      {
+        "title": "Creating Custom Ingredients",
+        "level": 2,
+        "summary": "Custom ingredients can be created by implementing IIngredientSerializer for the created Ingredient subclass."
+      }
+    ]
+  },
+  {
+    "id": "1.18.2/resources_server_tags",
+    "version": "1.18.2",
+    "label": "Tags",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/tags/",
+    "tags": [
+      "tag"
+    ],
+    "firstParagraph": "Tags are declared in your mod’s datapack. For example, a TagKey<Block> with a given identifier of modid:foo/tagname will reference a tag at /data/<modid>/tags/blocks/foo/tagname.json.",
+    "sections": [
+      {
+        "title": "Declaring Your Own Groupings",
+        "level": 2,
+        "summary": "Tags are declared in your mod’s datapack. For example, a TagKey<Block> with a given identifier of modid:foo/tagname will reference a tag at /data/<modid>/tags/blocks/foo/tagname.json."
+      },
+      {
+        "title": "Using Tags In Code",
+        "level": 2,
+        "summary": "Tags for all registries are automatically sent from the server to any remote clients on login and reload."
+      },
+      {
+        "title": "Conventions",
+        "level": 2,
+        "summary": "There are several conventions that will help facilitate compatibility in the ecosystem: - If there is a Vanilla tag that fits your block or item, add it to that tag. See the list of Vanilla tags."
+      },
+      {
+        "title": "Migration from OreDictionary",
+        "level": 2,
+        "summary": "- For recipes, tags can be used directly in the vanilla recipe format (see below). - For matching items in code, see the section above."
+      },
+      {
+        "title": "Using Tags in Recipes and Advancements",
+        "level": 2,
+        "summary": "Tags are directly supported by Vanilla. See the respective Vanilla wiki pages for recipes and advancements for usage details."
+      }
+    ]
   }
 ]

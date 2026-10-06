@@ -1,4 +1,4 @@
-﻿---
+---
 description: 09 — 反模式库
 ---
 
@@ -23,14 +23,13 @@ public MyEntity(EntityType<?> type, World world) {
 
 **错误症状**：`NullPointerException` 或属性不生效
 
-**正确方案**：使用 `DeferredRegister<Attribute>` + modEventBus（在 mod 构造函数中完成）
+**正确方案**：在 `registerAttributes()` 里设置基值，不要 `ForgeRegistries.ATTRIBUTES`（1.16+）。
 
 ```java
-public static final DeferredRegister<Attribute> ATTRIBUTES =
-    DeferredRegister.create(ForgeRegistries.ATTRIBUTES, MOD_ID);
-
-public static void register(IEventBus eventBus) {
-    ATTRIBUTES.register(eventBus);
+@Override
+protected void registerAttributes() {
+    super.registerAttributes();
+    this.getAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(20.0D);
 }
 ```
 
@@ -49,7 +48,7 @@ public static final Block MY_BLOCK = new Block(...);  // ❌ 不会被注册到�
 
 ```java
 public static final DeferredRegister<Block> BLOCKS =
-    DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
+    new DeferredRegister<>(ForgeRegistries.BLOCKS, MOD_ID);
 
 public static final RegistryObject<Block> MY_BLOCK =
     BLOCKS.register("my_block", () -> new Block(...));
@@ -84,7 +83,7 @@ private static final String MOD_ID = "examplemod";
 ```java
 // 错误
 @Override
-public void read(NBTTagCompound compound) {
+public void read(CompoundNBT compound) {
     super.read(compound);
     BlockState state = world.getBlockState(pos); // ❌ world 可能为 null 或 world 未完全加载
     if (state.getValue(BlockStateProperties.POWERED)) {
@@ -100,7 +99,7 @@ public void read(NBTTagCompound compound) {
 ```java
 // read() 只读写 NBT，不访问 world
 @Override
-public void read(NBTTagCompound compound) {
+public void read(CompoundNBT compound) {
     super.read(compound);
     if (compound.contains("data", Constants.NBT.TAG_COMPOUND)) {
         this.data = compound.getCompound("data");
@@ -154,26 +153,27 @@ public void invalidate() {
 ### ❌ 在消息处理器中直接修改世界（未用 execute）
 
 ```java
-// 错误
-@SubscribeEvent
-public static void onMessage(MyMessage message, MessageContext ctx) {
+// 错误：1.12 SimpleImpl 的 MessageContext / getServerHandler
+public static void handle(MyMessage message, MessageContext ctx) {
     ctx.getServerHandler().player.getServerWorld().setBlockState(
         ctx.getServerHandler().player.getPosition(), Blocks.AIR.getDefaultState()
-    ); // ❌ 不安全
+    );
 }
 ```
 
-**错误症状**：异步修改世界导致数据损坏或崩溃
+**错误症状**：本档网络是 `SimpleChannel`，没有 SimpleImpl；网络线程改世界会崩。
 
 **正确方案**：
 
 ```java
-@SubscribeEvent
-public static void onMessage(MyMessage message, MessageContext ctx) {
-    ctx.getServerHandler().execute(() -> {
-        ServerWorld world = ctx.getServerHandler().player.getServerWorld();
-        world.setBlockState(ctx.getServerHandler().player.getPosition(), Blocks.AIR.getDefaultState());
+public static void handle(MyMessage message, Supplier<NetworkEvent.Context> ctx) {
+    ctx.get().enqueueWork(() -> {
+        ServerPlayerEntity player = ctx.get().getSender();
+        if (player == null) return;
+        ServerWorld world = player.getServerWorld();
+        world.setBlockState(player.getPosition(), Blocks.AIR.getDefaultState());
     });
+    ctx.get().setPacketHandled(true);
 }
 ```
 
@@ -190,12 +190,12 @@ channel.sendToServer(new SyncFieldMessage("field3", value3)); // ❌ 高网络�
 
 **错误症状**：网络阻塞，服务器卡顿，玩家感受到明显延迟
 
-**正确方案**：使用 `NBTTagCompound` 或自定义 `PacketBuffer` 批量序列化
+**正确方案**：使用 `CompoundNBT` 或自定义 `PacketBuffer` 批量序列化
 
 ```java
 // 正确：单次批量同步
-public class SyncAllDataMessage implements IMessage {
-    private NBTTagCompound data;
+public class SyncAllDataMessage {
+    private CompoundNBT data;
 
     public void toBytes(PacketBuffer buf) {
         buf.writeCompoundTag(data);

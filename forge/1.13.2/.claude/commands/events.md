@@ -1,37 +1,19 @@
 ---
-name: events
-description: Minecraft Forge 事件系统（Forge 1.13.2）。@SubscribeEvent、RegistryEvent、Dist 检查。触发词：@SubscribeEvent、RegistryEvent、DistExecutor、FMLCommonSetupEvent
+name: mc-events
+description: Forge 1.13.2 事件系统。@SubscribeEvent、MinecraftForge.EVENT_BUS、过渡期 Bus 写法。触发词：事件、Event、@SubscribeEvent
+platform: forge
+version: "1.13.2"
+dependencies: []
+mappings: mcp
+docsTool: search_forge_docs
 ---
 
-# 事件系统（Forge 1.13.2）
+# mc-events（Forge 1.13.2）
 
-## @SubscribeEvent 基础规范
+> 正文以本档 `.cursor/rules/05-events.mdc` 为准；本 Skill 不引入规则之外的 API 名。
 
-```java
-@SubscribeEvent
-public void onBlocksRegistry(RegistryEvent.Register<Block> event) {
-    event.getRegistry().register(...);
-}
-```
+## 订阅要点（源自本档 05）
 
-## Dist 检查
-
-```java
-// 使用 DistExecutor
-DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> clientMethod());
-DistExecutor.unsafeRunWhenOn(Dist.DEDICATED_SERVER, () -> () -> serverMethod());
-```
-
-## 常用事件
-
-| 事件 | 用途 |
-|------|------|
-| `RegistryEvent.Register<T>` | 注册内容 |
-| `LivingDeathEvent` | 实体死亡 |
-| `PlayerInteractEvent` | 玩家交互 |
-| `FMLCommonSetupEvent` | 通用初始化 |
-| `FMLClientSetupEvent` | 客户端初始化 |
-
-## 参考资料
-
-- 详细示例：参见 `05-events.mdc`
+- 游戏事件：`MinecraftForge.EVENT_BUS.register(this)`（见 05 的订阅时机表）
+- 客户端 Mod 总线可用过渡期写法：`@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)`
+- 具体事件类以本档 05 的 Decision 表为准，禁止从邻档复制类名

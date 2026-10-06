@@ -1,4 +1,4 @@
-﻿---
+---
 description: 08 — 客户端 / 服务端分离
 ---
 
@@ -27,7 +27,7 @@ description: 08 — 客户端 / 服务端分离
 ```
 IF 判断当前环境是否为客户端
   → FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT
-  → World.isRemote（1.14.4 中是 isRemote，不是 isClient）
+  → World.isClient（Yarn 字段；[yarn 1.14.4 World.mapping](https://github.com/FabricMC/yarn/blob/1.14.4/mappings/net/minecraft/world/World.mapping)）。不要用 MCP/Forge 的 `isRemote`
 
 IF 需要在客户端执行初始化
   → 在 ClientModInitializer.onInitializeClient() 中执行
@@ -58,8 +58,8 @@ public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         // 仅客户端执行的代码
-        EntityRendererRegistry.register(...);
-        KeyBindingHelper.registerKeyBinding(...);
+        EntityRendererRegistry.INSTANCE.register(...);
+        KeyBindingRegistry.INSTANCE.add(...);
         ClientSidePacketRegistry.INSTANCE.register(...);
     }
 }
@@ -84,7 +84,7 @@ if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
 }
 
 // 在 World 实例上判断
-if (!world.isRemote) {
+if (!world.isClient) {
     // 服务端逻辑
 } else {
     // 客户端逻辑
@@ -121,7 +121,7 @@ public class ExampleMod implements ModInitializer {
 // ✅ 正确：客户端逻辑放在 ClientModInitializer
 public class ExampleModClient implements ClientModInitializer {
     public void onInitializeClient() {
-        EntityRendererRegistry.register(...);
+        EntityRendererRegistry.INSTANCE.register(...);
     }
 }
 ```
@@ -168,7 +168,7 @@ public class ServerWorldMixin {
 - ❌ 忘记 `@Environment(EnvType.CLIENT)` 注解 — 客户端代码打包到服务端
 - ❌ 在 Mixin 中引用客户端类但未在 `fabric.mixins.json` 的 `client` 中声明 — 注入失败
 - ❌ 在共享代码中使用 `Minecraft.getInstance()` — 服务端无 `Minecraft` 类
-- ❌ 混淆 `world.isRemote` 和 `world.isClient` — 1.14.4 中使用 `isRemote`
+- ❌ 混淆 `world.isRemote` 和 `world.isClient` — Yarn 1.14.4 用 **`world.isClient`**，不要抄 MCP `isRemote`
 
 ## 扩展点
 

@@ -1,9 +1,59 @@
 [
   {
+    "id": "1.18.2/datagen_server_advancements",
+    "version": "1.18.2",
+    "label": "Advancement Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/server/advancements/",
+    "tags": [
+      "datagen",
+      "tag"
+    ],
+    "priority": "⭐",
+    "sectionCount": 1
+  },
+  {
+    "id": "1.18.2/resources_server_advancements",
+    "version": "1.18.2",
+    "label": "Advancements",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/advancements/",
+    "tags": [],
+    "priority": "⭐",
+    "sectionCount": 2
+  },
+  {
+    "id": "1.18.2/resources_client_models_tinting",
+    "version": "1.18.2",
+    "label": "Coloring Textures",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/client/models/tinting/",
+    "tags": [],
+    "priority": "⭐",
+    "sectionCount": 0
+  },
+  {
+    "id": "1.18.2/resources_server_conditional",
+    "version": "1.18.2",
+    "label": "Conditionally-Loaded Data",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/conditional/",
+    "tags": [],
+    "priority": "⭐",
+    "sectionCount": 3
+  },
+  {
+    "id": "1.18.2/resources_server_recipes_custom",
+    "version": "1.18.2",
+    "label": "Custom Recipes",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/recipes/custom/",
+    "tags": [
+      "recipe"
+    ],
+    "priority": "⭐",
+    "sectionCount": 6
+  },
+  {
     "id": "1.18.2/datagen",
     "version": "1.18.2",
     "label": "Data Generators",
-    "url": "https://docs.readthedocs.net/en/1.18.x/datagen/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/",
     "tags": [
       "datagen",
       "tag"
@@ -15,7 +65,7 @@
     "id": "1.18.2/resources_server",
     "version": "1.18.2",
     "label": "Datapacks",
-    "url": "https://docs.readthedocs.net/en/1.18.x/resources/server/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/",
     "tags": [],
     "priority": "⭐",
     "sectionCount": 0
@@ -24,7 +74,7 @@
     "id": "1.18.2/networking_entities",
     "version": "1.18.2",
     "label": "Entities",
-    "url": "https://docs.readthedocs.net/en/1.18.x/networking/entities/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/networking/entities/",
     "tags": [
       "networking"
     ],
@@ -35,7 +85,7 @@
     "id": "1.18.2/concepts_events",
     "version": "1.18.2",
     "label": "Events",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/events/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/events/",
     "tags": [
       "event"
     ],
@@ -43,10 +93,89 @@
     "sectionCount": 6
   },
   {
+    "id": "1.18.2/datagen_server_glm",
+    "version": "1.18.2",
+    "label": "Global Loot Modifier Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/server/glm/",
+    "tags": [
+      "datagen",
+      "tag"
+    ],
+    "priority": "⭐",
+    "sectionCount": 0
+  },
+  {
+    "id": "1.18.2/resources_server_glm",
+    "version": "1.18.2",
+    "label": "Global Loot Modifiers",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/glm/",
+    "tags": [],
+    "priority": "⭐",
+    "sectionCount": 5
+  },
+  {
+    "id": "1.18.2/resources_server_recipes_ingredients",
+    "version": "1.18.2",
+    "label": "Ingredients",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/recipes/ingredients/",
+    "tags": [
+      "recipe"
+    ],
+    "priority": "⭐",
+    "sectionCount": 2
+  },
+  {
+    "id": "1.18.2/resources_client_models_itemproperties",
+    "version": "1.18.2",
+    "label": "Item Properties",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/client/models/itemproperties/",
+    "tags": [
+      "item"
+    ],
+    "priority": "⭐",
+    "sectionCount": 2
+  },
+  {
+    "id": "1.18.2/datagen_client_localization",
+    "version": "1.18.2",
+    "label": "Language Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/client/localization/",
+    "tags": [
+      "datagen",
+      "tag"
+    ],
+    "priority": "⭐",
+    "sectionCount": 1
+  },
+  {
+    "id": "1.18.2/datagen_server_loottables",
+    "version": "1.18.2",
+    "label": "Loot Table Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/server/loottables/",
+    "tags": [
+      "datagen",
+      "loot",
+      "tag"
+    ],
+    "priority": "⭐",
+    "sectionCount": 3
+  },
+  {
+    "id": "1.18.2/resources_server_loottables",
+    "version": "1.18.2",
+    "label": "Loot Tables",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/loottables/",
+    "tags": [
+      "loot"
+    ],
+    "priority": "⭐",
+    "sectionCount": 3
+  },
+  {
     "id": "1.18.2/concepts_lifecycle",
     "version": "1.18.2",
     "label": "Mod Lifecycle",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/lifecycle/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/lifecycle/",
     "tags": [
       "lifecycle"
     ],
@@ -54,10 +183,31 @@
     "sectionCount": 5
   },
   {
+    "id": "1.18.2/datagen_client_modelproviders",
+    "version": "1.18.2",
+    "label": "Model Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/client/modelproviders/",
+    "tags": [
+      "datagen",
+      "tag"
+    ],
+    "priority": "⭐",
+    "sectionCount": 8
+  },
+  {
+    "id": "1.18.2/resources_client_models",
+    "version": "1.18.2",
+    "label": "Models",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/client/models/",
+    "tags": [],
+    "priority": "⭐",
+    "sectionCount": 1
+  },
+  {
     "id": "1.18.2/networking",
     "version": "1.18.2",
     "label": "Networking",
-    "url": "https://docs.readthedocs.net/en/1.18.x/networking/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/networking/",
     "tags": [
       "networking"
     ],
@@ -65,10 +215,45 @@
     "sectionCount": 0
   },
   {
+    "id": "1.18.2/resources_server_recipes_incode",
+    "version": "1.18.2",
+    "label": "Non-Datapack Recipes",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/recipes/incode/",
+    "tags": [
+      "recipe"
+    ],
+    "priority": "⭐",
+    "sectionCount": 3
+  },
+  {
+    "id": "1.18.2/datagen_server_recipes",
+    "version": "1.18.2",
+    "label": "Recipe Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/server/recipes/",
+    "tags": [
+      "datagen",
+      "recipe",
+      "tag"
+    ],
+    "priority": "⭐",
+    "sectionCount": 4
+  },
+  {
+    "id": "1.18.2/resources_server_recipes",
+    "version": "1.18.2",
+    "label": "Recipes",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/recipes/",
+    "tags": [
+      "recipe"
+    ],
+    "priority": "⭐",
+    "sectionCount": 3
+  },
+  {
     "id": "1.18.2/concepts_registries",
     "version": "1.18.2",
     "label": "Registries",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/registries/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/registries/",
     "tags": [
       "registry"
     ],
@@ -79,7 +264,7 @@
     "id": "1.18.2/resources_client",
     "version": "1.18.2",
     "label": "Resource Packs",
-    "url": "https://docs.readthedocs.net/en/1.18.x/resources/client/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/client/",
     "tags": [],
     "priority": "⭐",
     "sectionCount": 0
@@ -88,7 +273,7 @@
     "id": "1.18.2/concepts_sides",
     "version": "1.18.2",
     "label": "Sides in Minecraft",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/sides/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/sides/",
     "tags": [
       "sides"
     ],
@@ -99,9 +284,45 @@
     "id": "1.18.2/networking_simpleimpl",
     "version": "1.18.2",
     "label": "SimpleImpl",
-    "url": "https://docs.readthedocs.net/en/1.18.x/networking/simpleimpl/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/networking/simpleimpl/",
     "tags": [
       "networking"
+    ],
+    "priority": "⭐",
+    "sectionCount": 5
+  },
+  {
+    "id": "1.18.2/datagen_client_sounds",
+    "version": "1.18.2",
+    "label": "Sound Definition Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/client/sounds/",
+    "tags": [
+      "datagen",
+      "tag",
+      "sounds"
+    ],
+    "priority": "⭐",
+    "sectionCount": 1
+  },
+  {
+    "id": "1.18.2/datagen_server_tags",
+    "version": "1.18.2",
+    "label": "Tag Generation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datagen/server/tags/",
+    "tags": [
+      "datagen",
+      "tag"
+    ],
+    "priority": "⭐",
+    "sectionCount": 2
+  },
+  {
+    "id": "1.18.2/resources_server_tags",
+    "version": "1.18.2",
+    "label": "Tags",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/resources/server/tags/",
+    "tags": [
+      "tag"
     ],
     "priority": "⭐",
     "sectionCount": 5
@@ -110,7 +331,7 @@
     "id": "1.18.2/datastorage_capabilities",
     "version": "1.18.2",
     "label": "The Capability System",
-    "url": "https://docs.readthedocs.net/en/1.18.x/datastorage/capabilities/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datastorage/capabilities/",
     "tags": [
       "capability"
     ],
@@ -118,10 +339,22 @@
     "sectionCount": 9
   },
   {
+    "id": "1.18.2/rendering_modelloaders_itemoverrides",
+    "version": "1.18.2",
+    "label": "`ItemOverrides`",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/rendering/modelloaders/itemoverrides/",
+    "tags": [
+      "item",
+      "rendering"
+    ],
+    "priority": "🟡",
+    "sectionCount": 1
+  },
+  {
     "id": "1.18.2/blocks_states",
     "version": "1.18.2",
     "label": "Block States",
-    "url": "https://docs.readthedocs.net/en/1.18.x/blocks/states/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/blocks/states/",
     "tags": [
       "block"
     ],
@@ -132,7 +365,7 @@
     "id": "1.18.2/blockentities",
     "version": "1.18.2",
     "label": "BlockEntities",
-    "url": "https://docs.readthedocs.net/en/1.18.x/blockentities/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/blockentities/",
     "tags": [
       "block"
     ],
@@ -143,7 +376,7 @@
     "id": "1.18.2/blockentities_ber",
     "version": "1.18.2",
     "label": "BlockEntityRenderer",
-    "url": "https://docs.readthedocs.net/en/1.18.x/blockentities/ber/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/blockentities/ber/",
     "tags": [
       "block"
     ],
@@ -154,7 +387,7 @@
     "id": "1.18.2/items_bewlr",
     "version": "1.18.2",
     "label": "BlockEntityWithoutLevelRenderer",
-    "url": "https://docs.readthedocs.net/en/1.18.x/items/bewlr/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/items/bewlr/",
     "tags": [
       "item"
     ],
@@ -165,7 +398,7 @@
     "id": "1.18.2/blocks",
     "version": "1.18.2",
     "label": "Blocks",
-    "url": "https://docs.readthedocs.net/en/1.18.x/blocks/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/blocks/",
     "tags": [
       "block"
     ],
@@ -176,7 +409,7 @@
     "id": "1.18.2/items",
     "version": "1.18.2",
     "label": "Items",
-    "url": "https://docs.readthedocs.net/en/1.18.x/items/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/items/",
     "tags": [
       "item"
     ],
@@ -184,10 +417,21 @@
     "sectionCount": 2
   },
   {
+    "id": "1.18.2/rendering_modelloaders_bakedmodel",
+    "version": "1.18.2",
+    "label": "`BakedModel`",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/rendering/modelloaders/bakedmodel/",
+    "tags": [
+      "rendering"
+    ],
+    "priority": "🟢",
+    "sectionCount": 0
+  },
+  {
     "id": "1.18.2/advanced_accesstransformers",
     "version": "1.18.2",
     "label": "Access Transformers",
-    "url": "https://docs.readthedocs.net/en/1.18.x/advanced/accesstransformers/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/advanced/accesstransformers/",
     "tags": [
       "advanced"
     ],
@@ -198,7 +442,7 @@
     "id": "1.18.2/misc_config",
     "version": "1.18.2",
     "label": "Configuration",
-    "url": "https://docs.readthedocs.net/en/1.18.x/misc/config/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/misc/config/",
     "tags": [
       "config"
     ],
@@ -206,10 +450,19 @@
     "sectionCount": 3
   },
   {
+    "id": "1.18.2/contributing",
+    "version": "1.18.2",
+    "label": "Contributing to This Documentation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/contributing/",
+    "tags": [],
+    "priority": "🟢",
+    "sectionCount": 1
+  },
+  {
     "id": "1.18.2/rendering_modelloaders",
     "version": "1.18.2",
     "label": "Custom Model Loaders",
-    "url": "https://docs.readthedocs.net/en/1.18.x/rendering/modelloaders/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/rendering/modelloaders/",
     "tags": [
       "rendering"
     ],
@@ -220,7 +473,7 @@
     "id": "1.18.2/misc_debugprofiler",
     "version": "1.18.2",
     "label": "Debug Profiler",
-    "url": "https://docs.readthedocs.net/en/1.18.x/misc/debugprofiler/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/misc/debugprofiler/",
     "tags": [],
     "priority": "🟢",
     "sectionCount": 3
@@ -229,7 +482,7 @@
     "id": "1.18.2/legacy",
     "version": "1.18.2",
     "label": "Documentation for Legacy Versions",
-    "url": "https://docs.readthedocs.net/en/1.18.x/legacy/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/legacy/",
     "tags": [],
     "priority": "🟢",
     "sectionCount": 0
@@ -238,16 +491,16 @@
     "id": "1.18.2/misc_updatechecker",
     "version": "1.18.2",
     "label": "Forge Update Checker",
-    "url": "https://docs.readthedocs.net/en/1.18.x/misc/updatechecker/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/misc/updatechecker/",
     "tags": [],
     "priority": "🟢",
-    "sectionCount": 2
+    "sectionCount": 3
   },
   {
     "id": "1.18.2/misc_gametest",
     "version": "1.18.2",
     "label": "Game Tests",
-    "url": "https://docs.readthedocs.net/en/1.18.x/misc/gametest/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/misc/gametest/",
     "tags": [
       "tests"
     ],
@@ -255,10 +508,19 @@
     "sectionCount": 5
   },
   {
+    "id": "1.18.2/forgedev",
+    "version": "1.18.2",
+    "label": "Getting Started",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/forgedev/",
+    "tags": [],
+    "priority": "🟢",
+    "sectionCount": 3
+  },
+  {
     "id": "1.18.2/gettingstarted",
     "version": "1.18.2",
     "label": "Getting Started with Forge",
-    "url": "https://docs.readthedocs.net/en/1.18.x/gettingstarted/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/gettingstarted/",
     "tags": [],
     "priority": "🟢",
     "sectionCount": 3
@@ -267,16 +529,25 @@
     "id": "1.18.2/concepts_internationalization",
     "version": "1.18.2",
     "label": "Internationalization and Localization",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/internationalization/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/internationalization/",
     "tags": [],
     "priority": "🟢",
     "sectionCount": 3
   },
   {
+    "id": "1.18.2/index",
+    "version": "1.18.2",
+    "label": "MinecraftForge Documentation",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/",
+    "tags": [],
+    "priority": "🟢",
+    "sectionCount": 0
+  },
+  {
     "id": "1.18.2/gameeffects_particles",
     "version": "1.18.2",
     "label": "Particles",
-    "url": "https://docs.readthedocs.net/en/1.18.x/gameeffects/particles/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/gameeffects/particles/",
     "tags": [
       "particles"
     ],
@@ -284,19 +555,39 @@
     "sectionCount": 2
   },
   {
+    "id": "1.18.2/rendering_modelloaders_perspective",
+    "version": "1.18.2",
+    "label": "Perspective",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/rendering/modelloaders/perspective/",
+    "tags": [
+      "rendering"
+    ],
+    "priority": "🟢",
+    "sectionCount": 3
+  },
+  {
     "id": "1.18.2/legacy_porting",
     "version": "1.18.2",
     "label": "Porting to Minecraft 1.18",
-    "url": "https://docs.readthedocs.net/en/1.18.x/legacy/porting/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/legacy/porting/",
     "tags": [],
     "priority": "🟢",
     "sectionCount": 0
   },
   {
+    "id": "1.18.2/forgedev_prguidelines",
+    "version": "1.18.2",
+    "label": "Pull Request Guidelines",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/forgedev/prguidelines/",
+    "tags": [],
+    "priority": "🟢",
+    "sectionCount": 8
+  },
+  {
     "id": "1.18.2/concepts_resources",
     "version": "1.18.2",
     "label": "Resources",
-    "url": "https://docs.readthedocs.net/en/1.18.x/concepts/resources/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/concepts/resources/",
     "tags": [],
     "priority": "🟢",
     "sectionCount": 1
@@ -305,7 +596,7 @@
     "id": "1.18.2/datastorage_saveddata",
     "version": "1.18.2",
     "label": "Saved Data",
-    "url": "https://docs.readthedocs.net/en/1.18.x/datastorage/saveddata/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/datastorage/saveddata/",
     "tags": [],
     "priority": "🟢",
     "sectionCount": 2
@@ -314,7 +605,7 @@
     "id": "1.18.2/gameeffects_sounds",
     "version": "1.18.2",
     "label": "Sounds",
-    "url": "https://docs.readthedocs.net/en/1.18.x/gameeffects/sounds/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/gameeffects/sounds/",
     "tags": [
       "sounds"
     ],
@@ -325,7 +616,7 @@
     "id": "1.18.2/gettingstarted_structuring",
     "version": "1.18.2",
     "label": "Structuring Your Mod",
-    "url": "https://docs.readthedocs.net/en/1.18.x/gettingstarted/structuring/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/gettingstarted/structuring/",
     "tags": [
       "meta"
     ],
@@ -336,7 +627,7 @@
     "id": "1.18.2/gettingstarted_versioning",
     "version": "1.18.2",
     "label": "Versioning",
-    "url": "https://docs.readthedocs.net/en/1.18.x/gettingstarted/versioning/",
+    "url": "https://docs.minecraftforge.net/en/1.18.x/gettingstarted/versioning/",
     "tags": [
       "meta"
     ],

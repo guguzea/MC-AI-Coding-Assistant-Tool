@@ -1,10 +1,50 @@
 ---
 title: "BlockAnvil"
-description: ""
+description: "public class BlockAnvil extends BlockFalling"
 package: "net/minecraft/block"
 version: "1.11.2"
+forgeBuild: "13.20.0.2228"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.11.2-13.20.0.2228/net/minecraft/block/BlockAnvil.html"
 sourceType: javadoc
 ---
 
 # BlockAnvil
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.registry.IForgeRegistryEntry.Impl<Block> → net.minecraft.block.Block → net.minecraft.block.BlockFalling → net.minecraft.block.BlockAnvil
+
+## Class signature
+
+```java
+public class BlockAnvil extends BlockFalling
+```
+
+## Constructors
+
+- `BlockAnvil()`
+
+## Methods
+
+- `protected BlockStateContainer createBlockState()`
+- `int damageDropped(IBlockState state)`
+- `AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos)`
+- `int getMetaFromState(IBlockState state)`
+- `IBlockState getStateForPlacement(World worldIn, BlockPos pos, EnumFacing facing, float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer)`
+- `IBlockState getStateFromMeta(int meta)`
+- `void getSubBlocks(Item itemIn, CreativeTabs tab, NonNullList<ItemStack> list)`
+- `boolean isFullCube(IBlockState state)`
+- `boolean isOpaqueCube(IBlockState state)`
+- `boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ)`
+- `void onBroken(World p_190974_1_, BlockPos p_190974_2_)`
+- `void onEndFalling(World worldIn, BlockPos pos)`
+- `protected void onStartFalling(EntityFallingBlock fallingEntity)`
+- `boolean shouldSideBeRendered(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side)`
+- `IBlockState withRotation(IBlockState state, Rotation rot)`
+
+## Fields
+
+- `static PropertyInteger DAMAGE`
+- `static PropertyDirection FACING`
+- `protected static org.apache.logging.log4j.Logger LOGGER`
+- `protected static AxisAlignedBB X_AXIS_AABB`
+- `protected static AxisAlignedBB Z_AXIS_AABB`

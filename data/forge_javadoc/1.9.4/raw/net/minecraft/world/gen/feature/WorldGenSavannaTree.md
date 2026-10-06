@@ -1,10 +1,28 @@
 ---
 title: "WorldGenSavannaTree"
-description: ""
+description: "public class WorldGenSavannaTree extends WorldGenAbstractTree"
 package: "net/minecraft/world/gen/feature"
 version: "1.9.4"
+forgeBuild: "12.17.0.2051"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.9.4-12.17.0.2051/net/minecraft/world/gen/feature/WorldGenSavannaTree.html"
 sourceType: javadoc
 ---
 
 # WorldGenSavannaTree
+
+**Inheritance:** java.lang.Object → net.minecraft.world.gen.feature.WorldGenerator → net.minecraft.world.gen.feature.WorldGenAbstractTree → net.minecraft.world.gen.feature.WorldGenSavannaTree
+
+## Class signature
+
+```java
+public class WorldGenSavannaTree extends WorldGenAbstractTree
+```
+
+## Constructors
+
+- `WorldGenSavannaTree(boolean doBlockNotify)`
+
+## Methods
+
+- `boolean generate(World worldIn, java.util.Random rand, BlockPos position)`

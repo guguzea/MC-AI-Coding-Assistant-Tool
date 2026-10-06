@@ -1,1 +1,18 @@
 # GuiButtonExt
+
+**Inheritance:** java.lang.Object → net.minecraft.client.gui.Gui → net.minecraft.client.gui.GuiButton → cpw.mods.fml.client.config.GuiButtonExt
+
+## Class signature
+
+```java
+public class GuiButtonExt extends GuiButton
+```
+
+## Methods
+
+- `void drawButton(Minecraft mc, int mouseX, int mouseY)` — Draws this button to the screen.
+
+## Fields
+
+- `GuiButtonExt`
+- `GuiButtonExt`

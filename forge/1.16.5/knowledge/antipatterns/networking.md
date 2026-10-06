@@ -9,7 +9,7 @@
 @SubscribeEvent
 public static void onMessage(MyMessage message, Supplier<NetworkEvent.Context> ctx) {
     ServerPlayerEntity player = ctx.get().getSender();
-    player.getEntityWorld().setBlockState(player.getPosition(), Blocks.AIR.getDefaultState()); // ❌ 不安全
+    player.getCommandSenderWorld().setBlock(player.blockPosition(), Blocks.AIR.defaultBlockState(), 2); // ❌ 不安全
 }
 ```
 
@@ -23,7 +23,7 @@ public static void onMessage(MyMessage message, Supplier<NetworkEvent.Context> c
     ctx.get().enqueueWork(() -> {
         ServerPlayerEntity player = ctx.get().getSender();
         if (player != null) {
-            player.getEntityWorld().setBlockState(player.getPosition(), Blocks.AIR.getDefaultState());
+            player.getCommandSenderWorld().setBlock(player.blockPosition(), Blocks.AIR.defaultBlockState(), 2);
         }
     });
     ctx.get().setPacketHandled(true);
@@ -43,18 +43,18 @@ channel.sendToServer(new SyncFieldMessage("field3", value3)); // ❌ 高网络�
 
 **症状**：网络阻塞，服务器卡顿，玩家感受到明显延迟。
 
-**正确方案**：使用 `CompoundNBT` 或自定义 `PacketBuffer` 批量序列化。
+**正确方案**：使用 `CompoundNBT` 或自定义 `PacketBuffer` 批量序列化（语料 networking_simpleimpl.md:36-38；`FriendlyByteBuf` 属别的版本线名）。
 
 ```java
-public class SyncAllDataMessage implements IMessage {
+public class SyncAllDataMessage {
     private CompoundNBT data;
 
-    public void toBytes(PacketBuffer buf) {
-        buf.writeCompoundTag(data);
+    public void encode(PacketBuffer buf) { // 1.16.5 编码入口 MSG#encode(PacketBuffer)：networking_simpleimpl.md:38 + 本包 06-networking.mdc:107
+        buf.writeCompoundTag(data); // TODO(未核实)：PacketBuffer 的 NBT 读写方法名本档语料未收录
     }
 
-    public void fromBytes(PacketBuffer buf) {
-        data = buf.readCompoundTag();
+    public SyncAllDataMessage(PacketBuffer buf) { // 1.16.5 解码入口为构造器（06-networking.mdc:103）；原写 fromBytes(FriendlyByteBuf) 属别的版本线，禁止照抄
+        data = buf.readCompoundTag(); // TODO(未核实)：同上
     }
 }
 ```
@@ -68,7 +68,7 @@ public class SyncAllDataMessage implements IMessage {
 ```java
 // 错误（客户端收到消息时）
 public void onMessage(MyMessage message, Supplier<NetworkEvent.Context> ctx) {
-    ServerWorld world = ctx.get().getSender().getEntityWorld(); // ❌ 客户端没有 ServerWorld
+    ServerWorld world = ctx.get().getSender().getLevel(); // ❌ 客户端没有 ServerWorld（165 official 构件实证：ServerPlayerEntity#getLevel() → ServerWorld；❌ getEntityWorld = MCP 层名）
 }
 ```
 
@@ -125,7 +125,9 @@ INSTANCE.registerMessage(0, MyMessage2.class, ...); // ❌ ID 冲突
 **正确方案**：使用统一的 ID 管理器。
 
 ```java
-public static int id(String name) {
-    return NetworkRegistry.chooseIdealPayloadId(id("main"), name);
+private static int nextDiscriminator = 0;
+
+public static int nextId() {
+    return nextDiscriminator++;
 }
 ```

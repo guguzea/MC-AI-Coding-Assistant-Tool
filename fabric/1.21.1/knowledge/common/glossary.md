@@ -4,7 +4,7 @@
 
 ### Yarn
 
-Minecraft 官方服务端使用 Mojang 名称（混淆名），但模组需要可读的命名。
+Minecraft 官方名称是 Mojang 官方可读名（mojmap），但模组生态也常用社区维护的可读命名。
 Fabric 社区维护的 **Yarn** 项目提供官方名称到可读名称的映射。
 
 **格式**：`class_XXXXX` / `method_XXXXX` / `field_XXXXX`
@@ -77,7 +77,7 @@ new Item(new Item.Settings().maxDamage(100))
 new Block(FabricBlockSettings.copyOf(Blocks.STONE))
 
 // 自定义属性
-new Block(FabricBlockSettings.create().strength(1.5f).requiresTool())
+new Block(FabricBlockSettings.of().strength(1.5f).requiresTool())
 ```
 
 ### FabricBlockSettings
@@ -85,13 +85,14 @@ new Block(FabricBlockSettings.create().strength(1.5f).requiresTool())
 方块属性构建器。
 
 ```java
-FabricBlockSettings.create()
+FabricBlockSettings.of()                  // 本档无 create()（rules/02-block.mdc:151）
     .strength(1.5f)                    // 硬度和抗爆性
     .strength(1.5f, 6.0f)             // hardness, resistance
-    .breakByTool(FabricToolTags.PICKAXES)
+    // 1.21.1 的 Settings 无 breakByTool（rules/02-block.mdc:4 + tiny 实测）
+    //   → requiresTool() + 方块侧 data/minecraft/tags/block/mineable/<tool>.json
     .requiresTool()
     .dropsLike(Blocks.STONE)
-    .mapColor(MapColor.STONE)
+    .mapColor(MapColor.STONE_GRAY)     // Yarn 常量名（rules/02-block.mdc:4：不是 MapColor.STONE）
     .noCollision()
 ```
 
@@ -100,11 +101,11 @@ FabricBlockSettings.create()
 实体类型，注册实体时使用。
 
 ```java
-EntityType.Builder.create(MyEntity::new, MobCategory.CREATURE)
-    .dimensions(EntityDimensions.changing(0.9f, 1.4f))
-    .maxTrackOffset(10)
-    .trackRangeBlocks(10)
-    .build()
+EntityType.Builder.create(MyEntity::new, SpawnGroup.CREATURE)
+    .dimensions(0.9f, 1.4f)
+    .maxTrackingRange(8)
+    .trackingTickInterval(3)
+    .build("my_entity")
 ```
 
 ## 版本术语

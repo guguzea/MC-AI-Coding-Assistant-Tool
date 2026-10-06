@@ -1,10 +1,35 @@
 ---
 title: "RConConsoleSource"
-description: ""
+description: "public class RConConsoleSource extends java.lang.Object implements ICommandSender"
 package: "net/minecraft/network/rcon"
 version: "1.12.2"
+forgeBuild: "14.23.5.2859"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.12.2-14.23.5.2859/net/minecraft/network/rcon/RConConsoleSource.html"
 sourceType: javadoc
 ---
 
 # RConConsoleSource
+
+**Inheritance:** java.lang.Object → net.minecraft.network.rcon.RConConsoleSource
+
+## Class signature
+
+```java
+public class RConConsoleSource extends java.lang.Object implements ICommandSender
+```
+
+## Constructors
+
+- `RConConsoleSource(MinecraftServer serverIn)`
+
+## Methods
+
+- `boolean canUseCommand(int permLevel, java.lang.String commandName)`
+- `World getEntityWorld()`
+- `java.lang.String getLogContents()`
+- `java.lang.String getName()`
+- `MinecraftServer getServer()`
+- `void resetLog()`
+- `boolean sendCommandFeedback()`
+- `void sendMessage(ITextComponent component)`

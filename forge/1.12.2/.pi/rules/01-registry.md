@@ -1,4 +1,4 @@
-﻿---
+---
 description: 01 — 注册系统
 ---
 
@@ -21,7 +21,7 @@ description: 01 — 注册系统
 
 ### 注册时机
 
-使用 `@EventBusSubscriber(bus = EventBusSubscriber.Bus.FORGE)` 订阅 `RegistryEvent.Register<T>`。
+使用 `@Mod.EventBusSubscriber(modid = ...)` 订阅 `RegistryEvent.Register<T>`。本档**没有** `EventBusSubscriber.Bus.FORGE` / `Bus.MOD`（那是 1.13+）。
 
 ### mod ID 规范
 
@@ -29,8 +29,7 @@ description: 01 — 注册系统
 // ✅ 正确：在 mcmod.info 中声明的 mod ID
 public static final String MODID = "examplemod";
 
-// ❌ 错误：硬编码或不一致
-private static final String MODID = "example_mod";  // 下划线不能用在 resource locations
+// ❌ 错误：含大写，或与 mods.toml / mcmod.info 的 modId 不一致（下划线合法；Forge modId 不能用连字符）
 private static final String MODID = "ExampleMod";    // 不能大写
 ```
 
@@ -38,16 +37,16 @@ private static final String MODID = "ExampleMod";    // 不能大写
 
 ```java
 // ✅ 正确：全小写，下划线分隔
-event.getRegistry().register(new Block().setRegistryName(MODID, "my_awesome_block"));
+event.getRegistry().register(new Block(Material.ROCK).setRegistryName(MODID, "my_awesome_block"));
 
 // ❌ 错误：驼峰命名
-event.getRegistry().register(new Block().setRegistryName(MODID, "myAwesomeBlock"));
+event.getRegistry().register(new Block(Material.ROCK).setRegistryName(MODID, "myAwesomeBlock"));
 
 // ❌ 错误：大写开头
-event.getRegistry().register(new Block().setRegistryName(MODID, "MyAwesomeBlock"));
+event.getRegistry().register(new Block(Material.ROCK).setRegistryName(MODID, "MyAwesomeBlock"));
 
 // ❌ 错误：使用横杠
-event.getRegistry().register(new Block().setRegistryName(MODID, "my-awesome-block"));
+event.getRegistry().register(new Block(Material.ROCK).setRegistryName(MODID, "my-awesome-block"));
 ```
 
 ---
@@ -61,13 +60,13 @@ IF 注册 方块 / 物品 / 实体 等标准内容
   → 使用 @EventBusSubscriber + RegistryEvent.Register<T>
 
 IF 注册 方块实体
-  → 使用 RegistryEvent.Register<BlockEvent> 或单独的注册
+  → GameRegistry.registerTileEntity(Class, ResourceLocation)
 
 IF 平台 = Fabric
   → 跳转 fabric/1.12.2/AGENTS.md（Fabric 使用 Registry.register() in onInitialize）
 
-IF 平台 = NeoForge (1.20.4+)
-  → 跳转 neoforge/1.20.4/AGENTS.md（NeoForge 使用相同的 DeferredRegister）
+IF 平台 = NeoForge
+  → 不要读本 Forge 规则。list_neoforge_versions 锁定精确版本后读 neoforge/<ver>/AGENTS.md。未列入 `list_neoforge_versions` 的版本禁止读邻档 00–10，改口 search_neoforge_docs。
 ```
 
 ### Decision: 注册什么类型？
@@ -75,14 +74,14 @@ IF 平台 = NeoForge (1.20.4+)
 ```
 IF 注册 方块
   → @EventBusSubscriber + RegistryEvent.Register<Block>
-  → 使用 event.getRegistry().register(new Block().setRegistryName(...))
+  → 使用 event.getRegistry().register(new Block(Material.ROCK).setRegistryName(...))
 
 IF 注册 物品
   → @EventBusSubscriber + RegistryEvent.Register<Item>
   → 使用 event.getRegistry().register(new Item().setRegistryName(...))
 
-IF 注册 方块实体类型
-  → @EventBusSubscriber + RegistryEvent.Register<BlockEvent>
+IF 注册 方块实体（TileEntity）
+  → `GameRegistry.registerTileEntity(Class, ResourceLocation)`（官方 Registries 页列出的 RegistryEvent 类型**不含** TileEntity）
 
 IF 注册 实体类型
   → @EventBusSubscriber + RegistryEvent.Register<EntityEntry>
@@ -112,15 +111,15 @@ IF 运行时物品/方块显示为紫色黑色方块（缺失模型）
 
 ```java
 // com/example/mod/registry/ModBlocks.java
-@EventBusSubscriber(modid = ExampleMod.MODID, bus = EventBusSubscriber.Bus.FORGE)
+@Mod.EventBusSubscriber(modid = ExampleMod.MODID)
 public class ModBlocks {
     public static Block EXAMPLE_BLOCK;
 
     @SubscribeEvent
     public static void registerBlocks(RegistryEvent.Register<Block> event) {
-        EXAMPLE_BLOCK = new Block(Block.Properties.create(Material.ROCK))
-                .setHardness(1.5f)
-                .setResistance(6.0f)
+        EXAMPLE_BLOCK = new Block(Material.ROCK)
+                .setHardness(1.5F)
+                .setResistance(6.0F)
                 .setRegistryName(ExampleMod.MODID, "example_block");
         event.getRegistry().register(EXAMPLE_BLOCK);
     }
@@ -129,7 +128,7 @@ public class ModBlocks {
 
 ```java
 // com/example/mod/registry/ModItems.java
-@EventBusSubscriber(modid = ExampleMod.MODID, bus = EventBusSubscriber.Bus.FORGE)
+@Mod.EventBusSubscriber(modid = ExampleMod.MODID)
 public class ModItems {
     public static Item EXAMPLE_ITEM;
     public static Item EXAMPLE_BLOCK_ITEM;
@@ -139,7 +138,7 @@ public class ModItems {
         // 普通物品
         EXAMPLE_ITEM = new Item()
                 .setRegistryName(ExampleMod.MODID, "example_item")
-                .setTranslationKey(ExampleMod.MODID + ".example_item");
+                .setUnlocalizedName(ExampleMod.MODID + ".example_item");
         event.getRegistry().register(EXAMPLE_ITEM);
 
         // 方块物品
@@ -164,7 +163,7 @@ public class ExampleMod {
     public static CommonProxy proxy;
 
     // 直接在静态字段中创建并注册
-    public static final Block MY_BLOCK = new Block(Block.Properties.create(Material.ROCK))
+    public static final Block MY_BLOCK = new Block(Material.ROCK)
             .setRegistryName(MODID, "my_block");
 
     @EventHandler
@@ -181,7 +180,7 @@ public class ExampleMod {
 
 | 特性 | `@EventBusSubscriber` + `RegistryEvent`（推荐） | 在 @Mod 类中注册 |
 |------|---------------------------------------------------|----------------|
-| 代码风格 | 静态方法，集中在类中 | 分散在 @Init 方法中 |
+| 代码风格 | 静态方法，集中在类中 | 分散在 `@EventHandler` + `FMLPreInitializationEvent` 中 |
 | mod ID 前缀 | 需手动 `setRegistryName(MODID, "name")` | 需手动 |
 | IDE 补全 | 一般 | 一般 |
 | 适用场景 | 所有标准 Forge 注册 | 简单模组 |

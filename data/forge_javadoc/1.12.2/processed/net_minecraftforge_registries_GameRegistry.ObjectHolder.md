@@ -1,1 +1,0 @@
-# GameRegistry.ObjectHolder

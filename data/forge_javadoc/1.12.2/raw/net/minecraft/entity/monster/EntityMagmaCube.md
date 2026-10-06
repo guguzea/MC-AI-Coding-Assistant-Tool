@@ -1,10 +1,49 @@
 ---
 title: "EntityMagmaCube"
-description: ""
+description: "public class EntityMagmaCube extends EntitySlime"
 package: "net/minecraft/entity/monster"
 version: "1.12.2"
+forgeBuild: "14.23.5.2859"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.12.2-14.23.5.2859/net/minecraft/entity/monster/EntityMagmaCube.html"
 sourceType: javadoc
 ---
 
 # EntityMagmaCube
+
+**Inheritance:** java.lang.Object → net.minecraft.entity.Entity → net.minecraft.entity.EntityLivingBase → net.minecraft.entity.EntityLiving → net.minecraft.entity.monster.EntitySlime → net.minecraft.entity.monster.EntityMagmaCube
+
+## Class signature
+
+```java
+public class EntityMagmaCube extends EntitySlime
+```
+
+## Methods
+
+- `protected void alterSquishAmount()`
+- `protected void applyEntityAttributes()`
+- `protected boolean canDamagePlayer()`
+- `protected EntitySlime createInstance()`
+- `void fall(float distance, float damageMultiplier)`
+- `protected int getAttackStrength()`
+- `float getBrightness()`
+- `int getBrightnessForRender()`
+- `boolean getCanSpawnHere()`
+- `protected SoundEvent getDeathSound()`
+- `protected SoundEvent getHurtSound(DamageSource damageSourceIn)`
+- `protected int getJumpDelay()`
+- `protected SoundEvent getJumpSound()`
+- `protected ResourceLocation getLootTable()`
+- `protected EnumParticleTypes getParticleType()`
+- `protected SoundEvent getSquishSound()`
+- `protected void handleJumpLava()`
+- `boolean isBurning()`
+- `boolean isNotColliding()`
+- `protected void jump()`
+- `static void registerFixesMagmaCube(DataFixer fixer)`
+- `protected void setSlimeSize(int size, boolean resetHealth)`
+
+## Fields
+
+- `EntityMagmaCube`

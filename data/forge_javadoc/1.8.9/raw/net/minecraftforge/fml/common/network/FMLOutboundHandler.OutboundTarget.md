@@ -1,10 +1,31 @@
 ---
 title: "FMLOutboundHandler.OutboundTarget"
-description: ""
+description: "public static enum FMLOutboundHandler.OutboundTarget extends java.lang.Enum<FMLOutboundHandler.OutboundTarget>"
 package: "net/minecraftforge/fml/common/network"
 version: "1.8.9"
+forgeBuild: "11.15.1.2318"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.8.9-11.15.1.2318/net/minecraftforge/fml/common/network/FMLOutboundHandler.OutboundTarget.html"
 sourceType: javadoc
 ---
 
 # FMLOutboundHandler.OutboundTarget
+
+**Inheritance:** java.lang.Object → java.lang.Enum<FMLOutboundHandler.OutboundTarget> → net.minecraftforge.fml.common.network.FMLOutboundHandler.OutboundTarget
+
+## Class signature
+
+```java
+public static enum FMLOutboundHandler.OutboundTarget extends java.lang.Enum<FMLOutboundHandler.OutboundTarget>
+```
+
+## Methods
+
+- `abstract java.util.List<NetworkDispatcher> selectNetworks(java.lang.Object args, ChannelHandlerContext context, FMLProxyPacket packet)`
+- `abstract void validateArgs(java.lang.Object args)`
+- `static FMLOutboundHandler.OutboundTarget valueOf(java.lang.String name)` — Returns the enum constant of this type with the specified name.
+- `static FMLOutboundHandler.OutboundTarget [] values()` — Returns an array containing the constants of this enum type, in the order they are declared.
+
+## Fields
+
+- `<any> allowed`

@@ -1,4 +1,4 @@
-﻿---
+---
 description: 09 — 反模式库
 ---
 
@@ -196,14 +196,14 @@ channel.sendToServer(new SyncFieldMessage("field3", value3)); // ❌ 高网络�
 
 ```java
 // 正确：单次批量同步
-public class SyncAllDataMessage implements IMessage {
+public class SyncAllDataMessage {
     private CompoundTag data;
 
-    public void toBytes(PacketByteBuf buf) {
+    public void toBytes(FriendlyByteBuf buf) {
         buf.writeNbt(data);
     }
 
-    public void fromBytes(PacketByteBuf buf) {
+    public void fromBytes(FriendlyByteBuf buf) {
         data = buf.readNbt();
     }
 }
@@ -289,7 +289,7 @@ public static void onClientSetup(FMLClientSetupEvent event) {
 **错误症状**：游戏崩溃或数据不同步
 
 **正确方案**：
-- `FMLClientSetupEvent` 只用于注册 KeyBinding 和渲染器
+- `FMLClientSetupEvent` 只用于注册按键绑定（KeyMapping）和渲染器
 - 游戏逻辑使用网络包或服务端事件
 
 ---

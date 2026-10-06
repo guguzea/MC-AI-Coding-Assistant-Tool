@@ -1,283 +1,163 @@
 [
   {
-    "id": "1.21.1/develop_loader_fabric-mod-json",
-    "version": "1.21.1",
-    "label": "fabric mod json",
-    "url": "https://docs.fabricmc.net/develop/loader/fabric-mod-json",
-    "tags": [
-      "registry",
-      "entrypoint",
-      "networking",
-      "event",
-      "datagen",
-      "sides",
-      "item",
-      "block",
-      "blockentity",
-      "entity",
-      "recipe",
-      "command",
-      "mixin",
-      "rendering",
-      "config"
-    ],
-    "firstParagraph": "The following fields are mandatory for Fabric to load your mod.",
-    "sections": [
-      {
-        "title": "Mandatory Fields ​",
-        "level": 2,
-        "summary": "The following fields are mandatory for Fabric to load your mod."
-      },
-      {
-        "title": "Metadata ​",
-        "level": 2,
-        "summary": "- name: A string that defines the user-friendly mod name. If not present, defaults to the id. - description: A string that defines the mod's description. If not present, defaults to an empty string."
-      },
-      {
-        "title": "Mod Loading ​",
-        "level": 2,
-        "summary": "- environment: A string value that defines which environments the mod should be run on: *: Runs in all environments. Default. - client: Runs on the physical client side."
-      },
-      {
-        "title": "Dependency Resolution ​",
-        "level": 2,
-        "summary": "The following keys will accept a dictionary of dependencies. For more details on how to structure the dictionary, see below: - depends: For dependencies required to run."
-      },
-      {
-        "title": "Custom Fields ​",
-        "level": 2,
-        "summary": "You can add any field you want to add inside custom field. Loader would ignore them. However, it's highly recommended to namespace your fields to avoid conflicts with other mods."
-      }
-    ],
-    "source": "vitepress",
-    "sha256": "d3ca850d530adfe6d1bfe4a11cf6f3af08cece3749e3a371825a5850a8ffdb4b"
-  },
-  {
     "id": "1.21.1/develop_items_first-item",
     "version": "1.21.1",
-    "label": "items first item",
-    "url": "https://docs.fabricmc.net/develop/items/first-item",
+    "label": "Creating Your First Item",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/first-item.md",
     "tags": [
       "registry",
       "entrypoint",
       "event",
       "item",
+      "recipe",
       "resource",
       "config"
     ],
-    "firstParagraph": "To simplify the registering of items, you can create a method that accepts a string identifier, some item properties and a factory to create the Item instance.",
+    "firstParagraph": "To simplify the registering of items, you can create a method that accepts an instance of an item and a string identifier.",
     "sections": [
       {
-        "title": "Preparing Your Items Class ​",
+        "title": "Preparing Your Items Class {#preparing-your-items-class}",
         "level": 2,
-        "summary": "To simplify the registering of items, you can create a method that accepts a string identifier, some item properties and a factory to create the Item instance."
+        "summary": "To simplify the registering of items, you can create a method that accepts an instance of an item and a string identifier."
       },
       {
-        "title": "Registering an Item ​",
+        "title": "Registering an Item {#registering-an-item}",
         "level": 2,
-        "summary": "You can now register an item using the method now. The register method takes in an instance of the Item.Properties class as a parameter."
+        "summary": "You can now register an item using the method now. The item constructor takes in an instance of the Item.Properties class as a parameter."
       },
       {
-        "title": "Adding the Item to a Creative Tab ​",
+        "title": "Adding the Item to a Creative Tab {#adding-the-item-to-a-creative-tab}",
         "level": 2,
-        "summary": "INFOIf you want to add the item to a custom creative tab, check out the Custom Creative Tabs page for more information."
+        "summary": "::: info If you want to add the item to a custom CreativeModeTab, check out the Custom Creative Tabs page for more information."
       },
       {
-        "title": "Naming The Item ​",
+        "title": "Naming The Item {#naming-the-item}",
         "level": 2,
         "summary": "The item currently doesn't have a translation, so you will need to add one. The translation key has already been provided by Minecraft: item.example-mod.suspicious_substance."
       },
       {
-        "title": "Adding a Client Item, Texture and Model ​",
+        "title": "Adding a Texture and Model {#adding-a-texture-and-model}",
         "level": 2,
-        "summary": "For your item to have a proper appearance, it requires: - An item texture - An item model - A client item"
+        "summary": "To give your item a texture and model, simply create a 16x16 texture image for your item and save it in the assets/example-mod/textures/item folder."
       },
       {
-        "title": "Making the Item Compostable or a Fuel ​",
+        "title": "Making the Item Compostable or a Fuel {#making-the-item-compostable-or-a-fuel}",
         "level": 2,
-        "summary": "Fabric API provides various registries that can be used to add additional properties to your item. For example, if you want to make your item compostable, you can use the CompostableRegistry:"
+        "summary": "Fabric API provides various registries that can be used to add additional properties to your item. For example, if you want to make your item compostable, you can use the CompostableItemRegistry:"
       },
       {
-        "title": "Adding a Basic Crafting Recipe ​",
+        "title": "Adding a Basic Crafting Recipe {#adding-a-basic-crafting-recipe}",
         "level": 2,
-        "summary": "If you want to add a crafting recipe for your item, you will need to place a recipe JSON file in the data/example-mod/recipe folder."
+        "summary": "<!-- In the future, an entire section on recipes and recipe types should be created. For now, this suffices."
       },
       {
-        "title": "Custom Tooltips ​",
+        "title": "Custom Tooltips {#custom-tooltips}",
         "level": 2,
         "summary": "If you want your item to have a custom tooltip, you will need to create a class that extends Item and override the appendHoverText method."
       }
     ],
-    "source": "vitepress",
-    "sha256": "d9980f68ab6b627f8f38513311252dac469b66f29490f0012b45af72f9b6a64b"
-  },
-  {
-    "id": "1.21.1/develop_items_item-models",
-    "version": "1.21.1",
-    "label": "items item models",
-    "url": "https://docs.fabricmc.net/develop/items/item-models",
-    "tags": [
-      "registry",
-      "item",
-      "block",
-      "resource",
-      "particle"
-    ],
-    "firstParagraph": "Item models are essentially the definition of an item's looks and visuals. They specify a texture, model translation, rotation, scale and other attributes.",
-    "sections": [
-      {
-        "title": "What Are Item Models? ​",
-        "level": 2,
-        "summary": "Item models are essentially the definition of an item's looks and visuals. They specify a texture, model translation, rotation, scale and other attributes."
-      },
-      {
-        "title": "File Structure ​",
-        "level": 2,
-        "summary": "Every item model file has a defined structure that has to be followed. It starts with empty curly brackets, which represent the root tag of the model."
-      }
-    ],
-    "source": "vitepress",
-    "sha256": "4cf065ee88eb66564a56fe0f9985fc8006e8984ef62763115c75d23669627ed2"
+    "source": "github_raw_versioned",
+    "sha256": "078b6449ac9621f4a7e662689b369540a9041ce93d0b199604c8a191a0a0f495"
   },
   {
     "id": "1.21.1/develop_items_custom-tools",
     "version": "1.21.1",
-    "label": "items custom tools",
-    "url": "https://docs.fabricmc.net/develop/items/custom-tools",
+    "label": "Tools and Weapons",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-tools.md",
     "tags": [
-      "registry",
-      "event",
       "item",
       "block",
       "tag",
       "resource",
       "config"
     ],
-    "firstParagraph": "You can create a tool material by instantiating a new ToolMaterial object and storing it in a field that can be used later to create the tool items that use the material.",
+    "firstParagraph": "::: info If you're creating multiple tool materials, consider using an Enum to store them. Vanilla does this in the ToolMaterials class, which stores all the tool materials that are used in the game.",
     "sections": [
       {
-        "title": "Creating a Tool Material ​",
+        "title": "Creating a Tool Material {#creating-a-tool-material}",
         "level": 2,
-        "summary": "You can create a tool material by instantiating a new ToolMaterial object and storing it in a field that can be used later to create the tool items that use the material."
+        "summary": "::: info If you're creating multiple tool materials, consider using an Enum to store them. Vanilla does this in the ToolMaterials class, which stores all the tool materials that are used in the game."
       },
       {
-        "title": "Registering Tool Items ​",
+        "title": "Creating Tool Items {#creating-tool-items}",
         "level": 2,
-        "summary": "Using the same utility function as in the Creating Your First Item guide, you can create your tool items: javapublic static final Item GUIDITE_SWORD = register( \"guidite_sword\", Item::new, new Item."
-      },
-      {
-        "title": "Assets ​",
-        "level": 2,
-        "summary": "You will also have to add a texture, translation, client item, and item model. However, for the item model, you'll want to use the item/handheld model as your parent instead of the usual item/gener..."
-      },
-      {
-        "title": "Tagging Tool Items ​",
-        "level": 2,
-        "summary": "PREREQUISITESFor more information, see the documentation on generating item tags. It's also recommended to place your tool in the appropriate item tags."
+        "summary": "Using the same utility function as in the Creating Your First Item guide, you can create your tool items: @code transcludeWith=:::7"
       }
     ],
-    "source": "vitepress",
-    "sha256": "9f8066e242597a2bb092a10659511b0fa1cd16c2d10bbc61ed07195d6133adce"
+    "source": "github_raw_versioned",
+    "sha256": "292b29c269f09ae753114f8805afbbd64903a679aff22995b8e4417c94056af4"
   },
   {
     "id": "1.21.1/develop_blocks_first-block",
     "version": "1.21.1",
-    "label": "blocks first block",
-    "url": "https://docs.fabricmc.net/develop/blocks/first-block",
+    "label": "Creating Your First Block",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/blocks/first-block.md",
     "tags": [
       "registry",
       "entrypoint",
-      "event",
       "datagen",
       "item",
       "block",
-      "loot"
+      "loot",
+      "resource"
     ],
     "firstParagraph": "If you've completed the Creating Your First Item page, this process will feel extremely familiar - you will need to create a method that registers your block, and its block item.",
     "sections": [
       {
-        "title": "Preparing Your Blocks Class ​",
+        "title": "Preparing Your Blocks Class {#preparing-your-blocks-class}",
         "level": 2,
         "summary": "If you've completed the Creating Your First Item page, this process will feel extremely familiar - you will need to create a method that registers your block, and its block item."
       },
       {
-        "title": "Creating And Registering Your Block ​",
+        "title": "Creating And Registering Your Block {#creating-and-registering-your-block}",
         "level": 2,
         "summary": "Similarly to items, blocks take a BlockBehaviour.Properties class in their constructor, which specifies properties about the block, such as its sound effects and mining level."
       },
       {
-        "title": "Adding Block Translations ​",
+        "title": "Adding Block Translations {#adding-block-translations}",
         "level": 2,
         "summary": "To add a translation, you must create a translation key in your translation file - assets/example-mod/lang/en_us.json."
       },
       {
-        "title": "Models and Textures ​",
+        "title": "Models and Textures {#models-and-textures}",
         "level": 2,
         "summary": "All block textures can be found in the assets/example-mod/textures/block folder - an example texture for the \"Condensed Dirt\" block is free to use."
       },
       {
-        "title": "Creating the Block State Definition ​",
+        "title": "Creating the Block State Definition {#creating-the-block-state-definition}",
         "level": 2,
         "summary": "The blockstate definition is used to instruct the game on which model to render based on the current state of the block."
       },
       {
-        "title": "Adding Block Drops ​",
+        "title": "Adding Block Drops {#adding-block-drops}",
         "level": 2,
         "summary": "When breaking the block in survival, you may see that the block does not drop - you might want this functionality, however to make your block drop as an item on break you must implement its loot ta..."
       },
       {
-        "title": "Recommending a Harvesting Tool ​",
+        "title": "Recommending a Harvesting Tool {#recommending-a-harvesting-tool}",
         "level": 2,
         "summary": "You may also want your block to be harvestable only by a specific tool - for example, you may want to make your block faster to harvest with a shovel."
       },
       {
-        "title": "Mining Levels ​",
+        "title": "Mining Levels {#mining-levels}",
         "level": 2,
         "summary": "Similarly, the mining level tag can be found in the data/minecraft/tags/block/ folder, and respects the following format: - needsstonetool.json - A minimum level of stone tools - needsirontool."
       },
       {
-        "title": "Extra Notes ​",
+        "title": "Extra Notes {#extra-notes}",
         "level": 2,
         "summary": "If you're adding multiple blocks to your mod, you may want to consider using Data Generation to automate the process of creating block and item models, blockstate definitions, and loot tables."
       }
     ],
-    "source": "vitepress",
-    "sha256": "f99308d4e3538fdd7754a55b25c6d0af1af397c82a07b794e6e54808da16eec7"
-  },
-  {
-    "id": "1.21.1/develop_blocks_block-models",
-    "version": "1.21.1",
-    "label": "blocks block models",
-    "url": "https://docs.fabricmc.net/develop/blocks/block-models",
-    "tags": [
-      "registry",
-      "block",
-      "resource",
-      "particle"
-    ],
-    "firstParagraph": "Block models are essentially the definition of a block's looks and visuals. They specify a texture, model translation, rotation, scale and other attributes.",
-    "sections": [
-      {
-        "title": "What Are Block Models? ​",
-        "level": 2,
-        "summary": "Block models are essentially the definition of a block's looks and visuals. They specify a texture, model translation, rotation, scale and other attributes."
-      },
-      {
-        "title": "File Structure ​",
-        "level": 2,
-        "summary": "Every block model file has a defined structure that has to be followed. It starts with empty curly brackets, which represent the root tag of the model."
-      }
-    ],
-    "source": "vitepress",
-    "sha256": "8e9976f8cbdaa4b9ae2a2ab31e9288b51d47d824d7877f25d5ad3b28d4a5548c"
+    "source": "github_raw_versioned",
+    "sha256": "cb46e21bca4732eecc7d8d8b32631d6b540b32801cd806af1b4760eb38e28dc3"
   },
   {
     "id": "1.21.1/develop_blocks_block-entities",
     "version": "1.21.1",
-    "label": "blocks block entities",
-    "url": "https://docs.fabricmc.net/develop/blocks/block-entities",
+    "label": "Block Entities",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/blocks/block-entities.md",
     "tags": [
-      "registry",
       "block",
       "blockentity",
       "entity"
@@ -285,137 +165,76 @@
     "firstParagraph": "To make Minecraft recognize and load the new block entities, we need to create a block entity type. This is done by extending the BlockEntity class and registering it in a new ModBlockEntities class.",
     "sections": [
       {
-        "title": "Creating the Block Entity ​",
+        "title": "Creating the Block Entity {#creating-the-block-entity}",
         "level": 2,
         "summary": "To make Minecraft recognize and load the new block entities, we need to create a block entity type. This is done by extending the BlockEntity class and registering it in a new ModBlockEntities class."
       },
       {
-        "title": "Creating the Block ​",
+        "title": "Creating the Block {#creating-the-block}",
         "level": 2,
-        "summary": "Next, to actually use the block entity, we need a block that implements EntityBlock. Let's create one and call it CounterBlock. TIPThere's two ways to approach this:"
+        "summary": "Next, to actually use the block entity, we need a block that implements EntityBlock. Let's create one and call it CounterBlock. ::: tip There's two ways to approach this:"
       },
       {
-        "title": "Using the Block Entity ​",
+        "title": "Using the Block Entity {#using-the-block-entity}",
         "level": 2,
         "summary": "Now that we have a block entity, we can use it to store the number of times the block has been right-clicked."
       },
       {
-        "title": "Saving and Loading Data ​",
+        "title": "Saving and Loading Data {#saving-loading}",
         "level": 2,
         "summary": "Now that we have a functional block, we should make it so that the counter doesn't reset between game restarts."
       },
       {
-        "title": "Syncing Data ​",
-        "level": 2,
-        "summary": "While new players loading in the block will see the correct count, the count will not update for other players watching the interaction."
-      },
-      {
-        "title": "Tickers ​",
+        "title": "Tickers {#tickers}",
         "level": 2,
         "summary": "The EntityBlock interface also defines a method called getTicker, which can be used to run code every tick for each instance of the block."
       }
     ],
-    "source": "vitepress",
-    "sha256": "f0d17654186e99bf0235aae348de62611a3e73b88c252474b9a2974d78bf5ec4"
+    "source": "github_raw_versioned",
+    "sha256": "7737de191a6756a6ea568988e36a7c1bbc82940e2ef09f283d486f64cbdd2514"
   },
   {
     "id": "1.21.1/develop_events",
     "version": "1.21.1",
-    "label": "events",
-    "url": "https://docs.fabricmc.net/develop/events",
+    "label": "Events",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/events.md",
     "tags": [
-      "registry",
+      "entrypoint",
       "event",
       "item",
       "block",
       "loot",
-      "mixin",
-      "resource"
+      "mixin"
     ],
     "firstParagraph": "Callbacks are a piece of code that is passed as an argument to an event. When the event is triggered by the game, the passed piece of code will be executed.",
     "sections": [
       {
-        "title": "Callbacks ​",
+        "title": "Callbacks {#callbacks}",
         "level": 2,
         "summary": "Callbacks are a piece of code that is passed as an argument to an event. When the event is triggered by the game, the passed piece of code will be executed."
       },
       {
-        "title": "Listening to Events ​",
+        "title": "Listening to Events {#listening-to-events}",
         "level": 2,
-        "summary": "This example registers an AttackBlockCallback to damage the player when they hit blocks that don't drop an item when hand-mined. javaAttackBlockCallback.EVENT."
+        "summary": "This example registers an AttackBlockCallback to damage the player when they hit blocks that don't drop an item when hand-mined. @code lang=java transcludeWith=:::1"
       },
       {
-        "title": "Custom Events ​",
+        "title": "Custom Events {#custom-events}",
         "level": 2,
         "summary": "Some areas of the game do not have hooks provided by the Fabric API, so you can either use a mixin or create your own event. We'll look at creating an event that is triggered when sheep are sheared."
       }
     ],
-    "source": "vitepress",
-    "sha256": "cbf4152cafd4ea702a0c50175a133228d46dc811086c15550eba9cea7f2d1d6f"
-  },
-  {
-    "id": "1.21.1/develop_entities_first-entity",
-    "version": "1.21.1",
-    "label": "entities first entity",
-    "url": "https://docs.fabricmc.net/develop/entities/first-entity",
-    "tags": [
-      "registry",
-      "entrypoint",
-      "networking",
-      "sides",
-      "item",
-      "block",
-      "entity",
-      "rendering"
-    ],
-    "firstParagraph": "The first step in creating a custom entity is defining its class and registering it with the game.",
-    "sections": [
-      {
-        "title": "Preparing Your First Entity ​",
-        "level": 2,
-        "summary": "The first step in creating a custom entity is defining its class and registering it with the game. We'll create the class MiniGolemEntity for our entity, and start by giving it attributes."
-      },
-      {
-        "title": "Adding Goals ​",
-        "level": 2,
-        "summary": "Goals are the system that handle an entity's objective/aim, providing them with a defined set of behavior."
-      },
-      {
-        "title": "Creating Rendering ​",
-        "level": 2,
-        "summary": "Rendering refers to the process of converting game data such as blocks, entities, and environments into visual representations displayed on the player's screen."
-      },
-      {
-        "title": "Adding Data To An Entity ​",
-        "level": 2,
-        "summary": "To store data on an entity, the normal way is to simply add a field in entity class. Sometimes you need data from the server-side entity to be synced with the client-side entity."
-      },
-      {
-        "title": "Storing Data to NBT ​",
-        "level": 2,
-        "summary": "For persistent data that can be saved after the game is closed, we will override the addAdditionalSaveData and readAdditionalSaveData methods in MiniGolemEntity."
-      },
-      {
-        "title": "Adding an Animation ​",
-        "level": 2,
-        "summary": "The first step to adding an animation to the entity is adding the animation state in the entity class. We'll create an animation state that will be used to make the entity dance."
-      },
-      {
-        "title": "Adding the Spawn Egg ​",
-        "level": 2,
-        "summary": "To add a spawn egg for the Mini Golem entity, refer to the full article on Creating a Spawn Egg."
-      }
-    ],
-    "source": "vitepress",
-    "sha256": "c6382f4cd88e1d734087e3c4c9fe2c1862e7f17a9e33f87cd5b3dd3aa8a6399f"
+    "source": "github_raw_versioned",
+    "sha256": "af2f78f805c60a0bf877d48a869997f62ac9f270cb10543a8a89e20ba14a4048"
   },
   {
     "id": "1.21.1/develop_commands_basics",
     "version": "1.21.1",
-    "label": "commands basics",
-    "url": "https://docs.fabricmc.net/develop/commands/basics",
+    "label": "Creating Commands",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/commands/basics.md",
     "tags": [
       "registry",
+      "entrypoint",
       "event",
       "sides",
       "block",
@@ -424,39 +243,39 @@
     "firstParagraph": "com.mojang.brigadier.Command is a functional interface, which runs some specific code, and throws a CommandSyntaxException in certain cases.",
     "sections": [
       {
-        "title": "The Command Interface ​",
+        "title": "The `Command` Interface {#the-command-interface}",
         "level": 2,
         "summary": "com.mojang.brigadier.Command is a functional interface, which runs some specific code, and throws a CommandSyntaxException in certain cases."
       },
       {
-        "title": "Registering a Basic Command ​",
+        "title": "Registering a Basic Command {#registering-a-basic-command}",
         "level": 2,
-        "summary": "Commands are registered within the CommandRegistrationCallback provided by the Fabric API. INFOFor information on registering callbacks, please see the Events guide."
+        "summary": "Commands are registered within the CommandRegistrationCallback provided by the Fabric API. ::: info For information on registering callbacks, please see the Events guide. :::"
       },
       {
-        "title": "Client Commands ​",
+        "title": "Client Commands {#client-commands}",
         "level": 2,
-        "summary": "Similarly, Fabric API provides the ClientCommandRegistrationCallback event in net.fabricmc.fabric.api.client.command."
+        "summary": "Fabric API has a ClientCommandManager in net.fabricmc.fabric.api.client.command.v2 package that can be used to register client-side commands. The code should exist only in client-side code."
       },
       {
-        "title": "Command Redirects ​",
+        "title": "Command Redirects {#command-redirects}",
         "level": 2,
         "summary": "Command redirects - also known as aliases - are a way to redirect the functionality of one command to another."
       },
       {
-        "title": "FAQ ​",
+        "title": "FAQ {#faq}",
         "level": 2,
         "summary": "- Catch or throw a CommandSyntaxException - CommandSyntaxException is not a RuntimeException. If you throw it, that should be in methods that throw CommandSyntaxException in method signatures, or i..."
       }
     ],
-    "source": "vitepress",
-    "sha256": "2e0fb17ea58d39f2745303b8f4fc15a303f552a33c2e0377ff22b6aa5178327a"
+    "source": "github_raw_versioned",
+    "sha256": "ea33df63d1da09d63482b7c5eb6154b6055c20f5363755045125f1c6eaca6fa7"
   },
   {
     "id": "1.21.1/develop_data-generation_setup",
     "version": "1.21.1",
-    "label": "data generation setup",
-    "url": "https://docs.fabricmc.net/develop/data-generation/setup",
+    "label": "Data Generation Setup",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/setup.md",
     "tags": [
       "entrypoint",
       "datagen",
@@ -467,86 +286,81 @@
     "firstParagraph": "Data generation (or datagen) is an API for programmatically generating recipes, advancements, tags, item models, language files, loot tables, and basically anything JSON-based.",
     "sections": [
       {
-        "title": "What Is Data Generation? ​",
+        "title": "What Is Data Generation? {#what-is-data-generation}",
         "level": 2,
         "summary": "Data generation (or datagen) is an API for programmatically generating recipes, advancements, tags, item models, language files, loot tables, and basically anything JSON-based."
       },
       {
-        "title": "Enabling Data Generation ​",
+        "title": "Enabling Data Generation {#enabling-data-generation}",
         "level": 2,
-        "summary": "The easiest way to enable datagen is at project creation. Check the \"Enable Data Generation\" box when using the template generator."
+        "summary": "The easiest way to enable datagen is at project creation. Check the \"Enable Data Generation\" box when using the template generator. !The checked \"Data Generation\" box on the template generator"
       },
       {
-        "title": "Creating a Pack ​",
+        "title": "Creating a Pack {#creating-a-pack}",
         "level": 2,
         "summary": "Inside your datagen entrypoint's onInitializeDataGenerator method, we need to create a Pack. Later, you'll add providers, which put generated data into this Pack."
       },
       {
-        "title": "Running Data Generation ​",
+        "title": "Running Data Generation {#running-data-generation}",
         "level": 2,
         "summary": "To run datagen, use the run configuration in your IDE, or run ./gradlew runDatagen in the console. The generated files will be created in src/main/generated."
       },
       {
-        "title": "Next Steps ​",
+        "title": "Next Steps {#next-steps}",
         "level": 2,
         "summary": "Now that datagen is set up, we need to add providers. These are what generate the data to add to your Pack. The following pages outline how to do this."
       }
     ],
-    "source": "vitepress",
-    "sha256": "27cbd384517b7a1e54e4b0b6045eb1454e6ee2832b32c7c5ccf476f3e709dd87"
+    "source": "github_raw_versioned",
+    "sha256": "05a6fa69cbca7bf8156247960ab169d75a2952570805a17ca61e7341b3f265db"
   },
   {
     "id": "1.21.1/develop_data-generation_recipes",
     "version": "1.21.1",
-    "label": "data generation recipes",
-    "url": "https://docs.fabricmc.net/develop/data-generation/recipes",
+    "label": "Recipe Generation",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/recipes.md",
     "tags": [
-      "registry",
       "entrypoint",
       "datagen",
-      "item",
-      "block",
-      "recipe",
-      "resource"
+      "recipe"
     ],
-    "firstParagraph": "First, we'll need our provider. Make a class that extends FabricRecipeProvider. All our recipe generation will happen inside the buildRecipes method of our provider.",
+    "firstParagraph": "First, we'll need our provider. Make a class that extends FabricRecipeProvider. All our recipe generation will happen inside the generate method of our provider.",
     "sections": [
       {
-        "title": "Setup ​",
+        "title": "Setup {#setup}",
         "level": 2,
-        "summary": "First, we'll need our provider. Make a class that extends FabricRecipeProvider. All our recipe generation will happen inside the buildRecipes method of our provider. javaimport java.util."
+        "summary": "First, we'll need our provider. Make a class that extends FabricRecipeProvider. All our recipe generation will happen inside the generate method of our provider."
       },
       {
-        "title": "Shapeless Recipes ​",
+        "title": "Shapeless Recipes {#shapeless-recipes}",
         "level": 2,
-        "summary": "Shapeless recipes are fairly straightforward. Just add them to the buildRecipes method in your provider: java shapeless(RecipeCategory.BUILDING_BLOCKS, Items."
+        "summary": "Shapeless recipes are fairly straightforward. Just add them to the generate method in your provider: @code lang=java transcludeWith=:::datagen-recipes:shapeless"
       },
       {
-        "title": "Shaped Recipes ​",
+        "title": "Shaped Recipes {#shaped-recipes}",
         "level": 2,
-        "summary": "For a shaped recipe, you define the shape using a String, then define what each char in the String represents. javashaped(RecipeCategory.MISC, Items.CRAFTING_TABLE, 4) .pattern(\"ll\") .pattern(\"ll\") ."
+        "summary": "For a shaped recipe, you define the shape using a String, then define what each char in the String represents. @code lang=java transcludeWith=:::datagen-recipes:shaped"
       },
       {
-        "title": "Other Recipes ​",
+        "title": "Other Recipes {#other-recipes}",
         "level": 2,
-        "summary": "Other recipes work similarly, but require a few extra parameters. For example, smelting recipes need to know how much experience to award. javaoreSmelting( List.of(Items."
+        "summary": "Other recipes work similarly, but require a few extra parameters. For example, smelting recipes need to know how much experience to award. @code lang=java transcludeWith=:::datagen-recipes:other"
       },
       {
-        "title": "Resource Conditions ​",
+        "title": "Custom Recipe Types {#custom-recipe-types}",
         "level": 2,
-        "summary": "To apply a resource condition to a data generated recipe, wrap the output with withConditions and provide any resource conditions you want to apply."
+        "summary": ""
       }
     ],
-    "source": "vitepress",
-    "sha256": "ace6d9882631eaa92e47570eb3cf051505fb31cfea7ab0fe40159358aff2c311"
+    "source": "github_raw_versioned",
+    "sha256": "f057a2c620f07c917b0f4efc0d0df179418a8bbc8ae66f7c296be27d4bcccbed"
   },
   {
     "id": "1.21.1/develop_data-generation_loot-tables",
     "version": "1.21.1",
-    "label": "data generation loot tables",
-    "url": "https://docs.fabricmc.net/develop/data-generation/loot-tables",
+    "label": "Loot Table Generation",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/loot-tables.md",
     "tags": [
-      "registry",
       "entrypoint",
       "datagen",
       "item",
@@ -557,304 +371,155 @@
     "firstParagraph": "Loot tables define what you get from breaking a block (not including contents, like in chests), killing an entity, or opening a newly-generated container.",
     "sections": [
       {
-        "title": "Loot Tables Explained ​",
+        "title": "Loot Tables Explained {#loot-tables-explained}",
         "level": 2,
         "summary": "Loot tables define what you get from breaking a block (not including contents, like in chests), killing an entity, or opening a newly-generated container."
       },
       {
-        "title": "Blocks ​",
+        "title": "Blocks {#blocks}",
         "level": 2,
-        "summary": "In order for blocks to drop items - including itself - we need to make a loot table. Create a class that extends FabricBlockLootTableProvider: javapublic class ExampleModBlockLootTableProvider exte..."
+        "summary": "In order for blocks to drop items - including itself - we need to make a loot table. Create a class that extends FabricBlockLootTableProvider: @code lang=java transcludeWith=:::datagen-loot-tables:..."
       },
       {
-        "title": "Chests ​",
+        "title": "Chests {#chests}",
         "level": 2,
         "summary": "Chest loot is a little bit tricker than block loot. Create a class that extends SimpleFabricLootTableProvider similar to the example below and add it to your pack."
-      },
-      {
-        "title": "Resource Conditions ​",
-        "level": 2,
-        "summary": "To apply a resource condition to a data generated loot table, call withConditions and provide any resource conditions you want to apply, then call a method from the loot table provider, such as dro..."
       }
     ],
-    "source": "vitepress",
-    "sha256": "d973d45b2419e42c0fffcfbd1cbf6efcac09f675318e513734fd3acd3dc1698f"
+    "source": "github_raw_versioned",
+    "sha256": "a22f599baca09eed8c73e0c4d5dbfe9f314f1969f4cbeedd9ae8d2063009952a"
   },
   {
     "id": "1.21.1/develop_data-generation_tags",
     "version": "1.21.1",
-    "label": "data generation tags",
-    "url": "https://docs.fabricmc.net/develop/data-generation/tags",
+    "label": "Tag Generation",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/tags.md",
     "tags": [
       "registry",
       "entrypoint",
       "datagen",
       "item",
+      "entity",
       "tag",
       "config"
     ],
-    "firstParagraph": "Here we'll show how to create Item tags, but the same principle applies for other things.",
+    "firstParagraph": "First, create your own class that extends FabricTagProvider<T>, where T is the type of thing you'd like to provide a tag for. This is your provider.",
     "sections": [
       {
-        "title": "Setup ​",
+        "title": "Setup {#setup}",
         "level": 2,
-        "summary": "Here we'll show how to create Item tags, but the same principle applies for other things. Fabric provides several helper tag providers including one for items; FabricTagsProvider.ItemTagsProvider."
+        "summary": "First, create your own class that extends FabricTagProvider<T>, where T is the type of thing you'd like to provide a tag for. This is your provider."
       },
       {
-        "title": "Creating a Tag ​",
+        "title": "Creating a Tag {#creating-a-tag}",
         "level": 2,
-        "summary": "Now that you've created a provider, let's add a tag to it. First, create a TagKey: javapublic static final TagKey<Item> SMELLYITEMS = TagKey.create(Registries.ITEM, Identifier."
+        "summary": "Now that you've created a provider, let's add a tag to it. First, create a TagKey<T>: @code lang=java transcludeWith=:::datagen-tags:tag-key"
       }
     ],
-    "source": "vitepress",
-    "sha256": "67b92dbe694c174e9ba9bc0ec32f7c7bee33334dfb7624bcbb335c1c6a03cfc1"
-  },
-  {
-    "id": "1.21.1/develop_mixins_bytecode",
-    "version": "1.21.1",
-    "label": "mixins bytecode",
-    "url": "https://docs.fabricmc.net/develop/mixins/bytecode",
-    "tags": [
-      "sides",
-      "mixin"
-    ],
-    "firstParagraph": "Many things in bytecode, like classes, fields, and methods, are still identified by the name (and the descriptor for fields and methods, we'll get to that), just like they are in source code.",
-    "sections": [
-      {
-        "title": "Names and Symbols ​",
-        "level": 2,
-        "summary": "Many things in bytecode, like classes, fields, and methods, are still identified by the name (and the descriptor for fields and methods, we'll get to that), just like they are in source code."
-      },
-      {
-        "title": "Local Variables ​",
-        "level": 2,
-        "summary": "In source code, local variables are identified by their name. In bytecode, they are instead identified by a number, or index into the Local Variable Table (LVT)."
-      },
-      {
-        "title": "The Operand Stack ​",
-        "level": 2,
-        "summary": "Just like native assembly uses processor registers, Java bytecode uses the Operand Stack to store temporary values."
-      },
-      {
-        "title": "Conditional Instructions ​",
-        "level": 2,
-        "summary": "We've seen how the JVM follows instructions sequentially, one after the other. However, certain instructions tell the JVM to jump to a different point in the bytecode: - goto: Always jumps to the r..."
-      },
-      {
-        "title": "Common Bytecode Patterns ​",
-        "level": 2,
-        "summary": "Here's a reference for the most common bytecode instructions and patterns you'll encounter while developing mixins."
-      }
-    ],
-    "source": "vitepress",
-    "sha256": "ccf12b8c4e699e71b675daf681f308efad6bfb944f14cb92aa7f321022d64695"
+    "source": "github_raw_versioned",
+    "sha256": "137e53c552270756de5f979ab61efc0335546a259390b6626d60f4dd080e6403"
   },
   {
     "id": "1.21.1/develop_getting-started_creating-a-project",
     "version": "1.21.1",
-    "label": "getting started creating a project",
-    "url": "https://docs.fabricmc.net/develop/getting-started/creating-a-project",
+    "label": "Creating a Project",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/getting-started/creating-a-project.md",
     "tags": [
-      "resource",
       "config"
     ],
     "firstParagraph": "You can use the Fabric Template Mod Generator to generate a new project for your mod - you should fill in the required fields, such as the mod name, package name, and the Minecraft version that you...",
     "sections": [
       {
-        "title": "Generating a Project ​",
+        "title": "Generating a Project {#generating-a-project}",
         "level": 2,
         "summary": "You can use the Fabric Template Mod Generator to generate a new project for your mod - you should fill in the required fields, such as the mod name, package name, and the Minecraft version that you..."
       },
       {
-        "title": "Manual Project Creation ​",
+        "title": "Importing the Project {#importing-the-project}",
         "level": 2,
-        "summary": "PREREQUISITESYou will need Git installed in order to clone the example mod repository. If you cannot use the Fabric Template Mod Generator, you can create a new project manually by following these ..."
+        "summary": "Once you've opened the project in IntelliJ IDEA, the IDE should automatically load the project's Gradle configuration and perform the necessary setup tasks."
+      },
+      {
+        "title": "Manual Project Creation {#manual-project-creation}",
+        "level": 2,
+        "summary": "::: warning You will need Git installed in order to clone the example mod repository. ::: If you cannot use the Fabric Template Mod Generator, you can create a new project manually by following the..."
       }
     ],
-    "source": "vitepress",
-    "sha256": "fd34e2905ed02b48e766854f0be93d94009ad99dd82f841c43c27262c62d1a03"
-  },
-  {
-    "id": "1.21.1/develop_getting-started_building-a-mod",
-    "version": "1.21.1",
-    "label": "getting started building a mod",
-    "url": "https://docs.fabricmc.net/develop/getting-started/building-a-mod",
-    "tags": [
-      "sides"
-    ],
-    "firstParagraph": "WARNINGUsing the terminal to build a mod rather than an IDE may cause issues if your default Java installation does not match what the project is expecting.",
-    "sections": [
-      {
-        "title": "Choose Your IDE ​",
-        "level": 2,
-        "summary": ""
-      },
-      {
-        "title": "Building in the Terminal ​",
-        "level": 2,
-        "summary": "WARNINGUsing the terminal to build a mod rather than an IDE may cause issues if your default Java installation does not match what the project is expecting."
-      },
-      {
-        "title": "Installing and Sharing ​",
-        "level": 2,
-        "summary": "From there, the mod can be installed as normal, or uploaded to trustworthy mod hosting sites like CurseForge and Modrinth."
-      }
-    ],
-    "source": "vitepress",
-    "sha256": "7dae32539ddb2c4cc90c7cf213c64f307673dba76dbb80f28e2eab759b51a4b8"
-  },
-  {
-    "id": "1.21.1/develop_loom_index",
-    "version": "1.21.1",
-    "label": "loom",
-    "url": "https://docs.fabricmc.net/develop/loom",
-    "tags": [
-      "sides",
-      "mixin",
-      "config"
-    ],
-    "firstParagraph": "Loom uses multiple different plugin IDs:",
-    "sections": [
-      {
-        "title": "Plugin IDs ​",
-        "level": 2,
-        "summary": "Loom uses multiple different plugin IDs: - net.fabricmc.fabric-loom, for non-obfuscated versions (Minecraft 26.1 or newer) - net.fabricmc.fabric-loom-remap, for obfuscated versions (Minecraft 1.21."
-      },
-      {
-        "title": "Depending on Subprojects ​",
-        "level": 2,
-        "summary": "While setting up a multi-project build that depends on another Loom project, you should use the namedElements configuration when depending on the other project."
-      },
-      {
-        "title": "Split Client & Common Code ​",
-        "level": 2,
-        "summary": "For years, a common source of server crashes had been mods accidentally calling client-only code when installed on a server."
-      },
-      {
-        "title": "Resolving Issues ​",
-        "level": 2,
-        "summary": "Loom and/or Gradle can sometimes fail due to corrupted cache files. Running ./gradlew build --refresh-dependencies will force Gradle and Loom to re-download and recreate all files."
-      },
-      {
-        "title": "Development Environment Setup ​",
-        "level": 2,
-        "summary": "Loom is designed to work out-of-the-box, by simply setting up a workspace in your IDE. It does quite a few things behind the scenes to create a development environment with Minecraft: - Downloads t..."
-      },
-      {
-        "title": "Caches ​",
-        "level": 2,
-        "summary": "- ${GRADLE_HOME}/caches/fabric-loom: The user cache, a cache shared by all Loom projects for a user. Used to cache Minecraft assets, jars, merged jars, intermediary jars and mapped jars - ."
-      },
-      {
-        "title": "Dependency Configurations ​",
-        "level": 2,
-        "summary": "- minecraft: Defines the version of Minecraft to be used in the development environment - mappings: Defines the mappings to be used in the development environment - modImplementation, modApi and mo..."
-      },
-      {
-        "title": "Default Configuration ​",
-        "level": 2,
-        "summary": "- Applies the following plugins: java, eclipse - Adds the following Maven repositories: Fabric, Mojang and Maven Central - Configures the eclipse task to be finalized by the genEclipseRuns task - I..."
-      }
-    ],
-    "source": "vitepress",
-    "sha256": "da8f3742569b62e99e7ca172fe7be201ebee2792f0d39ff6f0651a54e3d4cc3a"
+    "source": "github_raw_versioned",
+    "sha256": "f493bc82c4828e03e31ad0c14f8b9239d75a95ef193143a61a29de912c196623"
   },
   {
     "id": "1.21.1/develop_rendering_basic-concepts",
     "version": "1.21.1",
-    "label": "rendering basic concepts",
-    "url": "https://docs.fabricmc.net/develop/rendering/basic-concepts",
+    "label": "Basic Rendering Concepts",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/basic-concepts.md",
     "tags": [
-      "registry",
-      "rendering",
-      "particle"
+      "entrypoint",
+      "event",
+      "rendering"
     ],
     "firstParagraph": "The Tesselator is the main class used to render things in Minecraft. It is a singleton, meaning that there is only one instance of it in the game. You can get the instance using Tesselator.",
     "sections": [
       {
-        "title": "The Tesselator ​",
+        "title": "The `Tesselator` {#the-tessellator}",
         "level": 2,
         "summary": "The Tesselator is the main class used to render things in Minecraft. It is a singleton, meaning that there is only one instance of it in the game. You can get the instance using Tesselator."
       },
       {
-        "title": "The BufferBuilder ​",
+        "title": "The `BufferBuilder` {#the-bufferbuilder}",
         "level": 2,
         "summary": "The BufferBuilder is the class used to format and upload rendering data to OpenGL. It is used to create a buffer, which is then uploaded to OpenGL to draw."
       },
       {
-        "title": "The PoseStack ​",
+        "title": "The `PoseStack` {#the-matrixstack}",
         "level": 2,
-        "summary": "WARNINGThis section's code and the text are discussing different things! The code showcases Matrix3x2fStack, which is used for HUD rendering since 1.21."
+        "summary": "After learning how to write to the BufferBuilder, you might be wondering how to transform your model - or even animate it. This is where the PoseStack class comes in."
       },
       {
-        "title": "Quaternions (Rotating Things) ​",
+        "title": "Quaternions (Rotating Things) {#quaternions-rotating-things}",
         "level": 2,
-        "summary": "WARNINGThis section's code and the text are discussing different things! The code showcases rendering on the HUD, while the text describes rendering the 3D world space."
+        "summary": "Quaternions are a way of representing rotations in 3D space. They are used to rotate the top matrix on the PoseStack via the mulPose(Quaternion, x, y, z) method."
       }
     ],
-    "source": "vitepress",
-    "sha256": "69c22aef5e53a0957585d8818c233b55658975ab6981b926127dfcf53034d92c"
+    "source": "github_raw_versioned",
+    "sha256": "c548e17ac60a3146b680ae70fc8104f0b8d85b012e147f14025df3b09288066e"
   },
   {
     "id": "1.21.1/develop_rendering_gui_custom-screens",
     "version": "1.21.1",
-    "label": "rendering gui custom screens",
-    "url": "https://docs.fabricmc.net/develop/rendering/gui/custom-screens",
+    "label": "Custom Screens",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/gui/custom-screens.md",
     "tags": [
-      "event",
       "rendering"
     ],
-    "firstParagraph": "To create a screen, you need to extend the Screen class and override the init method - you may optionally override the extractRenderState method as well, but make sure to call its super method or i...",
+    "firstParagraph": "To create a screen, you need to extend the Screen class and override the init method - you may optionally override the render method as well - but make sure to call it's super method or it wont ren...",
     "sections": [
       {
-        "title": "Creating a Screen ​",
+        "title": "Creating a Screen {#creating-a-screen}",
         "level": 2,
-        "summary": "To create a screen, you need to extend the Screen class and override the init method - you may optionally override the extractRenderState method as well, but make sure to call its super method or i..."
+        "summary": "To create a screen, you need to extend the Screen class and override the init method - you may optionally override the render method as well - but make sure to call it's super method or it wont ren..."
       },
       {
-        "title": "Opening the Screen ​",
+        "title": "Opening the Screen {#opening-the-screen}",
         "level": 2,
-        "summary": "You can open the screen using the Minecraft's setScreen method - you can do this from many places, such as a key binding, a command, or a client packet handler."
+        "summary": "You can open the screen using the MinecraftClient's setScreen method - you can do this from many places, such as a key binding, a command, or a client packet handler."
       },
       {
-        "title": "Closing the Screen ​",
+        "title": "Closing the Screen {#closing-the-screen}",
         "level": 2,
-        "summary": "If you want to close the screen, simply set the screen to null: javaMinecraft.getInstance().setScreen(null);1If you want to be fancy and return to the previous screen, you can pass the current scre..."
+        "summary": "If you want to close the screen, simply set the screen to null: If you want to be fancy, and return to the previous screen, you can pass the current screen into the CustomScreen constructor and sto..."
       }
     ],
-    "source": "vitepress",
-    "sha256": "ecb93bc7d86562fc4f19b8348cd4911622ab15e6008fee65a98a876dca007219"
-  },
-  {
-    "id": "1.21.1/develop_saved-data",
-    "version": "1.21.1",
-    "label": "Saved Data",
-    "url": "https://docs.fabricmc.net/develop/saved-data",
-    "tags": [
-      "event",
-      "block",
-      "blockentity",
-      "resource"
-    ],
-    "firstParagraph": "SavedData is the main class responsible for managing the saving/loading of data. As it is an abstract class, you're expected to provide an implementation.",
-    "sections": [
-      {
-        "title": "Saving Data {#saving-data}",
-        "level": 2,
-        "summary": "SavedData is the main class responsible for managing the saving/loading of data. As it is an abstract class, you're expected to provide an implementation."
-      }
-    ],
-    "source": "github_raw"
+    "source": "github_raw_versioned",
+    "sha256": "1f0c5221f91da214af3ff8d2b2efa62f7faf5003a0f45fbe7b8c096bd2f3e36a"
   },
   {
     "id": "1.21.1/develop_codecs",
     "version": "1.21.1",
     "label": "Codecs",
-    "url": "https://docs.fabricmc.net/develop/codecs",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/codecs.md",
     "tags": [
       "registry",
-      "networking",
-      "datagen",
       "item",
       "block",
       "resource"
@@ -869,98 +534,1024 @@
       {
         "title": "Building Codecs {#building-codecs}",
         "level": 2,
-        "summary": "Now that we've seen how to use codecs, let's take a look at how we can build our own. Suppose we have the following class, and we want to deserialize instances of it from JSON files: <<< @/referenc..."
-      }
-    ],
-    "source": "github_raw"
-  },
-  {
-    "id": "1.21.1/develop_key-mappings",
-    "version": "1.21.1",
-    "label": "key mappings",
-    "url": "https://docs.fabricmc.net/develop/key-mappings",
-    "tags": [
-      "registry",
-      "event",
-      "datagen",
-      "config"
-    ],
-    "firstParagraph": "A key mapping consists of two parts: the mapping to a key, and the category it belongs to.",
-    "sections": [
-      {
-        "title": "Creating a Key Mapping ​",
-        "level": 2,
-        "summary": "A key mapping consists of two parts: the mapping to a key, and the category it belongs to. Let's start with creating a category."
+        "summary": "Now that we've seen how to use codecs, let's take a look at how we can build our own. Suppose we have the following class, and we want to deserialize instances of it from json files: private final ..."
       },
       {
-        "title": "Translations ​",
+        "title": "References {#references}",
         "level": 2,
-        "summary": "You'll need to provide translations for both the key mapping and the category. Category name translation key takes the form of key.category..."
-      },
-      {
-        "title": "Reacting to Key Mappings ​",
-        "level": 2,
-        "summary": "Now that we have a key mapping, we can react to it using a client tick event. javaClientTickEvents.ENDCLIENTTICK.register(client -> { while (this.sendToChatKey.consumeClick()) { if (client.player !"
+        "summary": "- A much more comprehensive documentation of Codecs and related APIs can be found at the Unofficial DFU JavaDoc."
       }
     ],
-    "source": "vitepress",
-    "sha256": "fd46bfe18455552d6ee318953e646992411311694335791486c7f5e856bac835"
+    "source": "github_raw_versioned",
+    "sha256": "ae6a9f133c452a47944862c695f242964dcd19032878c466f24e82ba7ed6774c"
   },
   {
     "id": "1.21.1/develop_porting_index",
     "version": "1.21.1",
-    "label": "porting index",
-    "url": "https://docs.fabricmc.net/develop/porting",
-    "tags": [],
-    "firstParagraph": "If your mod is still using Fabric's Yarn Mappings, you'll first need to migrate your mod to Mojang's official mappings before porting to 26.1.",
+    "label": "Porting to 1.21.1",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/porting/index.md",
+    "tags": [
+      "resource"
+    ],
+    "firstParagraph": "Start by updating your mod's gradle/wrapper/gradle-wrapper.properties, gradle.properties, and build.gradle to the latest versions:",
     "sections": [
       {
-        "title": "Prerequisites ​",
+        "title": "Updating the Build Script {#build-script}",
         "level": 2,
-        "summary": "If your mod is still using Fabric's Yarn Mappings, you'll first need to migrate your mod to Mojang's official mappings before porting to 26.1."
+        "summary": "Start by updating your mod's gradle/wrapper/gradle-wrapper.properties, gradle.properties, and build.gradle to the latest versions: 1."
       },
       {
-        "title": "Updating the Build Script ​",
+        "title": "Updating the Code {#porting-guides}",
         "level": 2,
-        "summary": "Start by updating your mod's gradle/wrapper/gradle-wrapper.properties, gradle.properties, and build.gradle to the latest versions. If you run into trouble, consider referencing the Fabric Example Mod."
-      },
-      {
-        "title": "Updating the Code ​",
-        "level": 2,
-        "summary": "After the build script has been updated to 26.1, you can now go through your mod and update any code that has changed to make it compatible with the snapshot. - Fabric for Minecraft 26."
+        "summary": "After the build script has been updated to 1.21.1, you can now go through your mod and update any code that has changed to make it compatible with the new version."
       }
     ],
-    "source": "vitepress",
-    "sha256": "a2f5c4f72755877a59b7be759aee207bd263b638f83d7dbc5402b9b8da85cc61"
+    "source": "github_raw_versioned",
+    "sha256": "53d0e9892738fc96e3658f0c42de301faffbc84677be32131a323e83dabc2c5f"
   },
   {
-    "id": "1.21.1/develop_networking",
+    "id": "1.21.1/develop_automatic-testing",
     "version": "1.21.1",
-    "label": "networking",
-    "url": "https://docs.fabricmc.net/develop/networking",
+    "label": "Automated Testing",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/automatic-testing.md",
     "tags": [
       "registry",
-      "networking",
       "event",
       "sides",
       "item",
-      "blockentity",
-      "entity"
+      "mixin"
     ],
-    "firstParagraph": "Packets are the core concept of networking in Minecraft. Packets are made up of arbitrary data that can be sent either from server to client or from client to server.",
+    "firstParagraph": "Since Minecraft modding relies on runtime byte-code modification tools such as Mixin, simply adding and using JUnit normally would not work.",
     "sections": [
       {
-        "title": "Why Is Networking Important? ​",
+        "title": "Unit Testing {#unit-testing}",
         "level": 2,
-        "summary": "Packets are the core concept of networking in Minecraft. Packets are made up of arbitrary data that can be sent either from server to client or from client to server."
-      },
-      {
-        "title": "An Introduction to Networking ​",
-        "level": 2,
-        "summary": "INFOA payload is the data that is sent within a packet. This can be done by creating a Java Record with a BlockPos parameter that implements CustomPacketPayload."
+        "summary": "Since Minecraft modding relies on runtime byte-code modification tools such as Mixin, simply adding and using JUnit normally would not work."
       }
     ],
-    "source": "vitepress",
-    "sha256": "ddea2ffaf12d694823ab606e291db66ccff0889e471db92e502fae5417e00631"
+    "source": "github_raw_versioned",
+    "sha256": "999f95a02693d11203e048a395bd4282455dca9194b3504400189848a072a41d"
+  },
+  {
+    "id": "1.21.1/develop_blocks_block-entity-renderer",
+    "version": "1.21.1",
+    "label": "Block Entity Renderers",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/blocks/block-entity-renderer.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "block",
+      "blockentity",
+      "entity",
+      "rendering"
+    ],
+    "firstParagraph": "First, we need to create a BlockEntityRenderer for our CounterBlockEntity.",
+    "sections": [
+      {
+        "title": "Creating a BlockEntityRenderer {#creating-a-blockentityrenderer}",
+        "level": 2,
+        "summary": "First, we need to create a BlockEntityRenderer for our CounterBlockEntity. When creating a BlockEntityRenderer for the CounterBlockEntity, it's important to place the class in the appropriate sourc..."
+      },
+      {
+        "title": "Drawing on Blocks {#drawing-on-blocks}",
+        "level": 2,
+        "summary": "Now that we have a renderer, we can draw. The render method is called every frame, and it's where the rendering magic happens."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "6c6a3962598d8bf7a6a84324a76a71c71993dc1336f6ca0435aa71fcb819c3f9"
+  },
+  {
+    "id": "1.21.1/develop_blocks_blockstates",
+    "version": "1.21.1",
+    "label": "Block States",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/blocks/blockstates.md",
+    "tags": [
+      "event",
+      "block",
+      "blockentity",
+      "resource"
+    ],
+    "firstParagraph": "<!-- Note: This example could be used for a custom recipe types guide, a condensor machine block with a custom \"Condensing\" recipe? -->",
+    "sections": [
+      {
+        "title": "Example: Pillar Block {#pillar-block}",
+        "level": 2,
+        "summary": "<!-- Note: This example could be used for a custom recipe types guide, a condensor machine block with a custom \"Condensing\" recipe?"
+      },
+      {
+        "title": "Custom Block States {#custom-block-states}",
+        "level": 2,
+        "summary": "Custom block states are great if your block has unique properties - sometimes you may find that your block can re-use vanilla properties."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "068c1cc77d8447a71999847c1c164c5056e142359ebc3f738ae3efebdecb0780"
+  },
+  {
+    "id": "1.21.1/develop_commands_arguments",
+    "version": "1.21.1",
+    "label": "Command Arguments",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/commands/arguments.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "command"
+    ],
+    "firstParagraph": "If vanilla does not have the argument type you need, you can create your own. To do this, you need to create a class that inherits the ArgumentType<T> interface where T is the type of the argument.",
+    "sections": [
+      {
+        "title": "Custom Argument Types {#custom-argument-types}",
+        "level": 2,
+        "summary": "If vanilla does not have the argument type you need, you can create your own. To do this, you need to create a class that inherits the ArgumentType<T> interface where T is the type of the argument."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "f1ce51114d1807f0e89b76099eba157745bb9054e195c09f038d4880ad13c0dd"
+  },
+  {
+    "id": "1.21.1/develop_commands_suggestions",
+    "version": "1.21.1",
+    "label": "Command Suggestions",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/commands/suggestions.md",
+    "tags": [
+      "item",
+      "entity",
+      "loot",
+      "command"
+    ],
+    "firstParagraph": "A SuggestionProvider is used to make a list of suggestions that will be sent to the client. A suggestion provider is a functional interface that takes a CommandContext and a SuggestionBuilder and r...",
+    "sections": [
+      {
+        "title": "Suggestion Providers {#suggestion-providers}",
+        "level": 2,
+        "summary": "A SuggestionProvider is used to make a list of suggestions that will be sent to the client. A suggestion provider is a functional interface that takes a CommandContext and a SuggestionBuilder and r..."
+      },
+      {
+        "title": "Using Suggestion Providers {#using-suggestion-providers}",
+        "level": 2,
+        "summary": "To use a suggestion provider, you need to call the suggests method on the argument builder. This method takes a SuggestionProvider and returns the modified argument builder with the suggestion prov..."
+      },
+      {
+        "title": "Built-in Suggestion Providers {#built-in-suggestion-providers}",
+        "level": 2,
+        "summary": "There are a few built-in suggestion providers that you can use: | Suggestion Provider                       | Description                                  | | --------------------------------------..."
+      },
+      {
+        "title": "Creating a Custom Suggestion Provider {#creating-a-custom-suggestion-provider}",
+        "level": 2,
+        "summary": "If a built-in provider doesn't satisfy your needs, you can create your own suggestion provider. To do this, you need to create a class that implements the SuggestionProvider interface and override ..."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "cf12064fa1d2ad95c320794e0dfdc07a51cea0c5b7a8ea1fdf8a4bd0857261f4"
+  },
+  {
+    "id": "1.21.1/develop_data-generation_advancements",
+    "version": "1.21.1",
+    "label": "Advancement Generation",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/advancements.md",
+    "tags": [
+      "entrypoint",
+      "datagen",
+      "sides",
+      "config"
+    ],
+    "firstParagraph": "First, we need to make our provider. Create a class that extends FabricAdvancementProvider and fill out the base methods:",
+    "sections": [
+      {
+        "title": "Setup {#setup}",
+        "level": 2,
+        "summary": "First, we need to make our provider. Create a class that extends FabricAdvancementProvider and fill out the base methods: @code lang=java transcludeWith=:::datagen-advancements:provider-start"
+      },
+      {
+        "title": "Advancement Structure {#advancement-structure}",
+        "level": 2,
+        "summary": "An advancement is made up a few different components. Along with the requirements, called \"criterion,\" it may have: - An DisplayInfo that tells the game how to show the advancement to players, - Ad..."
+      },
+      {
+        "title": "Simple Advancements {#simple-advancements}",
+        "level": 2,
+        "summary": "Here's a simple advancement for getting a dirt block: @code lang=java transcludeWith=:::datagen-advancements:simple-advancement"
+      },
+      {
+        "title": "One More Example {#one-more-example}",
+        "level": 2,
+        "summary": "Just to get the hang of it, let's add one more advancement. We'll practice adding rewards, using multiple criterion, and assigning parents: @code lang=java transcludeWith=:::datagen-advancements:se..."
+      },
+      {
+        "title": "Custom Criteria {#custom-criteria}",
+        "level": 2,
+        "summary": "::: warning While datagen can be on the client side, Criterions and Predicates are in the main source set (both sides), since the server needs to trigger and evaluate them."
+      },
+      {
+        "title": "Conditions with Parameters {#conditions-with-parameters}",
+        "level": 2,
+        "summary": "This is all well and good, but what if we want to only grant an advancement once we've done something 5 times? And why not another one at 10 times? For this, we need to give our condition a parameter."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "a387140059ad40b744e4c245fd493e0c7303482440a140735f0e38f4a2c3442c"
+  },
+  {
+    "id": "1.21.1/develop_data-generation_translations",
+    "version": "1.21.1",
+    "label": "Translation Generation",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/translations.md",
+    "tags": [
+      "entrypoint",
+      "datagen",
+      "item",
+      "block",
+      "entity"
+    ],
+    "firstParagraph": "First, we'll make our provider. Remember, providers are what actually generate data for us. Create a class that extends FabricLanguageProvider and fill out the base methods:",
+    "sections": [
+      {
+        "title": "Setup {#setup}",
+        "level": 2,
+        "summary": "First, we'll make our provider. Remember, providers are what actually generate data for us. Create a class that extends FabricLanguageProvider and fill out the base methods: @code lang=java transcl..."
+      },
+      {
+        "title": "Creating Translations {#creating-translations}",
+        "level": 2,
+        "summary": "Along with creating raw translations, translations from ResourceLocations, and copying them from an already existing file (by passing a Path), there are helper methods for translating items, blocks..."
+      },
+      {
+        "title": "Using Translations {#using-translations}",
+        "level": 2,
+        "summary": "Generated translations take the place of a lot of translations added in other tutorials, but you can also use them anywhere you use a Component object."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "5bb14f37749b377ad19d9d09b96d92c4fdf6b966c87ad3f3f570bf293b116764"
+  },
+  {
+    "id": "1.21.1/develop_entities_damage-types",
+    "version": "1.21.1",
+    "label": "Damage Types",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/entities/damage-types.md",
+    "tags": [
+      "entity",
+      "resource"
+    ],
+    "firstParagraph": "Let's create a custom damage type called Tater. We start by creating a JSON file for your custom damage. This file will be placed in your mod's data directory, in a subdirectory named damage_type.",
+    "sections": [
+      {
+        "title": "Creating a Damage Type {#creating-a-damage-type}",
+        "level": 2,
+        "summary": "Let's create a custom damage type called Tater. We start by creating a JSON file for your custom damage. This file will be placed in your mod's data directory, in a subdirectory named damage_type."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "b633363e9ac373ecfe7bd40dbca654d60be008267bc903a88084798861b91fb9"
+  },
+  {
+    "id": "1.21.1/develop_entities_effects",
+    "version": "1.21.1",
+    "label": "Mob Effects",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/entities/effects.md",
+    "tags": [
+      "registry",
+      "sides",
+      "item",
+      "entity",
+      "resource",
+      "particle"
+    ],
+    "firstParagraph": "In this tutorial we'll add a new custom effect called Tater which gives you one experience point every game tick.",
+    "sections": [
+      {
+        "title": "Custom Mob Effects {#custom-status-effects}",
+        "level": 2,
+        "summary": "In this tutorial we'll add a new custom effect called Tater which gives you one experience point every game tick."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "54426649269c9eb0e403fbf99a6dde535d4fafb40e2cb6f9ba187f4a7b99092e"
+  },
+  {
+    "id": "1.21.1/develop_getting-started_introduction-to-fabric-and-modding",
+    "version": "1.21.1",
+    "label": "Introduction to Fabric and Modding",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/getting-started/introduction-to-fabric-and-modding.md",
+    "tags": [
+      "registry",
+      "event",
+      "item",
+      "block",
+      "entity",
+      "mixin",
+      "resource"
+    ],
+    "firstParagraph": "Before you start, you should have a basic understanding of developing with Java, and an understanding of Object-Oriented Programming (OOP).",
+    "sections": [
+      {
+        "title": "Prerequisites {#prerequisites}",
+        "level": 2,
+        "summary": "Before you start, you should have a basic understanding of developing with Java, and an understanding of Object-Oriented Programming (OOP)."
+      },
+      {
+        "title": "What Is Fabric? {#what-is-fabric}",
+        "level": 2,
+        "summary": "Fabric is a lightweight modding toolchain for Minecraft: Java Edition. It is designed to be a simple and easy-to-use modding platform."
+      },
+      {
+        "title": "Why Is Fabric Necessary to Mod Minecraft? {#why-is-fabric-necessary-to-mod-minecraft}",
+        "level": 2,
+        "summary": "> Modding is the process of modifying a game in order to change its behavior or add new features - in the case of Minecraft, this can be anything from adding new items, blocks, or entities, to chan..."
+      },
+      {
+        "title": "What Does Fabric API Provide, and Why Is It Needed? {#what-does-fabric-api-provide-and-why-is-it-needed}",
+        "level": 2,
+        "summary": "> Fabric API is a set of APIs and tools for mod developers to use when creating mods. Fabric API provides a wide set of APIs that build on top of Minecraft's existing functionality - for example, p..."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "6c4ed2364037325a9da49ffc7e236d4b54b8dcd215576c191dd3c0fcf6f2e4b1"
+  },
+  {
+    "id": "1.21.1/develop_getting-started_launching-the-game",
+    "version": "1.21.1",
+    "label": "Launching the Game",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/getting-started/launching-the-game.md",
+    "tags": [
+      "sides",
+      "command",
+      "mixin",
+      "config"
+    ],
+    "firstParagraph": "If you're using IntelliJ IDEA, you can find the launch profiles in the top-right corner of the window. Click the dropdown menu to see the available launch profiles.",
+    "sections": [
+      {
+        "title": "Launch Profiles {#launch-profiles}",
+        "level": 2,
+        "summary": "If you're using IntelliJ IDEA, you can find the launch profiles in the top-right corner of the window. Click the dropdown menu to see the available launch profiles."
+      },
+      {
+        "title": "Gradle Tasks {#gradle-tasks}",
+        "level": 2,
+        "summary": "If you're using the command line, you can use the following Gradle commands to start the game: - ./gradlew runClient - Start the game in client mode. - ."
+      },
+      {
+        "title": "Hotswapping Classes {#hotswapping-classes}",
+        "level": 2,
+        "summary": "When you run the game in debug mode, you can hotswap your classes without restarting the game. This is useful for quickly testing changes to your code. You're still quite limited though:"
+      },
+      {
+        "title": "Hotswapping Mixins {#hotswapping-mixins}",
+        "level": 2,
+        "summary": "If you're using Mixins, you can hotswap your Mixin classes without restarting the game. This is useful for quickly testing changes to your Mixins."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "dd6278bfaffa11ebedfe79ab3d17d1628c463d4fd66ece23a549709ca01a477d"
+  },
+  {
+    "id": "1.21.1/develop_getting-started_project-structure",
+    "version": "1.21.1",
+    "label": "Project Structure",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/getting-started/project-structure.md",
+    "tags": [
+      "entrypoint",
+      "sides",
+      "mixin",
+      "resource",
+      "rendering",
+      "config"
+    ],
+    "firstParagraph": "The fabric.mod.json file is the main file that describes your mod to Fabric Loader. It contains information such as the mod's ID, version, and dependencies.",
+    "sections": [
+      {
+        "title": "`fabric.mod.json` {#fabric-mod-json}",
+        "level": 2,
+        "summary": "The fabric.mod.json file is the main file that describes your mod to Fabric Loader. It contains information such as the mod's ID, version, and dependencies. The most important fields in the fabric."
+      },
+      {
+        "title": "Entrypoints {#entrypoints}",
+        "level": 2,
+        "summary": "As mentioned before, the fabric.mod.json file contains a field called entrypoints - this field is used to specify the entrypoints that your mod provides."
+      },
+      {
+        "title": "`src/main/resources` {#src-main-resources}",
+        "level": 2,
+        "summary": "The src/main/resources folder is used to store the resources that your mod uses, such as textures, models, and sounds. It's also the location of fabric.mod."
+      },
+      {
+        "title": "`src/client/resources` {#src-client-resources}",
+        "level": 2,
+        "summary": "The src/client/resources folder is used to store client-specific resources, such as textures, models, and sounds that are only used on the client side."
+      },
+      {
+        "title": "`src/main/java` {#src-main-java}",
+        "level": 2,
+        "summary": "The src/main/java folder is used to store the Java source code for your mod - it exists on both the client and server environments."
+      },
+      {
+        "title": "`src/client/java` {#src-client-java}",
+        "level": 2,
+        "summary": "The src/client/java folder is used to store client-specific Java source code, such as rendering code or client-side logic - such as block color providers."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "86df3125975a13a14fafe0503a8f475ceb11d2eb1d2aaf398736039076b80ca2"
+  },
+  {
+    "id": "1.21.1/develop_getting-started_setting-up-a-development-environment",
+    "version": "1.21.1",
+    "label": "Setting up a Development Environment",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/getting-started/setting-up-a-development-environment.md",
+    "tags": [
+      "sides"
+    ],
+    "firstParagraph": "To develop mods for Minecraft 1.21.1, you will need JDK 21.",
+    "sections": [
+      {
+        "title": "Installing JDK 21 {#installing-jdk-21}",
+        "level": 2,
+        "summary": "To develop mods for Minecraft 1.21.1, you will need JDK 21. If you need help installing Java, you can refer to the various Java installation guides in the player guides section."
+      },
+      {
+        "title": "Installing IntelliJ IDEA {#installing-intellij-idea}",
+        "level": 2,
+        "summary": "::: info You can obviously use other IDEs, such as Eclipse or Visual Studio Code, but the majority of the pages on this documentation site will assume that you are using IntelliJ IDEA - you should ..."
+      },
+      {
+        "title": "Installing IDEA Plugins {#installing-idea-plugins}",
+        "level": 2,
+        "summary": "Although these plugins aren't strictly necessary, they can make modding with Fabric much easier - you should consider installing them."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "8947fc24f468620275118192c24f658640ff15535218f3a8e1268be3b045c75d"
+  },
+  {
+    "id": "1.21.1/develop_ide-tips-and-tricks",
+    "version": "1.21.1",
+    "label": "IDE Tips and Tricks",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/ide-tips-and-tricks.md",
+    "tags": [
+      "sides",
+      "item",
+      "block",
+      "blockentity",
+      "entity",
+      "command",
+      "particle"
+    ],
+    "firstParagraph": "IntelliJ has many different ways of traversing projects. If you have generated sources using the ./gradlew genSources commands in the terminal or used the Tasks > fabric > genSources Gradle tasks i...",
+    "sections": [
+      {
+        "title": "Traversing Projects {#traversing-projects}",
+        "level": 2,
+        "summary": "IntelliJ has many different ways of traversing projects. If you have generated sources using the ./gradlew genSources commands in the terminal or used the Tasks > fabric > genSources Gradle tasks i..."
+      },
+      {
+        "title": "Traversing Code {#traversing-code}",
+        "level": 2,
+        "summary": "If you need to check out either the definition or the usage of variables, methods, classes, and other things, you can press <kbd>⌘/CTRL</kbd>+<kbd>Left Click / B</kbd> or use <kbd>Middle Mouse Butt..."
+      },
+      {
+        "title": "Analyzing Classes {#analyzing-classes}",
+        "level": 2,
+        "summary": "By opening the Structure window (<kbd>⌘/Alt</kbd>+<kbd>7</kbd>) you will get an overview of your currently active class."
+      },
+      {
+        "title": "Code Utility {#code-utility}",
+        "level": 2,
+        "summary": "Code completion should be activated by default. You will automatically get the recommendations while writing your code."
+      },
+      {
+        "title": "Comments {#comments}",
+        "level": 2,
+        "summary": "Good code should be easily readable and self-documenting. Picking expressive names for variables, classes and methods can help a lot, but sometimes comments are necessary to leave notes or temporar..."
+      },
+      {
+        "title": "Optimizing IntelliJ Further {#optimizing-intellij-further}",
+        "level": 2,
+        "summary": "There are many more shortcuts and handy little tricks, which would go above the scope of this page. Jetbrains has many good talks, videos and documentation pages about how to further customize your..."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "f7744f171b0a38ae5cadf4df7c170a977942fa24fbff0131618497b6b7073741"
+  },
+  {
+    "id": "1.21.1/develop_index",
+    "version": "1.21.1",
+    "label": "Developer Guides",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/index.md",
+    "tags": [
+      "networking",
+      "sides",
+      "rendering"
+    ],
+    "firstParagraph": "",
+    "sections": [],
+    "source": "github_raw_versioned",
+    "sha256": "05636bc00af38966c86f9f05c0259e0115dddc894785de5693fdc914363a42ee"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-armor",
+    "version": "1.21.1",
+    "label": "Custom Armor",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-armor.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "event",
+      "item",
+      "block",
+      "entity",
+      "resource"
+    ],
+    "firstParagraph": "Just like items and blocks, armor materials need to be registered. We will create a ModArmorMaterials class to store our custom armor materials for the sake of organization.",
+    "sections": [
+      {
+        "title": "Creating an Armor Materials Class {#creating-an-armor-materials-class}",
+        "level": 2,
+        "summary": "Just like items and blocks, armor materials need to be registered. We will create a ModArmorMaterials class to store our custom armor materials for the sake of organization."
+      },
+      {
+        "title": "Armor Material Properties {#armor-material-properties}",
+        "level": 2,
+        "summary": "::: tip If you're struggling to gauge a good value for any of these properties, consider looking at the vanilla armor materials in the ArmorMaterials class."
+      },
+      {
+        "title": "Registering the Armor Material {#registering-the-armor-material}",
+        "level": 2,
+        "summary": "Now that you've created a utility method which can be used to register armor materials, you can register your custom armor materials as a static field in the ModArmorMaterials class."
+      },
+      {
+        "title": "Creating the Armor Items {#creating-the-armor-items}",
+        "level": 2,
+        "summary": "Now that you've registered the material, you can create the armor items in your ModItems class: Obviously, an armor set doesn't need every type to be satisfied, you can have a set with just boots, ..."
+      },
+      {
+        "title": "Texturing and Modelling {#texturing-and-modelling}",
+        "level": 2,
+        "summary": "You will need to create two sets of textures: - Textures and models for the items themselves. - The actual armor texture that is visible when an entity wears the armor."
+      },
+      {
+        "title": "Armor Textures and Model {#armor-textures-and-model}",
+        "level": 2,
+        "summary": "When an entity wears your armor, currently the missing texture will appear: !Broken armor model on player"
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "58eff820c472b3ecd6f012e38ee16c26c0b392943fac267dd1fa76290c950cdd"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-creative-tabs",
+    "version": "1.21.1",
+    "label": "Custom Creative Tabs",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-creative-tabs.md",
+    "tags": [
+      "event",
+      "item"
+    ],
+    "firstParagraph": "Adding a creative tab is pretty simple. Simply create a new static final field in your items class to store the creative tab and a resource key for it, you can then use the item group event similar...",
+    "sections": [
+      {
+        "title": "Creating the Creative Tab {#creating-the-creative-tab}",
+        "level": 2,
+        "summary": "Adding a creative tab is pretty simple. Simply create a new static final field in your items class to store the creative tab and a resource key for it, you can then use the item group event similar..."
+      },
+      {
+        "title": "Adding a Translation Key {#adding-a-translation-key}",
+        "level": 2,
+        "summary": "If you used Component.translatable for the displayName method of the creative tab builder, you will need to add the translation to your language file."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "332548a322574a55f8efd3ecc99bd9f1c3eae233aa0648071e79b6683cf1dc17"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-data-components",
+    "version": "1.21.1",
+    "label": "Custom Data Components",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-data-components.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "item",
+      "command"
+    ],
+    "firstParagraph": "As with anything else in your mod you will need to register your custom component using a DataComponentType. This component type takes a generic argument containing the type of your component's value.",
+    "sections": [
+      {
+        "title": "Registering a Component {#registering-a-component}",
+        "level": 2,
+        "summary": "As with anything else in your mod you will need to register your custom component using a DataComponentType. This component type takes a generic argument containing the type of your component's value."
+      },
+      {
+        "title": "Basic Data Components {#basic-data-components}",
+        "level": 2,
+        "summary": "Basic data components (like minecraft:damage) consist of a single data value, such as an int, float, boolean or String."
+      },
+      {
+        "title": "Reading Component Value {#reading-component-value}",
+        "level": 2,
+        "summary": "Let's add a new item which will increase the counter each time it is right clicked. You should read the Custom Item Interactions page which will cover the techniques we will use in this guide."
+      },
+      {
+        "title": "Updating Component Value {#setting-component-value}",
+        "level": 2,
+        "summary": "Now let's try updating our component value. We're going to increase the click count each time we use our Counter item."
+      },
+      {
+        "title": "Removing Component Value {#removing-component-value}",
+        "level": 2,
+        "summary": "You can also remove a component from your ItemStack if it is no longer needed. This is done by using the remove() method, which takes in your component type."
+      },
+      {
+        "title": "Advanced Data Components {#advanced-data-components}",
+        "level": 2,
+        "summary": "You may need to store multiple attributes in a single component. As a vanilla example, the minecraft:food component stores several values related to food, such as nutrition, saturation, eat_seconds..."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "01f53401abfa72441f7d62521d19ac155e3eee4a6a3e1d3e55804535d241599b"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-enchantment-effects",
+    "version": "1.21.1",
+    "label": "Custom Enchantment Effects",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-enchantment-effects.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "event",
+      "datagen",
+      "item",
+      "config"
+    ],
+    "firstParagraph": "Start by creating an enchantment folder, and within it, create an effect folder. Within that, we'll create the LightningEnchantmentEffect record.",
+    "sections": [
+      {
+        "title": "Custom Enchantment Effects {#custom-enchantment-effects}",
+        "level": 2,
+        "summary": "Start by creating an enchantment folder, and within it, create an effect folder. Within that, we'll create the LightningEnchantmentEffect record."
+      },
+      {
+        "title": "Registering the Enchantment Effect {#registering-the-enchantment-effect}",
+        "level": 2,
+        "summary": "Like every other component of your mod, we'll have to add this EnchantmentEffect to Minecraft's registry."
+      },
+      {
+        "title": "Creating the Enchantment {#creating-the-enchantment}",
+        "level": 2,
+        "summary": "Now we have an enchantment effect! The final step is to create an enchantment that applies our custom effect."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "22b4fdb02fa16676dfe2b6c6df8ba5311266d6d0225facc57f37464bff0141a7"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-item-interactions",
+    "version": "1.21.1",
+    "label": "Custom Item Interactions",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-item-interactions.md",
+    "tags": [
+      "event",
+      "item",
+      "block"
+    ],
+    "firstParagraph": "For items, the most common InteractionResultHolder you'll see is for ItemStacks - this class tells the game what to replace the item stack (or not to replace) after the event has occured.",
+    "sections": [
+      {
+        "title": "InteractionResultHolder {#typedactionresult}",
+        "level": 2,
+        "summary": "For items, the most common InteractionResultHolder you'll see is for ItemStacks - this class tells the game what to replace the item stack (or not to replace) after the event has occured."
+      },
+      {
+        "title": "InteractionResult {#actionresult}",
+        "level": 2,
+        "summary": "Similarly, an InteractionResult tells the game the status of the event, whether it was passed/ignored, failed or successful."
+      },
+      {
+        "title": "Overridable Events {#overridable-events}",
+        "level": 2,
+        "summary": "Luckily, the Item class has many methods that can be overriden to add extra functionality to your items."
+      },
+      {
+        "title": "The `use()` Event {#use-event}",
+        "level": 2,
+        "summary": "Let's say you want to make an item that summons a lightning bolt infront of the player - you would need to create a custom class. @code transcludeWith=:::1"
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "1c6763775ccd064dc6cbc8dc79a0d491c64f6bf1366ebff732409892bbcf968f"
+  },
+  {
+    "id": "1.21.1/develop_items_food",
+    "version": "1.21.1",
+    "label": "Food Items",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/food.md",
+    "tags": [
+      "item",
+      "config"
+    ],
+    "firstParagraph": "To add a food component to an item, we can pass it to the Item.Properties instance:",
+    "sections": [
+      {
+        "title": "Adding the Food Component {#adding-the-food-component}",
+        "level": 2,
+        "summary": "To add a food component to an item, we can pass it to the Item.Properties instance: Right now, this just makes the item edible and nothing more."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "f51716287e8fb85e596504f0f689eab3226a7ec6209e3c874aed9e4c6dcf663a"
+  },
+  {
+    "id": "1.21.1/develop_items_potions",
+    "version": "1.21.1",
+    "label": "Potions",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/potions.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "event",
+      "item",
+      "block",
+      "entity"
+    ],
+    "firstParagraph": "Just like items and blocks, potions need to be registered.",
+    "sections": [
+      {
+        "title": "Custom Potions {#custom-potions}",
+        "level": 2,
+        "summary": "Just like items and blocks, potions need to be registered. Let's start by declaring a field to store your Potion instance. We will be directly using a ModInitializer-implementing class to hold this."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "743829cdf4833e1ca5c0ab130235cc9205931ed99bd7bb614bee08fed2edda79"
+  },
+  {
+    "id": "1.21.1/develop_rendering_gui-graphics",
+    "version": "1.21.1",
+    "label": "Drawing to the GUI",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/gui-graphics.md",
+    "tags": [
+      "rendering"
+    ],
+    "firstParagraph": "The GuiGraphics class can be used to easily draw square-based shapes. If you want to draw triangles, or any non-square based shape, you will need to use a BufferBuilder.",
+    "sections": [
+      {
+        "title": "Drawing Shapes {#drawing-shapes}",
+        "level": 2,
+        "summary": "The GuiGraphics class can be used to easily draw square-based shapes. If you want to draw triangles, or any non-square based shape, you will need to use a BufferBuilder. You can use the GuiGraphics."
+      },
+      {
+        "title": "The Scissor Manager {#the-scissor-manager}",
+        "level": 2,
+        "summary": "The GuiGraphics class has a built-in scissor manager. This allows you to easily clip your rendering to a specific area."
+      },
+      {
+        "title": "Drawing Textures {#drawing-textures}",
+        "level": 2,
+        "summary": "There is no one \"correct\" way to draw textures onto a screen, as the drawTexture(...) method has many different overloads. This section will go over the most common use cases."
+      },
+      {
+        "title": "Drawing Text {#drawing-text}",
+        "level": 2,
+        "summary": "The GuiGraphics class has various self-explanatory text rendering methods - for the sake of brevity, they will not be covered here. Let's say we want to draw \"Hello World\" onto the screen."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "ae051d83620652de724401004d6448a27436f9b892809532aa94df4ec8869d81"
+  },
+  {
+    "id": "1.21.1/develop_rendering_gui_custom-widgets",
+    "version": "1.21.1",
+    "label": "Custom Widgets",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/gui/custom-widgets.md",
+    "tags": [
+      "event",
+      "rendering"
+    ],
+    "firstParagraph": "There are multiple ways to create a widget class, such as extending AbstractWidget. This class provides a lot of useful utilities, such as managing width, height, position, and handling events - it...",
+    "sections": [
+      {
+        "title": "Creating a Widget {#creating-a-widget}",
+        "level": 2,
+        "summary": "There are multiple ways to create a widget class, such as extending AbstractWidget. This class provides a lot of useful utilities, such as managing width, height, position, and handling events - it..."
+      },
+      {
+        "title": "Adding the Widget to the Screen {#adding-the-widget-to-the-screen}",
+        "level": 2,
+        "summary": "Like all widgets, you need to add it to the screen using the addRenderableWidget method, which is provided by the Screen class. Make sure you do this in the init method."
+      },
+      {
+        "title": "Widget Events {#widget-events}",
+        "level": 2,
+        "summary": "You can handle events such as mouse clicks, key presses, by overriding the mouseClicked, afterMouseAction, keyPressed, and other methods."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "121f9147dc66792f1bc3a9d802e6dbcf8dd904c97334e1ec572219fbfefa1624"
+  },
+  {
+    "id": "1.21.1/develop_rendering_hud",
+    "version": "1.21.1",
+    "label": "Rendering in the Hud",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/hud.md",
+    "tags": [
+      "entrypoint",
+      "event",
+      "rendering"
+    ],
+    "firstParagraph": "The HudRenderCallback event - provided by Fabric API - is called every frame, and is used to render things to the HUD.",
+    "sections": [
+      {
+        "title": "HudRenderCallback {#hudrendercallback}",
+        "level": 2,
+        "summary": "The HudRenderCallback event - provided by Fabric API - is called every frame, and is used to render things to the HUD. To register to this event, you can simply call HudRenderCallback.EVENT."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "e1332c3949803bfa9c57b45c47474d6cd700af7cf719c29b001c064664021dee"
+  },
+  {
+    "id": "1.21.1/develop_rendering_particles_creating-particles",
+    "version": "1.21.1",
+    "label": "Creating Custom Particles",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/particles/creating-particles.md",
+    "tags": [
+      "entrypoint",
+      "sides",
+      "resource",
+      "rendering",
+      "particle"
+    ],
+    "firstParagraph": "We'll be adding a new sparkle particle which will mimic the movement of an end rod particle.",
+    "sections": [
+      {
+        "title": "Register a Custom Particle {#register-a-custom-particle}",
+        "level": 2,
+        "summary": "We'll be adding a new sparkle particle which will mimic the movement of an end rod particle. We first need to register a ParticleType in your mod's initializer class using your mod id."
+      },
+      {
+        "title": "Client-Side Registration {#client-side-registration}",
+        "level": 2,
+        "summary": "After you have registered the particle in the mod's initializer, you will also need to register the particle in the client-side initializer. @code lang=java transcludeWith=#particleregisterclient"
+      },
+      {
+        "title": "Creating a JSON File and Adding Textures {#creating-a-json-file-and-adding-textures}",
+        "level": 2,
+        "summary": "You will need to create 2 folders in your resources/assets/example-mod/ folder. | Folder Path          | Explanation                                                                          | | ---..."
+      },
+      {
+        "title": "Testing the New Particle {#testing-the-new-particle}",
+        "level": 2,
+        "summary": "Once you have completed the JSON file and saved your work, you are good to load up Minecraft and test everything out! You can see if everything has worked by typing the following command:"
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "56ffe4972ccf1bc1c02c157ca1d1edf24b58c27030f6e84ccf3dbf3404249f53"
+  },
+  {
+    "id": "1.21.1/develop_sounds_custom",
+    "version": "1.21.1",
+    "label": "Creating Custom Sounds",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/sounds/custom.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "event",
+      "sides",
+      "resource",
+      "rendering"
+    ],
+    "firstParagraph": "Your audio files need to be formatted in a specific way. OGG Vorbis is an open container format for multimedia data, such as audio, and is used in case of Minecraft's sound files.",
+    "sections": [
+      {
+        "title": "Preparing the Audio File {#preparing-the-audio-file}",
+        "level": 2,
+        "summary": "Your audio files need to be formatted in a specific way. OGG Vorbis is an open container format for multimedia data, such as audio, and is used in case of Minecraft's sound files."
+      },
+      {
+        "title": "Loading the Audio File {#loading-the-audio-file}",
+        "level": 2,
+        "summary": "Add the new resources/assets/example-mod/sounds directory for the sounds in your mod, and put the exported audio file metal_whistle.ogg in there."
+      },
+      {
+        "title": "Registering the Custom Sound {#registering-the-custom-sound}",
+        "level": 2,
+        "summary": "To add the custom sound to the mod, register a SoundEvent in your mod's initializer."
+      },
+      {
+        "title": "Cleaning up the Mess {#cleaning-up-the-mess}",
+        "level": 2,
+        "summary": "Depending on how many Registry entries there are, this can get messy quickly. To avoid that, we can make use of a new helper class. Add two new methods to the newly created helper class."
+      },
+      {
+        "title": "Using the Custom SoundEvent {#using-the-custom-soundevent}",
+        "level": 2,
+        "summary": "Use the helper class to access the custom SoundEvent. Check out the Playing SoundEvents page to learn how to play sounds."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "90eedf9718dd01e422aa6a4deb9bda70b38a5c473d7af9f9e966dc2deade8d55"
+  },
+  {
+    "id": "1.21.1/develop_sounds_dynamic-sounds",
+    "version": "1.21.1",
+    "label": "Dynamic and Interactive Sounds",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/sounds/dynamic-sounds.md",
+    "tags": [
+      "networking",
+      "event",
+      "sides",
+      "blockentity",
+      "entity",
+      "mixin"
+    ],
+    "firstParagraph": "As we have learned in the Using Sounds page, it is preferable to use SoundEvents on a logical server side, even if it is a bit counterintuitive.",
+    "sections": [
+      {
+        "title": "Problems with `SoundEvents` {#problems-with-soundevents}",
+        "level": 2,
+        "summary": "As we have learned in the Using Sounds page, it is preferable to use SoundEvents on a logical server side, even if it is a bit counterintuitive."
+      },
+      {
+        "title": "Preparing the Audio File {#preparing-the-audio-file}",
+        "level": 2,
+        "summary": "We are going to create a new looping audio for another SoundEvent. If you can find an audio file which is looping seamlessly already, you can just follow the steps from Creating Custom Sounds."
+      },
+      {
+        "title": "Using a `SoundInstance` {#using-a-soundinstance}",
+        "level": 2,
+        "summary": "To play sounds on the client side, a SoundInstance is needed. They still make use of SoundEvent though."
+      },
+      {
+        "title": "Advanced SoundInstances {#advanced-soundinstances}",
+        "level": 2,
+        "summary": "::: warning The following content covers an advanced topic. At this point you should have a solid grasp on Java, object-oriented programming, generics and callback systems."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "e602055543a49933026bd67f56518e221f08269dd69def3373d790a5792bd3f7"
+  },
+  {
+    "id": "1.21.1/develop_sounds_using-sounds",
+    "version": "1.21.1",
+    "label": "Playing Sounds",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/sounds/using-sounds.md",
+    "tags": [
+      "event",
+      "sides"
+    ],
+    "firstParagraph": "Make sure to execute the playSound() method on the logical server side when using sounds!",
+    "sections": [
+      {
+        "title": "Using Sounds in Your Mod {#using-sounds}",
+        "level": 2,
+        "summary": "Make sure to execute the playSound() method on the logical server side when using sounds! In this example, the interactLivingEntity() and useOn() methods for a custom interactive item are used to p..."
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "92b8e5c0164b4deb50681a54622ff8534b0e8b9e9698781d232b8c3839f1faff"
+  },
+  {
+    "id": "1.21.1/develop_text-and-translations",
+    "version": "1.21.1",
+    "label": "Text and Translations",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/text-and-translations.md",
+    "tags": [
+      "event",
+      "item",
+      "command",
+      "rendering"
+    ],
+    "firstParagraph": "The simplest way to create a Component object is to make a literal. This is just a string that will be displayed as-is, by default without any formatting.",
+    "sections": [
+      {
+        "title": "Literal Text Components {#text-literals}",
+        "level": 2,
+        "summary": "The simplest way to create a Component object is to make a literal. This is just a string that will be displayed as-is, by default without any formatting. These are created using the Component."
+      },
+      {
+        "title": "Translatable Text Components {#translatable-text}",
+        "level": 2,
+        "summary": "When you want to provide multiple translations for the same string of text, you can use the Component.translatable method to reference a translation key in any language file."
+      },
+      {
+        "title": "Serializing Text {#serializing-text}",
+        "level": 2,
+        "summary": "<!-- NOTE: These have been put into the reference mod as they're likely to be updated to codecs in the next few updates. --> As mentioned before, you can serialize text to JSON using the text codec."
+      },
+      {
+        "title": "Deserializing Text {#deserializing-text}",
+        "level": 2,
+        "summary": "Furthermore, to deserialize a JSON text object into an actual Component class, again, use the codec. @code transcludeWith=:::2"
+      },
+      {
+        "title": "Formatting Text {#formatting-text}",
+        "level": 2,
+        "summary": "You may be familiar with Minecraft's formatting standards: You can apply these formattings using the ChatFormatting enum on the MutableComponent class:"
+      }
+    ],
+    "source": "github_raw_versioned",
+    "sha256": "748e71b0f7b368b19e0d0125475c310a325df04652207fdad4ce566699a7615d"
   }
 ]

@@ -29,12 +29,12 @@ public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPE
 ENTITY_TYPES.register(modEventBus);
 ```
 
-> **注意**：1.19.4 使用 `MobCategory` 作为生物分类枚举，1.20.7+ 重命名为 `SpawnGroup`。
+> **注意**：1.19.4 Forge / Mojmap 使用 `MobCategory`。`SpawnGroup` 是 Yarn 名，Forge / Mojmap 任何版本都不存在该类，不存在所谓「重命名」。
 
 ## 实体类基础结构
 
 ```java
-public class MyEntity extends LivingEntity {
+public class MyEntity extends Mob {
     protected MyEntity(EntityType<? extends MyEntity> type, Level level) {
         super(type, level);
         this.noPhysics = true;
@@ -50,15 +50,11 @@ public class MyEntity extends LivingEntity {
         this.targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
-    @Override
-    protected void registerAttributes() {
-        super.registerAttributes();
-        // 注册实体属性（生命值、移动速度、攻击伤害等）
-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0);
-        this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3);
-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(3.0);
-        // 自定义属性
-        this.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(0.5);
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+            .add(Attributes.MAX_HEALTH, 20.0D)
+            .add(Attributes.MOVEMENT_SPEED, 0.3D)
+            .add(Attributes.ATTACK_DAMAGE, 3.0D);
     }
 
     @Override
@@ -99,7 +95,7 @@ public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityMod
         super(context, new MyEntityModel<>(context.bakeLayer(MyEntityModel.LAYER_LOCATION)), 0.5f);
         // 添加层（如 ItemInHandLayer）
         this.addLayer(new ItemInHandLayer<>(this,
-            context.getItemRenderer(), context.getBlockRenderer()));
+            context.getItemRenderer(), context.getBlockRenderDispatcher()));
     }
 
     @Override

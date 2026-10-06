@@ -1,4 +1,4 @@
-﻿---
+---
 description: 08 — 客户端/服务端分离
 ---
 
@@ -21,7 +21,7 @@ description: 08 — 客户端/服务端分离
 ### 线程约束
 
 - **服务端线程**：游戏逻辑处理、事件订阅（大多数）
-- **客户端线程**：渲染、输入（KeyBinding）、粒子效果
+- **客户端线程**：渲染、输入（KeyMapping）、粒子效果
 - **禁止**在渲染线程中执行服务端逻辑（如修改世界数据）
 - **禁止**在服务端线程中直接调用客户端渲染方法
 
@@ -60,7 +60,7 @@ IF 代码涉及渲染（Model、BakedQuad、RenderType）
   → 放在 client/ 包下
   → 使用 @OnlyIn(Dist.CLIENT)
 
-IF 代码涉及输入（KeyMapping、MouseListener、KeyboardListener）
+IF 代码涉及输入（KeyMapping、MouseListener、KeyboardHandler）
   → 客户端
   → 放在 client/ 包下
   → 使用 @OnlyIn(Dist.CLIENT)
@@ -102,7 +102,7 @@ IF 需要在客户端渲染自定义模型
 
 IF 需要服务端数据同步到客户端
   → 使用 SynchedEntityData（实体数据）
-  → 使用 BlockEntity.syncable（方块实体）
+  → 使用 BlockEntity#getUpdateTag / ClientboundBlockEntityDataPacket.create（方块实体）
   → 使用 SimpleChannel（自定义数据）
 
 IF 需要客户端触发服务端逻辑
@@ -119,7 +119,7 @@ IF 需要客户端触发服务端逻辑
 
 服务端推送 → 客户端更新：
   SynchedEntityData（实体属性）
-  BlockEntity.syncable()（方块数据）
+  getUpdateTag() / ClientboundBlockEntityDataPacket.create()（方块数据）
   SimpleChannel 消息（自定义数据）
 
 客户端查询 → 服务端响应：
@@ -137,13 +137,8 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        // FMLClientSetupEvent 仅用于客户端特有初始化
-        // KeyBinding 注册应在 RegisterKeyMappingsEvent 中完成（见下方）
-    }
-
-    @SubscribeEvent
-    public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
-        event.register(TEST_KEY);  // TEST_KEY 需定义在静态字段中
+        // 1.17.1：客户端特有初始化 + 按键注册都在这里
+        net.minecraftforge.fmlclient.registry.ClientRegistry.registerKeyBinding(TEST_KEY); // TEST_KEY 需定义在静态字段中
     }
 
     @SubscribeEvent
@@ -158,13 +153,13 @@ public class ClientSetup {
 }
 ```
 
-> **KeyBinding 注册方式**：必须通过 `RegisterKeyMappingsEvent` + `event.register()`，而非 `FMLClientSetupEvent` 中的 `ClientRegistry.registerKeyBinding()`。
+> **KeyMapping 注册方式**：1.17.1 **必须**在 `FMLClientSetupEvent`（`Bus.MOD` + `Dist.CLIENT`）中调用 `net.minecraftforge.fmlclient.registry.ClientRegistry.registerKeyBinding(KeyMapping)`（oracle：`query_loader_api --platform=forge --minecraftVersion=1.17.1 --className=net.minecraftforge.fmlclient.registry.ClientRegistry` → `void registerKeyBinding(KeyMapping)`）。`RegisterKeyMappingsEvent` 是 **1.19+** API，本档**不存在**（1.17.1 摘要命中 0）。
 
-## 示例：KeyBinding 处理
+## 示例：KeyMapping 处理
 
 ```java
 // client/input/ModKeyBindings.java
-// KeyMapping 定义（静态字段，在 RegisterKeyMappingsEvent 中注册）
+// KeyMapping 定义（静态字段；1.17.1 在 FMLClientSetupEvent 里注册）
 public static final KeyMapping TEST_KEY = new KeyMapping(
     "key.examplemod.test",
     KeyConflictContext.IN_GAME,
@@ -177,8 +172,8 @@ public static final KeyMapping TEST_KEY = new KeyMapping(
 public class ModKeyBindings {
     // 注册 KeyMapping（在 MOD 总线上，Forge 自动处理到主线程）
     @SubscribeEvent
-    public static void register(RegisterKeyMappingsEvent event) {
-        event.register(TEST_KEY);
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        net.minecraftforge.fmlclient.registry.ClientRegistry.registerKeyBinding(TEST_KEY);
     }
 
     // 检测按键（在 FORGE 总线上）
@@ -195,6 +190,8 @@ public class ModKeyBindings {
 ```
 
 > 注意：`InputEvent.Key` 在 Forge 1.17.1 中**已废弃**，应使用 `ClientTickEvent` + `consumeClick()`。
+>
+> **总线归属（别把两者塞进同一个类）**：按键**注册**走 `Bus.MOD`（`FMLClientSetupEvent` + `ClientRegistry.registerKeyBinding`），按键**检测**（`ClientTickEvent`）走 **FORGE 总线**——同一个类不能同时挂两条总线；检测逻辑请放到另一个不带 `bus = Bus.MOD` 的 `@Mod.EventBusSubscriber` 类里。
 
 ## 示例：服务端数据同步（SynchedEntityData）
 
@@ -239,9 +236,10 @@ public class MyBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag nbt) {
-        super.saveAdditional(nbt);
+    public CompoundTag save(CompoundTag nbt) {
+        super.save(nbt);
         nbt.putInt("syncData", this.syncData);
+        return nbt;
     }
 
     @Override

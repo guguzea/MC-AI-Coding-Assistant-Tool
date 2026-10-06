@@ -1,1 +1,19 @@
 # ParticleHeart
+
+**Inheritance:** java.lang.Object → net.minecraft.client.particle.Particle → net.minecraft.client.particle.ParticleHeart
+
+## Class signature
+
+```java
+public class ParticleHeart extends Particle
+```
+
+## Methods
+
+- `void onUpdate()`
+- `void renderParticle(BufferBuilder buffer, Entity entityIn, float partialTicks, float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ)`
+
+## Fields
+
+- `protected ParticleHeart`
+- `protected ParticleHeart`

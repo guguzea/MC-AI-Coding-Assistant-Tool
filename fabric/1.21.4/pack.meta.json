@@ -1,0 +1,26 @@
+{
+  "status": "ready",
+  "pack-status": "ready",
+  "platform": "fabric",
+  "minecraftVersion": "1.21.4",
+  "note": "versioned fabric-docs only; no wiki clone",
+  "gaps": {
+    "code-patterns": "设计如此（2026-09-08 裁定「薄档即声明」）。薄档的判据取盘上实测、不取本句自称：本档 knowledge/ 全文实扫 = 1 篇（common/verified-api-1.21.4.md），而同平台有该族的 7 档 knowledge/ 均 12–13 篇 → 本档属薄档形态，不落 code-patterns/。如实登记：本档 AGENTS.md 里 code-patterns / 有意为空 / 薄档 三个词各 0 处，故声明效力来自上条裁定 + 本行实测，不来自 AGENTS 句子。fabric 14 档 = 7 有 7 无（有该族 = 1.16.5 / 1.17.1 / 1.18.2 / 1.20.1 / 1.21.1 / 1.21.3 / 1.21.11）。非薄档的 1.14.4 / 1.19.4 / 1.20.4 不适用本裁定，仍记缺口。禁止克隆邻档该族顶数。",
+    "knowledge": "knowledge/ = common/verified-api-1.21.4.md + version-changes/1.21.x.md（1.21 线迁移纪要，2026-09-11 按用户裁定补写）。旧句「本档语料无可核实主题页可支撑更多短文」措辞过强、已作废：本档语料**有**主题页 develop_porting_index.md（processed 58 篇，实测），只是其正文 = 改构建脚本三步 + 一组站外链接（Fabric blog / Minecraft blog / Minecraft Wiki / slicedlime 视频 / NeoForge primer），据以写迁移细节须取外网 ⇒ 本仓未取，纪要里只写仓内可证的部分，站外那部分保持未核实。其余主题（antipatterns / code-patterns）仍无来源页支撑，禁止克隆邻档顶数。",
+    "attachments": "data/fabric_1.21.4 语料内无 data-attachments 页 → 本档规则树不写附加数据（不代表该版没有该 API，只是本档无来源）。要补须先入库该页或 1.21.4-fabric-api.json 摘要；当前禁止抄 1.21.10 / 1.21.11 / 26.1.2",
+    "loader-api": "无 1.21.4-fabric-api.json 摘要；类名只来自 search_fabric_docs version=1.21.4"
+  },
+  "scaffold": {
+    "mode": "gradle",
+    "gradle": "9.5.1",
+    "buildVerified": true,
+    "provenance": {
+      "wrapper": "gradle-wrapper-task",
+      "build": "2026-10-05 本仓 base-mod 矩阵实跑：仓库 scaffold 自身（构建文件零改动，仅由沙箱 assembler 注入 mod_id / lang / 纹理）→ gradlew build --no-daemon → BUILD OK。JDK 21（G:/graalvm-jdk-21_windows-x64_bin/graalvm-jdk-21.0.12+7.1）+ Gradle 9.5.1 wrapper + fabric-loom-remap 1.17-SNAPSHOT（= 本档 gradle.properties 的 loom_version）+ loader_version=0.19.5 + yarn=1.21.4+build.8 + fabric_api_version=0.119.4+1.21.4。边界：只覆盖 :build 任务链（含 remapJar），**未跑 runClient / runServer / runData**，亦无真机启动证据。；三件套字节与 fabric/1.21.11/scaffold 同（Gradle 9.5.1，jar sha256 497c8c2a…/48462 B，gradlew ab5c0cad…/8654 B，gradlew.bat 475c4f08…/2846 B），与 mcp-server/data/wrapper-jars.json 的 9.5.1 基线逐字节一致。"
+    },
+    "gaps": [
+      "java toolchain = JavaLanguageVersion.of(21)（见 build.gradle）；构建 JVM 须为 21+（Loom 1.17-SNAPSHOT 的插件元数据要求 ≥21）。",
+      "本档 loom 钉值 1.17-SNAPSHOT 要求 Gradle ≥9.5（其 org.gradle.plugin.api-version=9.5.0）：实测 Gradle 8.10 报 \"No matching variant of net.fabricmc:fabric-loom:1.17.21\"。⇒ wrapper 版本与 loom 钉值必须成对改动，不可只改其一。"
+    ]
+  }
+}

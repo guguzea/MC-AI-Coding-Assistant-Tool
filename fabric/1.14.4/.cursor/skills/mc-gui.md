@@ -1,34 +1,64 @@
 ---
 name: mc-gui
-description: Fabric GUI/Screen 开发。Screen、HandledScreens、ScreenHandler。触发词：GUI、Screen、HandledScreens、ScreenHandler
+description: Fabric 1.14.4 GUI。Container、ContainerType、ScreenProviderRegistry。触发词：GUI、Container、Screen、ScreenProviderRegistry
 platform: fabric
-version: "1.20.1"
+version: "1.14.4"
 dependencies: []
 mappings: yarn
 ---
 
-# GUI 开发（Fabric 1.20.1）
+# GUI 开发（Fabric 1.14.4）
+
+1.14.x Yarn 服务端菜单是 `Container` / `ContainerType` / `Registry.CONTAINER`。
+客户端用 `ScreenProviderRegistry`，打开用 `ContainerProviderRegistry`。
+不要抄 1.16+ 的 `ScreenHandler` / `HandledScreens` / `NamedScreenHandlerFactory` / `ButtonWidget.builder` / `Text.literal`。
+不要写 `net.fabric.sdk`。
+
+Yarn 已核：`Container(ContainerType, int)`、`Screen(Text)`、`ButtonWidget(..., String, PressAction)`、`transferSlot`。
 
 ## 快速开始
 
 ```java
-// 服务端：ScreenHandler
-public class MyScreenHandler extends ScreenHandler {
-    public MyScreenHandler(int syncId, PlayerInventory playerInventory) {
-        super(ModScreenHandlers.MY_SCREEN, syncId);
-        // ...
+public class MyContainer extends Container {
+    public MyContainer(int syncId, PlayerInventory playerInventory) {
+        super(MY_SCREEN, syncId);
+        // addSlot(...)：方块槽 + 玩家物品栏
+    }
+
+    @Override
+    public boolean canUse(PlayerEntity player) {
+        return true;
+    }
+
+    @Override
+    public ItemStack transferSlot(PlayerEntity player, int invSlot) {
+        return ItemStack.EMPTY;
     }
 }
 
-// 注册 ScreenHandler
-private static final RegistrySupplier<ScreenHandlerType<MyScreenHandler>> MY_SCREEN =
-    Registry.register(
-        Registries.MENU,
-        new Identifier(MOD_ID, "my_screen"),
-        new ScreenHandlerType<>(MyScreenHandler::new)
-    );
+public static final Identifier MY_SCREEN_ID = new Identifier(MOD_ID, "my_screen");
 
-// 客户端：Screen
+public static final ContainerType<MyContainer> MY_SCREEN = Registry.register(
+    Registry.CONTAINER,
+    MY_SCREEN_ID,
+    new ContainerType<>(MyContainer::new)
+);
+```
+
+客户端注册与按钮：
+
+```java
+public class ExampleModClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        ScreenProviderRegistry.INSTANCE.registerFactory(
+            MY_SCREEN_ID,
+            (ContainerScreenFactory<MyContainer>) container ->
+                new MyScreen(new TranslatableText("gui.examplemod.my_screen"))
+        );
+    }
+}
+
 public class MyScreen extends Screen {
     public MyScreen(Text title) {
         super(title);
@@ -36,43 +66,50 @@ public class MyScreen extends Screen {
 
     @Override
     protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal("OK"),
-            btn -> this.close()).dimensions(width/2-50, height/2, 100, 20).build());
+        addButton(new ButtonWidget(width / 2 - 50, height / 2, 100, 20,
+            "OK", btn -> this.minecraft.openScreen(null)));
     }
 }
+```
 
-// 客户端：注册 Screen
-public class ExampleModClient implements ClientModInitializer {
-    @Override
-    public void onInitializeClient() {
-        HandledScreens.register(MY_SCREEN.get(), MyScreen::new);
-    }
-}
+服务端打开（同一 Identifier；工厂签名已核 loader-api）：
+
+```java
+ContainerProviderRegistry.INSTANCE.registerFactory(
+    MY_SCREEN_ID,
+    (syncId, identifier, player, buf) -> new MyContainer(syncId, player.inventory));
+
+ContainerProviderRegistry.INSTANCE.openContainer(
+    MY_SCREEN_ID, (ServerPlayerEntity) player, buf -> {});
 ```
 
 ## Decision: 选择 GUI 类型
 
 ```
 IF 简单界面（按钮、文本）
-  → Screen + TextFieldWidget
+  → Screen + TextFieldWidget + addButton(ButtonWidget 构造函数)
 
-IF 容器型界面（箱子）
-  → ScreenHandler + HandledScreens
+IF 容器型界面（箱子、机器）
+  → Container + ScreenProviderRegistry + ContainerProviderRegistry
 
-IF 需要服务端数据同步
-  → TypedScreenHandlerFactory
+IF 需要同步额外数据
+  → openContainer 的 PacketByteBuf writer（禁止编造 TypedScreenHandlerFactory）
 ```
 
 ## 常见错误
 
-- ❌在 `onInitialize()` 中注册 `HandledScreens` — 服务端崩溃
-- ❌在 Screen 中直接修改服务端数据 — 通过 ScreenHandler 同步
-- ❌忘记 `super.render()` — 背景和子元素不渲染
+- ❌ 在 `onInitialize()` 里注册客户端 Screen — 专用服务端崩溃，应在 `ClientModInitializer`
+- ❌ 在 Screen 里直接改服务端库存 — 通过 Container 槽位同步
+- ❌ 忘记 `super.render()` — 背景和子控件不渲染
+- ❌ 用 `HandledScreens` / `ScreenHandler` / `Text.literal` / `ButtonWidget.builder` — 都不是本档 API
+- ❌ `MatrixStack` 版 `render` — 1.14.4 的 `render` 没有 MatrixStack 参数
+- ❌ `super()` / `super(null, syncId)` — Yarn 是 `Container(ContainerType, int)`
+- ❌ 抄 wiki 现页 `quickMove` — 本档 Yarn 名是 `transferSlot`
 
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
 |-----------|---------|
-| `mc-registry` | ScreenHandler 通过 Registry.register() 注册 |
-| `mc-block` | 方块实体提供 ScreenHandler |
-| `mc-networking` | 网络包用于打开/关闭 GUI |
+| `mc-registry` | `ContainerType` 用 `Registry.register(Registry.CONTAINER, ...)` |
+| `mc-block` | 方块实体里调用 `ContainerProviderRegistry.openContainer` |
+| `mc-networking` | 槽位不够时再发自定义包 |

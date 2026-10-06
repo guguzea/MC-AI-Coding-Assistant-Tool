@@ -1,4 +1,4 @@
-# 实体模式（Fabric 1.20.1）
+# 实体模式（Fabric 1.21.3）
 
 ## 模式 1：基础生物实体
 
@@ -16,27 +16,27 @@ public class MyCowEntity extends CowEntity {
 }
 
 // 注册
-private static final RegistrySupplier<EntityType<MyCowEntity>> MY_COW =
+private static final EntityType<MyCowEntity> MY_COW =
     Registry.register(
         Registries.ENTITY_TYPE,
-        new Identifier(MOD_ID, "my_cow"),
-        EntityType.Builder.create(MyCowEntity::new, MobCategory.CREATURE)
-            .dimensions(EntityDimensions.changing(0.9f, 1.4f))
-            .maxTrackOffset(10)
-            .trackRangeBlocks(10)
-            .build()
+        Identifier.of(MOD_ID, "my_cow"),
+        EntityType.Builder.create(MyCowEntity::new, SpawnGroup.CREATURE)
+            .dimensions(0.9f, 1.4f)
+    .maxTrackingRange(8)
+            .trackingTickInterval(3)
+    .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE, Identifier.of(MOD_ID, "my_cow")))
     );
 
 // 在 onInitialize() 中注册属性
-EntityAttributeRegistry.register(MY_COW,
+FabricDefaultAttributeRegistry.register(MY_COW,
     MobEntity.createMobAttributes()
-        .add(EntityAttributes.GENERIC_MAX_HEALTH, 20.0)
-        .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.25));
+        .add(EntityAttributes.MAX_HEALTH, 20.0)
+        .add(EntityAttributes.MOVEMENT_SPEED, 0.25));
 
 // 生成限制
-SpawnRestrictionRegistration.mobSpawn().register(
+SpawnRestriction.register(
     MY_COW,
-    SpawnRestriction.Location.ON_GROUND,
+    SpawnLocationTypes.ON_GROUND,
     Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
     MyCowEntity::canSpawn
 );
@@ -55,12 +55,7 @@ SpawnRestrictionRegistration.mobSpawn().register(
 public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        EntityRendererRegistry.register(MY_COW.get(), (context) ->
-            new AnimalEntityRenderer<>(
-                context.getModelLoader().getModelPart(EntityModelLayers.COW),
-                new CowEntityModel(),
-                0.5f)
-        );
+        EntityRendererRegistry.register(ExampleMod.MY_ENTITY, PigEntityRenderer::new);
     }
 }
 ```

@@ -1,1 +1,21 @@
 # BlockStatePaletteRegistry
+
+**Inheritance:** java.lang.Object → net.minecraft.world.chunk.BlockStatePaletteRegistry
+
+## Class signature
+
+```java
+public class BlockStatePaletteRegistry extends java.lang.Object implements IBlockStatePalette
+```
+
+## Constructors
+
+- `BlockStatePaletteRegistry()`
+
+## Methods
+
+- `IBlockState getBlockState(int indexKey)`
+- `int getSerializedSize()`
+- `int idFor(IBlockState state)`
+- `void read(PacketBuffer buf)`
+- `void write(PacketBuffer buf)`

@@ -6,17 +6,17 @@
 
 ```java
 // 注册方块
-private static final RegistrySupplier<Block> MY_BLOCK = Registry.register(
+private static final Block MY_BLOCK = Registry.register(
     Registries.BLOCK,
-    new Identifier(MOD_ID, "my_block"),
+    Identifier.of(MOD_ID, "my_block"),
     new Block(FabricBlockSettings.copyOf(Blocks.STONE).strength(1.5f))
 );
 
 // 注册同名 BlockItem
-private static final RegistrySupplier<Item> MY_BLOCK_ITEM = Registry.register(
+private static final Item MY_BLOCK_ITEM = Registry.register(
     Registries.ITEM,
-    new Identifier(MOD_ID, "my_block"),
-    new BlockItem(MY_BLOCK.get(), new Item.Settings())
+    Identifier.of(MOD_ID, "my_block"),
+    new BlockItem(MY_BLOCK, new Item.Settings())
 );
 ```
 
@@ -33,9 +33,10 @@ FabricBlockSettings.copyOf(Blocks.OAK_LOG)
 FabricBlockSettings.copyOf(Blocks.DIRT)
 
 // 自定义属性
-FabricBlockSettings.create()
+FabricBlockSettings.of()
     .strength(1.5f, 6.0f)                        // 硬度, 抗爆性
-    .breakByTool(FabricToolTags.PICKAXES)          // 需要镐
+    // 1.21.1 的 Settings 没有 breakByTool（tiny: AbstractBlock$Settings 全成员 0 命中）
+    // 镐类采集走下面这行 requiresTool() + 放 data/minecraft/tags/block/mineable/pickaxe.json
     .requiresTool()                                // 需要工具
     .dropsLike(Blocks.STONE)                       // 掉落物同另一个方块
     .mapColor(MapColor.DIRT_BROWN)                 // 地图颜色
@@ -46,7 +47,7 @@ FabricBlockSettings.create()
     .slipperiness(0.98f)                          // 摩擦力
     .velocityMultiplier(1.0f)                      // 速度倍率
     .jumpVelocityMultiplier(1.0f)                  // 跳跃倍率
-    .luminance(0)                                  // 亮度
+    .luminance(state -> 0)                         // 亮度（tiny: luminance(ToIntFunction)，1.20.5+ 无 int 版）
     .hardness(1.5f)                               // 硬度
     .resistance(6.0f)                             // 抗爆性
 ```
@@ -95,7 +96,7 @@ public class MyBlock extends Block {
 new Block(FabricBlockSettings.copyOf(Blocks.DANDELION).noCollision().breakInstantly())
 
 // 透明方块（需要设置渲染层）
-BlockRenderLayerMap.INSTANCE.putBlock(MY_BLOCK.get(), RenderLayer.getTranslucent());
+BlockRenderLayerMap.INSTANCE.putBlock(MY_BLOCK, RenderLayer.getTranslucent());
 ```
 
 ## BlockEntity
@@ -106,19 +107,19 @@ public class MyBlockEntity extends BlockEntity {
     private int counter = 0;
 
     public MyBlockEntity(BlockPos pos, BlockState state) {
-        super(MY_BLOCK_ENTITY.get(), pos, state);
+        super(MY_BLOCK_ENTITY, pos, state);
     }
 
     @Override
-    protected void writeNbt(NbtCompound nbt) {
-        super.writeNbt(nbt);
+    protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+        super.writeNbt(nbt, registries);
         nbt.putInt("counter", counter);
     }
 
     @Override
-    public void readNbt(NbtCompound nbt) {
+    protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
         counter = nbt.getInt("counter");
-        super.readNbt(nbt);
+        super.readNbt(nbt, registries);
     }
 
     public void increment() {
@@ -128,11 +129,11 @@ public class MyBlockEntity extends BlockEntity {
 }
 
 // 注册 BlockEntityType
-public static final RegistrySupplier<BlockEntityType<MyBlockEntity>> MY_BLOCK_ENTITY =
+public static final BlockEntityType<MyBlockEntity> MY_BLOCK_ENTITY =
     Registry.register(
         Registries.BLOCK_ENTITY_TYPE,
-        new Identifier(MOD_ID, "my_block_entity"),
-        BlockEntityType.Builder.create(MyBlockEntity::new, MY_BLOCK.get()).build(null)
+        Identifier.of(MOD_ID, "my_block_entity"),
+        BlockEntityType.Builder.create(MyBlockEntity::new, MY_BLOCK).build(null)
     );
 
 // 方块实现 BlockEntityProvider

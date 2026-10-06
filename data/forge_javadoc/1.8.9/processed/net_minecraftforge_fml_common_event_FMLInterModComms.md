@@ -1,1 +1,25 @@
 # FMLInterModComms
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.event.FMLInterModComms
+
+## Class signature
+
+```java
+public class FMLInterModComms extends java.lang.Object
+```
+
+## Constructors
+
+- `FMLInterModComms()`
+
+## Methods
+
+- `static<any> fetchRuntimeMessages(java.lang.Object forMod)` — Retrieve any pending runtime messages for the mod
+- `static boolean sendFunctionMessage(java.lang.String modId, java.lang.String key, java.lang.String functionClassName)` — Send a startup time function message
+- `static boolean sendMessage(java.lang.String modId, java.lang.String key, ItemStack value)` — Send a startup time message
+- `static boolean sendMessage(java.lang.String modId, java.lang.String key, NBTTagCompound value)` — Send a startup time message
+- `static boolean sendMessage(java.lang.String modId, java.lang.String key, java.lang.String value)` — Send a startup time message
+- `static void sendRuntimeFunctionMessage(java.lang.Object sourceMod, java.lang.String modId, java.lang.String key, java.lang.String functionClassName)` — Send a post-startup function message.
+- `static void sendRuntimeMessage(java.lang.Object sourceMod, java.lang.String modId, java.lang.String key, ItemStack value)` — Send a post-startup message
+- `static void sendRuntimeMessage(java.lang.Object sourceMod, java.lang.String modId, java.lang.String key, NBTTagCompound value)` — Send a post-startup message
+- `static void sendRuntimeMessage(java.lang.Object sourceMod, java.lang.String modId, java.lang.String key, java.lang.String value)` — Send a post-startup message

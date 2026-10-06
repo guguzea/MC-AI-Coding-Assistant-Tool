@@ -5,6 +5,28 @@
 
 ---
 
+> **Forge 1.20.4 `scaffold/` 与官方 MDK 存在代差（事实陈述，不是缺陷）—— 钉值以「实际编译能否跑通」为准，不以「与官方 MDK 对齐」为准。** 本档 `pack.meta.json` → `buildVerified: true`（覆盖 `:compileJava` + `:reobfJar`；进游戏后的行为未验）。改动钉值前请先按实际编译取证，并同步 `pack.meta.json` 与本档台账，否则既有构建账失效。
+> 保留理由：本档 scaffold 钉值已在本仓真机 build 记过账（`pack.meta.json` → `buildVerified: true`，覆盖 `:compileJava` + `:reobfJar`；进游戏后的行为未验），改值会使既有构建账失效。
+> 需要新版工具链：自行调用 `download_official_mdk`（默认 dryRun，只落到 `$MC_SKILL_CACHE`，不写仓库），再把返回值填进**你自己的工程**。
+
+> | 字段 | 本档 `scaffold/` | 官方 MDK |
+> | --- | --- | --- |
+> | Gradle Wrapper | `scaffold/gradle/wrapper/gradle-wrapper.properties:3` → `gradle-8.5-bin` | `gradle-8.12.1-bin` |
+> | ForgeGradle | `scaffold/build.gradle:5` → `[6.0.16,6.2)` | `build.gradle:5` → `[6.0.16,6.2)` |
+> | Parchment librarian 插件 | `scaffold/build.gradle:6` → `org.parchmentmc.librarian.forgegradle` `1.+` | MDK 无此插件 |
+> | Forge | `scaffold/gradle.properties:9` → `49.2.0` | `gradle.properties:16` → `49.2.0`（同） |
+> | forge / loader version range | `scaffold/gradle.properties:10-11` → `[49,)` / `[49,)` | `gradle.properties:18,20` → `[0,)` / `[0,)` |
+> | mappings | `scaffold/gradle.properties:16-17` → `parchment` / `2024.02.25-1.20.4` | `gradle.properties:35,38` → `official` / `1.20.4` |
+
+> **取证与局限（2026-09-14 实读）**
+> - 官方侧来源：`%APPDATA%\mc-skill-cache\mdk\forge\1.20.4\forgegradle\unpacked\`{gradle.properties, build.gradle, gradle/wrapper/gradle-wrapper.properties}；
+>   本仓侧来源：本目录 `gradle.properties` / `build.gradle` / `gradle/wrapper/gradle-wrapper.properties`。
+>   两侧值均逐行实读，非训练记忆。
+> - 环境局限：本机 `JAVA_HOME` **未设**，PATH 上的 `java` 是 **Java 8（1.8.0_431）**。
+>   任何复现取证 / Gradle 调用必须**显式**把 `JAVA_HOME` 指到 JDK 17
+>   （本机：`G:/JAVA17/jdk-17.0.12_windows-x64_bin/jdk-17.0.12`），否则 FG6 档（1.20.x）直接 fail。
+> - **禁止**在本仓库 `scaffold/` 目录内跑 Gradle。要跑先复制到仓库外的临时目录。
+
 ## 文件清单与职责
 
 ```
@@ -40,7 +62,7 @@ forge_version=49.0.0
 # official: MCP（默认，无参数名）
 # parchment: 社区映射（有参数名和 javadoc，推荐用于开发）
 mapping_channel=parchment
-mapping_version=2024.11.30-1.20.4
+mapping_version=2024.02.25-1.20.4
 
 # ---- Mod 元数据 ----
 mod_id=examplemod          # 全部小写，禁止含 `-`
@@ -87,7 +109,7 @@ public static final DeferredRegister<Item> ITEMS = ...;  // 已存在
 
 // 在 RegistryObject 声明区域添加：
 public static final RegistryObject<Item> MY_ITEM = ITEMS.register("my_item",
-    () -> new Item(new Item.Properties().tab(CreativeModeTab.TAB_MISC))
+    () -> new Item(new Item.Properties())
 );
 ```
 
@@ -214,3 +236,10 @@ side="BOTH"                 # 加载侧：BOTH / CLIENT / SERVER
 ```
 
 > **AI 注意**：`mods.toml` 中的 `modId`（如 `${mod_id}`）会在 Gradle 构建时替换为 `gradle.properties` 中的值。不要手动修改 `mods.toml` 中的 `modId`，修改 `gradle.properties` 即可。
+
+## 兼容声明（钉值）
+
+- 本目录 `gradle.properties` / `build.gradle` 里的版本钉值随 modloader 与工具链演进，**可能过期或与最新构建不兼容**。实测例：`fabric-language-kotlin` 1.14.1 要求 `fabricloader >=0.19.5`，而某档钉 0.19.3 时 `runClient` 在依赖解析阶段直接拒启（`Incompatible mods found!`，无崩溃报告）。
+- **钉值仅供参考，一律以实际解析结果与该 loader / 库的官方发布为准**；引用前按当前 maven / Modrinth 事实核对。
+- 发现钉值过期或有误，请提 issue：<https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues>
+

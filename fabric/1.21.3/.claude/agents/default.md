@@ -24,12 +24,13 @@
 
 ### 重要版本变化（1.20.1 → 1.21.3）
 
-> ⚠️ **Fabric API 0.200.x 重大变化**：
+> ⚠️ **Fabric API 0.110.x 重大变化**：
 > - `fabric-networking-api-v1` 方法签名变更（`ServerPlayNetworking` 等）
-> - `fabric-attachment-api-v1` 取代 `fabric-capability-api-v1`（Capability 系统被移除）
+> - `fabric-attachment-api-v1`：用 `AttachmentRegistry`，不是 NeoForge `getData`
 > - `fabric-language-kotlin` 需要特定版本兼容 1.21+
 >
-> ⚠️ **Pack Format**: `pack 34`（从 pack 22 升级）
+> ⚠️ **Pack Format**: `pack 42`（从 pack 22 升级；34 是 1.21–1.21.1 的值，勿混用。
+> 数据包是另一套数值，1.21.3 为 57）
 >
 > ⚠️ **Java**: 必须使用 Java 21（不再支持 Java 17）
 
@@ -46,8 +47,8 @@ Decision: 本规则集是否适用？
         → 检查 build.gradle 中 Loom 配置
         → 继续加载本规则集（Fabric 1.21.3）
     → ELSE → fabric.mod.json schema 版本不匹配，跳转根目录 AGENTS.md
-→ ELSE IF 项目中存在 src/main/resources/META-INF/mods.toml
-    → 这是 Forge 项目，跳转到 ../forge/1.20.1/AGENTS.md
+→ ELSE IF 项目中存在 src/main/resources/META-INF/mods.toml 或 neoforge.mods.toml
+    → 回根目录 AGENTS.md 重判平台与精确版本。Forge 1.21.1 无规则树（PACK_NOT_FOUND）；NeoForge 读 neoforge/<精确版本>
 → ELSE → 无法判断，询问用户确认平台和版本
 ```
 
@@ -77,11 +78,11 @@ Decision: 本规则集是否适用？
 |------|-------|--------|
 | 注册时机 | modEventBus + `RegisterEvent` | `onInitialize()` 中直接调用 |
 | 注册 API | `DeferredRegister.create(...)` | `Registry.register(Registries.ITEM, id, item)` |
-| Mod 入口 | `@Mod` 注解 + `FMLJavaModLoadingContext` | `FabricMod` 接口 + `Fabric.mod.json` entrypoints |
+| Mod 入口 | `@Mod` 注解 + `FMLJavaModLoadingContext` | `ModInitializer` + `fabric.mod.json` entrypoints |
 | Mixin | 需配置 `org.spongepowered.mixin` 插件 | **Loom 原生支持**，无需额外插件 |
-| Mappings | MCP（方法名如 `func_12345_a`） | **Yarn**（方法名如 `method_12345`）|
+| Mappings | MCP（方法名如 `func_12345_a`） | **Yarn**（可读名如 `getHealth()`；`method_12345` 是 Intermediary）|
 | API 生态 | Forge 内置 | **Fabric API 模块化**（按需引入）|
-| 事件系统 | Forge 事件总线（`@SubscribeEvent`） | **Fabric 事件回调**（`EventDispatcher`）|
+| 事件系统 | Forge 事件总线（`@SubscribeEvent`） | **Fabric 事件回调**（`net.fabricmc.fabric.api.event.Event`，如 `AttackBlockCallback`）|
 
 ---
 
@@ -94,7 +95,7 @@ Yarn 使用清晰的命名风格：
 | 类名 | `ClassName` | `MinecraftClient`、`ItemStack` |
 | 方法名 | `camelCase` | `getHealth()`、`setPosition()` |
 | 字段名 | `camelCase` | `inventory`、`health` |
-| 混淆保留 | `class_NNNNN` / `method_NNNNN` | `class_12345` — 仅在 Yarn 未解析时出现 |
+| Intermediary（不是 Yarn） | `class_NNNNN` / `method_NNNNN` | Yarn 未映射时才会看到；不要当 Yarn 名用 |
 
 > **注意**：Forge 的 MCP 映射风格不同（如 `func_XXXXX`、`field_XXXXX`），混用会出错。
 
@@ -112,7 +113,7 @@ fabric-mod/
 └── src/main/
     ├── java/
     │   └── com/example/examplemod/
-    │       ├── ExampleMod.java    # implements FabricMod 入口类
+    │       ├── ExampleMod.java    # implements ModInitializer 入口类
     │       ├── registry/          # 注册类（可选）
     │       ├── mixins/            # Mixin 类（可选）
     │       └── ...
@@ -140,9 +141,9 @@ fabric-mod/
 # 运行服务端
 ./gradlew runServer
 
-# 刷新 Loom（修复混淆映射问题）
+# 刷新映射后的源码（修复混淆映射问题）
 ./gradlew clean
-./gradlew loom
+./gradlew genSources
 
 # 生成 IDE 项目文件
 ./gradlew idea   # IntelliJ IDEA
@@ -163,18 +164,39 @@ fabric-mod/
 
 ### 命名规范
 
-- `modId`：全小写，无 `-`，无空格
-- 注册名称：`Identifier(MOD_ID, "registry_name")`
+- `id`：全小写；允许下划线与连字符（须与 fabric.mod.json 一致）
+- 注册名称：`Identifier.of(MOD_ID, "registry_name")`（1.21 的 `Identifier` 构造器是 private，不要写 `Identifier(...)` / `new Identifier(...)`；见 `.cursor/rules/01-registry.mdc:16`）
 - 资源路径：`assets/{modid}/...` 全小写
 
 ### Minecraft 版本兼容性
 
 - Fabric 1.21.3 支持 Minecraft 1.21.3
 - Fabric Loader 0.16.x（推荐 0.16.9）
-- Fabric API 0.200.1+build.3 for 1.21.3
+- Fabric API 0.110.0+1.21.3 for 1.21.3
 - Java 21+
 
 ---
+
+
+## 1.21.x 网络与 Attachment
+
+网络：`CustomPayload` + `PayloadTypeRegistry.playC2S()` / `playS2C()` + `ServerPlayNetworking` / `ClientPlayNetworking`。不要 `FabricPacket`、`ClientSidePacketRegistry`。Yarn 用 `Identifier.of` 与 `net.minecraft.util.Identifier`。
+
+Attachment（替代「能力」附加数据）：
+
+```java
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.util.Identifier;
+
+public static final AttachmentType<Integer> CLICKS =
+    AttachmentRegistry.create(Identifier.of(MOD_ID, "clicks"));
+
+entity.setAttached(CLICKS, 1);
+Integer n = entity.getAttached(CLICKS);
+```
+
+不要用 NeoForge 的 `Registries.ATTACHMENT_TYPE` / `getData` / `setData`。
 
 ## 规则文件索引
 
@@ -200,14 +222,18 @@ fabric-mod/
 
 当 `mcp-server/` 存在时，可使用以下工具：
 
+> **查 API 分工（勿混用）**：本档 **1.21.3 无 `query_api` Parchment 索引**（`query_api --version=1.21.3` → `DATA_UNAVAILABLE`；**勿当 Yarn 签名工具**）。Vanilla 源码/签名 → `get_minecraft_source` 或 IDE `genSources`；Yarn 名互转 → `convert_mapping`；Fabric API → `query_loader_api`；教程/用法 → `search_fabric_docs`（version=1.21.3）。
+
 | 工具 | 功能 |
 |------|------|
-| `search_fabric_docs` | 搜索 Fabric Docs + Wiki |
+| `search_fabric_docs` | 搜索 Fabric Docs + Wiki（先 `list_fabric_versions`） |
 | `get_fabric_doc_summary` | 获取文档摘要 |
 | `get_fabric_doc_full` | 获取文档全文 |
-| `query_api` | 按类名查询 Yarn API 签名 |
-| `get_method_params` | 查询方法参数名 |
-| `convert_mapping` | Yarn ↔ Parchment ↔ Mojang 映射互转 |
+| `query_api` | **本档无索引**（1.21+ 不支持）；勿传本档 version 期待 Yarn/Parchment 签名 |
+| `get_method_params` | 同上；1.21+ 不可用 |
+| `query_loader_api` | **Fabric API** 类摘要（`platform=fabric` + `minecraftVersion=1.21.3`） |
+| `convert_mapping` | Yarn ↔ Mojang/Parchment/Intermediary（本档仍用 Yarn 映射） |
+| `get_minecraft_source` | 按需拉取/remap Vanilla 源码（Yarn 名） |
 | `diagnose_gradle` | 诊断 Gradle/Loom 构建问题 |
 
 ---
@@ -219,4 +245,19 @@ fabric-mod/
 - [Fabric Docs](https://github.com/FabricMC/fabric-docs) — GitHub 文档仓库
 - [Mixin](https://github.com/SpongePowered/Mixin) — 字节码注入框架
 - [Yarn](https://github.com/FabricMC/yarn) — 社区维护映射
-- [Parchment](https://parchmentmc.org/) — 带参数的 Yarn（兼容 Fabric）
+- [Parchment](https://parchmentmc.org/) — 叠加在 Mojmap 上的参数名 + Javadoc 数据；Fabric 侧要用 `loom.layered { officialMojangMappings(); parchment("org.parchmentmc.data:parchment-1.21.3:<发布日期>@zip") }`，不是 Yarn 的扩展；Parchment maven（`https://maven.parchmentmc.org`）必须手动添加。本仓 `data/fabric_1.21.3/mappings/` 实钉的是 `parchment-1.21.3:2024.12.07`
+
+## 配置（不落盘树级 mc-config）
+
+不要为本档新写 `mc-config` Skill。配置走仓库根 `knowledge/libs/all-platforms/mc-config/SKILL.md` + `generate_config`（工作流 `mc-config`）。LiteLoader / Rift / ModLoader / 基岩不要套 Cloth / ForgeConfigSpec。
+
+<!-- MC_SKILL_WORKFLOW_NOTE -->
+
+## 工作流提醒（人在环）
+
+完整流程（从零建工程 / 完整新方块 / GUI / 崩溃分诊 / 移植 / 真机循环 / 汉化 / 发布 / 反编译研究）才调 `get_workflow_template`；改已有代码、补方法、查文档走规则 + Skill + `search_*_docs`，不要先调工作流。
+
+- 汉化：`localize_mod`（diff / draft_zh / jar extract / pack_draft；无机器翻译）。
+- 崩溃分诊：`crash_analyze`。
+- 发布：`mc-publish` 工作流 + `check_publish_ready`；不代跑 Gradle、不拷 jar、不上传。
+- 写盘 / Gradle / 拷 jar / 上传均须用户确认（人在环）。

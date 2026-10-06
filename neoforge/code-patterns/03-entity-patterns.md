@@ -33,13 +33,11 @@ public class MyEntity extends LivingEntity {
         this.targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
-    @Override
-    protected void registerAttributes() {
-        super.registerAttributes();
-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0);
-        this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3);
-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(3.0);
-        this.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(32.0);
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+            .add(Attributes.MAX_HEALTH, 20.0D)
+            .add(Attributes.MOVEMENT_SPEED, 0.3D)
+            .add(Attributes.ATTACK_DAMAGE, 3.0D);
     }
 
     @Override
@@ -63,9 +61,12 @@ public class MyProjectile extends Projectile {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!this.level.isClientSide) {
-            // 爆炸效果
-            this.level.explode(null, this.getX(), this.getY(), this.getZ(),
+        // 1.20.4 实测（出处：neoforge-20.4.251-merged.jar javap 2026-10-06）：
+        //   Entity 的 level 字段是 private（javap -p：`private net.minecraft.world.level.Level level`），
+        //   子类里 `this.level` 直接访问编译不过，必须走公开的 level() 方法
+        if (!this.level().isClientSide) {
+            // 爆炸效果（ExplosionInteraction.BLOW 在 1.20.4 存在，同一 javap 核实）
+            this.level().explode(null, this.getX(), this.getY(), this.getZ(),
                 2.0f, Level.ExplosionInteraction.BLOW);
             this.discard();
         }
@@ -87,22 +88,40 @@ public class ClientSetup {
     @SubscribeEvent
     public static void onRegisterLayerDefs(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(MY_MODEL_LAYER, () ->
-            LayerDefinition.create(ModelLayers.createHumanoidBody(), 64, 32)
+            // 1.20.4 实测：LayerDefinition.create(MeshDefinition, int, int)，mesh 由 HumanoidModel.createMesh(CubeDeformation, float) 产出
+            // ⚠️ ModelLayers 在 1.20.4 没有 createHumanoidBody()（该类只有 createLocation / register / registerInnerArmor / registerOuterArmor / create*ModelName 等）
+            LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0f), 64, 32)
         );
+        // 护甲层（见 MyEntityRenderer）也要注册后才能在 bakeLayer 里取到：
+        event.registerLayerDefinition(MyEntityRenderer.MY_INNER_ARMOR, () ->
+            LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0f), 64, 32));
+        event.registerLayerDefinition(MyEntityRenderer.MY_OUTER_ARMOR, () ->
+            LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0.0f), 64, 32));
     }
 
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(MyEntity.TYPE.get(), MyEntityRenderer::new);
+        // 本文件顶部声明的是 DeferredHolder MY_ENTITY（没有 MyEntity.TYPE 这个字段）
+        event.registerEntityRenderer(MY_ENTITY.get(), MyEntityRenderer::new);
     }
 }
 
 public class MyEntityRenderer extends HumanoidMobRenderer<MyEntity, MyEntityModel<MyEntity>> {
+    // 1.20.4 实测（同一 merged.jar javap 2026-10-06）：
+    //   ① HumanoidArmorLayer 构造是 4 参 (RenderLayerParent<T>, inner, outer, ModelManager)——三参写法编译不过；
+    //   ② ModelLayers 里没有裸 INNER_ARMOR / OUTER_ARMOR 常量（只有 PLAYER_INNER_ARMOR / PLAYER_OUTER_ARMOR 这类带前缀的），
+    //      自定义实体护甲要自定义 ModelLayerLocation 并在 RegisterLayerDefinitions 注册（见上面的事件处理器）。
+    public static final ModelLayerLocation MY_INNER_ARMOR =
+        new ModelLayerLocation(new ResourceLocation(MOD_ID, "my_entity_inner_armor"), "main");
+    public static final ModelLayerLocation MY_OUTER_ARMOR =
+        new ModelLayerLocation(new ResourceLocation(MOD_ID, "my_entity_outer_armor"), "main");
+
     public MyEntityRenderer(EntityRendererProvider.Context context) {
         super(context, new MyEntityModel<>(context.bakeLayer(MY_MODEL_LAYER)), 0.5f);
         this.addLayer(new HumanoidArmorLayer<>(this,
-            new MyEntityModel<>(context.bakeLayer(INNER_ARMOR)),
-            new MyEntityModel<>(context.bakeLayer(OUTER_ARMOR))));
+            new MyEntityModel<>(context.bakeLayer(MY_INNER_ARMOR)),
+            new MyEntityModel<>(context.bakeLayer(MY_OUTER_ARMOR)),
+            context.getModelManager()));
     }
 
     @Override
@@ -125,8 +144,17 @@ public static final DeferredHolder<Attribute, Attribute> EXTRA_HEALTH = ATTRIBUT
 // 在 mod 构造函数中
 ATTRIBUTES.register(modEventBus);
 
-// 实体中应用
-this.getAttribute(ATTRIBUTES.get("extra_health")).ifPresent(attr ->
-    this.getAttributeMap().registerAttribute(attr)
-);
+// 实体中应用（1.20.4 实测形状）：Entity#getAttribute(Attribute) 返回 AttributeInstance（不是 Optional）
+AttributeInstance extra = this.getAttribute(EXTRA_HEALTH.get());
+if (extra != null) {
+    // 1.20.4 实测：AttributeModifier(String name, double amount, AttributeModifier.Operation)
+    // 本档语料原文用的是 Operation.ADD；1.21.11 反编译源码里已改名 ADD_VALUE（另有 ADD_MULTIPLIED_BASE / _TOTAL）
+    extra.addPermanentModifier(new AttributeModifier("modid.extra_health", 4.0, AttributeModifier.Operation.ADD));
+}
+
+// TODO(未核实)：① NeoForgeRegistries.ATTRIBUTES 这个常量名在本档 1.20.4 语料（61 页）里查无出处
+//              （语料只出现过 NeoForgeRegistries.ATTACHMENT_TYPES）；
+//              ② 自定义属性要先进该实体类型的 AttributeSupplier，NeoForge 侧的注册事件名同样无语料出处
+//                 （1.20.4 语料没有任何 entities / attributes 专页）。
+//              两者都须用户自备 NeoForge jar 走 ingest_loader_api + query_loader_api 逐签名核实后再写，禁止凭记忆补。
 ```

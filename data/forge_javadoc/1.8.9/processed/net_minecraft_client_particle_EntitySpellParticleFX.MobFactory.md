@@ -1,1 +1,17 @@
 # EntitySpellParticleFX.MobFactory
+
+**Inheritance:** java.lang.Object → net.minecraft.client.particle.EntitySpellParticleFX.MobFactory
+
+## Class signature
+
+```java
+public static class EntitySpellParticleFX.MobFactory extends java.lang.Object implements IParticleFactory
+```
+
+## Constructors
+
+- `MobFactory()`
+
+## Methods
+
+- `EntityFX getEntityFX(int particleID, World worldIn, double xCoordIn, double yCoordIn, double zCoordIn, double xSpeedIn, double ySpeedIn, double zSpeedIn, int... p_178902_15_)`

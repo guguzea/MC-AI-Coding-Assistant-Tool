@@ -1,0 +1,37 @@
+{
+  "version": "1.21.10",
+  "failures": [
+    {
+      "id": "fabric-mod-json",
+      "gitPath": "develop/loader/fabric-mod-json.md",
+      "tried": [
+        "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.10/develop/loader/fabric-mod-json.md",
+        "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/loader/fabric-mod-json"
+      ]
+    },
+    {
+      "id": "entities-first-entity",
+      "gitPath": "develop/entities/first-entity.md",
+      "tried": [
+        "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.10/develop/entities/first-entity.md",
+        "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/entities/first-entity"
+      ]
+    },
+    {
+      "id": "getting-started-building-a-mod",
+      "gitPath": "develop/getting-started/building-a-mod.md",
+      "tried": [
+        "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.10/develop/getting-started/building-a-mod.md",
+        "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/getting-started/building-a-mod"
+      ]
+    },
+    {
+      "id": "key-mappings",
+      "gitPath": "develop/key-mappings.md",
+      "tried": [
+        "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.10/develop/key-mappings.md",
+        "vitepress-skipped-unversioned:https://docs.fabricmc.net/develop/key-mappings"
+      ]
+    }
+  ]
+}

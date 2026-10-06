@@ -1,13 +1,13 @@
-﻿---
+---
 name: mc-particle
-description: Fabric 粒子系统。ParticleType、ParticleHandler、DefaultParticleType。触发词：粒子、Particle、ParticleType
+description: Fabric 粒子系统。ParticleType、ParticleManager、DefaultParticleType。触发词：粒子、Particle、ParticleType
 platform: fabric
-version: "1.20.1"
+version: "1.19.4"
 dependencies: []
 mappings: yarn
 ---
 
-# 粒子系统（Fabric 1.20.1）
+# 粒子系统（Fabric 1.19.4）
 
 ## 快速开始
 
@@ -20,7 +20,7 @@ public class MyParticleType extends DefaultParticleType {
 }
 
 // 2. 注册粒子
-private static final RegistrySupplier<ParticleType<?>> MY_PARTICLE =
+private static final ParticleType<?> MY_PARTICLE =
     Registry.register(
         Registries.PARTICLE_TYPE,
         new Identifier(MOD_ID, "my_particle"),
@@ -31,10 +31,13 @@ private static final RegistrySupplier<ParticleType<?>> MY_PARTICLE =
 public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ParticleFactoryRegistry.INSTANCE.register(
-            (ParticleType<MyParticle>) MY_PARTICLE.get(),
-            MyParticle.Factory::new
-        );
+        // TODO(未核实)：本包 data/fabric_1.19.4/mappings/
+        //   yarn-mappings.json 的 net/minecraft/particle/ 只有 ParticleType / ParticleEffect /
+        //   ParticleEffect$Factory / ParticleTypes / DefaultParticleType 等，
+        //   不存在 MyParticle，也不存在 MyParticle.Factory（上面定义的类是 MyParticleType）。
+        //   ParticleFactoryRegistry 属 Fabric API，未经 ingest_loader_api 入库前签名一律未核实。
+        //   核实前不要照抄下面这行：
+        // ParticleFactoryRegistry.INSTANCE.register(MY_PARTICLE, /* 工厂实现待核实 */);
     }
 }
 ```

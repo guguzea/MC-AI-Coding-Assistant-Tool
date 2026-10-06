@@ -1,0 +1,332 @@
+{
+  "mappingsVersion": null,
+  "classCount": 6200,
+  "sample": [
+    {
+      "fqcn": "org.dimdev.rift.listener.BlockAdder",
+      "methods": [
+        "registerBlocks"
+      ]
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.CustomPayloadHandler",
+      "methods": [
+        "clientHandlesChannel",
+        "clientHandleCustomPayload",
+        "serverHandlesChannel",
+        "serverHandleCustomPayload"
+      ]
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.client.GameGuiAdder",
+      "methods": [
+        "displayGui",
+        "displayContainerGui"
+      ]
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.ItemAdder",
+      "methods": [
+        "registerItems"
+      ]
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.MessageAdder",
+      "methods": [
+        "registerMessages"
+      ]
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.client.OverlayRenderer",
+      "methods": [
+        "renderOverlay"
+      ]
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.PacketAdder",
+      "methods": [
+        "registerPacket",
+        "registerHandshakingPackets",
+        "registerPlayPackets",
+        "registerStatusPackets",
+        "registerLoginPackets"
+      ]
+    },
+    {
+      "fqcn": "org.dimdev.rift.listener.TileEntityTypeAdder",
+      "methods": [
+        "registerTileEntityTypes"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ChunkRenderTypeSet",
+      "methods": [
+        "none",
+        "all",
+        "of",
+        "union",
+        "intersection",
+        "isEmpty",
+        "contains",
+        "iterator"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ClientCommandHandler",
+      "methods": [
+        "init",
+        "handleClientPlayerLogin",
+        "mergeServerCommands",
+        "getDispatcher",
+        "getSource",
+        "runCommand"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ClientCommandSourceStack",
+      "methods": [
+        "m_288197_",
+        "m_5983_",
+        "m_5982_",
+        "m_6860_",
+        "m_6553_",
+        "m_5894_",
+        "getScoreboard",
+        "getAdvancement"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ClientForgeMod",
+      "methods": [
+        "onRegisterGeometryLoaders",
+        "onRegisterReloadListeners",
+        "onRegisterNamedRenderTypes"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ColorResolverManager",
+      "methods": [
+        "init",
+        "registerBlockTintCaches"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.ConfigScreenHandler",
+      "methods": []
+    },
+    {
+      "fqcn": "net.minecraftforge.client.CreativeModeTabSearchRegistry",
+      "methods": [
+        "getNameSearchKey",
+        "getTagSearchKey",
+        "createSearchTrees"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.DimensionSpecialEffectsManager",
+      "methods": [
+        "getForType",
+        "init",
+        "preRegisterVanillaEffects"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.EntitySpectatorShaderManager",
+      "methods": [
+        "get",
+        "init"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientChatEvent",
+      "methods": [
+        "getMessage",
+        "setMessage",
+        "getOriginalMessage"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientChatReceivedEvent",
+      "methods": [
+        "getMessage",
+        "setMessage",
+        "getBoundChatType",
+        "getSender",
+        "isSystem",
+        "getPlayerChatMessage",
+        "isOverlay"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientPauseChangeEvent",
+      "methods": [
+        "isPaused"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientPauseEvent",
+      "methods": [
+        "isPaused"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientPlayerChangeGameTypeEvent",
+      "methods": [
+        "getInfo",
+        "getCurrentGameType",
+        "getNewGameType"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ClientPlayerNetworkEvent",
+      "methods": [
+        "getMultiPlayerGameMode",
+        "getPlayer",
+        "getConnection",
+        "getOldPlayer",
+        "getNewPlayer"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ComputeFovModifierEvent",
+      "methods": [
+        "getPlayer",
+        "getFovModifier",
+        "getNewFovModifier",
+        "setNewFovModifier"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ContainerScreenEvent",
+      "methods": [
+        "getContainerScreen",
+        "getGuiGraphics",
+        "getMouseX",
+        "getMouseY"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.CustomizeGuiOverlayEvent",
+      "methods": [
+        "getWindow",
+        "getGuiGraphics",
+        "getPartialTick",
+        "getBossEvent",
+        "getX",
+        "getY",
+        "getIncrement",
+        "setIncrement"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.EntityRenderersEvent",
+      "methods": [
+        "registerLayerDefinition",
+        "getSkins",
+        "getEntityModels",
+        "getContext",
+        "getEntityModelSet",
+        "registerSkullModel"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ForgeEventFactoryClient",
+      "methods": [
+        "post",
+        "gatherLayers",
+        "onScreenMouseReleasedPre",
+        "onScreenMouseReleasedPost",
+        "onScreenMouseClickedPre",
+        "onScreenMouseClickedPost",
+        "onMouseButtonPre",
+        "onMouseButtonPost"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.InputEvent",
+      "methods": [
+        "getButton",
+        "getAction",
+        "getModifiers",
+        "getDeltaX",
+        "getDeltaY",
+        "isLeftDown",
+        "isRightDown",
+        "isMiddleDown"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.ModelEvent",
+      "methods": [
+        "getModelBakery",
+        "getModelManager",
+        "register"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.MovementInputUpdateEvent",
+      "methods": [
+        "getInput"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.RecipesUpdatedEvent",
+      "methods": [
+        "getRecipeManager"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.RegisterClientCommandsEvent",
+      "methods": [
+        "getDispatcher",
+        "getBuildContext"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.RegisterClientReloadListenersEvent",
+      "methods": [
+        "registerReloadListener"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent",
+      "methods": []
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.RegisterColorHandlersEvent",
+      "methods": [
+        "getBlockColors",
+        "register",
+        "getItemColors"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent",
+      "methods": [
+        "register"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.RegisterEntitySpectatorShadersEvent",
+      "methods": [
+        "register"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.RegisterGuiOverlaysEvent",
+      "methods": [
+        "registerBelowAll",
+        "registerBelow",
+        "registerAbove",
+        "registerAboveAll",
+        "register"
+      ]
+    },
+    {
+      "fqcn": "net.minecraftforge.client.event.RegisterItemDecorationsEvent",
+      "methods": [
+        "register"
+      ]
+    }
+  ]
+}

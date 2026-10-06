@@ -1,6 +1,7 @@
 /**
  * Parse Mixin @Inject / @Redirect method target strings (multi-layer naming).
  */
+import { parseTypeAt } from "../utils/descriptor.js";
 
 export type MethodNamingStyle =
   | "srg"
@@ -17,13 +18,24 @@ export interface ParsedMethodRef {
   raw: string;
 }
 
-const SRG_RE = /^func_\d+_[a-z]$/i;
+/** MCP SRG：`func_110143_aJ`（后缀可为多字母，禁止写成 `[a-z]$` 单字母） */
+export const SRG_METHOD_RE = /^func_\d+_[a-zA-Z]+$/;
+/** MCP SRG 字段：`field_100013_f`；与 Yarn `field_6247`（无后缀字母）不重叠 */
+export const SRG_FIELD_RE = /^field_\d+_[a-zA-Z]+$/;
 const YARN_RE = /^method_\d+$/i;
 const MOJANG_RE = /^m_\d+_$/;
 
+export function isSrgMethod(name: string): boolean {
+  return SRG_METHOD_RE.test(name.trim());
+}
+
+export function isSrgField(name: string): boolean {
+  return SRG_FIELD_RE.test(name.trim());
+}
+
 export function detectNamingStyle(name: string): MethodNamingStyle {
   const n = name.trim();
-  if (SRG_RE.test(n)) return "srg";
+  if (SRG_METHOD_RE.test(n) || SRG_FIELD_RE.test(n)) return "srg";
   if (YARN_RE.test(n)) return "yarn_intermediary";
   if (MOJANG_RE.test(n)) return "mojang_hashed";
   if (n.includes("(") && n.includes(")")) return "descriptor_combined";
@@ -31,16 +43,19 @@ export function detectNamingStyle(name: string): MethodNamingStyle {
   return "unknown";
 }
 
-/** Split `hurt(Lnet/minecraft/...;F)V` into name + descriptor */
+/** Split `hurt(Lnet/minecraft/...;F)V` into name + descriptor（含返回类型，停在 parseTypeAt 消费完） */
 export function splitMethodAndDescriptor(combined: string): { methodName: string; descriptor: string } {
   const idx = combined.indexOf("(");
   if (idx < 0) {
     return { methodName: combined.trim(), descriptor: "" };
   }
   const methodName = combined.slice(0, idx).trim();
-  const end = combined.lastIndexOf(")");
-  const descriptor = end >= idx ? combined.slice(idx, end + 1) : combined.slice(idx);
-  return { methodName, descriptor };
+  const close = combined.indexOf(")", idx);
+  if (close < 0) {
+    return { methodName, descriptor: combined.slice(idx) };
+  }
+  const [, retEnd] = parseTypeAt(combined, close + 1);
+  return { methodName, descriptor: combined.slice(idx, retEnd) };
 }
 
 export function parseMethodReference(raw: string, separateDescriptor?: string): ParsedMethodRef {
@@ -54,9 +69,7 @@ export function parseMethodReference(raw: string, separateDescriptor?: string): 
     descriptor = descriptor || split.descriptor;
   }
 
-  const style = descriptor
-    ? detectNamingStyle(methodName)
-    : detectNamingStyle(methodName);
+  const style = detectNamingStyle(methodName);
 
   return {
     methodName,

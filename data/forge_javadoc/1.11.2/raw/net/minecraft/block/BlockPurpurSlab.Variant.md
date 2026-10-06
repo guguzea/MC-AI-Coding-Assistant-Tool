@@ -1,10 +1,26 @@
 ---
 title: "BlockPurpurSlab.Variant"
-description: ""
+description: "public static enum BlockPurpurSlab.Variant extends java.lang.Enum<BlockPurpurSlab.Variant> implements IStringSerializable"
 package: "net/minecraft/block"
 version: "1.11.2"
+forgeBuild: "13.20.0.2228"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.11.2-13.20.0.2228/net/minecraft/block/BlockPurpurSlab.Variant.html"
 sourceType: javadoc
 ---
 
 # BlockPurpurSlab.Variant
+
+**Inheritance:** java.lang.Object → java.lang.Enum<BlockPurpurSlab.Variant> → net.minecraft.block.BlockPurpurSlab.Variant
+
+## Class signature
+
+```java
+public static enum BlockPurpurSlab.Variant extends java.lang.Enum<BlockPurpurSlab.Variant> implements IStringSerializable
+```
+
+## Methods
+
+- `java.lang.String getName()`
+- `static BlockPurpurSlab.Variant valueOf(java.lang.String name)` — Returns the enum constant of this type with the specified name.
+- `static BlockPurpurSlab.Variant [] values()` — Returns an array containing the constants of this enum type, in the order they are declared.

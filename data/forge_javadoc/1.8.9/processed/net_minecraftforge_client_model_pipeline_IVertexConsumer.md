@@ -1,1 +1,15 @@
 # IVertexConsumer
+
+## Class signature
+
+```java
+public interface IVertexConsumer
+```
+
+## Methods
+
+- `VertexFormat getVertexFormat()`
+- `void put(int element, float... data)`
+- `void setQuadColored()`
+- `void setQuadOrientation(EnumFacing orientation)`
+- `void setQuadTint(int tint)`

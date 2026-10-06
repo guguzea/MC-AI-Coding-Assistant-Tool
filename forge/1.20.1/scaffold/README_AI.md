@@ -1,4 +1,4 @@
-﻿# Forge 1.20.1 模组项目骨架说明
+# Forge 1.20.1 模组项目骨架说明
 
 > 本文件供 AI 编程助手阅读，描述每个文件的职责、修改注意事项和扩展位置。
 > 当 AI 开始一个新的 Forge 1.20.1 项目时，先读本文件。
@@ -34,13 +34,13 @@ forge-1.20.1-mod/
 ```properties
 # ---- Minecraft / Forge 版本（必须与 Forge 版本匹配）----
 minecraft_version=1.20.1
-forge_version=47.2.0
+forge_version=47.4.10
 
 # ---- Mappings ----
-# official: MCP（默认，无参数名）
-# parchment: 社区映射（有参数名和 javadoc，推荐用于开发）
-mapping_channel=official
-mapping_version=20231030.163645
+# parchment: 本包默认 —— mojmap 名 + 社区参数名/javadoc（版本形如 YYYY.MM.DD-<MCVersion>）
+# official : Mojang 官方映射名（无参数名，版本 = MC 版本串 1.20.1）；官方 1.20.1-47.4.10 MDK 的默认值
+mapping_channel=parchment
+mapping_version=2023.09.03-1.20.1
 
 # ---- Mod 元数据 ----
 mod_id=examplemod          # 全部小写，禁止含 `-`
@@ -214,3 +214,10 @@ side="BOTH"                 # 加载侧：BOTH / CLIENT / SERVER
 ```
 
 > **AI 注意**：`mods.toml` 中的 `modId`（如 `${mod_id}`）会在 Gradle 构建时替换为 `gradle.properties` 中的值。不要手动修改 `mods.toml` 中的 `modId`，修改 `gradle.properties` 即可。
+
+## 兼容声明（钉值）
+
+- 本目录 `gradle.properties` / `build.gradle` 里的版本钉值随 modloader 与工具链演进，**可能过期或与最新构建不兼容**。实测例：`fabric-language-kotlin` 1.14.1 要求 `fabricloader >=0.19.5`，而某档钉 0.19.3 时 `runClient` 在依赖解析阶段直接拒启（`Incompatible mods found!`，无崩溃报告）。
+- **钉值仅供参考，一律以实际解析结果与该 loader / 库的官方发布为准**；引用前按当前 maven / Modrinth 事实核对。
+- 发现钉值过期或有误，请提 issue：<https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues>
+

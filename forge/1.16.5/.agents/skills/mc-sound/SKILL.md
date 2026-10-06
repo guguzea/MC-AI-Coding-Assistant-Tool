@@ -1,10 +1,10 @@
-﻿---
+---
 name: mc-sound
 description: Minecraft Forge 声音开发。SoundEvent 注册、sounds.json、SoundType、播放声音。触发词：SoundEvent、SoundType、SoundCategory、sounds.json、playSound
 platform: forge
 version: "1.16.5"
 dependencies: []
-mappings: parchment
+mappings: official
 ---
 
 # 声音开发（Forge 1.16.5）
@@ -69,7 +69,7 @@ public static final SoundType MY_BLOCK_SOUNDS = new SoundType(
 );
 
 // 使用
-Block.Properties.of(Material.STONE)
+AbstractBlock.Properties.of(Material.STONE)
     .sound(MY_BLOCK_SOUNDS)
 ```
 

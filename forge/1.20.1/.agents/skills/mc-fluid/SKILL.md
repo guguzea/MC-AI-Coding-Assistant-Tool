@@ -1,10 +1,10 @@
-﻿---
+---
 name: mc-fluid
 description: Minecraft Forge 流体开发。创建流体 Fluid、FluidType、FlowingFluid、桶物品。触发词：Fluid、FluidType、FlowingFluid、BucketItem、桶、bucket、流体
 platform: forge
 version: "1.20.1"
 dependencies: []
-mappings: mcp
+mappings: parchment
 ---
 
 # 流体开发（Forge 1.20.1）
@@ -88,7 +88,7 @@ public static final RegistryObject<LiquidBlock> MY_FLUID_BLOCK =
 ### 6. 注册桶物品
 
 ```java
-public static final RegistryObject<BUCKET_ITEM> MY_BUCKET =
+public static final RegistryObject<Item> MY_BUCKET =
     ITEMS.register("my_fluid_bucket",
         () -> new BucketItem(MY_FLUID_SOURCE.get(),
             new Item.Properties()
@@ -118,7 +118,8 @@ new FluidType(Properties.create()
     .lightLevel(0)             // 0-15，影响水下光照
     .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
     .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
-    .sound(SoundActions.STEP, SoundEvents.WATER_STEP)        // 可选
+    // 构件 javap 实证 2026-10-06：本档 net.minecraftforge.common.SoundActions 只有 BUCKET_FILL / BUCKET_EMPTY / FLUID_VAPORIZE 三个常量（无 STEP），SoundEvents 无 WATER_STEP
+    .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)   // 可选
     .descriptionId("fluid." + MOD_ID + ".my_fluid")           // 可选
 )
 ```

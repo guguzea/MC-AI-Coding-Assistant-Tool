@@ -1,1 +1,26 @@
 # BlockSandStone
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.registry.IForgeRegistryEntry.Impl<Block> → net.minecraft.block.Block → net.minecraft.block.BlockSandStone
+
+## Class signature
+
+```java
+public class BlockSandStone extends Block
+```
+
+## Constructors
+
+- `BlockSandStone()`
+
+## Methods
+
+- `protected BlockStateContainer createBlockState()`
+- `int damageDropped(IBlockState state)`
+- `MapColor getMapColor(IBlockState state)`
+- `int getMetaFromState(IBlockState state)`
+- `IBlockState getStateFromMeta(int meta)`
+- `void getSubBlocks(Item itemIn, CreativeTabs tab, NonNullList<ItemStack> list)`
+
+## Fields
+
+- `static PropertyEnum<BlockSandStone.EnumType> TYPE`

@@ -74,8 +74,8 @@ public class ExampleMod {
     public static final String MOD_ID = "examplemod";
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    public ExampleMod(FMLJavaModLoadingContext context) {
-        IEventBus modEventBus = context.getModBus();
+    public ExampleMod() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ITEMS.register(modEventBus);
     }
 }
@@ -88,7 +88,7 @@ public class ExampleMod {
 
 ```java
 // Fabric 1.14.4
-private static final RegistrySupplier<Item> MY_ITEM = Registry.register(
+private static final Item MY_ITEM = Registry.register(
     Registry.ITEM,  // ❗ 1.14.4 使用 Registry 字段，非 Registries 枚举
     new Identifier(MOD_ID, "my_item"),
     new Item(new Item.Settings())
@@ -96,7 +96,7 @@ private static final RegistrySupplier<Item> MY_ITEM = Registry.register(
 
 // ✅ Forge
 public static final DeferredRegister<Item> ITEMS =
-    DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
+    new DeferredRegister<>(ForgeRegistries.ITEMS, MOD_ID);
 
 public static final RegistryObject<Item> MY_ITEM = ITEMS.register("my_item",
     () -> new Item(new Item.Properties()));
@@ -128,7 +128,8 @@ public void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
 
 // ✅ mixins.json (Forge) + build.gradle 配置
 // build.gradle 中添加
-plugins { id 'org.spongepowered.mixin' version '0.7.+' }
+// 官方 1.20.1 Forge MDK **没有** `id 'org.spongepowered.mixin' version '0.7.+'`。Mixin 随 Forge 提供；核不到本档插件坐标就停。
+// 不要写：plugins { id 'org.spongepowered.mixin' version '0.7.+' }
 mixin { add sourceSets.main, "${mod_id}.refmap.json" }
 ```
 

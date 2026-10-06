@@ -24,7 +24,15 @@ import { join } from "path";
 import { existsSync, readdirSync, readFileSync } from "fs";
 
 import { resolveDataDir } from "../utils/path.js";
+import { ownGet } from "../utils/own-record.js";
 import { PlatformDataMissingError } from "./platform-data.js";
+import {
+  KNOWN_VERSIONS,
+  PLATFORM_DOC_SUBDIR,
+  type Platform,
+} from "./platforms.js";
+
+export type { Platform } from "./platforms.js";
 
 // ── 类型 re-export ──────────────────────────────────────────────────────────
 export type {
@@ -57,39 +65,14 @@ export interface IDocStore {
   loadFullDoc(pageId: string, version: string, highlightKey?: boolean): Promise<FullDocResult>;
   /** 获取相关文档 */
   getRelatedDocs(pageId: string, version: string, limit?: number): SearchResult[];
+  /** 该版本 L0 全集 id = 语义命中成员校验的白名单口径；未实现时调用方退回保守口径 */
+  getAllDocIds?(version: string): string[];
 }
 
 // ── 数据路径解析（兼容 import.meta.url = CWD 的环境）─────────────────────
 // import.meta.url 在 Node ESM 中有时指向 CWD 而非脚本文件本身，
 // 导致 fileURLToPath(import.meta.url) 不准确。
 // 因此接受外部传入 dataRoot 参数，由调用方（forge/index.js）从 __dirname 推导。
-
-// ── 平台类型 ────────────────────────────────────────────────────────────────
-
-export type Platform = "forge" | "neoforge" | "fabric";
-
-/** 各平台已知版本（按优先级排序，新增版本时维护此数组） */
-const KNOWN_VERSIONS: Record<Platform, string[]> = {
-  forge:    [
-    // 优先使用标准 MkDocs 数据；仅在没有标准数据时回退到 Javadoc 存档。
-    "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.17.1", "1.16.5", "1.15.2", "1.14.4",
-    "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.7.10",
-  ],
-  neoforge: [
-    // 主文档版本（按优先级排序）；勿把未发布的 26.2 主树放进已知列表首位
-    "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.5", "1.21.3", "1.21.1", "1.20.6", "1.20.4",
-    // Forge 兼容版本（复用 Forge 1.20.1 数据）
-    "1.20.1",
-  ],
-  fabric:   ["26.1.2", "1.21.11", "1.21.3", "1.21.1", "1.20.4", "1.20.1", "1.19.4", "1.18.2", "1.17.1", "1.16.5", "1.14.4"],
-};
-
-/** 各平台文档子目录名（version 前的固定前缀） */
-const PLATFORM_DOC_SUBDIR: Record<Platform, string> = {
-  forge:    "forge-docs",
-  neoforge: "neoforge-docs",
-  fabric:   "fabric-docs",
-};
 
 /** Forge 1.7.10–1.12.2 使用 forge_javadoc 而非 forge-docs */
 const JAVADOC_VERSIONS = new Set(["1.7.10", "1.8.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2"]);
@@ -105,7 +88,7 @@ function resolvePlatformDataDir(platform: Platform): string {
   const dataRoot = resolveDataDir();
 
   // 1. 按已知版本顺序扫描
-  for (const v of KNOWN_VERSIONS[platform]) {
+  for (const v of ownGet(KNOWN_VERSIONS, platform) ?? []) {
     const subDir = `${platform}_${v}`;
     // Forge 1.7.10–1.12.2 使用 forge_javadoc 而非 forge-docs
     if (platform === "forge" && JAVADOC_VERSIONS.has(v)) {
@@ -114,7 +97,7 @@ function resolvePlatformDataDir(platform: Platform): string {
         return dataRoot;
       }
     } else {
-      const docsDir = join(dataRoot, subDir, PLATFORM_DOC_SUBDIR[platform]);
+      const docsDir = join(dataRoot, subDir, ownGet(PLATFORM_DOC_SUBDIR, platform) ?? `${platform}-docs`);
       if (existsSync(join(docsDir, v, "index-l0.json"))) {
         return dataRoot;
       }
@@ -124,32 +107,33 @@ function resolvePlatformDataDir(platform: Platform): string {
   // 2. Fallback：扫描所有匹配目录
   //    优先级：A. 命名规范目录（forge_X.Y.Z/PLATFORM_SUBDIR/） > B. forge_javadoc/
   //    在同类中选 index-l0.json 条目数最多的
-  let bestDirByPattern: Record<string, { dir: string; count: number }> = {};
+  let bestCountByPattern: Record<string, number> = {};
   try {
     for (const entry of readdirSync(dataRoot, { withFileTypes: true })) {
       if (!entry.isDirectory() || !entry.name.startsWith(`${platform}_`)) continue;
       const versionFromDir = entry.name.replace(`${platform}_`, "");
-      const indexPath = join(dataRoot, entry.name, PLATFORM_DOC_SUBDIR[platform], versionFromDir, "index-l0.json");
+      const indexPath = join(dataRoot, entry.name, ownGet(PLATFORM_DOC_SUBDIR, platform) ?? `${platform}-docs`, versionFromDir, "index-l0.json");
       if (!existsSync(indexPath)) continue;
       let count = 0;
       try {
         const content = readFileSync(indexPath, "utf-8");
-        count = (JSON.parse(content) as unknown[]).length;
+        const parsed = JSON.parse(content) as unknown;
+        count = Array.isArray(parsed)
+          ? parsed.length
+          : parsed && typeof parsed === "object"
+            ? Object.keys(parsed as object).length
+            : 0;
       } catch { /* ignore */ }
 
       const isJavadoc = entry.name === `${platform}_javadoc`;
-      if (!bestDirByPattern[isJavadoc ? "javadoc" : "standard"] || count > bestDirByPattern[isJavadoc ? "javadoc" : "standard"].count) {
-        bestDirByPattern[isJavadoc ? "javadoc" : "standard"] = {
-          dir: join(dataRoot, entry.name, PLATFORM_DOC_SUBDIR[platform]),
-          count,
-        };
+      const key = isJavadoc ? "javadoc" : "standard";
+      if (!bestCountByPattern[key] || count > bestCountByPattern[key]) {
+        bestCountByPattern[key] = count;
       }
     }
   } catch { /* ignore */ }
 
-  // Prefer standard naming; fallback to javadoc only if no standard dirs found
-  const bestDir = bestDirByPattern["standard"]?.dir ?? bestDirByPattern["javadoc"]?.dir ?? "";
-  if (bestDir) return dataRoot;
+  if (bestCountByPattern["standard"] || bestCountByPattern["javadoc"]) return dataRoot;
 
   // 3. NeoForge 1.20.1：与 hasPlatformDocData / NeoForgeDocStore 一致，认可 Forge 文档
   if (
@@ -171,23 +155,55 @@ import { ForgeDocStore } from "./forge/store.js";
 import { FabricDocStore } from "./fabric/store.js";
 import { NeoForgeDocStore } from "./neoforge/store.js";
 
-class UnsupportedPlatformStore implements IDocStore {
-  private static readonly MSG = "平台不支持，当前支持 forge、neoforge 和 fabric";
-  private static readonly HINT = "请使用 platform: forge、neoforge 或 fabric";
+export const UNSUPPORTED_PLATFORM_MSG =
+  "平台不支持；Java 文档用 search_docs（forge/neoforge/fabric/quilt/liteloader/rift/modloader），基岩用 search_bedrock_docs";
+export const UNSUPPORTED_PLATFORM_HINT =
+  "请使用 platform: forge、neoforge、fabric、quilt、liteloader、rift 或 modloader；基岩请用 search_bedrock_docs";
+
+/**
+ * A-33：不支持平台的**唯一** store 实现（原先在 store.ts 与 forge/index.ts 各有一份拷贝）。
+ *
+ * 两个使用点：
+ *  - `createDocStore(platform)` 走到未知平台兜底（本文件末尾）
+ *  - `forge/index.ts` 的 `getGenericStore("bedrock")`
+ *
+ * 签名取两份拷贝的并集（version/tags 全部可选）：可选形参可赋给必需形参，
+ * 因此 `implements IDocStore` 仍然成立，call site 零改动。
+ * 所有方法返回 never（只抛 DocNotFoundError(code:"UNSUPPORTED_PLATFORM")），
+ * 唯一差异就是可选性 —— 合并不会引入新的类型面。
+ */
+export class UnsupportedPlatformStore implements IDocStore {
+  private static readonly MSG = UNSUPPORTED_PLATFORM_MSG;
+  private static readonly HINT = UNSUPPORTED_PLATFORM_HINT;
 
   getAvailableVersions(): never {
     throw new DocNotFoundError(UnsupportedPlatformStore.HINT, UnsupportedPlatformStore.MSG, "UNSUPPORTED_PLATFORM");
   }
-  searchIndex(_query: string, _version: string, _tags?: string[]): never {
+  searchIndex(_query: string, _version?: string, _tags?: string[]): never {
     throw new DocNotFoundError(UnsupportedPlatformStore.HINT, UnsupportedPlatformStore.MSG, "UNSUPPORTED_PLATFORM");
   }
-  loadSummary(_pageId: string, _version: string): never {
+  loadSummary(_pageId: string, _version?: string): never {
     throw new DocNotFoundError(UnsupportedPlatformStore.HINT, UnsupportedPlatformStore.MSG, "UNSUPPORTED_PLATFORM");
   }
-  loadFullDoc(_pageId: string, _version: string, _highlightKey?: boolean): never {
+  loadFullDoc(_pageId: string, _version?: string, _highlightKey?: boolean): never {
     throw new DocNotFoundError(UnsupportedPlatformStore.HINT, UnsupportedPlatformStore.MSG, "UNSUPPORTED_PLATFORM");
   }
-  getRelatedDocs(_pageId: string, _version: string, _limit?: number): never {
+  getRelatedDocs(_pageId: string, _version?: string, _limit?: number): never {
+    throw new DocNotFoundError(UnsupportedPlatformStore.HINT, UnsupportedPlatformStore.MSG, "UNSUPPORTED_PLATFORM");
+  }
+  /**
+   * A-33 风险封堵：forge/index.ts 在 catch 分支里用 `typeof` 守卫鸭子类型调
+   * `describeVersionResolution`，在 meta 分支里调 `getLastSearchMeta`。
+   * 守卫本身安全（undefined 就走 else），但为了「任何越界成员访问都拿到
+   * UNSUPPORTED_PLATFORM envelope 而不是 TypeError」，这里显式实现同名抛错方法。
+   */
+  describeVersionResolution(_version?: string): never {
+    throw new DocNotFoundError(UnsupportedPlatformStore.HINT, UnsupportedPlatformStore.MSG, "UNSUPPORTED_PLATFORM");
+  }
+  getLastSearchMeta(): never {
+    throw new DocNotFoundError(UnsupportedPlatformStore.HINT, UnsupportedPlatformStore.MSG, "UNSUPPORTED_PLATFORM");
+  }
+  searchIndexDetailed(_query: string, _version?: string, _tags?: string[]): never {
     throw new DocNotFoundError(UnsupportedPlatformStore.HINT, UnsupportedPlatformStore.MSG, "UNSUPPORTED_PLATFORM");
   }
 }
@@ -208,6 +224,20 @@ export function createDocStore(platform: Platform, dataDir: string): IDocStore {
   }
   if (platform === "neoforge") {
     return new NeoForgeDocStore(dataDir);
+  }
+  if (platform === "quilt") {
+    return new FabricDocStore(dataDir, KNOWN_VERSIONS.quilt[0] ?? "1.20.1", "quilt-docs", "quilt");
+  }
+  if (platform === "liteloader" || platform === "rift" || platform === "modloader") {
+    return new FabricDocStore(
+      dataDir,
+      (ownGet(KNOWN_VERSIONS, platform) ?? [])[0],
+      ownGet(PLATFORM_DOC_SUBDIR, platform) ?? `${platform}-docs`,
+      platform,
+    );
+  }
+  if (platform === "bedrock") {
+    return new FabricDocStore(dataDir, "stable", "bedrock-docs", "bedrock");
   }
   return new UnsupportedPlatformStore();
 }

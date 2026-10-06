@@ -1,1 +1,0 @@
-# GetCollisionBoxesEvent.html#entity

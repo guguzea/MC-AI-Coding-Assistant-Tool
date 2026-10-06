@@ -8,16 +8,27 @@
  *   node scripts/fetch-neoforge-docs.js --version=26.1  # fetch specific version
  *   node scripts/fetch-neoforge-docs.js --dry-run       # show URLs without fetching
  *   node scripts/fetch-neoforge-docs.js --force         # re-fetch even if file exists
+ *   node scripts/fetch-neoforge-docs.js --no-sitemap    # 仅用 manifest chapters（回退旧行为）
+ *
+ * 页面发现：manifest chapters 受 Docusaurus SSR 限制恒为 3 条，故默认再用官方
+ * sitemap.xml 补全（docs.neoforged.net/sitemap.xml）。sitemap 不可达时降级为
+ * chapters-only 并打 [WARN]，不伪造、不静默。
+ *
+ * 26.1 的 route 为空时抓现行 /docs/。若 probe 到 /docs/26.1/ 则应把 manifest.route 钉成 26.1。
+ * 空 route 且已有入库树时，--force 拒绝覆盖（防止 26.2 成为现行后把 26.1 树写成 26.2）。
  */
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { fetchPageHtml, isLikelyValidHtmlPage, htmlTableToMarkdown } from "./_lib/pipeline-helpers.mjs";
+import { resolveDataRoot } from "./_lib/data-root.js";
+import { neoforgeRawName } from "./_lib/upstream-inventory.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const OUT_DIR = join(__dirname, "..", "..", "data");
-const MANIFEST_PATH = join(__dirname, "..", "..", "data", "neoforge-versions-manifest.json");
+// NP-6（2026-09-17）：数据根统一走 _lib/data-root.js（--data-root > MC_SKILL_DATA > <repo>/data）
+const OUT_DIR = resolveDataRoot();
+const MANIFEST_PATH = join(OUT_DIR, "neoforge-versions-manifest.json");
 const DOCS_BASE = "https://docs.neoforged.net";
 
 // ── CLI ─────────────────────────────────────────────────────────────────────
@@ -25,6 +36,9 @@ const DOCS_BASE = "https://docs.neoforged.net";
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
 const force = args.includes("--force");
+const noSitemap = args.includes("--no-sitemap");
+/** 只刷新上游清单快照（一次 sitemap 调用），不抓任何页面 —— 给 assert-upstream-chapters 接新档用。 */
+const inventoryOnly = args.includes("--inventory-only");
 const targetVer = args.find(a => a.startsWith("--version="))?.split("=")[1];
 
 // ── Manifest ─────────────────────────────────────────────────────────────────
@@ -195,18 +209,14 @@ function htmlToMarkdown(html, pageHref, version) {
       if (!attrs.includes("prism-code")) return match; // Not a highlighted code block
       const langMatch = attrs.match(/language-(\w+)/);
       const lang = langMatch ? langMatch[1] : "";
+      // 实体解码一律推迟到 htmlToMarkdown 末尾的唯一一次 decode：
+      // 若在中间阶段把 &lt;/&gt; 还原成尖括号，后续的剥标签正则
+      // (/<[^>]+>/g) 会把 Java 泛型（如 List<ItemStack>）当 HTML 标签吃掉。
       let code = codeContent
         .replace(/<code[^>]*>/gi, "")
         .replace(/<\/code>/gi, "")
         .replace(/<span[^>]*>/gi, "")
         .replace(/<\/span>/gi, "")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&amp;/g, "&")
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .replace(/&#x27;/g, "'")
-        .replace(/&nbsp;/g, " ")
         .trim();
       return `\n\`\`\`${lang}\n${code}\n\`\`\`\n`;
     }
@@ -216,9 +226,6 @@ function htmlToMarkdown(html, pageHref, version) {
   article = article.replace(/<pre><code>([\s\S]*?)<\/code><\/pre>/gi, (_, code) => {
     const c = code
       .replace(/<[^>]+>/g, "")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&amp;/g, "&")
       .trim();
     return `\n\`\`\`\n${c}\n\`\`\`\n`;
   });
@@ -237,9 +244,6 @@ function htmlToMarkdown(html, pageHref, version) {
     const body = content.replace(/<p[^>]*class="[^"]*admonition-title[^"]*"[^>]*>[\s\S]*?<\/p>/i, "");
     const bodyMd = body
       .replace(/<[^>]+>/g, "")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&amp;/g, "&")
       .trim();
     return `\n> **${title}**\n${bodyMd.split("\n").map(l => l.trim() ? `> ${l}` : ">").join("\n")}\n`;
   });
@@ -310,7 +314,9 @@ function htmlToMarkdown(html, pageHref, version) {
     return `*${text}*`;
   });
   article = article.replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, (_, content) => {
-    const text = content.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    // 只剥真正的嵌套标签，保持 &lt;/&gt; 实体不解码：
+    // 若在此处提前解码出 `<Type>` 字面量，后面的 <p>/<li> 剥标签正则会把它当 HTML 标签吃掉。
+    const text = content.replace(/<[^>]+>/g, "");
     return `\`${text}\``;
   });
   article = article.replace(/<br\s*\/?>/gi, "\n");
@@ -364,18 +370,99 @@ function convertLists(text) {
       .filter((_, i) => i % 2 === 1);
     const items = lines.map(li => {
       let item = li.trim();
-      // Strip remaining HTML tags
+      // Strip remaining HTML tags（实体保持不解码，统一由末尾 final decode 还原）
       item = item.replace(/<[^>]+>/g, "");
-      item = item.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
       return `- ${item}`;
     });
     return `\n${items.join("\n")}\n`;
   });
 }
 
+// ── Sitemap 页面发现（manifest chapters 恒为 3 的兜底）───────────────────────────
+
+/** 与落盘文件名保持一致的转换，禁止另写一套（否则「已存在」判断会失配）。 */
+function safeIdOf(href) {
+  return neoforgeRawName(String(href ?? "")).replace(/\.md$/, "");
+}
+
+/** 最近一次 sitemap 发现的统计，供 dry-run 与摘要打印。 */
+let sitemapStats = { enabled: false, total: 0, added: 0, degraded: false, mode: "chapters-only" };
+
+/**
+ * 从官方 sitemap.xml 发现该版本的全部文档页。
+ * - 解析：正则 /<loc>([\s\S]*?)<\/loc>/g 提取全部条目（必须 global），decodeURIComponent；
+ *   不引入任何 XML 解析库（与仓库既有脚本风格一致）。
+ * - 26.1（route 为空）：取反白名单 + 数字版本号正则双保险；收集后再做硬断言，
+ *   若仍混入 /docs/<数字版本>/ 视为过滤失效 → 立即 abort，绝不产出脏数据。
+ * - 返回前已去尾斜杠，交由 collectPages 的 upsert 去重（x 与 x/ 自然合并）。
+ * - level 固定为 0（最低），确保永不覆盖 chapters 的真实标题。
+ */
+async function fetchSitemapPages(version) {
+  const cfg = manifest.versions[version];
+  if (!cfg) return [];
+  const route = cfg.route ?? "";
+  const prefix = route ? `/docs/${route}/` : "/docs/";
+
+  let xml;
+  try {
+    const c = new AbortController();
+    const timer = setTimeout(() => c.abort(), 15000);
+    const res = await fetch(`${DOCS_BASE}/sitemap.xml`, { signal: c.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    xml = await res.text();
+  } catch (e) {
+    console.log(`  [WARN] sitemap 不可达，已降级为 chapters-only（${e.message}）`);
+    sitemapStats.degraded = true;
+    sitemapStats.mode = "chapters-only(fallback)";
+    return [];
+  }
+
+  const locs = [...xml.matchAll(/<loc>([\s\S]*?)<\/loc>/g)].map((m) => {
+    try { return decodeURIComponent(m[1].trim()); } catch { return m[1].trim(); }
+  });
+
+  // 取反白名单：manifest 中全部非空 route（含 26.2），用于 26.1 排除其它版本
+  const otherRoutes = new Set(
+    Object.entries(manifest.versions || {})
+      .map(([, v]) => v?.route)
+      .filter((r) => typeof r === "string" && r.length > 0),
+  );
+  const versionLike = /^\d+(\.\d+)*$/;
+
+  const out = [];
+  for (const raw of locs) {
+    const u = raw.replace(/^https?:\/\/[^/]+/, "");
+    if (!u.startsWith(prefix)) continue;
+    const rel = u.slice(prefix.length).replace(/^\/+/, "").replace(/\/+$/, "");
+    if (!rel) continue;
+
+    if (!route) {
+      const first = rel.split("/")[0];
+      // 双保险：既不在已知 route 集合、也不是数字版本号形态
+      if (otherRoutes.has(first) || versionLike.test(first)) continue;
+    }
+
+    const last = rel.split("/").pop() || rel;
+    const text = last.replace(/[-_]/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
+    out.push({ href: rel, text, level: 0 });
+  }
+
+  // 硬断言（独立于过滤逻辑的第二道防线）：26.1 不得混入任何版本前缀页
+  if (!route) {
+    const bad = out.filter((p) => versionLike.test(p.href.split("/")[0]));
+    if (bad.length) {
+      console.error(`ABORT: 26.1 sitemap 过滤失效，混入版本页：${bad.slice(0, 5).map((p) => p.href).join(", ")}`);
+      process.exit(1);
+    }
+  }
+
+  return out;
+}
+
 // ── Collect all pages to fetch ───────────────────────────────────────────────
 
-function collectPages(version) {
+async function collectPages(version, opts = {}) {
   const cfg = manifest.versions[version];
   if (!cfg) return [];
 
@@ -405,6 +492,27 @@ function collectPages(version) {
     }
   }
 
+  const chapterCount = pages.length;
+  collectPages.lastChapterCount = chapterCount;
+
+  if (opts.useSitemap) {
+    sitemapStats = { enabled: true, total: 0, added: 0, degraded: false, mode: "sitemap" };
+    const found = await fetchSitemapPages(version);
+    sitemapStats.total = found.length;
+    let added = 0;
+    for (const sp of found) {
+      if (!seen.has(sp.href)) added++;
+      upsert(sp.href, sp.text, sp.level);
+    }
+    sitemapStats.added = added;
+    if (sitemapStats.degraded) sitemapStats.mode = "chapters-only(fallback)";
+  } else {
+    sitemapStats = {
+      enabled: false, total: 0, added: 0, degraded: false,
+      mode: "chapters-only(--no-sitemap)",
+    };
+  }
+
   return pages;
 }
 
@@ -418,19 +526,81 @@ async function main() {
 
   for (const version of versions) {
     console.log(`\n=== Fetching NeoForge ${version} ===`);
-    const pages = collectPages(version);
+    const cfg = manifest.versions[version];
+    const route = cfg?.route ?? "";
+    if (!route) {
+      const pinned = await fetchPage(`${DOCS_BASE}/docs/${version}/gettingstarted/`);
+      if (pinned.ok && pinned.html) {
+        console.log(`  Pinned empty-route ${version} → /docs/${version}/ for this run`);
+        cfg.route = version;
+      } else if (force) {
+        const existingRaw = join(OUT_DIR, `neoforge_${version}`, "neoforge-docs", version, "raw");
+        const hasTree = existsSync(existingRaw) && readdirSync(existingRaw).some((f) => f.endsWith(".md"));
+        if (hasTree) {
+          console.error(`REFUSE: ${version} route 为空，--force 会用现行未版本化 /docs/ 覆盖已入库树。请先把 manifest.route 钉到 /docs/${version}/，或去掉 --force。`);
+          continue;
+        }
+      } else {
+        console.log(`  NOTE: ${version} unversionedCurrent=/docs/（无 /docs/${version}/）。结果应标 unversionedCurrent=true。`);
+      }
+    }
+
+    const pages = await collectPages(version, { useSitemap: !noSitemap });
     console.log(`  Pages to fetch: ${pages.length}`);
+    console.log(`  数据源模式: ${sitemapStats.mode}（chapters ${collectPages.lastChapterCount} / sitemap ${sitemapStats.total} / 新增 ${sitemapStats.added}）`);
+    if (sitemapStats.degraded) console.log(`  [WARN] sitemap 不可达，已降级为 chapters-only`);
 
     const outVersionDir = join(OUT_DIR, `neoforge_${version}`, "neoforge-docs", version);
     const rawDir = join(outVersionDir, "raw");
     mkdirSync(rawDir, { recursive: true });
 
+    // 上游清单快照：给 assert-upstream-chapters 当「期望」用，避免拿本仓产物自证。
+    // 只在 sitemap 真跑通时写——chapters-only 降级写出来的快照就是 manifest 自己，等于没接上游。
+    if (!dryRun && sitemapStats.mode === "sitemap") {
+      writeFileSync(
+        join(outVersionDir, "upstream-sitemap.json"),
+        JSON.stringify({
+          platform: "neoforge",
+          version,
+          source: "sitemap",
+          sitemapUrl: `${DOCS_BASE}/sitemap.xml`,
+          route: cfg.route ?? "",
+          discoveredAt: new Date().toISOString(),
+          pageCount: pages.length,
+          pages: pages.map((p) => p.href),
+        }, null, 2) + "\n",
+        "utf-8",
+      );
+    }
+    if (inventoryOnly) {
+      console.log(`  --inventory-only：只写上游清单快照（${pages.length} 页，模式 ${sitemapStats.mode}），不抓页面`);
+      continue;
+    }
+
+    // 精确增量：以 raw/ 实际文件为准（与下方 SKIP 判断同口径）
+    if (dryRun) {
+      const toFetch = pages.filter((p) => !existsSync(join(rawDir, `${safeIdOf(p.href)}.md`)));
+      console.log(`  精确增量: 待抓 ${toFetch.length} / 已存在 ${pages.length - toFetch.length}`);
+      if (!cfg.route) {
+        console.log(`  26.1 URL 清单（待抓 ${toFetch.length} 条）:`);
+        for (const p of toFetch) console.log(`    - /docs/${p.href}`);
+      }
+    }
+
     for (const page of pages) {
       const url = buildUrl(version, page.href);
-      const safeId = page.href.replace(/\//g, "_").replace(/-/g, "_");
+      const safeId = safeIdOf(page.href);
       const outFile = join(rawDir, `${safeId}.md`);
 
       if (!force && existsSync(outFile)) {
+        const bytes = statSync(outFile).size;
+        if (bytes < 100) {
+          // 「文件在」不等于「抓到了」：空壳页过去计成 SKIP 成功，缺页就是这么咽下去的（同 forge 侧修复）。
+          console.log(`  SHELL ${page.href} — 本地仅 ${bytes}B，视为未完成（加 --force 重抓）`);
+          errorPages++;
+          totalPages++;
+          continue;
+        }
         console.log(`  SKIP  ${page.href} (exists)`);
         skippedPages++;
         totalPages++;
@@ -481,6 +651,13 @@ async function main() {
   console.log(`Fetched: ${fetchedPages}`);
   console.log(`Skipped: ${skippedPages}`);
   console.log(`Errors: ${errorPages}`);
+
+  // 失败必须影响退出码：旧实现 errorPages 只打印，`main().catch` 又抓不到它，
+  // 于是整条 neoforge 抓取链在批量作业里永远报"成功"（与 forge 侧同形缺陷）。
+  if (errorPages > 0) {
+    console.error(`FAILED: ${errorPages} 页未落盘或为空壳`);
+    process.exitCode = 1;
+  }
 }
 
 main().catch(err => {

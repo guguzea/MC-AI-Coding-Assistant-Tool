@@ -48,7 +48,7 @@ plugins {
 ```groovy
 dependencies {
     // ❌ Fabric API 应该使用 modApi（需要传递依赖）
-    modImplementation "net.fabric.sdk:fabric-api:0.91.0+1.20.1"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"  // ❌ 不要：需要传递时用 modApi；也不要 net.fabric.sdk
 }
 ```
 
@@ -68,7 +68,7 @@ dependencies {
 
 **正确方案：**
 ```bash
-./gradlew clean loom
+./gradlew clean genSources
 ```
 
 ### 5. gradle.properties 版本号不一致
@@ -109,5 +109,5 @@ loom {
 | Fabric Maven 是否配置 | 检查 repositories 中是否有 maven.fabricmc.net |
 | Loom 版本 | 检查 `fabric-loom` 插件版本 |
 | 依赖类型 | API 使用 modApi，实现使用 modImplementation |
-| 映射变更 | 执行 `./gradlew clean loom` |
+| 映射变更 | 执行 `./gradlew clean genSources` |
 | 版本一致性 | gradle.properties 中的版本与 build.gradle 一致 |

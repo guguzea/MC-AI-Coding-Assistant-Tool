@@ -1,10 +1,46 @@
 ---
 title: "ForgeVersion"
-description: ""
+description: "public class ForgeVersion extends java.lang.Object"
 package: "net/minecraftforge/common"
 version: "1.10.2"
+forgeBuild: "12.18.3.2185"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.10.2-12.18.3.2185/net/minecraftforge/common/ForgeVersion.html"
 sourceType: javadoc
 ---
 
 # ForgeVersion
+
+**Inheritance:** java.lang.Object → net.minecraftforge.common.ForgeVersion
+
+## Class signature
+
+```java
+public class ForgeVersion extends java.lang.Object
+```
+
+## Constructors
+
+- `ForgeVersion()`
+
+## Methods
+
+- `static java.util.Map<ModContainer, java.net.URL> gatherMods()`
+- `static int getBuildVersion()`
+- `static int getMajorVersion()`
+- `static int getMinorVersion()`
+- `static ForgeVersion.CheckResult getResult(ModContainer mod)`
+- `static int getRevisionVersion()`
+- `static ForgeVersion.Status getStatus()`
+- `static java.lang.String getTarget()`
+- `static java.lang.String getVersion()`
+- `static void startVersionCheck()`
+
+## Fields
+
+- `static int buildVersion`
+- `static int majorVersion`
+- `static java.lang.String mcpVersion`
+- `static java.lang.String mcVersion`
+- `static int minorVersion`
+- `static int revisionVersion`

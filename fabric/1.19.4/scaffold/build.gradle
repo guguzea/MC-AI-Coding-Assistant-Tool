@@ -1,5 +1,10 @@
 plugins {
-    id 'fabric-loom' version '0.14-SNAPSHOT'
+    // 2026-10-05 由 '1.0.18' 改为 '1.4-SNAPSHOT'（= 本仓 fabric/1.20.1/scaffold 同 pin）。
+    // 原钉值只在 `:build` 链上验过（本档 pack.meta.provenance 自己写着"没跑 runClient / runServer / runData"），
+    // 真机实测 `runClient` **起不来**：Loom 1.0.18 + Gradle 8.4 会把 runClient 的 classpath 与全部 jvmArgs 丢光，
+    // 真实命令行只剩 `-Dfile.encoding… net.fabricmc.devlaunchinjector.Main` ⇒ ClassNotFound。
+    // 旧注释「不要再改」属与真机证据不符的自述，已作废（换钉后真机 12/12 通过）。
+    id 'fabric-loom' version '1.4-SNAPSHOT'
     id 'maven-publish'
     id 'eclipse'
     id 'idea'
@@ -26,8 +31,9 @@ dependencies {
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-    // Fabric API（选择性引入，删除注释即可使用）
-    // modApi "net.fabric.sdk:fabric-api:${project.fabric_api_version}"
+    // Fabric API：本档 src 有 4 处 import net.fabricmc.fabric.api.*，不启用这条就编译不过
+    // 坐标 groupId 与本文件 Cloth 段的 exclude group 同源；版本取自 gradle.properties 的 fabric_api_version，不在此硬编码
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     // Cloth Config（配置系统）
     // modApi("me.shedaniel.cloth:cloth-config-fabric:9.0.118+1.19.4") {
@@ -41,11 +47,17 @@ processResources {
     inputs.property "yarn_mappings", project.yarn_mappings
     inputs.property "loader_version", project.loader_version
 
-    filesMatching(["fabric.mod.json", "pack.mcmeta"]) {
+    filesMatching(["fabric.mod.json", "pack.mcmeta", "examplemod.mixins.json"]) {
         expand "version": project.version,
             "minecraft_version": project.minecraft_version,
             "yarn_mappings": project.yarn_mappings,
-            "loader_version": project.loader_version
+            "loader_version": project.loader_version,
+            "mod_id": project.mod_id,
+            "mod_name": project.mod_name,
+            "mod_description": project.mod_description,
+            "mod_authors": project.mod_authors,
+            "mod_license": project.mod_license,
+            "maven_group": project.maven_group
     }
 }
 
@@ -73,5 +85,10 @@ java {
 }
 
 tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+}
+
+// 中文注释在 Windows 默认码集（GBK）下会让 :javadoc 报「编码 GBK 的不可映射字符」
+tasks.withType(Javadoc).configureEach {
     it.options.encoding = 'UTF-8'
 }

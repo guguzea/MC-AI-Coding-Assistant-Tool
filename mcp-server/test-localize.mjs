@@ -2,11 +2,13 @@
  * Tests for localize_mod (own + third_party jar flows).
  */
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
 import { localizeMod } from "./dist/localize/index.js";
+import { placeholdersMatch } from "./dist/localize/placeholders.js";
+import { resolvePackFormat } from "./dist/localize/pack-format.js";
 import { getWorkflowTemplate } from "./dist/prompts/index.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -119,6 +121,46 @@ function testOwnDiffMissing() {
   assert.deepEqual(r.extraInZh, []);
 }
 
+function testOwnNonStringKeysAndLocale() {
+  const r = localizeMod({
+    mode: "own",
+    action: "diff",
+    sourceJson: { a: "1", b: 2 },
+    zhCnJson: { a: "一" },
+    sourceLocale: "EN_GB",
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.sourceLocaleUsed, "en_gb");
+  assert.ok(r.warnings?.some((w) => /非字符串/.test(w) && /\bb\b/.test(w)), JSON.stringify(r.warnings));
+}
+
+function testOwnEmptyPreserved() {
+  const r = localizeMod({
+    mode: "own",
+    action: "draft_zh",
+    enUsJson: { a: "Hello" },
+    zhCnJson: { a: "" },
+  });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.needsTranslation, ["a"]);
+  assert.ok(!(r.preservedFromExisting ?? []).includes("a"), JSON.stringify(r.preservedFromExisting));
+}
+
+function testPlaceholderNormalize() {
+  assert.equal(placeholdersMatch("Hello %s", "你好 %1$s"), true);
+  assert.equal(placeholdersMatch("val %f done", "值 %f 完"), true);
+  assert.equal(placeholdersMatch("%s and %d", "%d ge, %s"), true, "顺序式按类型多重集");
+  assert.equal(placeholdersMatch("%s and %s", "%s and %d"), false, "类型多重集不一致");
+  assert.equal(placeholdersMatch("%2$s", "%1$s"), false, "位置式按编号");
+  assert.equal(placeholdersMatch("%S %D", "%s %d"), true);
+  assert.equal(placeholdersMatch("%.2f done", "完 %f"), true);
+  assert.equal(placeholdersMatch("Costs {0} coins", "花费金币"), false);
+  assert.equal(placeholdersMatch("Costs {0} coins", "花费 {0} 金币"), true);
+  assert.equal(placeholdersMatch("Hello {0}", "你好 %s"), true);
+  assert.equal(placeholdersMatch("Hello {name}", "你好 {0}"), false, "{name} 不是占位符");
+  assert.equal(placeholdersMatch("Hello {@x}", "你好 {0}"), false, "{@x} 不是占位符");
+}
+
 function testOwnDraft() {
   const r = localizeMod({
     mode: "own",
@@ -155,6 +197,12 @@ function testOwnBadSource() {
   const r = localizeMod({ mode: "own", action: "diff", enUsJson: "{bad", zhCnJson: {} });
   assert.equal(r.ok, false);
   assert.equal(r.code, "LANG_PARSE_ERROR");
+}
+
+function testOwnMissingSource() {
+  const r = localizeMod({ mode: "own", action: "diff" });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "INVALID_INPUT");
 }
 
 function testJarExtractEn() {
@@ -215,6 +263,39 @@ function testJarFallbackDe() {
   assert.equal(r.sourceLocaleUsed, "de_de");
   assert.equal(r.sourceLocaleFallback, true);
   assert.equal(r.source.hello, "Hallo");
+}
+
+function testJarDotLang() {
+  // D-5：pre-flattening .lang 行式格式（<1.13 / 基岩同族）
+  const langContent = [
+    "# comment line",
+    "item.demo.x=X",
+    "item.demo.y=Y with \\n newline",
+    "",
+    "item.demo.z=Z",
+  ].join("\n");
+  const jar = writeMockJar("dotlang.jar", [
+    { name: "assets/demo/lang/en_us.lang", content: langContent },
+    { name: "assets/demo/lang/zh_cn.lang", content: "item.demo.x=叉\n" },
+  ]);
+  const ex = localizeMod({ mode: "third_party", action: "extract", jarPath: jar });
+  assert.equal(ex.ok, true, JSON.stringify(ex).slice(0, 300));
+  assert.equal(ex.namespace, "demo");
+  assert.equal(ex.sourceLocaleUsed, "en_us");
+  assert.equal(ex.source["item.demo.x"], "X");
+  assert.equal(ex.source["item.demo.y"], "Y with \\n newline");
+  assert.ok(ex.files["en_us.lang"], "extract 应输出 .lang 源文件");
+  assert.ok(ex.files["zh_cn.lang"], "已有 zh 应按 .lang 输出");
+  assert.ok(ex.notes.some((n) => /\.lang 行式格式/.test(n)), ex.notes.join("|"));
+
+  const draft = localizeMod({ mode: "third_party", action: "pack_draft", jarPath: jar, mcVersion: "1.12.2" });
+  assert.equal(draft.ok, true);
+  const zhKey = "assets/demo/lang/zh_cn.lang";
+  assert.ok(draft.files[zhKey], `pack_draft 应产出 ${zhKey}：${Object.keys(draft.files).join(",")}`);
+  const body = draft.files[zhKey];
+  assert.match(body, /^item\.demo\.x=叉$/m);
+  assert.match(body, /^item\.demo\.y=Y with \\n newline$/m, "值内 \\n 字面量必须原样保留");
+  assert.equal(draft.needsTranslation.includes("item.demo.y"), true);
 }
 
 function testJarChineseOnly() {
@@ -296,6 +377,40 @@ function testJarNoLang() {
   assert.equal(r.code, "LANG_NOT_IN_JAR");
 }
 
+function testJarSkippedMinecraftLang() {
+  const jar = writeMockJar("mc-lang.jar", [
+    { name: "assets/minecraft/lang/en_us.json", content: "{}" },
+  ]);
+  const r = localizeMod({ mode: "third_party", action: "extract", jarPath: jar });
+  assert.equal(r.ok, false);
+  assert.equal(r.code, "LANG_NOT_IN_JAR");
+  assert.equal(r.skippedMinecraftLang, 1);
+}
+
+function testJarZhSibling() {
+  const jar = writeMockJar("zh-hk.jar", [
+    { name: "assets/demo/lang/en_us.json", content: JSON.stringify({ a: "A", b: "B" }) },
+    { name: "assets/demo/lang/zh_hk.json", content: JSON.stringify({ a: "甲" }) },
+  ]);
+  const r = localizeMod({ mode: "third_party", action: "extract", jarPath: jar });
+  assert.equal(r.ok, true, JSON.stringify(r).slice(0, 300));
+  assert.deepEqual(r.missingInZh, ["b"]);
+  assert.equal(r.zhCn.a, "甲");
+}
+
+function testJarPackDraftZhFormat() {
+  const jar = writeMockJar("mix-fmt.jar", [
+    { name: "assets/demo/lang/en_us.lang", content: "a=A\nb=B\n" },
+    { name: "assets/demo/lang/zh_cn.json", content: JSON.stringify({ a: "甲" }) },
+  ]);
+  const draft = localizeMod({ mode: "third_party", action: "pack_draft", jarPath: jar, mcVersion: "1.12.2" });
+  assert.equal(draft.ok, true, JSON.stringify(draft).slice(0, 300));
+  assert.equal(draft.zhFormat, "json");
+  assert.equal(draft.sourceFormat, "lang");
+  assert.ok(draft.files["assets/demo/lang/zh_cn.json"], Object.keys(draft.files ?? {}).join(","));
+  assert.equal(draft.files["assets/demo/lang/zh_cn.lang"], undefined);
+}
+
 function testJarBadZhContinues() {
   const jar = writeMockJar("bad-zh.jar", [
     { name: "assets/demo/lang/en_us.json", content: JSON.stringify({ a: "A" }) },
@@ -318,6 +433,36 @@ function testDeflatedJar() {
   assert.equal(r.source.z, "Zed");
 }
 
+function testPackFormatMap() {
+  assert.equal(resolvePackFormat("1.21.4").packFormat, 46);
+  const v218 = resolvePackFormat("1.21.8");
+  assert.equal(v218.packFormat, 64);
+  assert.notEqual(v218.packFormat, 15);
+  assert.equal(resolvePackFormat("1.21.5").packFormat, 55);
+  assert.equal(resolvePackFormat("26.1").packFormat, 84);
+  const unknown = resolvePackFormat("9.9.9");
+  assert.equal(unknown.packFormat, null);
+  assert.equal(unknown.unknownVersion, true);
+  assert.ok(unknown.notes.some((n) => /未知 mcVersion/.test(n)));
+
+  // #6：<1.19.4 段补全。未知版本不再回落 15。
+  // 依据 Minecraft Wiki「Pack format」表（资源包）。
+  assert.equal(resolvePackFormat("1.12.2").packFormat, 3, "1.12.2 应为 3，不得回落 15");
+  assert.equal(resolvePackFormat("1.11.2").packFormat, 3);
+  assert.equal(resolvePackFormat("1.13.2").packFormat, 4);
+  assert.equal(resolvePackFormat("1.14.4").packFormat, 4);
+  assert.equal(resolvePackFormat("1.15.2").packFormat, 5);
+  assert.equal(resolvePackFormat("1.16.1").packFormat, 5);
+  assert.equal(resolvePackFormat("1.16.5").packFormat, 6);
+  assert.equal(resolvePackFormat("1.17.1").packFormat, 7);
+  assert.equal(resolvePackFormat("1.18.2").packFormat, 8);
+  assert.equal(resolvePackFormat("1.19.2").packFormat, 9);
+  assert.equal(resolvePackFormat("1.19.3").packFormat, 12);
+  assert.equal(resolvePackFormat("1.19.4").packFormat, 13);
+  // 老版本不得再回落到 1.20 的值
+  assert.notEqual(resolvePackFormat("1.12.2").packFormat, 15);
+}
+
 function testWorkflow() {
   const t = getWorkflowTemplate("mc-localize-mod");
   assert.equal(t.found, true);
@@ -326,10 +471,25 @@ function testWorkflow() {
 }
 
 function optionalRealJars() {
+  // W1-1d（2026-09-19）：原函数无条件打一行「skipped unless present」就返回 —— 假可选冒烟。
+  // 现口径：temp/ 下真有 .jar 就真跑 extract 冒烟（结果必须可判定：ok=true 带源语言与词条源，
+  // ok=false 必须带机器可读 code）；没有 jar 才是合法 skip，且点名启用前提。
   const tempRoot = join(__dirname, "..", "temp");
-  if (!existsSync(tempRoot)) return;
-  // Smoke only if known jars exist — skip quietly otherwise
-  console.log("  (optional real jar smoke skipped unless present)");
+  const jars = existsSync(tempRoot)
+    ? readdirSync(tempRoot).filter((f) => f.toLowerCase().endsWith(".jar"))
+    : [];
+  if (jars.length === 0) {
+    console.log("  (optional real jar smoke: skip —— temp/ 下无第三方 .jar；放一个进 temp/ 即启用)");
+    return;
+  }
+  for (const jar of jars) {
+    const r = localizeMod({ mode: "third_party", action: "extract", jarPath: join(tempRoot, jar) });
+    assert.ok(
+      (r.ok === true && r.sourceLocaleUsed && typeof r.source === "object") || (r.ok === false && r.code),
+      `真 jar 冒烟结果必须可判定：${jar} → ${JSON.stringify(r).slice(0, 200)}`,
+    );
+    console.log(`  (optional real jar smoke: ${jar} → ok=${r.ok}${r.code ? ` code=${r.code}` : ""})`);
+  }
 }
 
 function cleanup() {
@@ -345,21 +505,30 @@ function main() {
   const tests = [
     testOwnDiff,
     testOwnDiffMissing,
+    testOwnNonStringKeysAndLocale,
     testOwnDraft,
+    testOwnEmptyPreserved,
+    testPlaceholderNormalize,
     testOwnEmptySource,
     testOwnBadZh,
     testOwnBadSource,
+    testOwnMissingSource,
     testJarExtractEn,
     testJarPackDraft,
     testJarFallbackDe,
+    testJarDotLang,
     testJarChineseOnly,
     testJarAmbiguousNs,
     testJarNotFound,
     testJarBadSourceJson,
     testJarBadNs,
     testJarNoLang,
+    testJarSkippedMinecraftLang,
+    testJarZhSibling,
+    testJarPackDraftZhFormat,
     testJarBadZhContinues,
     testDeflatedJar,
+    testPackFormatMap,
     testWorkflow,
   ];
   for (const t of tests) {

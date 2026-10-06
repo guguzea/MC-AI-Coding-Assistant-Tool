@@ -1,4 +1,5 @@
 ---
+mcHint: 全版本通用；reobf 仅 FG≤1.20.4，MDG/NeoGradle/26.1+ 免 reobf
 id: authored/publishing
 title: 模组发布要点（CurseForge / Modrinth / GitHub / Maven）
 tags: [publishing, curseforge, modrinth, maven, release, readme]
@@ -23,9 +24,14 @@ sourceKind: authored
 
 ## 发布前检查清单
 
+> 本节被 `check_publish_ready` 机器读取：某一行同时用反引号点出**元数据文件名**和**字段名**，这些字段就成为该文件的检查要求；其余行会作为「需人工确认」列在结果 `publishing.manual` 里。改写成不含文件名或不含字段的说法，机器核会退化为一条「未取到发布清单字段要求」警告，不会假装通过。
+
 1. **元数据**  
    - Forge：`mods.toml` 的 `modId`（全小写）、`version`、`license`、`displayName`、`description`  
+   - Fabric：`fabric.mod.json` 的 `id`、`version`、`license`、`name`（schemaVersion 不进清单字段）  
+   - Quilt：`quilt.mod.json` 的 `id`、`version`、`name`（license 在 Quilt 元数据里非必备，不进机核字段）  
    - `[[dependencies.*]]`：`forge` / `minecraft`（及真实硬前置）的 `mandatory`、`versionRange`、`side`  
+   - 依赖声明（Fabric/Quilt）：`depends`（硬前置）/ `suggests`（软前置），写法以对应 schema 为准  
 2. **产物**  
    - 使用 `gradlew build`（或 IDE `build`），取 **reobf 后** 的 jar（Forge 流程里通常 `jar.finalizedBy('reobfJar')`）  
    - 路径多在 `build/libs/`；不要把手改、未混淆的开发 jar 当正式包  

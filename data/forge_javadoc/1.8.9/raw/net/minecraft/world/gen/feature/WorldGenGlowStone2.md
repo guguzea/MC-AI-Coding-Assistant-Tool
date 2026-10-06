@@ -1,10 +1,28 @@
 ---
 title: "WorldGenGlowStone2"
-description: ""
+description: "public class WorldGenGlowStone2 extends WorldGenerator"
 package: "net/minecraft/world/gen/feature"
 version: "1.8.9"
+forgeBuild: "11.15.1.2318"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.8.9-11.15.1.2318/net/minecraft/world/gen/feature/WorldGenGlowStone2.html"
 sourceType: javadoc
 ---
 
 # WorldGenGlowStone2
+
+**Inheritance:** java.lang.Object → net.minecraft.world.gen.feature.WorldGenerator → net.minecraft.world.gen.feature.WorldGenGlowStone2
+
+## Class signature
+
+```java
+public class WorldGenGlowStone2 extends WorldGenerator
+```
+
+## Constructors
+
+- `WorldGenGlowStone2()`
+
+## Methods
+
+- `boolean generate(World worldIn, java.util.Random rand, BlockPos position)`

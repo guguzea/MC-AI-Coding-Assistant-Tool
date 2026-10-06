@@ -3,7 +3,7 @@
 ## 核心概念
 
 ### DeferredRegister
-: Forge 1.18+ 推荐的注册方式。延迟注册到 `RegistryEvent`，避免在 mod 构造函数执行前引用未注册的 content。
+: Forge 1.18+ 推荐的注册方式。延迟注册到 `RegisterEvent`（1.18 前名为 `RegistryEvent`），避免在 mod 构造函数执行前引用未注册的 content。证据：本档语料 `concepts_registries.md:11,18`。
 
 ### RegistryObject
 : 持有注册表条目的懒引用。`.get()` 在注册完成后才返回实际对象，可在 lambda 内部安全使用。
@@ -90,9 +90,9 @@
 
 | 映射层 | 说明 |
 |--------|------|
-| **mojang** | Minecraft 的原始混淆名（srg），如 `aqm`、`b_` |
+| **mojang** | Mojang 官方可读映射名（**不是** SRG/混淆名） |
 | **mcp** | Forge 维护的中间映射（已废弃） |
 | **yarn** | Fabric 社区的映射，与 MCP 类似 |
 | **parchment** | 基于 mojang 的社区映射，补充了参数名和 javadoc |
 
-> 注：Forge 1.20.4 主要使用 **official**（即 mojang）和 **parchment** 两种映射通道。
+> 注：Forge 1.20.4 主要使用 **official**（即 mojmap/官方可读名）和 **parchment** 两种映射通道。

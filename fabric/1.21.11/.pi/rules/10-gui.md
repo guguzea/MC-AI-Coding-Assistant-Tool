@@ -1,4 +1,4 @@
-﻿---
+---
 description: 10 — GUI / Screen 开发
 ---
 
@@ -13,9 +13,9 @@ description: 10 — GUI / Screen 开发
 ### 核心原则
 
 - GUI 代码**仅在客户端**执行（`ClientModInitializer`）
-- Screen 类继承 `Screen` 或其子类
-- Screen 通过 `HandledScreens` 注册
-- **禁止**在服务端引用任何 GUI 类
+- Screen 类继承 `Screen` 或其子类（容器屏通常再包一层 HandledScreen / ContainerScreen）
+- 容器屏通过 `HandledScreens.register` 注册
+- **禁止**在服务端引用任何 GUI 类（`Screen`、`ButtonWidget`、`DrawContext` 等）
 
 ---
 
@@ -24,19 +24,25 @@ description: 10 — GUI / Screen 开发
 ### Decision: 选择 GUI 框架
 
 ```
-IF 简单的输入界面（文本框）
-  → Screen + TextFieldWidget
+IF 简单的输入界面（文本框、按钮、说明）
+  → Screen + TextFieldWidget + ButtonWidget
 
-IF 容器型 GUI（如箱子、熔炉）
-  → Screen + HandlerScreen + Menu
+IF 容器型 GUI（箱子、熔炉、机器）
+  → HandledScreen + ScreenHandler + NamedScreenHandlerFactory
 
-IF 使用 Fabric API Screen 模块
-  → ScreenApi + TypedScreenHandlerFactory
+IF 打开时要同步额外数据（坐标、流体量等）
+  → 额外数据：ExtendedScreenHandlerFactory（不要编造 TypedScreenHandlerFactory）
+
+IF 给原版 Screen 加控件
+  → ScreenEvents.AFTER_INIT + Screens.getButtons
 ```
 
 ---
 
 ## 基本 Screen
+
+按钮在 `init()` 里创建；**标题/说明文字在 `render()` 里画**，不要在 `init()` 里 `drawString`。
+不要用 `TextWidget`（部分档没有）或 `SimpleNamedWidget`（编造）。
 
 ```java
 public class MyScreen extends Screen {
@@ -49,21 +55,18 @@ public class MyScreen extends Screen {
 
     @Override
     protected void init() {
-        // 添加按钮
         addDrawableChild(ButtonWidget.builder(Text.literal("Click Me"), btn -> {
             // 按钮点击逻辑
             this.close();
         }).dimensions(width / 2 - 50, height / 2 + 20, 100, 20).build());
-
-        // 添加文本
-        addDrawableChild(new TextWidget(width / 2 - 50, height / 2 - 20, 100, 20,
-            Text.literal("Hello Fabric!"), textRenderer));
     }
 
     @Override
-    public void render(DrawContext matrices, int mouseX, int mouseY, float delta) {
-        this.renderBackground(matrices);
-        super.render(matrices, mouseX, mouseY, delta);
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        this.renderBackground(context, mouseX, mouseY, delta);
+        context.drawText(this.textRenderer, Text.literal("Hello Fabric!"),
+            width / 2 - 50, height / 2 - 20, 0xFFFFFF, false);
+        super.render(context, mouseX, mouseY, delta);
     }
 }
 ```
@@ -71,7 +74,6 @@ public class MyScreen extends Screen {
 ## 注册 Screen
 
 ```java
-// 在 ClientModInitializer 中注册
 public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
@@ -86,37 +88,71 @@ public class ExampleModClient implements ClientModInitializer {
 ## ScreenHandler（服务端数据）
 
 ```java
-// ScreenHandler 在服务端创建
 public class MyScreenHandler extends ScreenHandler {
     private final Inventory playerInventory;
     private final Inventory blockInventory;
+
+    public MyScreenHandler(int syncId, PlayerInventory playerInventory) {
+        this(syncId, playerInventory, new SimpleInventory(9));
+    }
 
     public MyScreenHandler(int syncId, PlayerInventory playerInventory, Inventory blockInventory) {
         super(ModScreenHandlers.MY_SCREEN_HANDLER, syncId);
         this.playerInventory = playerInventory;
         this.blockInventory = blockInventory;
-        // ...
+        // 给方块槽和玩家物品栏循环 addSlot(...)，没有 addPlayerInventory() 这种原版方法
     }
 
     @Override
     public boolean canUse(PlayerEntity player) {
         return blockInventory.canPlayerUse(player);
     }
+
+    @Override
+    public ItemStack quickMove(PlayerEntity player, int slot) {
+        return ItemStack.EMPTY;
+    }
 }
 
-// 注册 ScreenHandler Type
-public static final RegistrySupplier<ScreenHandlerType<MyScreenHandler>> MY_SCREEN_HANDLER =
+public static final ScreenHandlerType<MyScreenHandler> MY_SCREEN_HANDLER =
     Registry.register(
         Registries.SCREEN_HANDLER,
-        new Identifier(MOD_ID, "my_screen"),
-        new ScreenHandlerType<>(MyScreenHandler::new)
+        Identifier.of("examplemod", "my_screen"),
+        new ScreenHandlerType<>(MyScreenHandler::new, FeatureFlags.VANILLA_FEATURES)
     );
 ```
 
-## TypedScreenHandlerFactory（自动同步）
+1.19.3+ 构造是 `(Factory, FeatureSet)`。Yarn 字段 `FeatureFlags.VANILLA_FEATURES`（官方 Yarn javadoc）。wiki `tutorial:screenhandler` 也可用 `FeatureSet.empty()`。
+
+Yarn 移位是 `quickMove`。客户端只用 `HandledScreens.register`。`ScreenHandlerType` 构造若访问未映射成员，须在 fabric-api 的 access widener 覆盖下编译（不要手写已删除的 `ScreenHandlerRegistry`）。不要把 26.1.2 Mojmap `MenuType` / `CustomPacketPayload` 抄进本档。
+额外数据：`getScreenOpeningData`（1.21.11 loader-api 已核）。
+
+## 本档 Yarn ↔ 官方语料 Mojmap 对照
+
+> 官方语料页写的是 **Mojmap 口径**；本档工程 mappings 为 Yarn 时必须按本表换算后再写，禁止直引左列。
+> `CORPUS:` `data/fabric_1.21.11/fabric-docs/1.21.11/raw/develop_blocks_container-menus.md:32,46,50,52,56,58,60,68,70,72,74,80,84,87,91,93,95`（L93 = `MenuScreens#register()`）。
+> **引用限制**：该页所有注册调用在 raw 里都是 `@[code transcludeWith=…]` 占位（40/42/48/54/62/72/76/89/95，未展开）→ 语料只给名字与流程，**不可当示例代码抄**。
+> **不可反证**：本档映射语料不完整——`data/fabric_1.21.11/mappings/yarn-1.21.11+build.6-tiny.gz` 105254 行里 METHOD 仅 32850/49730 行 `named≠intermediary`，且 `class_1270`（`dir`）成员行数 = 0 → 查 0 命中只说明索引没收录，**不说明 Yarn 没有这个名字**；此类改判须走官方 javadoc / 上游映射。
+
+| 语料 Mojmap 名（不可直引） | 本档 Yarn 具名（映射表已核） |
+|---|---|
+| `MenuScreens`（L93） | `HandledScreens`=`class_3929`，`register(ScreenHandlerType, HandledScreens$Provider)V`=method_17542 |
+| `AbstractContainerScreen`（L87）/ `CONTAINER_TEXTURE`（L91） | `HandledScreen`=`class_465` / 字段 `BACKGROUND_TEXTURE`=field_2801（`Identifier`） |
+| `Menu`（L32）/ `AbstractContainerMenu`（L60） | `ScreenHandler`=`class_1703`（`canUse(PlayerEntity)Z`=method_7597、`quickMove(PlayerEntity,I)ItemStack`=method_7601、`addSlot(Slot)Slot`=method_7621） |
+| `quickMoveStack`（L68） | `quickMove`=method_7601 |
+| `MenuType` | `ScreenHandlerType`=`class_3917`；`Registries.SCREEN_HANDLER`=field_41187 |
+| `MenuProvider`（L52） | `ScreenHandlerFactory`=`class_1270`；带标题版 `NamedScreenHandlerFactory`=`class_3908`（`getDisplayName()Text`=method_5476） |
+| `useWithoutItem`（L46）/ `useItemOn` | `AbstractBlock.onUse(…)`=method_55766 / `AbstractBlock.onUseWithItem(…)`=method_55765（映射表里**没有** `useWithoutItem` / `useItemOn` 这两个名字） |
+| `InteractionResult` | `ActionResult`=`class_1269` |
+| 打开菜单流程 | `PlayerEntity.openHandledScreen`=method_17355（返回 `OptionalInt`） |
+| `VANILLA_SET` | `FeatureFlags.VANILLA_FEATURES`=field_40182，类型 `FeatureSet` |
+| `createMenu`（L60/74/80） | `createMenu`（**Yarn 同名**）：`createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) → ScreenHandler`。`LIVE:` `https://maven.fabricmc.net/docs/yarn-1.21.11+build.6/net/minecraft/screen/ScreenHandlerFactory.html`（HTTP 200；named / intermediary / official 三列描述符同为 `createMenu`） |
+| `ScreenEvents.AFTER_INIT` / `BEFORE_INIT`（本档 Decision Flow「给原版 Screen 加控件」+「Fabric Screen API（fabric-screen-api-v1）」段） | 常量名**未核实**（`query_loader_api` 摘要 schema 不存字段；本档 fabric-docs / fabric-wiki 全库 `ScreenEvents` 0 命中）。可写的只有嵌套接口 `ScreenEvents$AfterInit`（`afterInit(MinecraftClient, Screen, int, int)`）与 `Screens.getButtons(Screen) → List<ClickableWidget>`；用常量名前需 `get_minecraft_source` 复核 |
+
+## NamedScreenHandlerFactory（普通打开）
 
 ```java
-public class MyScreenHandlerFactory implements TypedScreenHandlerFactory<MyScreenHandler.Data> {
+public class MyScreenHandlerFactory implements NamedScreenHandlerFactory {
     private final Inventory inventory;
 
     public MyScreenHandlerFactory(Inventory inventory) {
@@ -134,52 +170,70 @@ public class MyScreenHandlerFactory implements TypedScreenHandlerFactory<MyScree
         return Text.literal("My Block");
     }
 }
-```
 
-## 打开 Screen
-
-```java
-// 在服务端触发打开（通过网络包）
 public void openScreen(PlayerEntity player) {
-    player.openHandledScreen(
-        new MyScreenHandlerFactory(blockEntity.getInventory())
-    );
+    player.openHandledScreen(new MyScreenHandlerFactory(blockEntity.getInventory()));
 }
 ```
 
-## Fabric Screen API（fabric-screen-api-v0）
+## ExtendedScreenHandlerFactory（额外数据同步）
 
-```groovy
-modImplementation "net.fabricmc.fabric-api:fabric-screen-api-v1:9.1.1+1.21.11"
-```
+需要把方块坐标等写到打开包时，用 Fabric `ExtendedScreenHandlerFactory`（本档是 `getScreenOpeningData`，不是编造的 `TypedScreenHandlerFactory`）。
 
 ```java
-// 使用 Screen API 的 Widget
-public class MyWidgetScreen extends Screen {
-    private SimpleNamedWidget titleWidget;
+public class MyPosScreenFactory implements ExtendedScreenHandlerFactory<BlockPos> {
+    private final BlockPos pos;
+
+    public MyPosScreenFactory(BlockPos pos) {
+        this.pos = pos;
+    }
 
     @Override
-    protected void init() {
-        titleWidget = addSelectableChild(new SimpleNamedWidget(
-            Text.literal("My Title"), width / 2, height / 2
-        ));
+    public BlockPos getScreenOpeningData(ServerPlayerEntity player) {
+        return pos;
+    }
+
+    @Override
+    public Text getDisplayName() {
+        return Text.literal("My Block");
+    }
+
+    @Override
+    public ScreenHandler createMenu(int syncId, PlayerInventory inv, PlayerEntity player) {
+        return new MyScreenHandler(syncId, inv, pos);
     }
 }
 ```
 
+## Fabric Screen API（`fabric-screen-api-v1`）
+
+给**已经打开的原版/其他模组 Screen** 加按钮，用 `ScreenEvents.AFTER_INIT`，不要编造 `SimpleNamedWidget` / `ScreenApi`。
+模块已含在 `fabric-api` 中，不要手写过时坐标版本。
+
+```java
+ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+    // 仅处理目标 Screen；用 Screens.getButtons(screen) 访问按钮列表
+    if (screen instanceof InventoryScreen) {
+        // 按需 addDrawableChild / addButton（随 MC 版本）
+    }
+});
+```
+
 ## 常见错误
 
-- ❌ 在 `onInitialize()` 中注册 `HandledScreens` — 服务端崩溃，应在 `ClientModInitializer`
-- ❌ 在 Screen 类中直接操作服务端数据 — 应通过 `ScreenHandler` 同步
-- ❌ 在 `render()` 方法中创建新对象 — 性能问题，应在 `init()` 中创建
-- ❌ `ScreenHandler` 中忘记调用 `addPlayerInventory()` — 玩家物品栏不显示
-- ❌ 在 Screen 中忘记调用 `super.render()` — 背景和子元素不渲染
+- ❌ 在 `onInitialize()`（主 entrypoint）里注册客户端 Screen — 专用服务端会崩溃，应在 `ClientModInitializer`
+- ❌ 在 Screen 类中直接改服务端库存/方块实体 — 应通过 ScreenHandler 的槽位/同步
+- ❌ 在 `render()` 里 `new` 按钮或分配大对象 — 控件在 `init()` 创建
+- ❌ 忘记给玩家物品栏 `addSlot` — 物品栏不显示（没有 `addPlayerInventory()` 这种原版方法）
+- ❌ 在 Screen 中忘记 `super.render(...)` — 背景和子控件不渲染
+- ❌ 把 `FeatureFlags.VANILLA`（Yarn `FeatureFlag`）传给 `ScreenHandlerType` — 第二参是 `FeatureSet`，用 `FeatureFlags.VANILLA_FEATURES`（Yarn javadoc 1.19.4–1.21.11）。不要用 Mojmap `VANILLA_SET`。
+- ❌ 使用 `TypedScreenHandlerFactory` / `HandlerScreen` / `Menu`（Yarn 容器是 ScreenHandler，不是 Mojmap Menu）
 
 ## 扩展点
 
 | 配合 Skill | 协作说明 |
 |-----------|---------|
-| `mc-registry` | ScreenHandler 通过 Registry.register() 注册 |
-| `mc-item` | 物品可以触发打开 Screen |
-| `mc-block` | 方块实体可以提供 ScreenHandler |
-| `mc-networking` | 网络包用于打开/关闭 Screen |
+| `mc-registry` | ScreenHandler / ContainerType 通过 `Registry.register` 注册 |
+| `mc-item` | 物品右键可 `openHandledScreen` / `openContainer` |
+| `mc-block` | 方块实体提供 Factory / 打开包数据 |
+| `mc-networking` | 槽位不够时再用自定义 Payload 同步进度条等 |

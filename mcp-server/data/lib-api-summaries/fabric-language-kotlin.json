@@ -1,0 +1,39 @@
+{
+  "slug": "fabric-language-kotlin",
+  "modId": "fabric-language-kotlin",
+  "id": "authored/lib-fabric-language-kotlin",
+  "role": "api",
+  "source": {
+    "shard": "mc-skill-cache",
+    "dirs": [
+      "fabric-language-kotlin"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:25:20.602Z",
+  "versions": {
+    "1.13.13_kotlin.2.4.10": {
+      "packages": [
+        "net.fabricmc.language.kotlin"
+      ],
+      "classes": [
+        "net.fabricmc.language.kotlin.KotlinAdapter",
+        "net.fabricmc.language.kotlin.KotlinLanguageAdapter",
+        "net.fabricmc.language.kotlin.KotlinLanguageAdapterKt"
+      ],
+      "methods": {
+        "net.fabricmc.language.kotlin.KotlinAdapter": [
+          "create(ModContainer, String, Class<Any>)"
+        ],
+        "net.fabricmc.language.kotlin.KotlinLanguageAdapter": [
+          "createInstance(Class<*>, Options)"
+        ],
+        "net.fabricmc.language.kotlin.KotlinLanguageAdapterKt": []
+      },
+      "sampleCount": 3
+    }
+  },
+  "classCount": 3,
+  "methodCount": 2,
+  "facadeFiles": 1
+}

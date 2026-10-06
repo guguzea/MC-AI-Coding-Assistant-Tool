@@ -9,8 +9,8 @@
 依赖: []
 扩展点: [BlockItem]
 ---
-private static final RegistrySupplier<Item> MY_ITEM = Registry.register(
-    Registries.ITEM,
+private static final Item MY_ITEM = Registry.register(
+    Registry.ITEM,
     new Identifier(MOD_ID, "my_item"),
     new Item(new Item.Settings().maxCount(64))
 );
@@ -25,8 +25,8 @@ private static final RegistrySupplier<Item> MY_ITEM = Registry.register(
 依赖: []
 扩展点: [StatusEffect]
 ---
-private static final RegistrySupplier<Item> MY_APPLE = Registry.register(
-    Registries.ITEM,
+private static final Item MY_APPLE = Registry.register(
+    Registry.ITEM,
     new Identifier(MOD_ID, "my_golden_apple"),
     new Item(new Item.Settings()
         .food(new FoodComponent.Builder()
@@ -43,6 +43,8 @@ private static final RegistrySupplier<Item> MY_APPLE = Registry.register(
 
 ## 模式 3：工具（剑）
 
+> ℹ️ oracle 口径（2026-09-18）：`FabricToolTags` 已从 fabric-api **移除**——≤1.17.1 摘要在、1.18.2/1.20.1/1.21.3 摘要 0 命中；旧包 0.45.0+1.18 起 @Deprecated。官方文档口径：工具类别归**原版物品标签**（ItemTags.SWORDS/AXES 例）。下面是**示意**草图：`ToolMaterial` 的参数形态本仓无可核 oracle（fabric-api 摘要无该类条目），抄前用自备 jar 走 `ingest_loader_api` 核实签名；**禁止凭记忆补**。
+
 ```yaml
 模式: Sword Tool
 平台: Fabric
@@ -51,16 +53,16 @@ private static final RegistrySupplier<Item> MY_APPLE = Registry.register(
 扩展点: [ToolMaterial]
 ---
 public enum MyToolMaterial implements ToolMaterial {
-    COPPER(2, 250, 6.0f, 2.0f, 15,
-        FabricToolTags.PICKAXES, () -> Items.COPPER_INGOT);
+    // 参数形态示意（无仓内 oracle）；挖掘类别归原版物品标签，不得引用已移除的 FabricToolTags
+    COPPER(2, 250, 6.0f, 2.0f, 15, () -> Items.COPPER_INGOT);
 
     // ... getDurability, getMiningSpeed, getAttackDamage, etc.
 }
 
-private static final RegistrySupplier<Item> COPPER_SWORD = Registry.register(
-    Registries.ITEM,
+private static final Item COPPER_SWORD = Registry.register(
+    Registry.ITEM,
     new Identifier(MOD_ID, "copper_sword"),
-    new SwordItem(MyToolMaterial.COPPER, 3, 1.6f,
+    new SwordItem(MyToolMaterial.COPPER, 3, -2.4f,
         new Item.Settings().maxDamage(250))
 );
 ```
@@ -74,8 +76,8 @@ private static final RegistrySupplier<Item> COPPER_SWORD = Registry.register(
 依赖: []
 扩展点: [Custom behavior]
 ---
-private static final RegistrySupplier<Item> MY_HAMMER = Registry.register(
-    Registries.ITEM,
+private static final Item MY_HAMMER = Registry.register(
+    Registry.ITEM,
     new Identifier(MOD_ID, "my_hammer"),
     new Item(new Item.Settings().maxDamage(100)) {
         @Override
@@ -108,10 +110,10 @@ public class MyWandItem extends Item {
             // 服务端逻辑：给予效果、生成实体等
             player.addStatusEffect(
                 new StatusEffectInstance(StatusEffects.SPEED, 600, 0));
-            player.getItemStack(hand).damage(1, player,
+            player.getStackInHand(hand).damage(1, player,
                 (p) -> p.sendToolBreakStatus(hand));
         }
-        return TypedActionResult.success(player.getItemStack(hand));
+        return TypedActionResult.success(player.getStackInHand(hand));
     }
 }
 ```

@@ -36,7 +36,7 @@ player.sendChatMessage("hello");
 
 // ✅ Fabric 使用 Yarn 映射
 ServerPlayerEntity player;  // Yarn 风格（Fabric）
-player.sendMessage(Text.literal("hello"), false);
+player.sendMessage(new LiteralText("hello"), false);
 ```
 
 ### 3. 误解 class_XXXXX 命名
@@ -72,7 +72,7 @@ mappings "net.fabricmc:yarn:1.17.1+build.65:v2"
 
 **正确方案：**
 ```bash
-./gradlew clean loom
+./gradlew clean genSources
 ./gradlew build
 ```
 

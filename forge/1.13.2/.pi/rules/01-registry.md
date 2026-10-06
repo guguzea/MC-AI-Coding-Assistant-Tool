@@ -1,4 +1,4 @@
-﻿---
+---
 description: 01 — 注册系统
 ---
 
@@ -39,14 +39,14 @@ description: 01 — 注册系统
 // ✅ 正确：在 mods.toml 中声明的 mod ID
 private static final String MOD_ID = "examplemod";
 
-// ❌ 错误：硬编码或不一致
-private static final String MOD_ID = "example_mod";  // 下划线不能用在 resource locations
+// ❌ 错误：含大写，或与 mods.toml / mcmod.info 的 modId 不一致（下划线合法；Forge modId 不能用连字符）
 private static final String MOD_ID = "ExampleMod";    // 不能大写
 ```
 
-### RegistryObject 使用规范
+### 持有注册对象的规范
 
-Forge 1.13.2 不支持 `DeferredRegister`，使用**静态字段 + RegistryEvent**：
+Forge 1.13.2 不支持 `DeferredRegister`，也**没有 `RegistryObject`**（二者都是 1.14+ 才引入）。
+使用**静态字段 + RegistryEvent** 持有注册对象：
 
 ```java
 // ✅ 正确：使用静态字段持有注册对象
@@ -90,8 +90,8 @@ IF 注册自定义 Registry
 IF 平台 = Fabric
   → 跳转 fabric/1.13.2/AGENTS.md（Fabric 使用 Registry.register() in onInitialize）
 
-IF 平台 = NeoForge (1.20.4+)
-  → 跳转 neoforge/1.20.4/AGENTS.md（NeoForge 使用 DeferredRegister）
+IF 平台 = NeoForge
+  → 不要读本 Forge 规则。list_neoforge_versions 锁定精确版本后读 neoforge/<ver>/AGENTS.md。未列入 `list_neoforge_versions` 的版本禁止读邻档 00–10，改口 search_neoforge_docs。
 ```
 
 ### Decision: 注册什么类型？
@@ -108,11 +108,11 @@ IF 注册 物品
 
 IF 注册 方块实体（BlockEntity）
   → 方块实现 ITileEntityProvider，重写 createNewTileEntity()
-  → 不需要单独注册 BlockEntity 类型（在方块关联时注册）
+  → 需要注册 TileEntityType（`RegistryEvent.Register<TileEntityType>`）—— 语料 `tileentities_tileentity.md:15`：建 `TileEntityType` 并 `evt.getRegistry().register(type)`
 
 IF 注册 实体（Entity）
   → 在 RegistryEvent.Register<EntityType> 中注册 EntityType
-  → 必须在 mods.toml 中声明 entity 字段
+  → mods.toml 没有 entity 字段；实体走注册 API（见本包 01-registry）
 
 IF 注册 其他内容（附魔/粒子/声音等）
   → 确认对应的 Registry 类型
@@ -161,16 +161,16 @@ public class ExampleMod {
 
     // 创建静态字段持有注册对象
     public static final Block MY_BLOCK = new Block(
-        Block.Properties.create(Material.STONE)
+        Block.Properties.create(Material.ROCK)
             .hardnessAndResistance(1.5f, 6.0f)
     );
 
     // BlockItem 与方块同名
     public static final Item MY_BLOCK_ITEM = new ItemBlock(MY_BLOCK,
-        new Item.Properties().group(ItemGroup.TAB_BUILDING_BLOCKS));
+        new Item.Properties().group(ItemGroup.BUILDING_BLOCKS));
 
     public static final Item MY_ITEM = new Item(
-        new Item.Properties().group(ItemGroup.TAB_MISC).maxStackSize(64)
+        new Item.Properties().group(ItemGroup.MISC).maxStackSize(64)
     );
 
     public ExampleMod() {

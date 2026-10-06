@@ -1,6 +1,6 @@
 ---
 name: mc-particle
-description: Fabric 粒子系统。ParticleType、ParticleHandler、DefaultParticleType。触发词：粒子、Particle、ParticleType
+description: Fabric 粒子系统。ParticleType、ParticleManager、DefaultParticleType。触发词：粒子、Particle、ParticleType
 platform: fabric
 version: "1.17.1"
 dependencies: []
@@ -29,7 +29,7 @@ private static final ParticleType<?> MY_PARTICLE =
 public class ExampleModClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        ParticleFactoryManager.INSTANCE.register(
+        MinecraftClient.getInstance().particleManager.registerFactory(
             (ParticleType<MyParticle>) MY_PARTICLE,
             MyParticle.Factory::new
         );

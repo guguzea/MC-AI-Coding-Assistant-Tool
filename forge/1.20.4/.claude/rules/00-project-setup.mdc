@@ -10,8 +10,31 @@
 
 - **必须使用 Java 17**（Forge 1.20.4 要求；Java 21 仅在 Minecraft 1.20.6+ 才需要）
 - `build.gradle` 中声明 `sourceCompatibility = JavaVersion.VERSION_17` 或通过 toolchain `java.toolchain.languageVersion = JavaLanguageVersion.of(17)`
-- Gradle Wrapper 版本不低于 **Gradle 8.4**
+- Gradle Wrapper 以**实钉值**为准：本仓库 `scaffold/gradle/wrapper/gradle-wrapper.properties:3` = **Gradle 8.5**；官方 `1.20.4-49.2.0` MDK = **Gradle 8.12.1**（二者是已登记的代差，见下方代差表）。禁止凭记忆写「不低于某版本」这类无出处下限。
 - IDE（IDEA / VSCode）需配置相同的 JDK 版本
+
+> **⚠️ Forge 1.20.4 `scaffold/` 与官方 MDK 存在代差 —— 有意保留，不是缺陷；禁止为了「对齐」去改 scaffold 钉值。**
+> 保留理由：本档 scaffold 钉值已在本仓真机 build 记过账（`pack.meta.json` → `buildVerified: true`，覆盖 `:compileJava` + `:reobfJar`；进游戏后的行为未验），改值会使既有构建账失效。
+> 需要新版工具链：自行调用 `download_official_mdk`（默认 dryRun，只落到 `$MC_SKILL_CACHE`，不写仓库），再把返回值填进**你自己的工程**。
+
+> **⚠️ Forge 1.20.4 dev 运行要求输出目录自包含（classes + resources 合并到同一目录）—— 自写 `build.gradle` 时必带。**
+> 原因（实测）：Forge 49 / FML 49 的 dev 启动**不再**从 `MOD_CLASSES` 环境变量取 mod 源码目录（1.20.1 / FML 47 走那套）；FML 49 只按 classpath 上的 `META-INF/mods.toml` 定位 dev mod 文件。classes 与 resources 分处两个目录时，它只把 `build/resources/main` 当 mod 文件（里面没有 `@Mod` 类），`runClient` 崩在 `The Mod File … has mods that were not found`。
+> 本档 `scaffold/build.gradle:139-143` 已带该合并块（`sourceSets.each { it.output.resourcesDir = it.java.destinationDirectory = layout.buildDirectory.dir("sourcesSets/$it.name") }`）；**复制 scaffold 即已具备**，不要删。自写构建脚本时照抄这一块。
+
+> **工具边界（防误用）**：`mcp-server/data/mdk-checksums.json` 的 forge 条目只有
+> `id / platform / minecraftVersion / buildPlugin / source / repo / ref / archiveUrl / sha256 / license / gitPolicy / mappings / notes`
+> —— **没有** `gradle` / `forgeGradle` / `distributionUrl` / `forge_version` 任何字段
+> （实测 `grep -n` 对这四个键 0 命中）。
+> ⇒ 该文件只能钉「下载哪个 zip、zip 有没有被篡改」，**不能**当 Gradle 或 ForgeGradle 版本的断言依据；
+> 要核 Gradle / FG 钉值，必须实读 `download_official_mdk` 解包后的
+> `gradle-wrapper.properties` 与 `build.gradle`。
+
+> - Gradle Wrapper：本档 `scaffold/gradle/wrapper/gradle-wrapper.properties:3` → `gradle-8.5-bin` ↔ 官方 MDK `gradle-8.12.1-bin`
+> - ForgeGradle：本档 `scaffold/build.gradle:5` → `[6.0.16,6.2)` ↔ 官方 MDK `build.gradle:5` → `[6.0.16,6.2)`（同）
+> - Parchment librarian 插件：本档 `scaffold/build.gradle:6` → `org.parchmentmc.librarian.forgegradle` `1.+` ↔ 官方 MDK 无此插件（未装 librarian）
+> - Forge：本档 `scaffold/gradle.properties:9` → `49.2.0` ↔ 官方 MDK `gradle.properties:16` → `49.2.0`（同）
+> - forge / loader version range：本档 `scaffold/gradle.properties:10-11` → `[49,)` / `[49,)` ↔ 官方 MDK `gradle.properties:18,20` → `[0,)` / `[0,)`
+> - mappings：本档 `scaffold/gradle.properties:16-17` → `parchment` / `2024.02.25-1.20.4` ↔ 官方 MDK `gradle.properties:35,38` → `official` / `1.20.4`
 
 ### Gradle 约束
 
@@ -43,21 +66,27 @@
 - `gradle.properties` 必须包含：
   ```properties
   minecraft_version=1.20.4
-  forge_version=49.0.30
-  mappings_version=20241130
-  loader_version=49.0.30
+  minecraft_version_range=[1.20.4,1.21)
+  forge_version=49.2.0
+  forge_version_range=[49,)
+  loader_version_range=[49,)
+  mapping_channel=parchment
+  mapping_version=2024.02.25-1.20.4
   ```
   > 注意：
+  > - 以上是本档 `scaffold/gradle.properties` 的实钉键值与顺序（另含 `mod_*` 元数据块）；**不要**照抄旧写法 `mappings_version=20241130` 或 `forge_version=49.0.30`，那是 ≤1.20.1 期模板的残留，本版不适用
   > - `build.gradle` 中引用时用 `mapping_version`（不带 s），属性名必须与 `build.gradle` 中的 `${property名}` 完全一致
   > - `loader_version` 填 Forge 版本号，与 mods.toml 中的 `loaderVersion` 字段对应
 - **禁止在 `build.gradle` 中直接写版本号**，必须引用 `${minecraft_version}` 等属性
 
 ### Mappings 约束
 
-- Forge 1.20.4 推荐使用 **Parchment**
-- `gradle.properties` 中的 `mappings_version` 对应 Parchment 版本
-- **禁止**在 `build.gradle` 中切换到 `yarn` 或 `official`（除非用户明确要求且项目已适配）
-- Parchment 映射将混淆的 Minecraft 方法映射为可读名称，并附带参数名和 javadoc
+- 映射基线默认是 **official（Mojang 官方名）**；**Parchment 是叠加在 official 之上的可选增强层**，
+  只补参数名与 javadoc，**不改变类名/方法名的映射通道**
+- 需要参数名与 javadoc 时推荐加 Parchment：`mappings channel: 'parchment', version: '<parchment版本>-<mc版本>'`
+- `gradle.properties` 中的 `mappings_version` 对应 Parchment 版本（未启用 Parchment 时该值不参与映射）
+- **禁止**在 `build.gradle` 中切换到 `yarn`，也**禁止混用映射通道**（不要把 Parchment 与 MCP/SRG 名混写在同一份代码里）
+- Parchment 不是必须项；项目已有映射配置时以既有配置为准，不要擅自切换通道
 
 ### 项目目录结构（强制规范）
 
@@ -255,4 +284,4 @@ side = "BOTH"
 - `modId` 禁止包含 `-`，必须全小写
 - `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
 - `[[dependencies.xxx]]` 的 `modId` 必须与外层 `modId` 一致
-- `loaderVersion` 的格式：`"[44,)"` 表示 Forge 44 及以上
+- `loaderVersion` 的格式：`"[49,)"` 表示 Forge / FML 49 及以上（本档实值证据：`scaffold/gradle.properties:11` `loader_version_range=[49,)`，同文件 `:10` `forge_version_range=[49,)`）

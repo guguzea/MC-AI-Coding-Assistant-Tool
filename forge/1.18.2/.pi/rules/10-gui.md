@@ -1,4 +1,4 @@
-﻿---
+---
 description: Client-Server separation and GUI (Forge 1.18.2)
 ---
 
@@ -80,9 +80,12 @@ IF inventory with multiple slots
 // 1. Define the Menu class
 public class MyMenu extends AbstractContainerMenu {
     public MyMenu(int windowId, Inventory inv, FriendlyByteBuf extraData) {
-        super(MY_MENU_TYPE.get(), windowId);
+        super(MyMenuTypes.MY_MENU.get(), windowId);
         // slot layout...
     }
+
+    // 客户端 2 参构造：SimpleMenuProvider 工厂只提供 (windowId, inv)，extraData 缺省为 null
+    public MyMenu(int windowId, Inventory inv) { this(windowId, inv, null); }
 
     // Shift-click transfer logic
     @Override
@@ -102,14 +105,14 @@ public static final DeferredRegister<MenuType<?>> MENUS =
 
 public static final RegistryObject<MenuType<MyMenu>> MY_MENU =
     MENUS.register("my_menu",
-        () -> new MenuType<>(MyMenu::new)
+        () -> IForgeMenuType.create(MyMenu::new)
     );
 ```
 
 ## Screen registration (CLIENT ONLY)
 
 ```java
-@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     @SubscribeEvent
     public static void init(FMLClientSetupEvent event) {
@@ -129,7 +132,8 @@ private final ContainerData dataSlots = new ContainerData() {
 };
 
 // In Menu constructor
-super(menuType, windowId, inventory, extraData, dataSlots);
+super(MyMenuTypes.MY_MENU.get(), windowId); // A-43：AbstractContainerMenu 只有 (MenuType, int) 两个构造参数（原 5 参示例编译不过）
+this.addDataSlots(dataSlots); // A-43：不接线则客户端收不到同步（原版承诺自动同步但没接线）
 
 // Set from server
 menu.dataSlots.set(0, newValue); // Triggers sync to client automatically
@@ -148,7 +152,7 @@ public class MyBlock extends Block {
         if (!level.isClientSide) {
             MenuProvider menuProvider = state.getMenuProvider(level, pos);
             if (menuProvider != null) {
-                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(),
+                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK,
                     SoundSource.BLOCKS, 0.5f, 0.8f);
                 player.openMenu(menuProvider);
             }
@@ -160,7 +164,7 @@ public class MyBlock extends Block {
     public MenuProvider getMenuProvider(BlockState state, Level level,
             BlockPos pos) {
         return new SimpleMenuProvider(
-            (id, inv, player) -> new MyMenu(id, inv, player),
+            (id, inv, player) -> new MyMenu(id, inv),
             Component.literal("My Menu")
         );
     }

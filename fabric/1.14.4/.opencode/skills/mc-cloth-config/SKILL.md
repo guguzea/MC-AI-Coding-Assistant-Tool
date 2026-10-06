@@ -1,24 +1,29 @@
-﻿---
+---
 name: mc-cloth-config
 description: Fabric Cloth Config 配置系统。ConfigBuilder、ConfigCategory、ConfigEntryBuilder。触发词：Cloth Config、ConfigBuilder、ConfigEntryBuilder、ConfigScreen
 platform: fabric
-version: "1.20.1"
+version: "1.14.4"
 dependencies: []
 mappings: yarn
 ---
+<!-- external-apis: cloth-config, jdk -->
 
-# Cloth Config（Fabric 1.20.1）
+<!-- cloth-version-inject v=1.14.4 coord=TODO(未核实) state=todo textApi=constructor -->
+
+# Cloth Config（Fabric 1.14.4）
 
 ## 概述
 
-Cloth Config 是 Fabric 官方推荐的配置库，提供类型安全的配置系统和 GUI。
+Cloth Config 是 Fabric 侧广泛使用的**第三方**配置库（不是 Fabric 官方组件，也没有「官方推荐」这一说），提供类型安全的配置系统与配置 GUI。
+
+本包未把它的 API 摘要入库（`$MC_SKILL_CACHE/loader-api-summaries` 里没有 fabric-cloth-config 条目）⇒ 下面所有类名 / 方法名都属**未核实**，动手前须让用户用自己的 cloth-config jar 跑一次 `ingest_loader_api` 入库，再逐签名回填；依赖坐标与仓库行则是实取上游核实过的（见「添加依赖」下的依据句）。
 
 ## 添加依赖
 
 ```groovy
 // build.gradle
 dependencies {
-    modApi "me.shedaniel.cloth:cloth-config-fabric:11.0.106+1.20.1" {
+    modApi "me.shedaniel.cloth:cloth-config-fabric:TODO(未核实)" { // 第三方库：maven.shedaniel.me cloth-config-fabric/maven-metadata.xml（2026-09-14 读，126 版，最低 4.10.11，无 11.0.106，无 1.14.4 档）未取证；Cloth 非加载器 API，方法签名须由用户自备 jar 走 ingest_loader_api 核实
         exclude group: "net.fabricmc.fabric-api"
     }
 }
@@ -29,24 +34,24 @@ dependencies {
 ```java
 // 1. 创建配置选项类
 public class ModConfig implements ConfigSerializable {
-    @ConfigEntry.Gui.Excluded
+    @ConfigEntry.Gui.Excluded // ConfigEntry 是 Cloth Config 的注解，本档 MC 映射里没有这个名字
     public ConfigBuilder builder = ConfigBuilder.create()
-        .title(Text.literal("My Mod Config"))
+        .title(new LiteralText("My Mod Config"))
         .category(ConfigCategory.createBuilder()
-            .name(Text.literal("General"))
-            .option(ConfigEntry.BoolOption.createBuilder(true)
-                .name(Text.literal("Enable Feature"))
-                .tooltip(Text.literal("Enable or disable the feature"))
+            .name(new LiteralText("General"))
+            .option(ConfigEntry.BoolOption.createBuilder(true) // ConfigEntry 是 Cloth Config 的注解，本档 MC 映射里没有这个名字
+                .name(new LiteralText("Enable Feature"))
+                .tooltip(new LiteralText("Enable or disable the feature"))
                 .build())
-            .option(ConfigEntry.IntSliderOption.createBuilder(10, 1, 100)
-                .name(Text.literal("Value"))
+            .option(ConfigEntry.IntSliderOption.createBuilder(10, 1, 100) // ConfigEntry 是 Cloth Config 的注解，本档 MC 映射里没有这个名字
+                .name(new LiteralText("Value"))
                 .build())
             .build())
         .save(() -> {
             // 保存配置时的回调
         });
 
-    public boolean enableFeature = true;
+    public boolean enableFeature = true; // 示例配置字段名：本件自造的 ModConfig 字段，没有任何 MC/Cloth 符号叫 enableFeature
     public int value = 10;
 
     @Override
@@ -65,18 +70,18 @@ public class MyConfigScreen extends ConfigScreen {
     }
 
     @Override
-    public void build(Screen parent, Consumer<AbstractConfigListEntry> consumer,
+    public void build(Screen parent, java.util.function.Consumer<AbstractConfigListEntry> consumer,
                       ClothConfigBuilder builder) {
         builder.setGlobalErrorSupplier(...);
         builder.setSavingRunnable(() -> {
             // 保存配置
         });
 
-        builder.addLabel(Text.literal("My Configuration"));
+        builder.addLabel(new LiteralText("My Configuration")); // addLabel 是 Cloth ConfigBuilder 的方法，本档 MC 映射里没有
         builder.addEntry(EntryBuilder.startBooleanToggle(
                 new TranslatableText("config.my_mod.enable_feature"))
             .setDefaultValue(true)
-            .setSaveConsumer(v -> enableFeature = v)
+            .setSaveConsumer(v -> enableFeature = v) // enableFeature 为上面本件自造的示例字段，禁止当 API
             .build());
 
         builder.addEntry(EntryBuilder.startIntSlider(

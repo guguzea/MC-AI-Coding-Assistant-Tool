@@ -6,7 +6,7 @@
 
 ```java
 // 错误
-public static final Block MY_BLOCK = new Block(Properties.create(Material.STONE));
+public static final Block MY_BLOCK = new Block(Material.STONE);
 ```
 
 **症状**：方块在世界显示为缺失方块（紫色黑色格子）。
@@ -19,7 +19,7 @@ public class ModBlocks {
     @SubscribeEvent
     public static void register(RegistryEvent.Register<Block> event) {
         event.getRegistry().register(
-            new Block(Properties.create(Material.STONE))
+            new Block(Material.STONE)
                 .setRegistryName(MOD_ID, "my_block")
         );
     }
@@ -89,13 +89,7 @@ public void update() {
 **正确方案**：
 
 ```java
-@Mod.EventBusSubscriber(modid = MOD_ID)
-public class ModTileEntities {
-    @SubscribeEvent
-    public static void register(RegistryEvent.Register<TileEntity> event) {
-        TileEntity.register(MOD_ID + ":my_tile", MyTileEntity.class);
-    }
-}
+GameRegistry.registerTileEntity(MyTileEntity.class, new ResourceLocation(MOD_ID, "my_tile"));
 ```
 
 ---

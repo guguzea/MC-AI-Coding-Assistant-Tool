@@ -1,10 +1,29 @@
 ---
 title: "WorldGenTrees"
-description: ""
+description: "public class WorldGenTrees extends WorldGenAbstractTree"
 package: "net/minecraft/world/gen/feature"
 version: "1.12.2"
+forgeBuild: "14.23.5.2859"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.12.2-14.23.5.2859/net/minecraft/world/gen/feature/WorldGenTrees.html"
 sourceType: javadoc
 ---
 
 # WorldGenTrees
+
+**Inheritance:** java.lang.Object → net.minecraft.world.gen.feature.WorldGenerator → net.minecraft.world.gen.feature.WorldGenAbstractTree → net.minecraft.world.gen.feature.WorldGenTrees
+
+## Class signature
+
+```java
+public class WorldGenTrees extends WorldGenAbstractTree
+```
+
+## Constructors
+
+- `WorldGenTrees(boolean p_i2027_1_)`
+- `WorldGenTrees(boolean notify, int minTreeHeightIn, IBlockState woodMeta, IBlockState p_i46446_4_, boolean growVines)`
+
+## Methods
+
+- `boolean generate(World worldIn, java.util.Random rand, BlockPos position)`

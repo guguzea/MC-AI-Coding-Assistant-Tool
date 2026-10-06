@@ -1,4 +1,4 @@
-﻿---
+---
 description: 01 — 注册系统
 ---
 
@@ -40,8 +40,7 @@ description: 01 — 注册系统
 // ✅ 正确：在 mods.toml 中声明的 mod ID
 private static final String MOD_ID = "examplemod";
 
-// ❌ 错误：硬编码或不一致
-private static final String MOD_ID = "example_mod";  // 下划线不能用在 resource locations
+// ❌ 错误：含大写，或与 mods.toml / mcmod.info 的 modId 不一致（下划线合法；Forge modId 不能用连字符）
 private static final String MOD_ID = "ExampleMod";    // 不能大写
 ```
 
@@ -88,8 +87,8 @@ IF 注册自定义 Registry
 IF 平台 = Fabric
   → 跳转 fabric/1.20.1/AGENTS.md（Fabric 使用 Registry.register() in onInitialize）
 
-IF 平台 = NeoForge (1.20.4+)
-  → 跳转 neoforge/1.20.4/AGENTS.md（NeoForge 使用相同的 DeferredRegister）
+IF 平台 = NeoForge
+  → 不要读本 Forge 规则。list_neoforge_versions 锁定精确版本后读 neoforge/<ver>/AGENTS.md。未列入 `list_neoforge_versions` 的版本禁止读邻档 00–10，改口 search_neoforge_docs。
 ```
 
 ### Decision: 注册什么类型？
@@ -112,7 +111,7 @@ IF 注册 方块实体（BlockEntity）
 IF 注册 实体（Entity）
   → 使用 DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID)
   → 在 ENTITY_TYPES.register() 中注册 EntityType
-  → 必须在 mods.toml 中声明 entity 字段
+  → mods.toml 没有 entity 字段；实体走注册 API（见本包 01-registry）
 
 IF 注册 流体
   → Fluid 注册 + FluidType 注册（两个 DeferredRegister）
@@ -126,17 +125,18 @@ IF 注册 其他内容（附魔/粒子/声音等）
 ### Decision: 注册顺序（依赖关系）
 
 ```
-IF 一个方块有对应的 ItemBlock
-  → 必须先注册 Block，再注册 ItemBlock
-  → ItemBlock 的 registry name 必须与 Block 完全相同
+IF 一个方块有对应的 BlockItem
+  → 必须先注册 Block，再注册 BlockItem
+  → BlockItem 的 registry name 必须与 Block 完全相同
 
 IF 一个方块有 BlockEntity
   → 必须先注册 Block，再注册 BlockEntityType
   → Block 的 registry name 必须与 BlockEntityType 关联的 Block 匹配
 
 IF 一个物品有 Capability
-  → Capability 注册应在 FMLCommonSetupEvent 中执行
-  → Item 注册在 DeferredRegister 中执行（更早）
+  → 主推 `RegisterCapabilitiesEvent`（**mod bus**）或 `@AutoRegisterCapability`
+  → lifecycle 页若仍写 `FMLCommonSetupEvent` 注册 Capability：**勿采信**（过时）
+  → Item 本身仍在 DeferredRegister 中注册（更早）
 ```
 
 ### Decision: 常见 Registry 报错处理
@@ -184,7 +184,7 @@ public class ExampleMod {
         )
     );
 
-    // 注册方块对应的 ItemBlock（同名，Forge 自动关联）
+    // 注册方块对应的 BlockItem（同名，Forge 自动关联）
     public static final RegistryObject<Item> MY_BLOCK_ITEM = ITEMS.register("my_block",
         () -> new BlockItem(MY_BLOCK.get(), new Item.Properties())
     );
@@ -196,9 +196,9 @@ public class ExampleMod {
         )
     );
 
-    // 在 mod 构造函数中将 DeferredRegister 注册到 modEventBus
-    public ExampleMod(FMLJavaModLoadingContext context) {
-        IEventBus modEventBus = context.getModEventBus();
+    // 在 mod 构造函数中将 DeferredRegister 注册到 modEventBus（47.x 也支持构造注入；无参+`.get()` 仍可用）
+    public ExampleMod() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
@@ -264,8 +264,8 @@ public class ModItems {
 public class ExampleMod {
     public static final String MOD_ID = "examplemod";
 
-    public ExampleMod(FMLJavaModLoadingContext context) {
-        IEventBus modEventBus = context.getModEventBus();
+    public ExampleMod() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
@@ -275,7 +275,7 @@ public class ExampleMod {
 ```
 
 > 注意：
-> - DeferredRegister 在 modEventBus 上注册后，会在正确的 RegistryEvent 时机自动执行所有 register() 调用
+> - DeferredRegister 在 modEventBus 上注册后，会在正确的 RegisterEvent 时机自动执行所有 register() 调用（证据：本档语料 `concepts_registries.md:18`「registers the objects from those suppliers during `RegisterEvent`」；该事件只派发于 Mod 总线，见 `:39`）
 > - BlockItem 与方块使用相同 registry name，Forge 自动关联，无需手动设置
 > - `RegistryObject.get()` 可在 lambda 内部安全使用，此时对象已完成注册
 
@@ -286,7 +286,7 @@ public class ExampleMod {
 | 特性 | `DeferredRegister`（推荐） | `RegisterEvent`（备选） |
 |------|--------------------------|------------------------|
 | 代码风格 | 静态声明，集中在类顶部 | 事件监听回调中手动注册 |
-| mod ID 前缀 | 自动，无需手动拼接 | 需手动 `ResourceLocation.fromNamespaceAndPath()` |
+| mod ID 前缀 | 自动，无需手动拼接 | 需手动 `new ResourceLocation(modid, path)` |
 | IDE 补全 | 好（声明集中） | 一般（分散在事件回调中） |
 | 适用场景 | 所有标准 Forge 注册 | 高级自定义或遗留代码迁移 |
 | 官方推荐 | **是**（Docs 明确说明） | 可用，但不推荐 |

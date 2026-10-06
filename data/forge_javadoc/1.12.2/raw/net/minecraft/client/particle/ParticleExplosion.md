@@ -1,10 +1,28 @@
 ---
 title: "ParticleExplosion"
-description: ""
+description: "public class ParticleExplosion extends Particle"
 package: "net/minecraft/client/particle"
 version: "1.12.2"
+forgeBuild: "14.23.5.2859"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.12.2-14.23.5.2859/net/minecraft/client/particle/ParticleExplosion.html"
 sourceType: javadoc
 ---
 
 # ParticleExplosion
+
+**Inheritance:** java.lang.Object → net.minecraft.client.particle.Particle → net.minecraft.client.particle.ParticleExplosion
+
+## Class signature
+
+```java
+public class ParticleExplosion extends Particle
+```
+
+## Methods
+
+- `void onUpdate()`
+
+## Fields
+
+- `protected ParticleExplosion`

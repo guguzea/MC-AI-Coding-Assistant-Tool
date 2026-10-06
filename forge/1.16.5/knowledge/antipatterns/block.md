@@ -18,7 +18,7 @@ public static final DeferredRegister<Block> BLOCKS =
     DeferredRegister.create(ForgeRegistries.BLOCKS, MOD_ID);
 
 public static final RegistryObject<Block> MY_BLOCK =
-    BLOCKS.register("my_block", () -> new Block(Block.Properties.of(Material.STONE)));
+    BLOCKS.register("my_block", () -> new Block(AbstractBlock.Properties.of(Material.STONE)));
 ```
 
 ---
@@ -43,7 +43,7 @@ event.getRegistry().register(
 ```java
 // 错误
 @Override
-public TileEntity createTileEntity(BlockState state, IBlockAccess world) {
+public TileEntity createTileEntity(BlockState state, IBlockReader world) { // 语料 tileentities_tileentity.md:31
     return null; // ❌ 必须返回新实例
 }
 ```
@@ -54,7 +54,7 @@ public TileEntity createTileEntity(BlockState state, IBlockAccess world) {
 
 ```java
 @Override
-public TileEntity createTileEntity(BlockState state, IBlockAccess world) {
+public TileEntity createTileEntity(BlockState state, IBlockReader world) { // 语料 tileentities_tileentity.md:31
     return new MyTileEntity();
 }
 ```
@@ -69,8 +69,8 @@ public TileEntity createTileEntity(BlockState state, IBlockAccess world) {
 // 错误
 public MyTileEntity() {
     super(ModTileEntities.MY_TILE_ENTITY.get());
-    World world = this.getWorld(); // ❌ world 可能为 null
-    if (world != null && !world.isRemote) { ... }
+    World world = this.getLevel(); // ❌ getWorld() = MCP 层名（165 official 构件实证：TileEntity#getLevel）
+    if (world != null && !world.isClientSide) { ... }
 }
 ```
 
@@ -85,9 +85,9 @@ public MyTileEntity() {
 ```java
 // 错误
 @Override
-public void read(CompoundNBT nbt) {
-    super.read(nbt);
-    BlockState state = world.getBlockState(pos); // ❌ world 可能为 null
+public void load(BlockState state, CompoundNBT nbt) { // 语料 tileentities_tileentity.md:38；本档无 read(CompoundNBT) 单参形
+    super.load(state, nbt);
+    world.getBlockState(pos); // ❌ world 可能为 null
 }
 ```
 
@@ -103,9 +103,9 @@ public void read(CompoundNBT nbt) {
 
 **正确方案：**
 ```java
-Block.Properties.of(Material.STONE)
-    .requiresTool()    // 需要正确工具才能掉落
-    .hardnessAndResistance(3.0f, 3.0f)
+AbstractBlock.Properties.of(Material.STONE)
+    .requiresCorrectToolForDrops()    // 需要正确工具才能掉落
+    .strength(3.0f, 3.0f)
 ```
 
 ---

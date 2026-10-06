@@ -1,10 +1,10 @@
-﻿---
+---
 name: mc-structure
 description: 结构集、模板、jigsaw。触发词：Structure、TemplateManager
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: official
 ---
 
 # mc-structure

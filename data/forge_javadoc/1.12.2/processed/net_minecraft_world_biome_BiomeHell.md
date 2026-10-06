@@ -1,1 +1,13 @@
 # BiomeHell
+
+**Inheritance:** java.lang.Object → net.minecraftforge.registries.IForgeRegistryEntry.Impl<Biome> → net.minecraft.world.biome.Biome → net.minecraft.world.biome.BiomeHell
+
+## Class signature
+
+```java
+public class BiomeHell extends Biome
+```
+
+## Fields
+
+- `BiomeHell`

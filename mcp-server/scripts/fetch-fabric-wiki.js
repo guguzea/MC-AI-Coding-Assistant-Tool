@@ -15,6 +15,9 @@
  *   ❌ tutorial:dev_environment, tutorial:mixin, documentation:specifications,
  *      documentation:entities, documentation:worldgen, tutorial:datagen,
  *      tutorial:configuration
+ * 2026-08-15 重试：上述 ❌ 页 HTML 仍含 “This topic does not exist”，**不要加入 PAGES**。
+ * 26.1.2 **不建 wiki 树**。
+ * Wiki 始终是现行站，不是该 --version 的历史快照；raw 元数据含警告行，search 结果带 wikiIsCurrentSite。
  *
  * 用法：
  *   node scripts/fetch-fabric-wiki.js --version 1.20.1
@@ -24,7 +27,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { join, dirname } from "path";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MC_SKILL_ROOT = join(__dirname, "..", "..");
@@ -36,8 +39,22 @@ const VERSION = VERSION_ARG ? VERSION_ARG.split("=")[1] : "1.20.1";
 const DRY_RUN = process.argv.includes("--dry-run");
 const FORCE = process.argv.includes("--force");
 
+// 只在直接执行时才动 argv 语义下的副作用：本模块若被 import（测试取常量），
+// 顶层 process.exit(2) 会带走整个测试进程，mkdirSync 会在 data/ 下建目录。
+const invokedDirectly =
+  !!process.argv[1] &&
+  import.meta.url.toLowerCase() ===
+    pathToFileURL(process.argv[1]).href.toLowerCase();
+
+/** 去混淆档禁止挂 Yarn 现行 Wiki 树。 */
+const SKIP_WIKI_VERSIONS = new Set(["26.1.2", "26.1", "26.2"]);
+if (invokedDirectly && SKIP_WIKI_VERSIONS.has(VERSION)) {
+  console.error(`[fetch-fabric-wiki] ${VERSION} 不建 wiki 树（现行 Wiki 用 Yarn 名，禁止当 26.1+ 去混淆 API）。`);
+  process.exit(2);
+}
+
 const WIKI_DIR = join(MC_SKILL_ROOT, "data", `fabric_${VERSION}`, "fabric-wiki", VERSION, "raw");
-mkdirSync(WIKI_DIR, { recursive: true });
+if (invokedDirectly) mkdirSync(WIKI_DIR, { recursive: true });
 
 // ── Wiki 页面清单 ────────────────────────────────────────────────────────────
 
@@ -115,6 +132,7 @@ function saveRaw(id, content, source, priority) {
     `> 页面 ID：${id}`,
     `> 优先级：${priority}`,
     `> 抓取源：${source}`,
+    `> 警告：现行 Wiki，不是该 Minecraft 版本的历史快照。禁止把 wiki 正文里的 Registries / BuiltInRegistries 当成 1.16.5 等旧档 API。`,
     "",
     content,
   ];
@@ -181,7 +199,9 @@ async function main() {
   }
 }
 
-main().catch(err => {
-  console.error("❌ 致命错误:", err);
-  process.exit(1);
-});
+if (invokedDirectly) {
+  main().catch(err => {
+    console.error("❌ 致命错误:", err);
+    process.exit(1);
+  });
+}

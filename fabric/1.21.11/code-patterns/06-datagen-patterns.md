@@ -6,28 +6,21 @@
 模式: Language Generation
 平台: Fabric
 分类: datagen
-依赖: [fabric-datagen-api-v0]
-扩展点: [DataGeneratorInitializer]
+依赖: [fabric-data-generation-api-v1]
+扩展点: [DataGeneratorEntrypoint]
 ---
-public class MyLangProvider implements DataStreamOutputSupplier.Writer {
+public class MyEnLangProvider extends FabricLanguageProvider {
+    public MyEnLangProvider(FabricDataOutput output,
+                            CompletableFuture<RegistryWrapper.WrapperLookup> registriesFuture) {
+        super(output, registriesFuture);
+    }
     @Override
-    public void generate(RegistryWrapper.WrapperLookup registries,
-                         DataGenerator.GeneratorOutput output,
-                         ExistingFileHelper existingFileHelper) {
-        // 生成英文语言文件
-        output.add(Locale.ENGLISH,
-            "item.examplemod.my_item", "My Item",
-            "block.examplemod.my_block", "My Block",
-            "entity.examplemod.my_entity", "My Entity",
-            "itemGroup.examplemod.my_group", "My Items"
-        );
-
-        // 生成中文语言文件
-        output.add(Locale.ZH_CN,
-            "item.examplemod.my_item", "我的物品",
-            "block.examplemod.my_block", "我的方块",
-            "entity.examplemod.my_entity", "我的实体"
-        );
+    public void generateTranslations(RegistryWrapper.WrapperLookup registryLookup,
+                                     TranslationBuilder translationBuilder) {
+        translationBuilder.add(MY_ITEM, "My Item");
+        translationBuilder.add(MY_BLOCK, "My Block");
+        translationBuilder.add(MY_ENTITY, "My Entity");
+        translationBuilder.add("itemGroup.examplemod.my_group", "My Items");
     }
 }
 ```
@@ -38,36 +31,41 @@ public class MyLangProvider implements DataStreamOutputSupplier.Writer {
 模式: Recipe Generation
 平台: Fabric
 分类: datagen
-依赖: [fabric-datagen-api-v0]
-扩展点: [DataGeneratorInitializer]
+依赖: [fabric-data-generation-api-v1]
+扩展点: [DataGeneratorEntrypoint]
 ---
-public class MyRecipeProvider implements DataStreamOutputSupplier.Writer {
-    @Override
-    public void generate(RegistryWrapper.WrapperLookup registries,
-                         DataGenerator.GeneratorOutput output,
-                         ExistingFileHelper existingFileHelper) {
-        // Shapeless 配方
-        ShapelessRecipeJsonBuilder.create(
-                RecipeProvider.getItemConvertible(MY_ITEM.get()), 1)
-            .input(Items.DIAMOND)
-            .input(Items.GOLD_INGOT)
-            .criterion("has_diamond",
-                conditionsFromItem(Items.DIAMOND))
-            .offerTo(exporter);
+public class MyRecipeProvider extends FabricRecipeProvider {
+    public MyRecipeProvider(FabricDataOutput output,
+                            CompletableFuture<RegistryWrapper.WrapperLookup> registriesFuture) {
+        super(output, registriesFuture);
+    }
 
-        // Shaped 配方
-        ShapedRecipeJsonBuilder.create(
-                RecipeProvider.getItemConvertible(MY_TOOL.get()), 1)
-            .pattern("AAA")
-            .pattern(" A ")
-            .pattern(" A ")
-            .input('A', Items.DIAMOND)
-            .criterion("has_diamond",
-                conditionsFromItem(Items.DIAMOND))
-            .offerTo(exporter);
+    @Override
+    protected RecipeGenerator getRecipeGenerator(RegistryWrapper.WrapperLookup registries,
+                                                 RecipeExporter exporter) {
+        return new RecipeGenerator(registries, exporter) {
+            @Override
+            protected void generate() {
+                RegistryEntryLookup<Item> items = registries.getOrThrow(RegistryKeys.ITEM);
+                ShapelessRecipeJsonBuilder.create(items, RecipeCategory.MISC, MY_ITEM)
+                    .input(Items.DIAMOND)
+                    .input(Items.GOLD_INGOT)
+                    .criterion("has_diamond", conditionsFromItem(Items.DIAMOND))
+                    .offerTo(exporter, "my_item");
+                ShapedRecipeJsonBuilder.create(items, RecipeCategory.MISC, MY_TOOL)
+                    .pattern("AAA")
+                    .pattern("A A")
+                    .pattern(" A ")
+                    .input('A', Items.DIAMOND)
+                    .criterion("has_diamond", conditionsFromItem(Items.DIAMOND))
+                    .offerTo(exporter, "my_tool");
+            }
+        };
     }
 }
 ```
+
+1.21.11 实测：`create` 首参是 `RegistryEntryLookup<Item>`；`offerTo` 只有 `(RecipeExporter, String)` 与 `(RecipeExporter, RegistryKey<Recipe<?>>)`；`FabricRecipeProvider` 上只有构造 + 抽象 `getRecipeGenerator`，配方体在返回的 `RecipeGenerator` 的无参 `generate()` 里。完整口径与 Yarn↔Mojmap 对照见规则 `07-datagen`。
 
 ## 模式 3：战利品表生成
 
@@ -75,37 +73,18 @@ public class MyRecipeProvider implements DataStreamOutputSupplier.Writer {
 模式: Loot Table Generation
 平台: Fabric
 分类: datagen
-依赖: [fabric-datagen-api-v0]
-扩展点: [DataGeneratorInitializer]
+依赖: [fabric-data-generation-api-v1]
+扩展点: [DataGeneratorEntrypoint]
 ---
-public class MyLootTableProvider implements DataStreamOutputSupplier.Writer {
+public class MyBlockLootProvider extends FabricBlockLootTableProvider {
+    public MyBlockLootProvider(FabricDataOutput output,
+                               CompletableFuture<RegistryWrapper.WrapperLookup> registriesFuture) {
+        super(output, registriesFuture);
+    }
     @Override
-    public void generate(RegistryWrapper.WrapperLookup registries,
-                         DataGenerator.GeneratorOutput output,
-                         ExistingFileHelper existingFileHelper) {
-        // 方块掉落表
-        output.add(
-            Registries.BLOCK.getId(MY_BLOCK.get()),
-            BlockLootTableGenerator.dropsWithShears(MY_BLOCK.get())
-        );
-
-        // 自定义掉落表
-        output.add(
-            Registries.BLOCK.getId(MY_ORE.get()),
-            LootTable.builder()
-                .pool(LootPool.builder()
-                    .rolls(ConstantLootNumberProvider.create(1))
-                    .bonusRolls(UniformLootNumberProvider.create(0, 1))
-                    .entry(ItemEntry.builder(MY_GEM.get())
-                        .weight(1)
-                        .build())
-                    .entry(ItemEntry.builder(Items.DIAMOND)
-                        .weight(1)
-                        .build())
-                    .condition(SurvivesExplosionLootCondition.builder())
-                    .build())
-                .build()
-        );
+    public void generate() {
+        addDrop(MY_BLOCK);
+        addDrop(MY_ORE, oreDrops(MY_ORE, MY_GEM));
     }
 }
 ```
@@ -116,33 +95,18 @@ public class MyLootTableProvider implements DataStreamOutputSupplier.Writer {
 模式: Tag Generation
 平台: Fabric
 分类: datagen
-依赖: [fabric-datagen-api-v0]
-扩展点: [DataGeneratorInitializer]
+依赖: [fabric-data-generation-api-v1]
+扩展点: [DataGeneratorEntrypoint]
 ---
-public class MyTagProvider implements DataStreamOutputSupplier.Writer {
-    @Override
-    public void generate(RegistryWrapper.WrapperLookup registries,
-                         DataGenerator.GeneratorOutput output,
-                         ExistingFileHelper existingFileHelper) {
-        // 方块标签
-        output.add(
-            FabricTagProvider.getTagId(FabricTagKeys.BLOCKS),
-            FabricTagBuilder.create()
-                .add(Blocks.DIAMOND_BLOCK)
-                .add(MY_BLOCK.get())
-                .setReplace(false)
-                .build()
-        );
+public class MyItemTagProvider extends FabricTagProvider.ItemTagProvider {
+    public MyItemTagProvider(FabricDataOutput output,
+                             CompletableFuture<RegistryWrapper.WrapperLookup> registriesFuture) {
+        super(output, registriesFuture);
+    }
 
-        // 物品标签
-        output.add(
-            FabricTagProvider.getTagId(FabricTagKeys.ITEMS),
-            FabricTagBuilder.create()
-                .add(Items.DIAMOND)
-                .add(MY_ITEM.get())
-                .setReplace(false)
-                .build()
-        );
+    @Override
+    protected void configure(RegistryWrapper.WrapperLookup lookup) {
+        getOrCreateTagBuilder(MY_ITEM_TAG).add(MY_ITEM);
     }
 }
 ```

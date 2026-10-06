@@ -1,4 +1,4 @@
-﻿---
+---
 description: 00 — 项目结构与构建
 ---
 
@@ -12,11 +12,21 @@ description: 00 — 项目结构与构建
 
 ### Java 版本
 
-- **推荐使用 Java 11**（Forge 1.16.5 原生支持）
-- **可使用 Java 16**（Forge 1.16.5 的 ForgeGradle 4.x 支持）
-- `build.gradle` 中声明 `sourceCompatibility = JavaVersion.VERSION_11` 或通过 toolchain `java.toolchain.languageVersion = JavaLanguageVersion.of(11)`
-- Gradle Wrapper 版本不低于 **Gradle 7.x**（推荐 Gradle 7.6）
+- **Java 8** 是本档唯一有官方出处的开发 JDK。1.16.5 文档 `gettingstarted`：「Obtain a Java 8 Development Kit (JDK) and a 64-bit Java Virtual Machine (JVM). Minecraft and MinecraftForge both compile against Java 8 and as such should be used for development.」；`primer_1_16_5` 进一步写明「You must only use Java 8 code as Minecraft is built on Java 8.」与「It is still recommended to compile against Java 8.」
+- 所以源码按 Java 8 写：`var`、`List.of`、switch 表达式、`instanceof X x` 模式变量都不可以用（1.17.1 档 `gettingstarted` 才换成「Obtain a Java 16 Development Kit (JDK)」）。
+- `build.gradle` 声明 `sourceCompatibility = targetCompatibility = JavaVersion.VERSION_1_8`，或 toolchain `java.toolchain.languageVersion = JavaLanguageVersion.of(8)`。本仓 `scaffold/build.gradle` 已按官方 MDK 改为 `of(8)`（`forge-1.16.5-36.2.34-mdk.zip` 的 `build.gradle:19` 就是 `JavaLanguageVersion.of(8)`，注释「Mojang ships Java 8 to end users, so your mod should target Java 8.」）。**仍存的偏差（未核实，勿当已验证）**：该 MDK 用 ForgeGradle `5.1.+` + Gradle 7.3.3，本仓 scaffold 钉的是 FG `[4.1,4.2)` + Gradle 7.6，两者不同源，改哪一头都要真跑 `gradlew build` 佐证（本机无 JDK 11，且离线）。
+- 「Java 11 / Java 16 可用来开发 1.16.5」在 1.16.5 官方文档里没有任何依据，不要当成推荐配置抄给用户。
+- Gradle Wrapper 版本不低于 **Gradle 7.x**（推荐 Gradle 7.6 —— 这是本仓 scaffold 的实测可启动组合，官方 1.16.5 MDK 钉的是 7.3.3，文档语料未给 Gradle 版本口径）
 - IDE（IDEA / VSCode）需配置相同的 JDK 版本
+
+> **⚠️ Forge 1.16.5 `scaffold/` 与官方 MDK 存在代差 —— 有意保留，不是缺陷；禁止为了「对齐」去改 scaffold 钉值。**
+> 注意（不是「已跑通」）：本档 `pack.meta.json` → `buildVerified: **false**`，卡点就是钉值本身 —— FG `[4.1,4.2)` 硬拒 Gradle 7+（2026-09-10 实测 `_g_forge1.16.5_v5.log`："Found Gradle version Gradle 7.6. Versions Gradle 7.0 and newer are not supported yet"），而 `gradle/wrapper/gradle-wrapper.properties:3` 钉的正是 7.6。按根裁定 wrapper 钉值保持不动；**是否降到 Gradle 6.x 需用户裁定**，本档只登记。
+> 需要新版工具链：自行调用 `download_official_mdk`（默认 dryRun，只落到 `$MC_SKILL_CACHE`，不写仓库），再把返回值填进**你自己的工程**。
+
+> - Gradle Wrapper：本档 `scaffold/gradle/wrapper/gradle-wrapper.properties:3` → `gradle-7.6-bin` ↔ 官方 MDK `gradle-7.3.3-bin`
+> - ForgeGradle：本档 `scaffold/build.gradle:5` → `[4.1,4.2)` ↔ 官方 MDK `build.gradle:7` → `ForgeGradle:5.1.+`
+> - Forge：本档 `scaffold/gradle.properties:9` → `36.2.34` ↔ 官方 MDK `build.gradle:120` → `1.16.5-36.2.34`（同）
+> - mappings：本档 `scaffold/gradle.properties:16-17` → `official` / `1.16.5` ↔ 官方 MDK `build.gradle:33` → `official` / `1.16.5`（同）
 
 ### Gradle 约束
 
@@ -49,7 +59,7 @@ description: 00 — 项目结构与构建
   ```properties
   minecraft_version=1.16.5
   forge_version=36.2.34
-  mappings_version=1.16.5-2021.06.09-18
+  mappings_version=2021.07.27-1.16.5
   loader_version=36.2.34
   ```
   > 注意：
@@ -59,11 +69,11 @@ description: 00 — 项目结构与构建
 
 ### Mappings 约束
 
-- Forge 1.16.5 推荐使用 **Parchment**（社区映射，带参数名和 javadoc）
-- `gradle.properties` 中的 `mappings_version` 对应 Parchment 版本
-- Parchment 映射：`1.16.5-2021.06.09-18`
-- **禁止**在 `build.gradle` 中切换到 `yarn` 或 `official`（除非用户明确要求）
-- Parchment 映射将混淆的 Minecraft 方法映射为可读名称，如 `func_225597_d_` → `getViewY`
+- 本包钉的 **ForgeGradle `[4.1,4.2)` 只认 `official` / `snapshot` 两条通道**；真机声明 `channel: 'parchment'` 配置期即失败：`java.lang.IllegalArgumentException: Unknown mapping provider: parchment_2021.07.27-1.16.5`
+- 默认 **`official`**（`mapping_channel=official` + `mapping_version=1.16.5`）—— 与官方 1.16.5-36.2.34 MDK 同调（Mojmap：方法/字段官方名，类名仍是 MCP 名），也是本包 rules / skills / code-patterns 全部示例所依据的那一套（`Item.Properties.tab(...)` / `stacksTo(...)` / `ItemGroup.TAB_MISC`）
+- 用户工程若走 MCP，则 `channel: 'snapshot'`（例 `version: '20210115-1.16.5'`），方法/字段名换成 MCP 形态（`group(...)` / `maxStackSize(...)` / `ItemGroup.MISC`）；**禁止**与 official 混用
+- **Parchment** 需要 ForgeGradle 5+ 与 `org.parchmentmc.parchment` 插件；留在 FG4 上写 `channel: 'parchment'` 只会配置期报错
+- **禁止**在 Forge 工程使用 `yarn`（Fabric 专用映射）
 
 ### 项目目录结构（强制规范）
 
@@ -122,7 +132,7 @@ IF 报错包含 "Could not resolve net.minecraftforge"
   → 检查 gradle.properties 中 forge_version 是否有效
 
 IF 报错包含 "Incompatible Java version"
-  → 确认使用 Java 11 或 16，不兼容 Java 8 或 Java 17+（1.16.5 不支持）
+  → 确认 JDK 版本：本档上游只背书 Java 8（见 §Java 版本），先按 Java 8 核对；不要把 1.17.1 档文档里的 Java 16 要求抄进 1.16.5 工程
 
 IF 报错包含 "Could not find net.minecraftforge:forge"
   → 确认 build.gradle 中 minecraft_version 和 forge_version 版本匹配
@@ -150,17 +160,17 @@ plugins {
 version = mod_version
 group = mod_group_id
 
-base {
-    archivesName = mod_id
-}
+// Gradle 6.9.4（本档 wrapper 钉值）没有 base{} DSL（Gradle 7+，6.9.4 真机实测
+// Could not find method base()）⇒ 用 Gradle 6 认的顶层 archivesBaseName
+// （与 scaffold/build.gradle:13 一致；2026-09-11 改后真机 BUILD SUCCESSFUL）
+archivesBaseName = mod_id
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(11)
-
-// Parchment mappings — 带参数名和 javadoc
-mappings channel: 'parchment', version: mapping_version
+// 官方 1.16.5-36.2.34 MDK build.gradle:19 即 of(8)；上游文档只背书「按 Java 8 编译」
+java.toolchain.languageVersion = JavaLanguageVersion.of(8)
 
 minecraft {
-    copyIdeResources = true
+    // official（mojmap）mappings —— 本包 FG4 实测唯一可用可读名通道（scaffold/gradle.properties:15-16 mapping_channel=official；Parchment 需 FG5+，见 AGENTS.md:17）
+    mappings channel: project.mapping_channel, version: project.mapping_version
 
     runs {
         configureEach {
@@ -234,6 +244,9 @@ tasks.named('jar').configure {
 生成或修改 `mods.toml` 时，关注以下字段：
 
 ```toml
+modLoader = "javafml"             # 必需：mod 加载器（mandatory）
+loaderVersion = "[36,)"           # 必需：加载器版本范围（mandatory）
+license = "MIT"               # 必需：许可证（mandatory）
 [[mods]]
 modId = "examplemod"          # 必需：必须小写，无横杠
 version = "${mod_version}"    # 必需：建议使用 gradle 占位符
@@ -242,7 +255,7 @@ description = '''多行描述'''  # 必需
 
 # 可选字段
 authors = "YourNameHere"      # 可选，作者列表
-license = "MIT"               # 可选，许可证
+license = "MIT"               # 必需：顶层 license（mandatory）
 
 # dependencies 块（可选但推荐）
 [[dependencies.examplemod]]

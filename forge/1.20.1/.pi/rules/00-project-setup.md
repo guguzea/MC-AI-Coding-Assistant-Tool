@@ -1,4 +1,4 @@
-﻿---
+---
 description: 00 — 项目结构与构建
 ---
 
@@ -14,7 +14,8 @@ description: 00 — 项目结构与构建
 
 - **必须使用 Java 17**（Forge 1.20.1 要求；Java 21 仅在 Minecraft 1.20.6+ 才需要）
 - `build.gradle` 中声明 `sourceCompatibility = JavaVersion.VERSION_17` 或通过 toolchain `java.toolchain.languageVersion = JavaLanguageVersion.of(17)`
-- Gradle Wrapper 版本不低于 **Gradle 8.4**
+- Gradle Wrapper 以**官方 MDK 钉值为准**：本仓库 `mcp-server/data/mdk-checksums.json` 的 `forge-1.20.1-forgegradle` 钉 `1.20.1-47.4.10`（sha256 `73e0122b…b0451`），该 MDK 内 `gradle/wrapper/gradle-wrapper.properties` 实测为 **Gradle 8.8**（2026-09-02 本地缓存实测；对照 `1.20.4-49.2.0` MDK → 8.12.1）。禁止凭记忆写「不低于某版本」这类无出处下限。
+- 本仓库 `scaffold/` 的 wrapper 三件套**不是** MDK 原件：props 声明 **Gradle 8.5**（MDK 为 8.8），三件套为该版本官方发行包自己的 wrapper 任务产物（jar sha256 `d3b261c2…`，逐文件字节出处登记在 `mcp-server/data/wrapper-jars.json`，由 `mcp-server/test-core.mjs` 的 S13 门禁逐档校验）。要按官方口径构建仍请用 `download_official_mdk` 取 MDK 自带 wrapper。
 - IDE（IDEA / VSCode）需配置相同的 JDK 版本
 
 ### Gradle 约束
@@ -47,21 +48,23 @@ description: 00 — 项目结构与构建
 - `gradle.properties` 必须包含：
   ```properties
   minecraft_version=1.20.1
-  forge_version=47.2.0
-  mappings_version=20231220.185159
-  loader_version=47.2.0
+  forge_version=47.4.10
+  mapping_channel=parchment
+  mapping_version=2023.09.03-1.20.1
+  loader_version=47.4.10
   ```
   > 注意：
-  > - `build.gradle` 中引用时用 `mapping_version`（不带 s），属性名必须与 `build.gradle` 中的 `${property名}` 完全一致
+  > - `gradle.properties` 与 `build.gradle` 属性名统一为 `mapping_version`（不要写成 `mappings_version`）
   > - `loader_version` 填 Forge 版本号，与 mods.toml 中的 `loaderVersion` 字段对应
 - **禁止在 `build.gradle` 中直接写版本号**，必须引用 `${minecraft_version}` 等属性
 
 ### Mappings 约束
 
-- Forge 1.20.1 默认使用 **MCP**
-- `gradle.properties` 中的 `mappings_version` 对应 MCP 版本
-- **禁止**在 `build.gradle` 中切换到 `yarn` 或 `parchment`（除非用户明确要求且项目已适配）
-- MCP 映射将混淆的 Minecraft 方法映射为可读名称，如 `func_12345_a` → `getHealth`
+- 本档 scaffold 默认 **parchment**（= mojmap 名 + 社区参数名 / javadoc）：`mappings channel: mapping_channel, version: mapping_version`，parchment 通道由 `plugins` 里的 `org.parchmentmc.librarian.forgegradle` + `settings.gradle` 的 ParchmentMC 仓库注册
+- 备选 **official**（Mojang 官方映射名，无参数名）= 官方 1.20.1-47.4.10 MDK 的默认值；切回只需改 `gradle.properties` 两行 `mapping_channel=official` / `mapping_version=1.20.1`
+- 两条通道的 `mapping_version` 格式不同，都不许填成 MCP snapshot 号：parchment = `YYYY.MM.DD-<MCVersion>`（如 `2023.09.03-1.20.1`），official = MC 版本串（`1.20.1`）。⚠️ 本仓旧文档曾把 official 写成 `20231030.163645`（那是 MCP/snapshot 通道的戳），并把它标成「MCP 默认」——两者都是错的
+- **禁止**在 `build.gradle` 中切换到 `yarn`（除非用户明确要求且项目已适配）
+- 同一工程内只认一套通道：parchment 与 official 的类/方法/字段名相同，参数名与 javadoc 只有 parchment 有；MCP（`snapshot` 通道）与 mojmap 不同源，禁止把三套名字混着写
 
 ### 项目目录结构（强制规范）
 
@@ -155,7 +158,7 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 minecraft {
-    mappings channel: 'official', version: mapping_version
+    mappings channel: mapping_channel, version: mapping_version
     copyIdeResources = true
 
     runs {
@@ -230,6 +233,9 @@ tasks.named('jar').configure {
 生成或修改 `mods.toml` 时，关注以下字段：
 
 ```toml
+modLoader = "javafml"             # 必需：mod 加载器（mandatory）
+loaderVersion = "[47,)"           # 必需：加载器版本范围（mandatory）
+license = "MIT"               # 必需：许可证（mandatory）
 [[mods]]
 modId = "examplemod"          # 必需：必须小写，无横杠
 version = "${mod_version}"    # 必需：建议使用 gradle 占位符
@@ -238,7 +244,7 @@ description = '''多行描述'''  # 必需
 
 # 可选字段
 authors = "YourNameHere"      # 可选，作者列表
-license = "MIT"               # 可选，许可证
+license = "MIT"               # 必需：顶层 license（mandatory）
 
 # dependencies 块（可选但推荐）
 [[dependencies.examplemod]]
@@ -259,7 +265,7 @@ side = "BOTH"
 - `modId` 禁止包含 `-`，必须全小写
 - `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
 - `[[dependencies.xxx]]` 的 `modId` 必须与外层 `modId` 一致
-- `loaderVersion` 的格式：`"[44,)"` 表示 Forge 44 及以上
+- `loaderVersion` 的格式：`"[47,)"` 表示 Forge / FML 47 及以上（本档实值证据：`scaffold/gradle.properties:11` `loader_version_range=[47,)`，同文件 `:10` `forge_version_range=[47,)`）
 
 ## 发布前清单（轻量）
 

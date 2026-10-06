@@ -1,4 +1,4 @@
-﻿---
+---
 description: 05 — 事件系统
 ---
 
@@ -52,7 +52,7 @@ if (FMLEnvironment.dist == Dist.CLIENT) {
 - 在普通方法上直接使用 `@OnlyIn` 不是推荐做法，应优先使用 `DistExecutor`
 - `@OnlyIn` 是编译器级别的物理端隔离，会导致另一端完全无法加载该类
 
-> **警告**：`FMLEnvironment.dist` 返回物理端，但单玩家世界（逻辑服务端+逻辑客户端在同一物理客户端内）的 `dist` 恒为 `Dist.CLIENT`，不要用此判断逻辑端（用 `world.isRemote`）
+> **警告**：`FMLEnvironment.dist` 返回物理端，但单玩家世界（逻辑服务端+逻辑客户端在同一物理客户端内）的 `dist` 恒为 `Dist.CLIENT`，不要用此判断逻辑端（用 `world.isClientSide`）
 
 ---
 
@@ -65,7 +65,7 @@ if (FMLEnvironment.dist == Dist.CLIENT) {
 ```
 IF 监听玩家右键点击方块
   → PlayerInteractEvent.RightClickBlock（或 RightClickItem）
-  → 注意：此事件仅在服务端触发
+  → 注意：此事件双侧触发（客户端+服务端），改世界前用 `world.isClientSide` 守卫（2026-09-14 javap 实测：official 1.15.2 的 `World` 有 `isClientSide` 字段与方法；`isClientSide` 是 MCP 名，语料 `concepts_sides.md:26` 是 MCP 写法）
 
 IF 监听生物死亡
   → LivingDeathEvent
@@ -91,7 +91,7 @@ IF 监听方块放置/破坏
   → BlockEvent.PlaceEvent
 
 IF 监听配方解锁（合成/烧炼/烟熏等）
-  → FurnaceSmeltEvent（物品被烧炼时）
+  → 没有 FurnaceSmeltEvent（那是 Bukkit）；用熔炉配方 JSON
   → 优先使用数据生成器注册配方，而非监听事件
 
 IF 监听数据包加载
@@ -103,7 +103,7 @@ IF 监听 Tick（每帧逻辑）
   → 注意：不要在 Tick 中做重操作，会导致卡顿
 
 IF 监听 Capability 附加
-  → AttachCapabilitiesEvent<Entity / Block / Item / Chunk>
+  → AttachCapabilitiesEvent<Entity / TileEntity / ItemStack / World / Chunk>
 
 IF 监听服务端/客户端启动
   → FMLCommonSetupEvent
@@ -127,7 +127,7 @@ IF 事件涉及渲染、输入
 
 IF 不确定
   → 优先考虑服务端处理（更安全）
-  → 用 `world.isRemote` 进行逻辑端检查
+  → 用 `world.isClientSide` 进行逻辑端检查
 ```
 
 ### Decision: 常用事件选择对照
@@ -138,7 +138,7 @@ IF 不确定
 | 实体死亡时处理掉落 | `LivingDeathEvent` | 与 `LivingDropsEvent` 区分 |
 | 修改方块掉落物 | `BlockEvent.BreakEvent` | 可用 `setExpToDrop()` 改变经验值 |
 | 修改方块掉落列表 | `LivingDropsEvent` | 可操作 `getDrops()` 列表 |
-| 监听烧炼 | `FurnaceSmeltEvent` | 熔炉烧炼时触发 |
+| 监听烧炼 | 熔炉配方 JSON | Forge 无 FurnaceSmeltEvent |
 | 监听药水效果 | `PotionEvent` | 多个子事件 |
 | 监听实体生成 | `EntityJoinWorldEvent` | 注意不要做重操作 |
 | 修改物品 NBT | `AnvilUpdateEvent` | |
@@ -155,14 +155,14 @@ public class ModEvents {
     @SubscribeEvent
     public static void onPlayerInteract(PlayerInteractEvent.RightClickBlock event) {
         // 玩家右键方块
-        if (event.getWorld().isRemote) return; // 确保服务端
+        if (event.getWorld().isClientSide) return; // 确保服务端
         // ...
     }
 
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         // 生物死亡
-        if (event.getEntity().world.isRemote) return;
+        if (event.getEntity().world.isClientSide) return;
         // ...
     }
 
@@ -210,30 +210,21 @@ public class ClientSetup {
 ```java
 @SubscribeEvent
 public static void onAttachEntityCapabilities(AttachCapabilitiesEvent<Entity> event) {
-    if (event.getObject() instanceof PlayerEntity player) {
-        event.addCapability(
-            new ResourceLocation(ExampleMod.MOD_ID, "my_capability"),
-            new ICapabilityProvider<>() {
-                private final MyCapability instance = new MyCapability();
+    if (!(event.getObject() instanceof PlayerEntity)) return;
+    event.addCapability(
+        new ResourceLocation(ExampleMod.MOD_ID, "my_capability"),
+        // ICapabilityProvider 是非泛型接口；双参 getCapability 是唯一的抽象方法（单参重载是 default）
+        new ICapabilityProvider() {
+            private final MyCapability instance = new MyCapability();
+            private final LazyOptional<MyCapability> opt = LazyOptional.of(() -> instance);
 
-                @Override
-                public NBTTagCompound serializeNBT() {
-                    return instance.saveNBT();
-                }
-
-                @Override
-                public void deserializeNBT(NBTTagCompound nbt) {
-                    instance.loadNBT(nbt);
-                }
-
-                @Override
-                public boolean isInvalid() {
-                    return false;
-                }
+            @Override
+            public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+                return cap == ExampleMod.MY_CAPABILITY ? opt.cast() : LazyOptional.empty();
             }
-        );
-    }
+        }
+    );
 }
 ```
 
-> 关键点：`AttachCapabilitiesEvent` 可以在 Entity、Block、TileEntity、ItemStack 上附加 Capability，每个只能附加一次（ID 唯一）。`deserializeNBT` 在 `isInvalid()` 返回 true 时不会被调用。
+> 关键点：`AttachCapabilitiesEvent` 可以在 Entity、TileEntity、ItemStack、World、Chunk 上附加 Capability，每个只能附加一次（ID 唯一）；泛型不能比这五个更具体（要针对玩家就用 `<Entity>` + `instanceof`）。要持久化就实现 `ICapabilitySerializable<T extends INBT>`，它比 `ICapabilityProvider` 多 `INBTSerializable` 的两个方法：`T serializeNBT()`（无参）和 `void deserializeNBT(T)`。provider 生命周期结束时必须 `LazyOptional#invalidate`，非自有 provider 用 `AttachCapabilitiesEvent#addListener(Runnable)` 传入失效逻辑。

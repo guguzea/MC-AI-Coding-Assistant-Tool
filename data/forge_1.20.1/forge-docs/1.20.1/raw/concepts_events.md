@@ -1,8 +1,10 @@
-# Events
-
-> 来源：https://docs.minecraftforge.net/en/1.20.1/concepts/events
-> 版本：1.20.1
-
+---
+version: "1.20.1"
+forgeVersion: "47.2.0"
+chapter: "concepts/events"
+source: "https://docs.minecraftforge.net/en/1.20.1/concepts/events/"
+sourceType: mkdocs
+---
 # Events
 
 Forge uses an event bus that allows mods to intercept events from various Vanilla and mod behaviors.
@@ -20,6 +22,7 @@ An event handler is some method that has been registered to an event bus.
 Event handlers methods have a single parameter and do not return a result. The method could be static or instance depending on implementation.
 
 Event handlers can be directly registered using `IEventBus#addListener` for or `IEventBus#addGenericListener` for generic events (as denoted by subclassing `GenericEvent<T>`). Either listener adder takes in a consumer representing the method reference. Generic event handlers need to specify the class of the generic as well. Event handlers must be registered within the constructor of the main mod class.
+
 
 ```
 // In the main mod class ExampleMod
@@ -39,9 +42,11 @@ modEventBus.addListener(this::modEventHandler);
 forgeEventBus.addGenericListener(Entity.class, ExampleMod::forgeEventHandler);
 ```
 
+
 ### Instance Annotated Event Handlers
 
 This event handler listens for the `EntityItemPickupEvent`, which is, as the name states, posted to the event bus whenever an `Entity` picks up an item.
+
 
 ```java
 public class MyForgeEventHandler {
@@ -52,11 +57,13 @@ public class MyForgeEventHandler {
 }
 ```
 
+
 To register this event handler, use `MinecraftForge.EVENT_BUS.register(...)` and pass it an instance of the class the event handler is within. If you want to register this handler to the mod specific event bus, you should use `FMLJavaModLoadingContext.get().getModEventBus().register(...)` instead.
 
 ### Static Annotated Event Handlers
 
-An event handler may also be static. The handling method is still annotated with `@SubscribeEvent`. The only difference from an instance handler is that it is also marked `static`. In order to register a static event handler, an instance of the class won&rsquo;t do. The `Class` itself has to be passed in. An example:
+An event handler may also be static. The handling method is still annotated with `@SubscribeEvent`. The only difference from an instance handler is that it is also marked `static`. In order to register a static event handler, an instance of the class won’t do. The `Class` itself has to be passed in. An example:
+
 
 ```java
 public class MyStaticForgeEventHandler {
@@ -67,15 +74,17 @@ public class MyStaticForgeEventHandler {
 }
 ```
 
+
 which must be registered like this: `MinecraftForge.EVENT_BUS.register(MyStaticForgeEventHandler.class)`.
 
 ### Automatically Registering Static Event Handlers
 
-A class may be annotated with the `@Mod$EventBusSubscriber` annotation. Such a class is automatically registered to `MinecraftForge#EVENT_BUS` when the `@Mod` class itself is constructed. This is essentially equivalent to adding `MinecraftForge.EVENT_BUS.register(AnnotatedClass.class);` at the end of the `@Mod` class&rsquo;s constructor.
+A class may be annotated with the `@Mod$EventBusSubscriber` annotation. Such a class is automatically registered to `MinecraftForge#EVENT_BUS` when the `@Mod` class itself is constructed. This is essentially equivalent to adding `MinecraftForge.EVENT_BUS.register(AnnotatedClass.class);` at the end of the `@Mod` class’s constructor.
 
 You can pass the bus you want to listen to the `@Mod$EventBusSubscriber` annotation. It is recommended you also specify the mod id, since the annotation process may not be able to figure it out, and the bus you are registering to, since it serves as a reminder to make sure you are on the correct one. You can also specify the `Dist`s or physical sides to load this event subscriber on. This can be used to not load client specific event subscribers on the dedicated server.
 
 An example for a static event listener listening to `RenderLevelStageEvent` which will only be called on the client:
+
 
 ```java
 @Mod.EventBusSubscriber(modid = "mymod", bus = Bus.FORGE, value = Dist.CLIENT)
@@ -87,11 +96,12 @@ public class MyStaticClientOnlyEventHandler {
 }
 ```
 
+
 > **Note**: Note This does not register an instance of the class; it registers the class itself (i.e. the event handling methods must be static).
 
 ## Canceling
 
-If an event can be canceled, it will be marked with the `@Cancelable` annotation, and the method `Event#isCancelable()` will return `true`. The cancel state of a cancelable event may be modified by calling `Event#setCanceled(boolean canceled)`, wherein passing the boolean value `true` is interpreted as canceling the event, and passing the boolean value `false` is interpreted as &ldquo;un-canceling&rdquo; the event. However, if the event cannot be canceled (as defined by `Event#isCancelable()`), an `UnsupportedOperationException` will be thrown regardless of the passed boolean value, since the cancel state of a non-cancelable event event is considered immutable.
+If an event can be canceled, it will be marked with the `@Cancelable` annotation, and the method `Event#isCancelable()` will return `true`. The cancel state of a cancelable event may be modified by calling `Event#setCanceled(boolean canceled)`, wherein passing the boolean value `true` is interpreted as canceling the event, and passing the boolean value `false` is interpreted as “un-canceling” the event. However, if the event cannot be canceled (as defined by `Event#isCancelable()`), an `UnsupportedOperationException` will be thrown regardless of the passed boolean value, since the cancel state of a non-cancelable event event is considered immutable.
 
 > **Important**: Important Not all events can be canceled! Attempting to cancel an event that is not cancelable will result in an unchecked UnsupportedOperationException being thrown, which is expected to result in the game crashing! Always check that an event can be canceled using Event#isCancelable() before attempting to cancel it!
 
@@ -99,7 +109,7 @@ If an event can be canceled, it will be marked with the `@Cancelable` annotation
 
 Some events have an `Event$Result`. A result can be one of three things: `DENY` which stops the event, `DEFAULT` which uses the Vanilla behavior, and `ALLOW` which forces the action to take place, regardless if it would have originally. The result of an event can be set by calling `#setResult` with an `Event$Result` on the event. Not all events have results; an event with a result will be annotated with `@HasResult`.
 
-> **Important**: Important Different events may use results in different ways, refer to the event&rsquo;s JavaDoc before using the result.
+> **Important**: Important Different events may use results in different ways, refer to the event’s JavaDoc before using the result.
 
 ## Priority
 
@@ -107,11 +117,11 @@ Event handler methods (marked with `@SubscribeEvent`) have a priority. You can s
 
 ## Sub Events
 
-Many events have different variations of themselves. These can be different but all based around one common factor (e.g. `PlayerEvent`) or can be an event that has multiple phases (e.g. `PotionBrewEvent`). Take note that if you listen to the parent event class, you will receive calls to your method for _*${1}_ subclasses.
+Many events have different variations of themselves. These can be different but all based around one common factor (e.g. `PlayerEvent`) or can be an event that has multiple phases (e.g. `PotionBrewEvent`). Take note that if you listen to the parent event class, you will receive calls to your method for *all* subclasses.
 
 ## Mod Event Bus
 
-The mod event bus is primarily used for listening to lifecycle events in which mods should initialize. Each event on the mod bus is required to implement `IModBusEvent`. Many of these events are also ran in parallel so mods can be initialized at the same time. This does mean you can&rsquo;t directly execute code from other mods in these events. Use the `InterModComms` system for that.
+The mod event bus is primarily used for listening to lifecycle events in which mods should initialize. Each event on the mod bus is required to implement `IModBusEvent`. Many of these events are also ran in parallel so mods can be initialized at the same time. This does mean you can’t directly execute code from other mods in these events. Use the `InterModComms` system for that.
 
 These are the four most commonly used lifecycle events that are called during mod initialization on the mod event bus:
 

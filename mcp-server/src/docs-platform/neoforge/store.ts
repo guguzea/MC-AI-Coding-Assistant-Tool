@@ -17,13 +17,18 @@
  */
 
 import { readFileSync, existsSync, readdirSync, statSync, type Dirent } from "fs";
-import { join, dirname, basename } from "path";
+import { join, basename } from "path";
 import {
   buildSymbolIndex,
   enhancedSearch,
+  trimOldest,
+  ttlCacheGet,
+  ttlCacheSet,
   type SymbolIndex,
+  type TtlCacheEntry,
 } from "../search-utils.js";
 import { PlatformDataMissingError } from "../platform-data.js";
+import { ownGet } from "../../utils/own-record.js";
 
 // ── 类型定义 ─────────────────────────────────────────────────────────────
 
@@ -37,6 +42,10 @@ export interface SearchResult {
   sectionCount: number;
   /** 相关性评分（searchIndexDetailed 保留；与工具描述一致） */
   score?: number;
+  /** primer 旁路命中 */
+  source?: "primer" | "docs";
+  /** 逐字支撑位：查询标识符是否在该页正文逐字出现；缺席 = 未判定（≠ 语料没有） */
+  verbatim?: boolean;
 }
 
 export interface SummaryResult {
@@ -99,23 +108,37 @@ export class DocNotFoundError extends Error {
         ? version
         : `NeoForge 文档未找到: ${id} (版本 ${version})`
     );
+    this.name = "DocNotFoundError";
   }
 }
 
 export class VersionNotFoundError extends Error {
+  override name = "VersionNotFoundError";
   constructor(public version: string, public availableVersions: string[]) {
     super(
       availableVersions.length > 0
         ? `不支持的版本: ${version}。当前仅支持: ${availableVersions.join(", ")}`
         : `不支持的版本: ${version}。文档数据未加载。`,
     );
+    this.name = "VersionNotFoundError";
+  }
+}
+
+export class IndexCorruptError extends Error {
+  override name = "IndexCorruptError";
+  constructor(public version: string, public filepath: string) {
+    super(`INDEX_CORRUPT: 文档索引无法解析（version=${version}）`);
+    this.name = "IndexCorruptError";
   }
 }
 
 // ── 版本降级映射 ─────────────────────────────────────────────────────────
 
-/** 版本 → 回退版本映射 */
-const VERSION_FALLBACK: Record<string, string | null> = {
+/**
+ * 仅当请求版没有自己的 index-l0.json 时才使用。
+ * 有独立树时必须从本表删除对应键。触发条件是「本仓已为 26.2 入库独立主文档语料」，不是「官方发布 26.2」——主文档站不按版本分线，/docs/26.2/ 与 /docs/26.1/ 同样 404。
+ */
+export const VERSION_FALLBACK: Record<string, string | null> = {
   "26.2": "26.1",
   "1.21.9": "1.21.10",
   "1.21.7": "1.21.8",
@@ -127,7 +150,7 @@ const VERSION_FALLBACK: Record<string, string | null> = {
   const FORGE_COMPATIBLE_VERSIONS = new Set(["1.20.1"]);
 
   /** neoforge 数据子目录名（位于 neoforge_<version>/ 内） */
-  const NEOPORGE_DIR_NAME = "neoforge-docs";
+  const NEOFORGE_DIR_NAME = "neoforge-docs";
 
 // ── Store 实现 ──────────────────────────────────────────────────────────
 
@@ -142,12 +165,19 @@ export interface SearchIndexDetailed {
 
 export class NeoForgeDocStore {
   private static readonly CACHE_TTL = 5 * 60 * 1000; // 5 分钟
+  /** 条数硬界（同 FabricDocStore）：TTL 只挡过期，不挡条目数增长。 */
+  private static readonly FILE_CACHE_MAX = 256;
+  private static readonly INDEX_CACHE_MAX = 64;
+  private static readonly SYMBOL_CACHE_MAX = 64;
 
+  /** 解析后的 index JSON（TTL 5 分钟 + 64 条上界） */
   private indexCache = new Map<string, CacheEntry<unknown>>();
+  /** 处理的正文文件（TTL 5 分钟 + 256 条上界） */
   private fileCache = new Map<string, CacheEntry<string>>();
-  private searchCache = new Map<string, CacheEntry<unknown>>();
+  private searchCache = new Map<string, TtlCacheEntry<SearchIndexDetailed>>();
+  /** L1 符号倒排（按 resolved version，64 条上界） */
   private symbolIndexCache = new Map<string, SymbolIndex>();
-  private relatedCache = new Map<string, SearchResult[]>();
+  private relatedCache = new Map<string, TtlCacheEntry<SearchResult[]>>();
   private searchLog: Array<{ query: string; version: string; resolvedVersion: string; results: number; timestamp: number }> = [];
 
   private _validated = false;
@@ -156,7 +186,7 @@ export class NeoForgeDocStore {
   /**
    * @param dataDir 数据根目录（包含所有 neoforge_<version> 子目录的根）。
    *                通常是 `resolveDataDir()` 返回的 `data/` 路径。
-   *                内部路径拼接：`<dataDir>/neoforge_<version>/${NEOPORGE_DIR_NAME}/<version>/`
+   *                内部路径拼接：`<dataDir>/neoforge_<version>/${NEOFORGE_DIR_NAME}/<version>/`
    */
   constructor(private readonly dataDir: string) {}
 
@@ -173,7 +203,6 @@ export class NeoForgeDocStore {
 
   private ensureValidated(): void {
     if (this._validated) return;
-    this._validated = true;
     if (!existsSync(this.dataDir)) {
       throw new PlatformDataMissingError("neoforge");
     }
@@ -181,11 +210,12 @@ export class NeoForgeDocStore {
     if (this.getAvailableVersionsUnchecked().length === 0) {
       throw new PlatformDataMissingError("neoforge");
     }
+    this._validated = true;
   }
 
-  /** 给定 version，返回 `<dataDir>/neoforge_<version>/${NEOPORGE_DIR_NAME}/<version>/` */
+  /** 给定 version，返回 `<dataDir>/neoforge_<version>/${NEOFORGE_DIR_NAME}/<version>/` */
   private versionDataDir(version: string): string {
-    return join(this.dataDir, `neoforge_${version}`, NEOPORGE_DIR_NAME, version);
+    return join(this.dataDir, `neoforge_${version}`, NEOFORGE_DIR_NAME, version);
   }
 
   // ── 工具方法 ────────────────────────────────────────────────────────────
@@ -206,7 +236,7 @@ export class NeoForgeDocStore {
     if (existsSync(join(this.dataDir, "index-l0.json"))) return this.dataDir;
 
     // Version fallback
-    const fallback = VERSION_FALLBACK[version];
+    const fallback = ownGet(VERSION_FALLBACK, version);
     if (fallback) {
       const fallbackNested = this.versionDataDir(fallback);
       if (existsSync(join(fallbackNested, "index-l0.json"))) return fallbackNested;
@@ -216,15 +246,74 @@ export class NeoForgeDocStore {
     return nested;
   }
 
-  /** 解析请求版本 → 实际数据版本（用于 Forge 兼容模式判断） */
-  private resolveEffectiveVersion(version: string): string {
-    if (FORGE_COMPATIBLE_VERSIONS.has(version)) return version;
-    const fallback = VERSION_FALLBACK[version];
-    if (fallback && !FORGE_COMPATIBLE_VERSIONS.has(fallback)) {
-      const nested = this.versionDataDir(fallback);
-      if (existsSync(join(nested, "index-l0.json"))) return fallback;
+  /** 扁平布局（data / *-docs）时不要把目录名当 MC 版本。 */
+  private effectiveVersionLabel(resolvedVersionDir: string, version: string): string {
+    const base = basename(resolvedVersionDir);
+    const FLAT = new Set(["data", "neoforge-docs", "forge-docs", "fabric-docs", "docs"]);
+    if (!base || FLAT.has(base) || /-docs$/i.test(base)) {
+      return this.resolveEffectiveVersion(version);
     }
+    return base;
+  }
+
+  /** 本版是否有独立主文档树（含 NeoForge 1.20.1 的 Forge 兼容数据） */
+  hasOwnDocTree(version: string): boolean {
+    if (existsSync(join(this.versionDataDir(version), "index-l0.json"))) return true;
+    if (FORGE_COMPATIBLE_VERSIONS.has(version)) {
+      return existsSync(join(this.dataDir, "forge_1.20.1", "forge-docs", "1.20.1", "index-l0.json"));
+    }
+    return false;
+  }
+
+  /**
+   * 解析请求版本 → 实际数据版本。
+   * 先看本版 index-l0，有则禁止 VERSION_FALLBACK 抢先跳到邻档。
+   */
+  resolveEffectiveVersion(version: string): string {
+    if (this.hasOwnDocTree(version)) return version;
+    const fallback = ownGet(VERSION_FALLBACK, version);
+    if (fallback && this.hasOwnDocTree(fallback)) return fallback;
     return version;
+  }
+
+  describeVersionResolution(version: string): {
+    requested: string;
+    resolved: string;
+    versionFallback: boolean;
+    mainDocsMissing: boolean;
+    /** resolved 数据实际来自哪个平台（Forge 兼容层时为 "forge"） */
+    sourcePlatform: "neoforge" | "forge";
+    /** sourcePlatform 为 forge 时的实际数据版本（如 "1.20.1"） */
+    sourceVersion?: string;
+    warning?: string;
+  } {
+    const resolved = this.resolveEffectiveVersion(version);
+    const own = this.hasOwnDocTree(version);
+    const versionFallback = !own && resolved !== version && this.hasOwnDocTree(resolved);
+    const mainDocsMissing = !own && !this.hasOwnDocTree(resolved);
+    // 1.20.1 的"本版树"是 forge_1.20.1 兼容数据：正文来自 Forge，必须对调用方可见（F-D104）
+    const forgeCompatible = FORGE_COMPATIBLE_VERSIONS.has(version) || FORGE_COMPATIBLE_VERSIONS.has(resolved);
+    const sourcePlatform: "neoforge" | "forge" =
+      forgeCompatible && !existsSync(join(this.versionDataDir(version), "index-l0.json")) ? "forge" : "neoforge";
+    const sourceVersion = sourcePlatform === "forge" ? "1.20.1" : resolved;
+    let warning: string | undefined;
+    if (versionFallback) {
+      warning = `请求版本 ${version} 无独立主文档树，已降级到 ${resolved}。不要把 ${resolved} 规则/全文当成 ${version}。`;
+    } else if (mainDocsMissing) {
+      warning =
+        version === "1.20.5"
+          ? "NeoForge 无独立 1.20.5 主文档树（不要建空树，也不要读 1.20.4/1.20.6 的 00–10）。Primer 仍可按 to 命中；请用 get_migration_guide 或 search 的 source=primer。"
+          : `NeoForge 无独立 ${version} 主文档树。未建档版本禁止读邻档 00–10，请改口 search_neoforge_docs / get_migration_guide。`;
+    }
+    return {
+      requested: version,
+      resolved,
+      versionFallback,
+      mainDocsMissing,
+      sourcePlatform,
+      ...(sourceVersion !== undefined ? { sourceVersion } : {}),
+      warning,
+    };
   }
 
   private isCacheValid<T>(entry: CacheEntry<T> | undefined): boolean {
@@ -253,8 +342,14 @@ export class NeoForgeDocStore {
     if (!existsSync(path)) {
       throw new VersionNotFoundError(version, this.getAvailableVersions());
     }
-    const data = JSON.parse(readFileSync(path, "utf-8"));
+    let data: unknown;
+    try {
+      data = JSON.parse(readFileSync(path, "utf-8"));
+    } catch {
+      throw new IndexCorruptError(version, path);
+    }
     this.setCache(this.indexCache, cacheKey, data);
+    trimOldest(this.indexCache, NeoForgeDocStore.INDEX_CACHE_MAX);
     return data;
   }
 
@@ -265,9 +360,12 @@ export class NeoForgeDocStore {
     if (cached !== undefined) return cached;
 
     const path = join(versionDir, processedFile);
-    if (!existsSync(path)) return "";
+    if (!existsSync(path)) {
+      throw new DocNotFoundError(processedFile, basename(versionDir));
+    }
     const data = readFileSync(path, "utf-8");
     this.setCache(this.fileCache, cacheKey, data);
+    trimOldest(this.fileCache, NeoForgeDocStore.FILE_CACHE_MAX);
     return data;
   }
 
@@ -308,9 +406,19 @@ export class NeoForgeDocStore {
     return this.searchIndexDetailed(query, version, tags).results;
   }
 
+  // 语义命中成员校验的口径：L0 全集，不是 L0 命中集
+  getAllDocIds(version: string): string[] {
+    try {
+      const l0 = this.loadIndex(version, "index-l0") as SearchResult[];
+      return Array.isArray(l0) ? l0.map((e) => e.id) : [];
+    } catch {
+      return [];
+    }
+  }
+
   searchIndexDetailed(query: string, version: string, tags?: string[]): SearchIndexDetailed {
     const cacheKey = `${query}|${version}|${(tags ?? []).join(",")}`;
-    const cached = this.getCache(this.searchCache, cacheKey) as SearchIndexDetailed | undefined;
+    const cached = ttlCacheGet(this.searchCache, cacheKey);
     if (cached) {
       this._lastSearchMeta = {
         requestedVersion: cached.requestedVersion,
@@ -320,7 +428,17 @@ export class NeoForgeDocStore {
       return cached;
     }
 
-    const l0 = this.loadIndex(version, "index-l0") as SearchResult[];
+    let l0: SearchResult[];
+    try {
+      l0 = this.loadIndex(version, "index-l0") as SearchResult[];
+    } catch (e) {
+      this._lastSearchMeta = {
+        requestedVersion: version,
+        resolvedVersion: version,
+        versionFallback: false,
+      };
+      throw e;
+    }
     if (!Array.isArray(l0) || l0.length === 0) {
       const empty: SearchIndexDetailed = {
         results: [],
@@ -333,8 +451,8 @@ export class NeoForgeDocStore {
     }
 
     const resolvedVersionDir = this.resolveVersionDir(version);
-    const effectiveVersion = basename(resolvedVersionDir) || this.resolveEffectiveVersion(version);
-    const versionFallback = effectiveVersion !== version || !!VERSION_FALLBACK[version];
+    const effectiveVersion = this.effectiveVersionLabel(resolvedVersionDir, version);
+    const versionFallback = effectiveVersion !== version;
 
     const symbolIndex = this.getOrBuildSymbolIndex(version, effectiveVersion);
     const normalizedTags = tags?.map((t) => t.toLowerCase().replace(/-/g, ""));
@@ -364,13 +482,13 @@ export class NeoForgeDocStore {
       resolvedVersion: effectiveVersion,
       versionFallback,
     };
-    this.setCache(this.searchCache, cacheKey, detailed);
+    ttlCacheSet(this.searchCache, cacheKey, detailed, 256, NeoForgeDocStore.CACHE_TTL);
 
     this.searchLog.push({
       query, version, resolvedVersion: effectiveVersion,
       results: top.length, timestamp: Date.now(),
     });
-    if (this.searchLog.length > 500) this.searchLog.shift();
+    if (this.searchLog.length > 500) this.searchLog.splice(0, 100);
 
     return detailed;
   }
@@ -392,6 +510,7 @@ export class NeoForgeDocStore {
       if (!Array.isArray(l1)) return null;
       const idx = buildSymbolIndex(l1, { byteSize, generation: 1 });
       this.symbolIndexCache.set(cacheKey, idx);
+      trimOldest(this.symbolIndexCache, NeoForgeDocStore.SYMBOL_CACHE_MAX);
       return idx;
     } catch {
       return null;
@@ -442,7 +561,7 @@ export class NeoForgeDocStore {
     if (!raw) throw new DocNotFoundError(pageId, version);
 
     const resolvedVersionDir = this.resolveVersionDir(version);
-    const effectiveVersion = basename(resolvedVersionDir) || version;
+    const effectiveVersion = this.effectiveVersionLabel(resolvedVersionDir, version);
     const isForgeCompatible = FORGE_COMPATIBLE_VERSIONS.has(version);
 
     let content = raw.processedFile
@@ -460,10 +579,10 @@ export class NeoForgeDocStore {
       content = banner + content;
     }
 
-    const keyBlocks = highlightKey ? this.extractKeyBlocks(content) : [];
+    const keyBlocks = highlightKey ? this.extractKeyBlocks(content) : undefined;
 
     return {
-      keyBlocks,
+      ...(keyBlocks ? { keyBlocks } : {}),
       content,
       meta: {
         id: raw.id,
@@ -479,6 +598,22 @@ export class NeoForgeDocStore {
         forgeCompatible: isForgeCompatible,
       },
     };
+  }
+
+  /**
+   * verbatim 逐字支撑位专用：取该页 processed/*.md 原文（与 loadFullDoc 同一条读取路径）。
+   * primer 行 / 文件读不到 → undefined = **未判定**，不得读成「语料里没有这个名字」。
+   */
+  pageText(id: string, version: string): string | undefined {
+    try {
+      const l2 = this.loadIndex(version, "index-l2") as L2IndexEntry[];
+      if (!Array.isArray(l2)) return undefined;
+      const raw = this.findByFlexibleId(l2, id, version);
+      if (!raw?.processedFile) return undefined;
+      return this.loadFile(this.resolveVersionDir(version), raw.processedFile);
+    } catch {
+      return undefined;
+    }
   }
 
   private extractKeyBlocks(content: string): KeyBlock[] {
@@ -507,23 +642,24 @@ export class NeoForgeDocStore {
 
   getRelatedDocs(pageId: string, version: string, limit = 5): SearchResult[] {
     const cacheKey = `${pageId}|${version}|${limit}`;
-    if (this.relatedCache.has(cacheKey)) return this.relatedCache.get(cacheKey)!;
+    const hit = ttlCacheGet(this.relatedCache, cacheKey);
+    if (hit) return hit;
 
     const l0 = this.loadIndex(version, "index-l0") as SearchResult[];
-    if (!Array.isArray(l0)) return [];
-    const target = l0.find(e => e.id === pageId);
-    if (!target) return [];
+    if (!Array.isArray(l0)) throw new DocNotFoundError(pageId, version);
+    const target = this.findByFlexibleId(l0, pageId, version);
+    if (!target) throw new DocNotFoundError(pageId, version);
 
-    const targetTags = new Set(target.tags);
+    const targetTags = new Set(target.tags ?? []);
     const scored = l0
-      .filter(e => e.id !== pageId)
-      .map(e => ({ ...e, _score: e.tags.filter(t => targetTags.has(t)).length }))
+      .filter(e => e.id !== target.id)
+      .map(e => ({ ...e, _score: (e.tags ?? []).filter(t => targetTags.has(t)).length }))
       .filter(e => e._score > 0)
       .sort((a, b) => b._score - a._score)
       .slice(0, limit)
       .map(({ _score, ...rest }) => rest);
 
-    this.relatedCache.set(cacheKey, scored);
+    ttlCacheSet(this.relatedCache, cacheKey, scored, 256, NeoForgeDocStore.CACHE_TTL);
     return scored;
   }
 }

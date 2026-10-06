@@ -74,8 +74,8 @@ public class ExampleMod {
     public static final String MOD_ID = "examplemod";
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    public ExampleMod(FMLJavaModLoadingContext context) {
-        IEventBus modEventBus = context.getModBus();
+    public ExampleMod() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ITEMS.register(modEventBus);
     }
 }
@@ -116,7 +116,7 @@ public static final RegistryObject<Item> MY_ITEM = ITEMS.register("my_item",
 
 ```java
 // Fabric
-PlayerConnectEvents.JOIN.register((player, sender, server) -> {
+ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
     // 处理玩家加入
 });
 
@@ -136,7 +136,8 @@ public void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
 
 // ✅ mixins.json (Forge) + build.gradle 配置
 // build.gradle 中添加
-plugins { id 'org.spongepowered.mixin' version '0.7.+' }
+// 官方 1.20.1 Forge MDK **没有** `id 'org.spongepowered.mixin' version '0.7.+'`。Mixin 随 Forge 提供；核不到本档插件坐标就停。
+// 不要写：plugins { id 'org.spongepowered.mixin' version '0.7.+' }
 mixin { add sourceSets.main, "${mod_id}.refmap.json" }
 ```
 
@@ -147,5 +148,5 @@ mixin { add sourceSets.main, "${mod_id}.refmap.json" }
 1. **Java 版本**：Forge 1.17.1 需要 Java 16-17
 2. **Mixin 配置**：Forge 需要额外配置 mixin 插件
 3. **事件总线**：Forge 使用 `MinecraftForge.EVENT_BUS.register(this)`
-4. **RegistryObject vs RegistrySupplier**：API 略有不同
+4. **RegistryObject vs Registry.register 返回值**：API 略有不同
 5. **`Registries` 类**：Forge 使用 `ForgeRegistries`，Fabric 使用 `Registry.XXX` 静态字段

@@ -1,1 +1,0 @@
-# IForgeRegistry.ValidateCallback

@@ -1,1 +1,0 @@
-# EntityLivingBase.html#getItemStackFromSlot-net.minecraft.inventory.EntityEquipmentSlot-

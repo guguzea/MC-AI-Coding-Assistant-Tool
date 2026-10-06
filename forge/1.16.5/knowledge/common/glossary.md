@@ -62,8 +62,8 @@
 ### AttachCapabilitiesEvent
 : 在实体 / 方块实体上附加 Capability Provider 的事件。
 
-### RegisterEvent
-: 每个注册表触发一次的通知事件。`DeferredRegister` 内部封装了对 `RegisterEvent` 的订阅。
+### RegistryEvent.Register
+: 每个注册表触发一次的通知事件。`DeferredRegister` 内部封装了对 `RegistryEvent.Register` 的订阅。
 
 ---
 
@@ -87,9 +87,9 @@
 
 | 映射层 | 说明 |
 |--------|------|
-| **mojang** | Minecraft 的原始混淆名（srg），如 `b_`、`c` |
+| **mojang** | Mojang 官方可读映射名（**不是** SRG/混淆名） |
 | **mcp** | Forge 维护的中间映射（已废弃） |
 | **yarn** | Fabric 社区的映射，与 MCP 类似 |
 | **parchment** | 基于 mojang 的社区映射，补充了参数名和 javadoc |
 
-> 注：Forge 1.16.5 主要使用 **Parchment**（`1.16.5-2021.06.09-18`）作为推荐映射。
+> 注：Forge 1.16.5 主要使用 **Parchment**（`2021.07.27-1.16.5`）作为推荐映射。

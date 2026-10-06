@@ -21,15 +21,11 @@
 ## DistExecutor
 
 ```java
-// Run on the CLIENT only
-DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> MyClass::clientInit);
-
-// Run on the DEDICATED_SERVER only
-DistExecutor.unsafeRunWhenOn(Dist.DEDICATED_SERVER, () -> MyClass::serverInit);
-
-// Safe version with supplier (avoids classloading issues on wrong side)
-DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> () -> MyClass.clientInit());
+DistExecutor.runWhenOn(Dist.CLIENT, () -> () -> MyClass.clientInit());
+DistExecutor.runWhenOn(Dist.DEDICATED_SERVER, () -> () -> MyClass.dedicatedInit());
 ```
+
+本档 DistExecutor **只有** `runWhenOn` / `callWhenOn` / `runForDist`（loader-api），**没有** `unsafeRunWhenOn` / `safeRunWhenOn`。
 
 **Note:** `@OnlyIn` exists but **there is NO reason for using this annotation directly. Use `DistExecutor` or a check on `FMLEnvironment#dist` instead.**
 
@@ -50,70 +46,62 @@ if (FMLEnvironment.dist == Dist.CLIENT) {
 Player interacts
       │
       ▼
-Block#onBlockActivated (Server) ──► creates IItemHandler ──► openContainer (Server)
+Block#onBlockActivated (逻辑服务端) ──► NetworkHooks.openGui(ServerPlayerEntity, INamedContainerProvider, pos)
                                                            │
                                                            ▼
-                                                   Container + ContainerScreen pair
-                                                           │
-                                                   Container.openGui()
-                                                           │
-                                                           ▼
-                                                   Renders Screen
+                                                   Container + ContainerScreen
+                                                   （客户端 ScreenManager.registerFactory）
 ```
 
 ## Decision: Container type
 
 ```
 IF interactable block with persistent data (machine, chest)
-  → AbstractContainerMenu + ContainerType + IItemHandler + ContainerScreen
+  → Container + ContainerType + IItemHandler + ContainerScreen
 
 IF just a simple interaction (no data)
   → Screen directly (without Container)
 
 IF inventory with multiple slots
-  → AbstractContainerMenu (for slot management and transferStackInSlot)
+  → Container (for slot management and transferStackInSlot)
 ```
 
 ## ContainerType Registration
 
 ```java
 // 1. Define the Container class
-public class MyContainer extends AbstractContainerMenu {
-    public MyContainer(int windowId, PlayerInventory inv, IItemHandler handler) {
-        super(MY_CONTAINER_TYPE.get(), windowId);
-        // slot layout...
-    }
-
-    // Shift-click transfer logic
-    @Override
-    public ItemStack transferStackInSlot(PlayerEntity player, int index) {
-        return ItemStack.EMPTY; // or implement slot transfer
+public class MyContainer extends Container {
+    public MyContainer(int windowId, PlayerInventory inv, PacketBuffer extraData) {
+        super(MY_CONTAINER.get(), windowId);
+        // extraData.readBlockPos() 后拿 TE / IItemHandler
     }
 
     @Override
     public boolean canInteractWith(PlayerEntity player) {
-        return true;
+        return player.getDistanceSq(this.pos) <= 64.0D;
     }
 }
 
 // 2. Register ContainerType
 public static final DeferredRegister<ContainerType<?>> CONTAINERS =
-    DeferredRegister.create(ForgeRegistries.CONTAINERS, MOD_ID);
+    new DeferredRegister<>(ForgeRegistries.CONTAINERS, MOD_ID);
 
 public static final RegistryObject<ContainerType<MyContainer>> MY_CONTAINER =
     CONTAINERS.register("my_container",
-        () -> new ContainerType<>(MyContainer::new)
+        () -> IForgeContainerType.create(MyContainer::new)
     );
 ```
 
-## Screen registration (CLIENT ONLY)
+## Screen 注册（仅物理客户端）
+
+`FMLClientSetupEvent` 在 **mod bus**。不要把 `GuiOpenEvent` 当 Screen 注册手段。
 
 ```java
-@Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     @SubscribeEvent
     public static void init(FMLClientSetupEvent event) {
-        ScreenManager.registerFactory(MY_CONTAINER_TYPE.get(), MyScreen::new);
+        ScreenManager.registerFactory(MY_CONTAINER.get(), MyScreen::new);
     }
 }
 ```
@@ -121,9 +109,13 @@ public class ClientSetup {
 ## Container → TileEntity binding
 
 ```java
-// In TileEntity
-public IItemHandler getCapability(Capability<IItemHandler> cap, Direction side) {
-    return handler;
+// In TileEntity（ICapabilityProvider）
+@Override
+public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+    if (cap == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
+        return LazyOptional.of(() -> (T) handler);
+    }
+    return super.getCapability(cap, side);
 }
 
 // In Block
@@ -132,25 +124,12 @@ public boolean onBlockActivated(World world, BlockPos pos, BlockState state, Pla
                                  Hand hand, RayTraceResult hit) {
     if (!world.isRemote) {
         TileEntity tile = world.getTileEntity(pos);
-        if (tile instanceof IItemHandlerProvider) {
+        if (tile instanceof INamedContainerProvider) {
             NetworkHooks.openGui((ServerPlayerEntity) player,
-                new ResourceLocation(MOD_ID, "my_gui"),
-                buf -> buf.writeBlockPos(pos));
+                (INamedContainerProvider) tile, pos);
         }
     }
     return true;
-}
-```
-
-## GUI Handler
-
-```java
-// In mod's GUI handler registry
-@SubscribeEvent
-public static void onGuiOpen(GuiOpenEvent event) {
-    if (event.getGui() != null) {
-        // Handle GUI opening
-    }
 }
 ```
 
@@ -159,5 +138,5 @@ public static void onGuiOpen(GuiOpenEvent event) {
 - ❌ Opening a Container on the server without a registered `ContainerType` → crash
 - ❌ `ScreenManager.registerFactory()` called on server → `FMLClientSetupEvent` already prevents this, but guard with `@OnlyIn(Dist.CLIENT)`
 - ❌ `transferStackInSlot` not implemented → Shift-click does nothing
-- ❌ Modifying world state in `AbstractContainerMenu` constructor → too early, use `onContainerClosed()` and `detectAndSendChanges()`
+- ❌ Modifying world state in `Container` constructor → too early, use `onContainerClosed()` and `detectAndSendChanges()`
 - ❌ Capability handler returning null → must return valid handler or `NullItemHandler`

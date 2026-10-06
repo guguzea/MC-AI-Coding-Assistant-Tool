@@ -1,0 +1,978 @@
+{
+  "slug": "pal",
+  "modId": "playerabilitylib",
+  "id": "authored/lib-player-ability-lib",
+  "role": "api",
+  "source": {
+    "shard": "jsonl",
+    "dirs": [
+      "playerabilitylib"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:26:03.178Z",
+  "versions": {
+    "26.1": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(Player, PlayerAbility)",
+          "revokeFrom(Player, PlayerAbility)",
+          "grants(Player, PlayerAbility)",
+          "isActivelyGranting(Player, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(Player, PlayerAbility, AbilitySource)",
+          "revokeAbility(Player, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, Player, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, Player, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(Player)",
+          "isEnabledFor(Player)",
+          "createTracker(Player)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(ValueOutput)",
+          "load(ValueInput)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.21.9": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(WriteView)",
+          "load(ReadView)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.21.6": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(WriteView)",
+          "load(ReadView)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.21.5": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.21.3": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.21.2": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.21.1": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.21": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.20.6": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.20.5": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.20.4": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.20.3": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.20.2": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.20.1": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    },
+    "1.20": {
+      "packages": [
+        "io.github.ladysnake.pal"
+      ],
+      "classes": [
+        "io.github.ladysnake.pal.AbilitySource",
+        "io.github.ladysnake.pal.AbilityTracker",
+        "io.github.ladysnake.pal.Pal",
+        "io.github.ladysnake.pal.PlayerAbility",
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback",
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback",
+        "io.github.ladysnake.pal.SimpleAbilityTracker",
+        "io.github.ladysnake.pal.VanillaAbilities"
+      ],
+      "methods": {
+        "io.github.ladysnake.pal.AbilitySource": [
+          "getId()",
+          "getPriority()",
+          "grantTo(PlayerEntity, PlayerAbility)",
+          "revokeFrom(PlayerEntity, PlayerAbility)",
+          "grants(PlayerEntity, PlayerAbility)",
+          "isActivelyGranting(PlayerEntity, PlayerAbility)",
+          "compareTo(AbilitySource)",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.AbilityTracker": [],
+        "io.github.ladysnake.pal.Pal": [
+          "grantAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "revokeAbility(PlayerEntity, PlayerAbility, AbilitySource)",
+          "getAbilitySource(String, String)",
+          "getAbilitySource(Identifier)",
+          "getAbilitySource(Identifier, int)",
+          "registerAbility(String, String, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "registerAbility(Identifier, BiFunction<PlayerAbility, PlayerEntity, AbilityTracker>)",
+          "isAbilityRegistered(Identifier)",
+          "provideRegisteredAbility(Identifier)",
+          "onInitialize()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbility": [
+          "getTracker(PlayerEntity)",
+          "isEnabledFor(PlayerEntity)",
+          "createTracker(PlayerEntity)",
+          "getId()",
+          "toString()"
+        ],
+        "io.github.ladysnake.pal.PlayerAbilityEnableCallback": [],
+        "io.github.ladysnake.pal.PlayerAbilityUpdatedCallback": [],
+        "io.github.ladysnake.pal.SimpleAbilityTracker": [
+          "addSource(AbilitySource)",
+          "removeSource(AbilitySource)",
+          "isGrantedBy(AbilitySource)",
+          "getActiveSource()",
+          "refresh(boolean)",
+          "shouldBeEnabled()",
+          "save(NbtCompound)",
+          "load(NbtCompound)",
+          "updateState(boolean)",
+          "sync()",
+          "isEnabled()"
+        ],
+        "io.github.ladysnake.pal.VanillaAbilities": []
+      },
+      "sampleCount": 8
+    }
+  },
+  "classCount": 120,
+  "methodCount": 510
+}

@@ -1,4 +1,4 @@
-﻿---
+---
 description: 00 — 项目结构与构建
 ---
 
@@ -16,6 +16,15 @@ description: 00 — 项目结构与构建
 - `build.gradle` 中声明 `sourceCompatibility = 1.8` 和 `targetCompatibility = 1.8`
 - Gradle Wrapper 版本不低于 **Gradle 4.9**
 - IDE（IDEA / Eclipse）需配置相同的 JDK 版本
+
+> **⚠️ Forge 1.12.2 `scaffold/` 与官方 MDK 存在代差 —— 有意保留，不是缺陷；禁止为了「对齐」去改 scaffold 钉值。**
+> 保留理由：本档 scaffold 钉值已在本仓真机 build 记过账（`pack.meta.json` → `buildVerified: true`，覆盖 `:compileJava` + `:reobfJar`；进游戏后的行为未验），改值会使既有构建账失效。
+> 需要新版工具链：自行调用 `download_official_mdk`（默认 dryRun，只落到 `$MC_SKILL_CACHE`，不写仓库），再把返回值填进**你自己的工程**。
+
+> - Gradle Wrapper：本档 `scaffold/gradle/wrapper/gradle-wrapper.properties:1` → `gradle-4.9-bin` ↔ 官方 MDK `gradle-4.9-bin`（同）
+> - ForgeGradle：本档 `scaffold/build.gradle:7` → `ForgeGradle:2.3-SNAPSHOT` ↔ 官方 MDK `build.gradle:7` → `ForgeGradle:3.+`
+> - Forge：本档 `scaffold/build.gradle:21` + `gradle.properties:6` → `1.12.2-14.23.5.2847` ↔ 官方 MDK `build.gradle:62` → `1.12.2-14.23.5.2859`
+> - mappings：本档 `scaffold/build.gradle:23` + `gradle.properties:7` → `stable_39` ↔ 官方 MDK `build.gradle:26` → `channel: 'snapshot', version: '20171003-1.12'`
 
 ### Gradle 约束
 
@@ -56,7 +65,7 @@ description: 00 — 项目结构与构建
 ### MCP Mappings
 
 - Forge 1.12.2 使用 **MCP SRG** 格式
-- `mappings = 'SRG'` 在 `minecraft` 块中设置
+- `mappings = "stable_39"` 在 `minecraft` 块中设置
 - MCP 映射将混淆的 Minecraft 方法映射为可读名称，如 `func_12345_a` → `getHealth`
 
 ### 项目目录结构（强制规范）
@@ -75,7 +84,7 @@ src/main/java/
         └── ClientProxy.java
 
 src/main/resources/
-├── mcmod.info          # Forge 元数据（必需）
+├── mcmod.info          # 元数据（可选，非必需：仅供主菜单 Mods 按钮展示；useMetadata 默认 false ⇒ 不参与 FML 加载。出处：本档语料 gettingstarted_structuring.md:21/:85）
 ├── pack.mcmeta         # 资源包标识（必需）
 └── assets/
     └── {modid}/       # 资源文件
@@ -99,7 +108,7 @@ IF 这是新项目（没有 build.gradle）
 IF 这是已有项目
   → 读取 gradle.properties 获取版本配置
   → 读取 build.gradle 确认 mappings 和插件配置
-  → 读取 mcmod.info 确认 modId
+  → 若有 mcmod.info 则读取它确认 modId；该文件可选（见上文目录树 :83），缺失时以 @Mod(modid=…) 为准
 
 IF 构建失败且报错涉及版本号
   → 检查 gradle.properties 中的版本是否匹配
@@ -150,7 +159,7 @@ sourceCompatibility = targetCompatibility = 1.8
 minecraft {
     version = minecraft_version
     runDir = "run"
-    mappings = 'SRG'
+    mappings = "stable_39"
     makeObfSourceJar = false
 }
 
@@ -159,7 +168,8 @@ repositories {
 }
 
 dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // FG2：不要写 FG3 的 minecraft "net.minecraftforge:forge:..."；由 apply plugin: 'net.minecraftforge.gradle.forge' 拉 Forge
+    // （裸 'forge' 不可用：FG 2.3 只注册了 net.minecraftforge.gradle.* 描述符）
 }
 
 jar {

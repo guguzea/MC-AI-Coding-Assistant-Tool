@@ -17,7 +17,7 @@ public static void onMessage(MyMessage msg, MessageContext ctx) {
 
 ```java
 public static void onMessage(MyMessage msg, MessageContext ctx) {
-    if (ctx.side == EnumFacing.EnumFacingSide.SERVER) {
+    if (ctx.side == Side.SERVER) {
         ctx.getServerHandler().player.getServerWorld().addScheduledTask(() -> {
             // 修改世界的操作
         });

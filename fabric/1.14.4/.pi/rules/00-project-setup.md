@@ -1,4 +1,4 @@
-﻿---
+---
 description: 00 — 项目结构与构建
 ---
 
@@ -38,9 +38,9 @@ description: 00 — 项目结构与构建
 # 仅重新编译资源文件
 ./gradlew processResources
 
-# 刷新 Loom（修复 mappings 问题后必需执行）
+# 刷新映射后的源码（修复 mappings 问题后执行；任务名以 ./gradlew tasks 为准）
 ./gradlew clean
-./gradlew loom
+./gradlew genSources
 
 # 生成 IDE 项目文件
 ./gradlew idea   # IntelliJ IDEA
@@ -55,8 +55,8 @@ description: 00 — 项目结构与构建
   ```properties
   minecraft_version=1.14.4
   yarn_mappings=1.14.4+build.18
-  loader_version=0.3.2
-  fabric_api_version=0.3.2+build.1
+  loader_version=0.3.7.111
+  fabric_api_version=0.28.5+1.14
   mod_version=1.0.0
   mod_id=examplemod
   maven_group=com.example
@@ -102,7 +102,7 @@ IF 报错包含 "Could not find net.fabricmc:yarn"
 IF 报错包含 "Mixin injection failed"
   → 确认 fabric.mixins.json 格式正确
   → 确认 mixin 包的包名与 fabric.mixins.json 中的 package 一致
-  → 运行 ./gradlew clean loom
+  → 运行 ./gradlew clean genSources
 
 IF 报错包含 "No resource bundling found"
   → 这是正常的（非客户端打包时），可忽略
@@ -123,9 +123,7 @@ plugins {
 version = project.mod_version
 group = project.maven_group
 
-base {
-    archivesName = project.mod_id
-}
+archivesBaseName = project.mod_id
 
 repositories {
     mavenCentral()
@@ -138,7 +136,7 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
     // Fabric API（选择性引入，* 表示兼容版本）
-    modImplementation "net.fabric.sdk:fabric-api:${project.fabric_api_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 processResources {
@@ -192,7 +190,7 @@ jar {
   },
   "mixins": ["examplemod.mixins.json"],
   "depends": {
-    "fabricloader": ">=0.3.2",
+    "fabricloader": ">=0.3.7.111",
     "fabric-api": "*",
     "minecraft": ">=1.14.4",
     "java": ">=8"
@@ -201,7 +199,7 @@ jar {
 }
 ```
 
-- `id` 禁止包含 `-`（用 `_` 替代），必须全小写
+- `id`：全小写；**Fabric / Quilt 允许连字符**（官方示例 `example-mod`），下划线亦可；须与 `fabric.mod.json` 的 `id` 一致
 - `version` 建议与 `gradle.properties` 中的 `mod_version` 保持一致
 - `entrypoints` 中的类必须实现 `ModInitializer` 接口
 - `depends` 中的 `fabricloader`、`minecraft` 是必需依赖

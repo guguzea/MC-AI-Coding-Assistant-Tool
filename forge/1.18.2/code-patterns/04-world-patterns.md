@@ -10,7 +10,7 @@
 ```java
 // 注册（使用 Vanilla Registry）
 public static final DeferredRegister<Biome> BIOMES =
-    DeferredRegister.create(Registries.BIOME, MOD_ID);
+    DeferredRegister.create(ForgeRegistries.BIOMES, MOD_ID);
 
 public static final RegistryObject<Biome> MY_BIOME = BIOMES.register("my_biome",
     () -> new Biome.BiomeBuilder()
@@ -20,12 +20,12 @@ public static final RegistryObject<Biome> MY_BIOME = BIOMES.register("my_biome",
             .waterColor(0x3f76e4)
             .waterFogColor(0x50533)
             .skyColor(0x78a9ff)
-            .grassColor(0x7ed957)
-            .foliageColor(0x60bd3f)
+            .grassColorOverride(0x7ed957)
+            .foliageColorOverride(0x60bd3f)
             .ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE)
             .build())
         .generationSettings(...)
-        .mobSettings(...)
+        .mobSpawnSettings(...)
         .build()
 );
 ```
@@ -48,7 +48,7 @@ int minY = accessor.getMinBuildHeight();  // -64
 ## 自定义结构
 
 ```java
-public class MyStructure extends Structure.StructureSettings {
-    // 继承 StructureSettings 配置生成参数
+public class MyStructure extends StructureFeature<MyStructureConfig> {
+    // 1.18.2：继承 StructureFeature，配置类型经 Codec 泛参注入（1.16 的结构设置嵌套类在本档不存在）
 }
 ```

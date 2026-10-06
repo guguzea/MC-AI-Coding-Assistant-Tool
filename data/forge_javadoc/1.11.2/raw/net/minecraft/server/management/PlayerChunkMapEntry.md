@@ -1,10 +1,43 @@
 ---
 title: "PlayerChunkMapEntry"
-description: ""
+description: "public class PlayerChunkMapEntry extends java.lang.Object"
 package: "net/minecraft/server/management"
 version: "1.11.2"
+forgeBuild: "13.20.0.2228"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.11.2-13.20.0.2228/net/minecraft/server/management/PlayerChunkMapEntry.html"
 sourceType: javadoc
 ---
 
 # PlayerChunkMapEntry
+
+**Inheritance:** java.lang.Object → net.minecraft.server.management.PlayerChunkMapEntry
+
+## Class signature
+
+```java
+public class PlayerChunkMapEntry extends java.lang.Object
+```
+
+## Constructors
+
+- `PlayerChunkMapEntry(PlayerChunkMap mapIn, int chunkX, int chunkZ)`
+
+## Methods
+
+- `void addPlayer(EntityPlayerMP player)`
+- `void blockChanged(int x, int y, int z)`
+- `boolean containsPlayer(EntityPlayerMP player)`
+- `Chunk getChunk()`
+- `double getClosestPlayerDistance()`
+- `ChunkPos getPos()`
+- `boolean hasPlayerMatching(com.google.common.base.Predicate<EntityPlayerMP> predicate)`
+- `boolean hasPlayerMatchingInRange(double range, com.google.common.base.Predicate<EntityPlayerMP> predicate)`
+- `boolean isSentToPlayers()`
+- `boolean providePlayerChunk(boolean canGenerate)`
+- `void removePlayer(EntityPlayerMP player)`
+- `void sendNearbySpecialEntities(EntityPlayerMP player)`
+- `void sendPacket(Packet<?> packetIn)`
+- `boolean sendToPlayers()`
+- `void update()`
+- `void updateChunkInhabitedTime()`

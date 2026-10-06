@@ -1,1 +1,18 @@
 # DirectoryDiscoverer
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.discovery.DirectoryDiscoverer
+
+## Class signature
+
+```java
+public class DirectoryDiscoverer extends java.lang.Object implements ITypeDiscoverer
+```
+
+## Methods
+
+- `java.util.List<ModContainer> discover(ModCandidate candidate, ASMDataTable table)`
+- `void exploreFileSystem(java.lang.String path, java.io.File modDir, java.util.List<ModContainer> harvestedMods, ModCandidate candidate, MetadataCollection mc)`
+
+## Fields
+
+- `DirectoryDiscoverer`

@@ -5,17 +5,18 @@
 ```json
 {
   "pack": {
-    "pack_format": 9,
+    "pack_format": 12,
     "description": "My Datapack"
   }
 }
 ```
 
-| MC 版本 | pack_format |
-|---------|------------|
-| **1.19.4** | **9** |
-| 1.19.3 | 12 |
-| 1.20 - 1.20.1 | 15 |
+| MC 版本 | pack_format（本表 = 数据包） | 官方出处（MDK `pack.mcmeta`，sha256 见 `mcp-server/data/mdk-checksums.json`） |
+|---------|------------|----------|
+| **1.19.3–1.19.4** | **12** | 官方 1.19.4-45.4.0 MDK `src/main/resources/pack.mcmeta` 即 `forge:server_data_pack_format: 12`；同文件 `pack_format: 13` 是**资源包**号。1.19.3 的单独值本仓无一手证据（MDK 与语料均只覆盖 1.19.4） |
+| 1.20 - 1.20.1 | 15 | 官方 1.20.1-47.4.10 MDK `pack.mcmeta` = 15 |
+
+> 9 是 **1.18.x 的数据包号**（MDK `forge:data_pack_format: 9`），不是 1.19.4 的；本表原写 1.19.4 = 9 属错行。
 
 ## 目录结构
 
@@ -123,7 +124,7 @@ data/<namespace>/
 ## 常见错误
 
 - ❌ namespace 包含大写字母（`ExampleMod:stone` → 改为 `examplemod:stone`）
-- ❌ pack_format 版本错误（1.19.4 用 9，不是 12 或 15）
+- ❌ pack_format 版本错误（1.19.4 数据包用 12、资源包用 13，不是 9 或 15）
 - ❌ `functions/` 中 mcfunction 文件含有空行或多余空格
 - ❌ `tags/items/` 中的值使用了物品 ID 但格式错误（应为 `namespace:item_name`）
 - ❌ `loot_tables` 路径错误：应放在 `data/{namespace}/loot_tables/` 下，不是 `data/{namespace}/`

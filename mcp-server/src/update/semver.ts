@@ -15,20 +15,21 @@ export function stripV(tag: string): string {
 }
 
 export function looksLikePrereleaseTag(tag: string): boolean {
-  const t = stripV(tag).toLowerCase();
-  if (t.includes("-")) return true;
-  return /\b(alpha|beta|rc|pre|preview|snapshot)\b/.test(t);
+  const t = stripV(tag);
+  if (/-data-refresh$/i.test(t)) return false;
+  if (/-\d*[a-zA-Z]/.test(t)) return true;
+  return /\b(alpha|beta|rc|pre|preview|snapshot)\b/i.test(t);
 }
 
 /** Parse 1.2.3, 1.2.3-alpha.1, etc. Returns null if not semver-like. */
 export function parseSemver(tag: string): ParsedSemver | null {
   const raw = stripV(tag);
-  const m = raw.match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
+  const m = raw.match(/^(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
   if (!m) return null;
   return {
     major: Number(m[1]),
     minor: Number(m[2]),
-    patch: Number(m[3]),
+    patch: m[3] !== undefined ? Number(m[3]) : 0,
     prerelease: m[4] ? m[4].split(".") : [],
     raw,
   };
@@ -66,10 +67,41 @@ export function compareSemver(a: string, b: string): number | null {
 
 /**
  * True if remote is newer than local.
- * Unparsable: string inequality (and remote not filtered as prerelease elsewhere).
+ * Unparsable tags are not treated as newer (avoid false-positive updates).
  */
 export function isNewer(remoteTag: string, localVersion: string): boolean {
   const cmp = compareSemver(remoteTag, localVersion);
   if (cmp !== null) return cmp > 0;
-  return stripV(remoteTag) !== stripV(localVersion);
+  return false;
+}
+
+export type GitDescribeVsRemote = "ahead" | "equal" | "behind" | "unknown";
+
+/**
+ * Compare `git describe --tags --always` with a remote release tag.
+ * `V1.0.4-12-gabcdef` is ahead of `V1.0.4`; exact tag is equal.
+ */
+export function gitDescribeVsRemote(
+  describe: string | undefined,
+  remoteTag: string,
+): GitDescribeVsRemote {
+  if (!describe?.trim() || !remoteTag?.trim()) return "unknown";
+  const d = describe.trim();
+
+  const describeMatch = d.match(/^(.*)-(\d+)-g[0-9a-f]+$/i);
+  if (describeMatch) {
+    const tagPart = describeMatch[1];
+    const commits = Number(describeMatch[2]);
+    const cmp = compareSemver(tagPart, remoteTag);
+    if (cmp === null) return "unknown";
+    if (cmp > 0) return "ahead";
+    if (cmp < 0) return "behind";
+    return commits > 0 ? "ahead" : "equal";
+  }
+
+  const cmp = compareSemver(d, remoteTag);
+  if (cmp === null) return "unknown";
+  if (cmp > 0) return "ahead";
+  if (cmp === 0) return "equal";
+  return "behind";
 }

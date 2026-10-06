@@ -1,0 +1,141 @@
+{
+  "slug": "caelus",
+  "modId": "caelus",
+  "id": "authored/lib-caelus",
+  "role": "api",
+  "source": {
+    "shard": "jsonl",
+    "dirs": [
+      "caelus"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:25:17.820Z",
+  "versions": {
+    "3.2.0_1.20.1": {
+      "packages": [
+        "top.theillusivec4.caelus",
+        "top.theillusivec4.caelus.api",
+        "top.theillusivec4.caelus.common",
+        "top.theillusivec4.caelus.common.network"
+      ],
+      "classes": [
+        "top.theillusivec4.caelus.api.CaelusApi",
+        "top.theillusivec4.caelus.api.RenderCapeEvent",
+        "top.theillusivec4.caelus.Caelus",
+        "top.theillusivec4.caelus.common.CaelusApiImpl",
+        "top.theillusivec4.caelus.common.network.CaelusNetwork",
+        "top.theillusivec4.caelus.common.network.CPacketFlight"
+      ],
+      "methods": {
+        "top.theillusivec4.caelus.api.CaelusApi": [
+          "getInstance()",
+          "getModId()",
+          "getFlightAttribute()",
+          "getElytraModifier()",
+          "canFallFly(LivingEntity)",
+          "canFly(LivingEntity)"
+        ],
+        "top.theillusivec4.caelus.api.RenderCapeEvent": [],
+        "top.theillusivec4.caelus.Caelus": [],
+        "top.theillusivec4.caelus.common.CaelusApiImpl": [
+          "getModId()",
+          "getFlightAttribute()",
+          "getElytraModifier()",
+          "canFallFly(LivingEntity)",
+          "canFly(LivingEntity)"
+        ],
+        "top.theillusivec4.caelus.common.network.CaelusNetwork": [
+          "setup()",
+          "sendFlightC2S()"
+        ],
+        "top.theillusivec4.caelus.common.network.CPacketFlight": [
+          "encode(CPacketFlight, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(CPacketFlight, Supplier<Context>)"
+        ]
+      },
+      "sampleCount": 6
+    },
+    "1.20.4": {
+      "packages": [
+        "top.theillusivec4.caelus",
+        "top.theillusivec4.caelus.api",
+        "top.theillusivec4.caelus.common",
+        "top.theillusivec4.caelus.common.network",
+        "top.theillusivec4.caelus.common.registry",
+        "top.theillusivec4.caelus.platform",
+        "top.theillusivec4.caelus.platform.services"
+      ],
+      "classes": [
+        "top.theillusivec4.caelus.api.CaelusApi",
+        "top.theillusivec4.caelus.api.RenderCapeEvent",
+        "top.theillusivec4.caelus.CaelusConstants",
+        "top.theillusivec4.caelus.CaelusForgeMod",
+        "top.theillusivec4.caelus.common.CaelusApiImpl",
+        "top.theillusivec4.caelus.common.CaelusEvents",
+        "top.theillusivec4.caelus.common.network.CaelusNetwork",
+        "top.theillusivec4.caelus.common.network.CPacketFlight",
+        "top.theillusivec4.caelus.common.registry.RegistryObject",
+        "top.theillusivec4.caelus.common.registry.RegistryProvider",
+        "top.theillusivec4.caelus.platform.services.CaelusForge",
+        "top.theillusivec4.caelus.platform.services.CaelusForgeRegistry",
+        "top.theillusivec4.caelus.platform.services.ICaelusPlatform",
+        "top.theillusivec4.caelus.platform.services.IRegistryFactory",
+        "top.theillusivec4.caelus.platform.Services"
+      ],
+      "methods": {
+        "top.theillusivec4.caelus.api.CaelusApi": [
+          "getInstance()",
+          "getModId()",
+          "getFlightAttribute()",
+          "getElytraModifier()",
+          "canFallFly(LivingEntity)",
+          "canFly(LivingEntity)"
+        ],
+        "top.theillusivec4.caelus.api.RenderCapeEvent": [],
+        "top.theillusivec4.caelus.CaelusConstants": [],
+        "top.theillusivec4.caelus.CaelusForgeMod": [],
+        "top.theillusivec4.caelus.common.CaelusApiImpl": [
+          "setup()",
+          "getModId()",
+          "getFlightAttribute()",
+          "getElytraModifier()",
+          "canFallFly(LivingEntity)",
+          "canFly(LivingEntity)"
+        ],
+        "top.theillusivec4.caelus.common.CaelusEvents": [
+          "livingTick(LivingEntity)"
+        ],
+        "top.theillusivec4.caelus.common.network.CaelusNetwork": [
+          "setup()"
+        ],
+        "top.theillusivec4.caelus.common.network.CPacketFlight": [
+          "encode(CPacketFlight, FriendlyByteBuf)",
+          "decode(FriendlyByteBuf)",
+          "handle(ServerPlayer)"
+        ],
+        "top.theillusivec4.caelus.common.registry.RegistryObject": [],
+        "top.theillusivec4.caelus.common.registry.RegistryProvider": [],
+        "top.theillusivec4.caelus.platform.services.CaelusForge": [
+          "canFly(ItemStack, LivingEntity)",
+          "sendFlightPacket()",
+          "canRenderCape(Player)"
+        ],
+        "top.theillusivec4.caelus.platform.services.CaelusForgeRegistry": [
+          "create(ResourceKey<? extends Registry<T>>, String)"
+        ],
+        "top.theillusivec4.caelus.platform.services.ICaelusPlatform": [],
+        "top.theillusivec4.caelus.platform.services.IRegistryFactory": [
+          "create(Registry<T>, String)"
+        ],
+        "top.theillusivec4.caelus.platform.Services": [
+          "load(Class<T>)"
+        ]
+      },
+      "sampleCount": 30
+    }
+  },
+  "classCount": 21,
+  "methodCount": 39
+}

@@ -34,12 +34,12 @@ forge-1.19.4-mod/
 ```properties
 # ---- Minecraft / Forge 版本（必须与 Forge 版本匹配）----
 minecraft_version=1.19.4
-forge_version=43.2.0
+forge_version=45.4.0
 
 # ---- Mappings ----
 # parchment: 社区映射（有参数名和 javadoc，推荐用于开发）
 mapping_channel=parchment
-mapping_version=1.19.4-2023.04.04
+mapping_version=2023.06.26-1.19.4
 
 # ---- Mod 元数据 ----
 mod_id=examplemod          # 全部小写，禁止含 `-`
@@ -66,8 +66,8 @@ public static final DeferredRegister<Block> BLOCKS = ...;  // 已存在
 
 // 在 RegistryObject 声明区域添加：
 public static final RegistryObject<Block> MY_BLOCK = BLOCKS.register("my_block",
-    () -> new Block(BlockBehaviour.Properties.of()
-        .mapColor(MapColor.WOOD)
+    () -> new Block(BlockBehaviour.Properties.of(Material.STONE)
+        .color(MaterialColor.WOOD)
         .strength(2.0f)
     )
 );
@@ -86,8 +86,10 @@ public static final DeferredRegister<Item> ITEMS = ...;  // 已存在
 
 // 在 RegistryObject 声明区域添加：
 public static final RegistryObject<Item> MY_ITEM = ITEMS.register("my_item",
-    () -> new Item(new Item.Properties().tab(CreativeModeTab.TAB_MISC))
+    () -> new Item(new Item.Properties())
 );
+// 创造标签：本档 Item.Properties 没有 tab()，注册后在
+// modEventBus 的 CreativeModeTabEvent.BuildContents 里 accept（见 code-patterns/02-item-patterns.md）
 ```
 
 ### 添加自定义实体
@@ -97,7 +99,7 @@ public static final RegistryObject<Item> MY_ITEM = ITEMS.register("my_item",
 public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
     DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
 
-// 注册实体类型（注意：1.19.4 使用 MobCategory，1.20.7+ 使用 SpawnGroup）
+// 注册实体类型（Forge / Mojmap：MobCategory。Yarn 的 SpawnGroup 不要抄进本档）
 public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPES.register("my_entity",
     () -> EntityType.Builder.of(MyEntity::new, MobCategory.CREATURE)
         .sized(0.6f, 1.8f)
@@ -147,10 +149,10 @@ public static final RegistryObject<Item> MY_BLOCK_ITEM = ITEMS.register("my_bloc
 
 ```properties
 # ❌ 错误：在 gradle.properties 中
-forge_version=43.2.0
+forge_version=45.4.0
 
 # build.gradle 中
-minecraft "net.minecraftforge:forge:1.19.4-43.2.0"  # ❌ 硬编码
+minecraft "net.minecraftforge:forge:1.19.4-45.4.0"  # ❌ 硬编码
 
 # ✅ 正确：引用 gradle.properties 属性
 minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
@@ -218,7 +220,14 @@ side="BOTH"                 # 加载侧：BOTH / CLIENT / SERVER
 
 ## 版本注意事项（1.19.4）
 
-- **MobCategory**：1.19.4 使用 `MobCategory` 作为生物分类枚举，1.20.7+ 重命名为 `SpawnGroup`
-- **pack_format**：1.19.4 的资源包/数据包格式为 `9`
-- **Parchment 映射**：`mapping_channel=parchment`，`mapping_version=1.19.4-2023.04.04`
-- **Forge 版本**：`43.2.0`（对应 Minecraft 1.19.4）
+- **MobCategory**：1.19.4 Forge / Mojmap 用 `MobCategory`。`SpawnGroup` 是 Yarn 名，Forge / Mojmap 各版本都没有这个类，本档更不存在所谓「重命名」
+- **pack_format**：1.19.4 数据包为 `12`、资源包为 `13`
+- **Parchment 映射**：`mapping_channel=parchment`，`mapping_version=2023.06.26-1.19.4`
+- **Forge 版本**：`45.4.0`（对应 Minecraft 1.19.4）
+
+## 兼容声明（钉值）
+
+- 本目录 `gradle.properties` / `build.gradle` 里的版本钉值随 modloader 与工具链演进，**可能过期或与最新构建不兼容**。实测例：`fabric-language-kotlin` 1.14.1 要求 `fabricloader >=0.19.5`，而某档钉 0.19.3 时 `runClient` 在依赖解析阶段直接拒启（`Incompatible mods found!`，无崩溃报告）。
+- **钉值仅供参考，一律以实际解析结果与该 loader / 库的官方发布为准**；引用前按当前 maven / Modrinth 事实核对。
+- 发现钉值过期或有误，请提 issue：<https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues>
+

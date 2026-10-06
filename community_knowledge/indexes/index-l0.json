@@ -1,6 +1,48 @@
 {
   "version": 1,
+  "generatedAt": "2026-10-01T14:01:32.316Z",
   "entries": [
+    {
+      "id": "authored/addon-dev-workflow",
+      "label": "附属模组（Addon）开发工作流",
+      "path": "authored/addon-dev-workflow.md",
+      "url": "",
+      "tags": [
+        "addon",
+        "附属",
+        "dependency",
+        "fg-deobf",
+        "mods-toml",
+        "ordering",
+        "api",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "给既有模组写附属的端到端套路：先决策「硬前置附属 vs 可选集成」；构建期挂宿主（FG fg.deobf / MDG·NG 自动重映射 / 26.1+ 免 deobf 三种记法）；mods.toml 声明 ordering=AFTER 与版本区间策略；只用宿主公开 API；多宿主版本测试矩阵。",
+      "mcHint": "思路全版本通用；构建记法按 FG≤1.20.4 / 1.20.5+MDG·NG / 26.1+ 三段区分"
+    },
+    {
+      "id": "authored/bedrock-script-api-primer",
+      "label": "基岩版 Script API 入门要点（@minecraft/server）",
+      "path": "authored/bedrock-script-api-primer.md",
+      "url": "",
+      "tags": [
+        "bedrock",
+        "script-api",
+        "javascript",
+        "typescript",
+        "manifest",
+        "system-run",
+        "world",
+        "addon"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "manifest 加 script 模块与 @minecraft/server 依赖；world/system 核心类；tick 循环与 % 200 调度；spawnEntity/dimension.id；热重载 /reload；版本锁定陷阱（依赖 version 决定可用 API）；TypeScript 工具链价值。",
+      "mcHint": "stable 线（示例 @minecraft/server 1.5.0 / min_engine 1.20.30；模块版本随游戏更新）"
+    },
     {
       "id": "authored/blockentity-persist-ticker",
       "label": "BlockEntity 持久化与 Ticker 接入",
@@ -33,7 +75,7 @@
       "sourceKind": "authored",
       "priority": "⭐",
       "summary": "三类日志、crash 文件名 KIND、加载期/运行期常见症状；配合 crash_analyze 与 search_community_docs。",
-      "mcHint": ""
+      "mcHint": "全版本通用（日志路径随 loader 略有差异）"
     },
     {
       "id": "authored/creative-tabs-1.20",
@@ -67,7 +109,201 @@
       "sourceKind": "authored",
       "priority": "⭐",
       "summary": "三种引入他模方式；CurseMaven 坐标；compileOnly vs runtimeOnly vs implementation；fg.deobf；含 Mixin 的依赖注意。",
-      "mcHint": ""
+      "mcHint": "Forge 1.12.2–1.20.4（CurseMaven / fg.deobf）"
+    },
+    {
+      "id": "authored/custom-commands-brigadier",
+      "label": "自定义命令（Brigadier）注册与参数树",
+      "path": "authored/custom-commands-brigadier.md",
+      "url": "",
+      "tags": [
+        "commands",
+        "brigadier",
+        "RegisterCommandsEvent",
+        "literal",
+        "argument",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "RegisterCommandsEvent 注册；literal/argument 树、executes 与返回码；常用 ArgumentType 与 suggestion；权限 requires；服务端执行与 sendSuccess lambda；PlayerEvent.Clone 持久化配合。",
+      "mcHint": "1.20.1+（NeoForge 同构，事件类换 net.neoforged 包）"
+    },
+    {
+      "id": "authored/custom-dimension-and-biomes",
+      "label": "自定义维度与生物群系（DimensionType / LevelStem / TerraBlender）",
+      "path": "authored/custom-dimension-and-biomes.md",
+      "url": "",
+      "tags": [
+        "worldgen",
+        "dimension",
+        "dimension-type",
+        "level-stem",
+        "biome",
+        "terrablender",
+        "multi-noise",
+        "datagen",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "维度两层：dimension_type（天空/光照/怪物刷怪规则，26.x 起环境属性+timelines）+ LevelStem（噪声生成器 + Fixed/MultiNoise 生物源）；datagen bootstrap 写法；主世界/下界加群系用 TerraBlender Region 气候参数叠加；末地用 EndBiomeRegistry；传送门需自写 teleporter。",
+      "mcHint": "26.X 课程分支 75/76 核对；1.20.x 同构但 dimension_type 无 attributes/timelines 新字段"
+    },
+    {
+      "id": "authored/custom-fluid-neoforge",
+      "label": "自定义流体（FluidType + BaseFlowingFluid + 桶/方块）",
+      "path": "authored/custom-fluid-neoforge.md",
+      "url": "",
+      "tags": [
+        "fluid",
+        "FluidType",
+        "BaseFlowingFluid",
+        "bucket",
+        "LiquidBlock",
+        "neoforge",
+        "client-extension"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "NeoForge 流体三层：FluidType 注册（NeoForgeRegistries.FLUID_TYPES）；BaseFlowingFluid.Source/Flowing 共享 Properties（挂 block/bucket）；流体方块与桶物品；IClientFluidTypeExtensions 客户端贴图/雾色；still/flowing 双注册与 JSON 贴图。",
+      "mcHint": "NeoForge 1.20.5+/26.X（26.X 分支 62-fluids 核对）；Forge 同构"
+    },
+    {
+      "id": "authored/custom-mob-entity-pipeline",
+      "label": "自定义生物全链路（EntityType → 属性/AI → 渲染器）",
+      "path": "authored/custom-mob-entity-pipeline.md",
+      "url": "",
+      "tags": [
+        "entity",
+        "mob",
+        "EntityType",
+        "PathfinderMob",
+        "attributes",
+        "goals",
+        "renderer",
+        "renderstate",
+        "spawn-egg",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "EntityType 注册与 sized 碰撞箱；PathfinderMob 子类 registerGoals AI 优先级、createAttributes 静态工厂；EntityAttributeCreationEvent 绑定属性；渲染器两代模式（1.21.x render() vs 26.x RenderState/submit）；AnimationState 动画；刷怪蛋与生成。",
+      "mcHint": "NeoForge（1.21.x 与 26.X 两套渲染器均已核对）；Forge 同构"
+    },
+    {
+      "id": "authored/data-attachments-vs-alternatives",
+      "label": "数据附件（Data Attachment）与持久化选型（NeoForge 1.20.5+）",
+      "path": "authored/data-attachments-vs-alternatives.md",
+      "url": "",
+      "tags": [
+        "attachment",
+        "dataattachment",
+        "codec",
+        "serialize",
+        "sync",
+        "neoforge",
+        "persistence",
+        "entity-data"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "AttachmentType 注册（builder + 默认值 + Codec.serialize + 可选 sync）；挂在 Entity/BlockEntity/Chunk/Level/ItemStack；getData/hasData/setData/removeData；与 SavedData、persistentData、Data Components 的选型边界。",
+      "mcHint": "NeoForge 1.20.5+/1.21（26.X 课程源码核实）"
+    },
+    {
+      "id": "authored/enchantments-datadriven-121",
+      "label": "1.21+ 数据驱动附魔（Enchantment 效果组件 + 自定义 Effect）",
+      "path": "authored/enchantments-datadriven-121.md",
+      "url": "",
+      "tags": [
+        "enchantment",
+        "data-driven",
+        "datagen",
+        "EnchantmentEffectComponents",
+        "POST_ATTACK",
+        "codec",
+        "neoforge",
+        "1.21"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "1.21 起附魔没有 Java 类：ResourceKey+BootstrapContext datagen 定义；definition（支持物品/权重/费用/槽位）；withEffect 挂效果组件；自定义效果=实现 EnchantmentEntityEffect 的 record 注册 MapCodec；生成 JSON 结构解读。",
+      "mcHint": "1.21+/26.x（26.X 分支 59-enchantments 核对）"
+    },
+    {
+      "id": "authored/fabric-26.2-overview",
+      "label": "Fabric 26.2 概述（官方博客摘录）",
+      "path": "authored/fabric-26.2-overview.md",
+      "url": "https://fabricmc.net/2026/06/15/262.html",
+      "tags": [
+        "26.2",
+        "fabric",
+        "loom",
+        "vulkan",
+        "porting"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Loom 1.17 / Gradle 9.5.1；Vulkan 实验后端；BlockIds DataGen；gui.setScreen。短文不是 API 规范。",
+      "mcHint": "Fabric 26.2"
+    },
+    {
+      "id": "authored/fabric-commands-and-oregen",
+      "label": "Fabric 命令注册与矿物生成（FAPI 写法）",
+      "path": "authored/fabric-commands-and-oregen.md",
+      "url": "",
+      "tags": [
+        "fabric",
+        "commands",
+        "CommandRegistrationCallback",
+        "BiomeModifications",
+        "worldgen",
+        "oregen",
+        "datagen"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Fabric 侧与 Forge 系的差异点：CommandRegistrationCallback.EVENT 三参数注册；BiomeModifications.addFeature + BiomeSelectors 挂矿/树；ConfiguredFeature/PlacedFeature bootstrap 与 datagen（FabricDynamicRegistryProvider / DataGeneratorEntrypoint）。",
+      "mcHint": "Fabric API 0.9x+/1.20+；文档核对于当前版"
+    },
+    {
+      "id": "authored/fabric-networking-payloads",
+      "label": "Fabric 网络包（CustomPacketPayload / PayloadTypeRegistry）",
+      "path": "authored/fabric-networking-payloads.md",
+      "url": "",
+      "tags": [
+        "fabric",
+        "networking",
+        "payload",
+        "ServerPlayNetworking",
+        "ClientPlayNetworking",
+        "PacketCodec",
+        "PlayerLookup"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Fabric 侧网络：record 实现 CustomPacketPayload（与 NeoForge 同构）；PayloadTypeRegistry 注册编解码；ServerPlayNetworking/ClientPlayNetworking 收发；PlayPayloadHandler 的 context.player().server 判端；PlayerLookup 按追踪发 S2C；服务端校验惯例。",
+      "mcHint": "Fabric API ≥0.92 / MC 1.20.5+（官方文档当前版核对）；旧 ChannelBuf 风格见存档版文档"
+    },
+    {
+      "id": "authored/fabric-saveddata-persistent-state",
+      "label": "Fabric 世界数据持久化（SavedData / 旧 PersistentState）",
+      "path": "authored/fabric-saveddata-persistent-state.md",
+      "url": "",
+      "tags": [
+        "fabric",
+        "saveddata",
+        "persistent-state",
+        "codec",
+        "DimensionDataStorage",
+        "world-data"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Fabric 侧世界级持久化：新 API SavedData+SavedDataType+Codec+computeIfAbsent（与 NeoForge 同构）；旧教程 PersistentState/Yarn 名对照；setDirty 落盘；Global World Data 概念；Yarn 与 Mojmap 命名差异提醒。",
+      "mcHint": "新 API：1.21.x/26.x docs；旧 PersistentState 见 Yarn ≤1.21 教程"
     },
     {
       "id": "authored/forge-dev-env-pitfalls",
@@ -89,6 +325,92 @@
       "mcHint": "1.20.1+"
     },
     {
+      "id": "authored/forge-event-system-practices",
+      "label": "Forge 事件系统实务（双总线、订阅方式与常见坑）",
+      "path": "authored/forge-event-system-practices.md",
+      "url": "",
+      "tags": [
+        "events",
+        "SubscribeEvent",
+        "EventBus",
+        "EventBusSubscriber",
+        "lifecycle",
+        "enqueueWork",
+        "IMC",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Forge 事件系统实务：双总线分工（Mod 总线管初始化/Forge 总线管运行期）；订阅三式（实例手动注册、@Mod.EventBusSubscriber 自动、bus 参数选总线）；生命周期事件并行与 enqueueWork 回主线程；IMC 跨模组；泛型事件监听父类收全部子类；Event 基类 cancel/phase。",
+      "mcHint": "锚定 Forge 1.18–1.20.x 双总线形态（社区教程 post/2571 全文核实；许可为第三态：帖内无逐帖显式声明、站级默认 BY-NC-SA 3.0 适用；本文为自写综述、未复制原文表达）；NeoForge 新版形态有差异，以当档文档为准"
+    },
+    {
+      "id": "authored/forge-simplechannel-networking",
+      "label": "Forge SimpleChannel 网络（≤1.20.4 主流写法）",
+      "path": "authored/forge-simplechannel-networking.md",
+      "url": "",
+      "tags": [
+        "networking",
+        "simplechannel",
+        "NetworkRegistry",
+        "registerMessage",
+        "enqueueWork",
+        "forge",
+        "1.20.1"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "1.8–1.20.4 的 SimpleChannel 全套路（**非 26.x**）：NetworkRegistry.newSimpleChannel；enqueueWork；S2C 用 DistExecutor.runWhenOn 隔离客户端类。26.x 改 FMLLoader.getDist() / client 源集，不要把 DistExecutor 当 26.x 首选。",
+      "mcHint": "Forge 1.13–1.20.4（官方文档 1.20.1 版原文核对）；1.12 及以前是 SimpleNetworkWrapper"
+    },
+    {
+      "id": "authored/global-loot-modifiers",
+      "label": "全局战利品修改器（Global Loot Modifiers）",
+      "path": "authored/global-loot-modifiers.md",
+      "url": "",
+      "tags": [
+        "loot",
+        "glm",
+        "global-loot-modifier",
+        "LootModifier",
+        "codec",
+        "datagen",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "GLM 用途与两层结构：serializer 注册（MapCodec<? extends IGlobalLootModifier>）+ JSON 条目；继承 LootModifier（codecStart + conditions）；order 文件 global_loot_modifiers.json 的 entries/replace；典型场景（怪物掉落追加、结构箱注入、掉落替换）。",
+      "mcHint": "NeoForge（26.X 分支 35-global-loot-modifiers 核对）；Forge 1.18+ 同构"
+    },
+    {
+      "id": "authored/ingame-playtest-automation",
+      "label": "游戏内自动游玩测试（agent 驱动与观察）",
+      "path": "authored/ingame-playtest-automation.md",
+      "url": "",
+      "tags": [
+        "testing",
+        "playtest",
+        "agent",
+        "bridge",
+        "driver",
+        "screenshot",
+        "gametest",
+        "in-game",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt",
+        "bedrock",
+        "legacy",
+        "hitl"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "补 mc-ingame-iterate 缺的\"进世界→驱动→观察→回灌\"段。候选仓库与许可、driver 规范与坑位、全平台降级矩阵、受控启动治理；路线已定 = 借现成桥（BlackBoxPro，MIT，HTTP 直驱）为默认、进程内 driver 为备用（as-of 2026-09-29）。",
+      "mcHint": "全平台口径；现代 Java 档（Forge 1.17.1+ / NeoForge / Fabric / Quilt）可做进程内驱动，老加载器与基岩按矩阵降级；概念部分与版本无关"
+    },
+    {
       "id": "authored/itemhandler-capability",
       "label": "机器对外暴露 IItemHandler（Capability）",
       "path": "authored/itemhandler-capability.md",
@@ -108,59 +430,1042 @@
       "mcHint": "1.20.1+"
     },
     {
-      "id": "authored/lib-architectury",
-      "label": "authored/lib-architectury",
-      "path": "authored/lib-architectury.md",
+      "id": "authored/jigsaw-structure-generation",
+      "label": "Jigsaw 结构生成（structure / structure_set / template_pool 三件套）",
+      "path": "authored/jigsaw-structure-generation.md",
       "url": "",
-      "tags": [],
+      "tags": [
+        "worldgen",
+        "structure",
+        "jigsaw",
+        "template-pool",
+        "structure-set",
+        "nbt",
+        "datapack",
+        "neoforge"
+      ],
       "sourceKind": "authored",
       "priority": "⭐",
-      "summary": "同一套逻辑要同时发 Forge/Fabric（及 NeoForge）时。先做平台分析再脚手架。",
-      "mcHint": ""
+      "summary": "纯数据包做法：结构 NBT 模板 + worldgen/structure（jigsaw 入口）+ structure_set（random_spread 分布 salt/spacing/separation）+ template_pool（元素池与 fallback）；has_structure 生物群系标签；spawn_overrides；terrain_adaptation；processors 与 projection。",
+      "mcHint": "1.19+/1.20+/1.21+/26.x（26.X 课程分支 73/74 核对，纯 JSON 无需 Java）"
+    },
+    {
+      "id": "authored/legacy-forge-1.7.10-1.12.2-practices",
+      "label": "老版本 Forge（1.7.10 / 1.12.2）实务差异",
+      "path": "authored/legacy-forge-1.7.10-1.12.2-practices.md",
+      "url": "",
+      "tags": [
+        "legacy",
+        "forge",
+        "1.7.10",
+        "1.12.2",
+        "RegistryEvent",
+        "GameRegistry",
+        "MCP",
+        "SRG",
+        "tutorial"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "与现代版的关键差异：GameRegistry/RegistryEvent 注册、无 DeferredRegister 时代写法；MCP/SRG 映射环境；资源目录 assets 结构不变但模型系统 1.8/1.13 分水岭；教程资源推荐与「别拿新文档补老工程」警告。",
+      "mcHint": "1.7.10 / 1.12.2"
+    },
+    {
+      "id": "authored/legacy-mod-patching",
+      "label": "停更模组修补工作流（数据层 → Mixin 侧载 → Recaf 字节码）",
+      "path": "authored/legacy-mod-patching.md",
+      "url": "",
+      "tags": [
+        "patching",
+        "recaf",
+        "bytecode",
+        "decompile",
+        "abandoned-mod",
+        "legacy",
+        "maintenance",
+        "forge",
+        "fabric"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "模组作者停更后的自救路线：先查他改配置/数据包的可行性；再 KubeJS/CrT/Mixin 侧载；最后才对 jar 动字节码（Recaf/创可贴流）。判断停更、反编译定位、补丁边界、许可红线（MIT 可 fork 再发布；自用补丁 vs 再分发）、宿主版本升级的成本。",
+      "mcHint": "全版本通用；Recaf 系通用字节码工具（MIT），配 Minecraft 模组时代无关"
+    },
+    {
+      "id": "authored/lib-architectury",
+      "label": "Architectury 跨加载器抽象要点",
+      "path": "authored/lib-architectury.md",
+      "url": "",
+      "tags": [
+        "architectury",
+        "multiloader",
+        "expectplatform",
+        "common",
+        "forge",
+        "fabric",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "一码多端抽象层（9170 万下载，F/Forge/Neo/Quilt 1.16.5-26.2），@ExpectPlatform + common 源集纪律 + 90+ 事件钩子，配合 Architectury Loom/Plugin；与 Balm 二选一。",
+      "mcHint": "1.16.5-26.2"
+    },
+    {
+      "id": "authored/lib-balm",
+      "label": "Balm 跨平台抽象层集成要点",
+      "path": "authored/lib-balm.md",
+      "url": "",
+      "tags": [
+        "balm",
+        "cross-platform",
+        "abstraction",
+        "waystones",
+        "comforts",
+        "forge",
+        "fabric",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Blay 的跨加载器抽象层（5420 万下载，F/Forge/Neo 1.18-26.2，零第三方依赖）。Waystones/Comforts 等 Blay 20+ 模组共用；注册/事件/网络/配置/按键等抽象，跟随 Blay 生态的一码多端方案。",
+      "mcHint": "1.18-26.2"
+    },
+    {
+      "id": "authored/lib-bookshelf",
+      "label": "Bookshelf（Darkhax）共享库要点",
+      "path": "authored/lib-bookshelf.md",
+      "url": "",
+      "tags": [
+        "bookshelf",
+        "darkhax",
+        "bookshelf-lib",
+        "shared-lib",
+        "enchantment-descriptions",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Darkhax 全家桶共享库（Modrinth 4230 万、CF 3.94 亿下载）。Enchantment Descriptions、Botany Pots、Tips 等的共同前置；⚠️ Modrinth 上 bookshelf 是 Spigot 插件，Darkhax 库的 slug 是 bookshelf-lib。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-caelus",
+      "label": "Caelus API 鞘翅飞行抽象集成要点",
+      "path": "authored/lib-caelus.md",
+      "url": "",
+      "tags": [
+        "caelus",
+        "elytra",
+        "flight",
+        "attribute",
+        "forge",
+        "fabric",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "将鞘翅飞行抽象为实体属性的 API（690 万下载，三端窗口各异：Forge 1.13.2-1.21.1 / NeoForge 1.20-1.21.5 / Fabric 仅 1.16.4-1.17.1），支持自定义飞行能力。⚠️ 26.x 新版号未跟进（全览 §五 陷阱 8），选依赖注意版本窗口。",
+      "mcHint": "平台窗口不同 —— Forge 1.13.2-1.21.1 / NeoForge 1.20-1.21.5 / Fabric 1.16.4-1.17.1（26.x 无构建）"
+    },
+    {
+      "id": "authored/lib-cca",
+      "label": "Cardinal Components API (CCA) 数据附加要点",
+      "path": "authored/lib-cca.md",
+      "url": "",
+      "tags": [
+        "cca",
+        "cardinal-components",
+        "data-attachment",
+        "fabric",
+        "quilt",
+        "ladysnake"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Fabric/Quilt 给实体/方块/区块/世界挂数据的标准方案（1420 万，1.18-26.2），ASM 生成扩展。Ladysnake 生态基石（Impersonate/PAL 依赖）。1.20.5+ 部分场景可被原版 Data Component/Attachment 替代。",
+      "mcHint": "1.18-26.2"
     },
     {
       "id": "authored/lib-cloth-config",
-      "label": "authored/lib-cloth-config",
+      "label": "Cloth Config 配置库集成要点",
       "path": "authored/lib-cloth-config.md",
       "url": "",
-      "tags": [],
+      "tags": [
+        "cloth-config",
+        "config",
+        "gui",
+        "client",
+        "modmenu",
+        "fabric",
+        "forge",
+        "neoforge"
+      ],
       "sourceKind": "authored",
       "priority": "⭐",
-      "summary": "Fabric（及部分跨平台）需要友好配置屏时。Forge 原生可用 `ForgeConfigSpec`（见 patterns `config-spec`）。",
-      "mcHint": ""
+      "summary": "老牌配置 GUI 库（Modrinth API 实测 1.62 亿下载，F/Forge/Neo 1.14-26.2，158 条构建）。功能冻结但**没有停更**：实测仍按 MC/Neo 版本线发版（末次 2026-06-18，最新 v26.2.155）。新项目优先评估 YACL / Fzzy / owo-config；选用 Cloth 时 ConfigBuilder 建屏、Screen 仅客户端、Mod Menu 软依赖。",
+      "mcHint": "1.14-26.2"
+    },
+    {
+      "id": "authored/lib-collective",
+      "label": "Collective 全家桶共享库要点",
+      "path": "authored/lib-collective.md",
+      "url": "",
+      "tags": [
+        "collective",
+        "serilum",
+        "shared-lib",
+        "qol",
+        "forge",
+        "neoforge",
+        "fabric"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Serilum 100+ 模组的共享库（Modrinth 5980 万下载）。装任意 Serilum 模组都会自动拉入它；这是作者全家桶的内部依赖，不是通用 API，第三方集成需谨慎。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-config-legacy",
+      "label": "历史配置库（Auto Config / Fiber / Omega / Oro / Tweed / Simple）识别与迁移",
+      "path": "authored/lib-config-legacy.md",
+      "url": "",
+      "tags": [
+        "auto-config",
+        "fiber",
+        "omega-config",
+        "oro-config",
+        "tweed",
+        "simple-config",
+        "config",
+        "legacy",
+        "fabric"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "旧 Fabric 生态配置库（Auto Config / Fiber / Omega Config / Oro Config / Tweed / Simple Config）少用：多数停更或生态萎缩，新项目迁移到 YACL / Cloth / Fzzy。全览未逐一列版本与加载器，以各库官方为准。",
+      "mcHint": "以各库官方为准"
+    },
+    {
+      "id": "authored/lib-corgilib",
+      "label": "CorgiLib 全家桶共享库要点",
+      "path": "authored/lib-corgilib.md",
+      "url": "",
+      "tags": [
+        "corgilib",
+        "corgi-taco",
+        "shared-lib",
+        "forge",
+        "neoforge",
+        "fabric"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Corgi Taco 全家桶共享库（Modrinth 1370 万下载）。其全部模组的共同前置；以服务作者自家生态为主，第三方集成需谨慎。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-creativecore",
+      "label": "CreativeCore 全家桶共享库要点",
+      "path": "authored/lib-creativecore.md",
+      "url": "",
+      "tags": [
+        "creativecore",
+        "creativemd",
+        "shared-lib",
+        "littletiles",
+        "ambient-sounds",
+        "forge",
+        "neoforge",
+        "fabric"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "CreativeMD 全家桶共享库（CurseForge 5.22 亿下载，全览为 CF 口径）。LittleTiles、AmbientSounds 的共同前置；全家桶中最\"重\"的基座之一，第三方集成更需谨慎。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
     },
     {
       "id": "authored/lib-curios",
-      "label": "authored/lib-curios",
+      "label": "Curios 饰品槽集成要点",
       "path": "authored/lib-curios.md",
       "url": "",
-      "tags": [],
+      "tags": [
+        "curios",
+        "trinkets",
+        "accessory",
+        "equipment",
+        "slot",
+        "forge",
+        "neoforge"
+      ],
       "sourceKind": "authored",
       "priority": "⭐",
-      "summary": "需要饰品栏、额外装备槽。Forge 侧常见 **Curios API**；Fabric 常见 Trinkets（API 不同，勿混用）。",
-      "mcHint": ""
+      "summary": "Forge 系饰品槽标准（Modrinth API 实测 3009 万下载，Forge/Neo 稳定版 1.13.2-26.2），tag 驱动扩展槽位、自带 GUI。Fabric 用户读 lib-trinkets，禁止把 Curios 代码拷到 Fabric（实测仅 1 条 1.16.5 beta 标了 fabric，≥1.17 为 0）。",
+      "mcHint": "1.13.2-26.2"
+    },
+    {
+      "id": "authored/lib-fabric-language-kotlin",
+      "label": "Fabric Language Kotlin 语言加载器集成要点",
+      "path": "authored/lib-fabric-language-kotlin.md",
+      "url": "",
+      "tags": [
+        "fabric-language-kotlin",
+        "kotlin",
+        "language-loader",
+        "coroutines",
+        "fabric",
+        "fabricmc"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Fabric 的 Kotlin 语言支持（1.07 亿下载，Fabric 1.14-26.2，通用库 Top 3）：让 Fabric 模组用 Kotlin 编写，提供 Kotlin 标准库与协程运行时；Forge/Neo 平台用 Kotlin for Forge。",
+      "mcHint": "1.14-26.2"
+    },
+    {
+      "id": "authored/lib-forge-config-api-port",
+      "label": "Forge Config API Port 集成要点",
+      "path": "authored/lib-forge-config-api-port.md",
+      "url": "",
+      "tags": [
+        "forgeconfigapiport",
+        "config",
+        "fabric",
+        "fuzs",
+        "puzzles-lib",
+        "migration"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "把 Forge 配置系统（ForgeConfigSpec 等）搬到 Fabric 的移植库，Fabric 为主。常见于从 Forge 移植到 Fabric 的模组与 Puzzles Lib 的 Fabric 依赖链。",
+      "mcHint": "以官方为准（全览未列版本窗口）"
+    },
+    {
+      "id": "authored/lib-fzzy-config",
+      "label": "Fzzy Config 配置库集成要点",
+      "path": "authored/lib-fzzy-config.md",
+      "url": "",
+      "tags": [
+        "fzzy-config",
+        "fzzy",
+        "config",
+        "gui",
+        "client",
+        "validation",
+        "sync",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "自动 GUI、强校验、服务端-客户端同步的配置库（3420 万下载，2024-04 发布增速极快；F/Forge/Neo/Quilt，1.20.1-26.2）。新项目配置库评估选项之一。",
+      "mcHint": "1.20.1-26.2"
     },
     {
       "id": "authored/lib-geckolib",
-      "label": "authored/lib-geckolib",
+      "label": "GeckoLib 3D 动画集成要点",
       "path": "authored/lib-geckolib.md",
       "url": "",
-      "tags": [],
+      "tags": [
+        "geckolib",
+        "animation",
+        "blockbench",
+        "renderer",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt"
+      ],
       "sourceKind": "authored",
       "priority": "⭐",
-      "summary": "实体/方块需要复杂动画、Geo 模型时。官方文档优先于任何二手教程。",
-      "mcHint": ""
+      "summary": "3D 骨骼动画引擎（6270 万下载，F/Forge/Neo/Quilt 1.12.2-26.2），Blockbench 建模、客户端必需/服务端可选；玩家动作类需求对比 playerAnimator。",
+      "mcHint": "1.12.2-26.2"
+    },
+    {
+      "id": "authored/lib-glitchcore",
+      "label": "GlitchCore 全家桶共享库要点",
+      "path": "authored/lib-glitchcore.md",
+      "url": "",
+      "tags": [
+        "glitchcore",
+        "glitchfiend",
+        "shared-lib",
+        "biomes-o-plenty",
+        "serene-seasons",
+        "tough-as-nails",
+        "forge",
+        "neoforge",
+        "fabric"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Glitchfiend 全家桶共享库（CurseForge 4.04 亿下载，全览为 CF 口径）。Biomes O' Plenty、Serene Seasons、Tough As Nails 的共同前置；以服务作者大型内容模组为主。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-iceberg",
+      "label": "Iceberg 全家桶共享库要点",
+      "path": "authored/lib-iceberg.md",
+      "url": "",
+      "tags": [
+        "iceberg",
+        "grend",
+        "shared-lib",
+        "visual-workbench",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Grend 全家桶共享库（CurseForge 2.33 亿下载，全览为 CF 口径）。Visual Workbench 等模组的共同前置；以服务作者自家生态为主，第三方集成需谨慎。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-impersonate",
+      "label": "Impersonate 玩家伪装 API 集成要点",
+      "path": "authored/lib-impersonate.md",
+      "url": "",
+      "tags": [
+        "impersonate",
+        "disguise",
+        "player",
+        "cardinal-components",
+        "cca",
+        "fabric",
+        "quilt",
+        "ladysnake"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "玩家伪装 API（5.1 万下载，F/Quilt 服务端 1.16.3-1.21.11）：服务端给玩家换皮肤/名牌/身份，基于 Cardinal Components API 挂玩家数据；适合角色扮演服、NPC 伪装类玩法。",
+      "mcHint": "1.16.3-1.21.11"
+    },
+    {
+      "id": "authored/lib-kiwi",
+      "label": "Kiwi 全家桶共享库要点",
+      "path": "authored/lib-kiwi.md",
+      "url": "",
+      "tags": [
+        "kiwi",
+        "snownee",
+        "shared-lib",
+        "sculk-horde",
+        "forge",
+        "neoforge",
+        "fabric"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Snownee 全家桶共享库（Modrinth 1970 万下载）。Sculk Horde、Smarter Farmers、Frozen Up 等的共同前置；提供注解式注册等能力，但以服务自家模组为主。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-kotlin-for-forge",
+      "label": "Kotlin for Forge 语言加载器集成要点",
+      "path": "authored/lib-kotlin-for-forge.md",
+      "url": "",
+      "tags": [
+        "kotlin-for-forge",
+        "kotlin",
+        "language-loader",
+        "coroutines",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Forge/NeoForge 的 Kotlin 语言加载器（4410 万下载，**Forge 线 1.14-1.21.11 / NeoForge 线 1.19.3-26.2**）：让模组用 Kotlin 编写，提供 Kotlin 标准库与协程运行时；Fabric 平台用 Fabric Language Kotlin。",
+      "mcHint": "1.14-26.2"
+    },
+    {
+      "id": "authored/lib-kubejs",
+      "label": "KubeJS 整合包脚本引擎集成要点",
+      "path": "authored/lib-kubejs.md",
+      "url": "",
+      "tags": [
+        "kubejs",
+        "javascript",
+        "script",
+        "recipe",
+        "tag",
+        "reload",
+        "probejs",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "JavaScript 脚本引擎（1900 万下载，F/Forge/Neo/Quilt 1.18.2-26.1.2）：脚本改配方、注册物品方块、改 tag、热重载；ATM/E2E 等大型整合包依赖它，开发期配 ProbeJS 补全。",
+      "mcHint": "1.18.2-26.1.2"
+    },
+    {
+      "id": "authored/lib-libgui",
+      "label": "LibGui 声明式 GUI 库集成要点",
+      "path": "authored/lib-libgui.md",
+      "url": "",
+      "tags": [
+        "libgui",
+        "gui",
+        "fabric",
+        "declarative-ui",
+        "cotton"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "老牌声明式 GUI 库（Fabric，GitHub 活跃至 26.2）。Modrinth 已下架(404)，分发走 Cotton maven + Jar-in-Jar；Panel/Widget 树声明式建 UI，服务器侧仍需原版容器/网络同步。",
+      "mcHint": "≤26.2（以 GitHub Releases 为准）"
+    },
+    {
+      "id": "authored/lib-libx",
+      "label": "LibX 全家桶共享库要点",
+      "path": "authored/lib-libx.md",
+      "url": "",
+      "tags": [
+        "libx",
+        "noeppi-noeppi",
+        "shared-lib",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "noeppi_noeppi 全家桶共享库（Modrinth 210 万下载）。其全部模组的共同前置；以服务作者自家生态为主，第三方集成需谨慎。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-libz",
+      "label": "LibZ 全家桶共享库要点",
+      "path": "authored/lib-libz.md",
+      "url": "",
+      "tags": [
+        "libz",
+        "globox",
+        "shared-lib",
+        "village-spawn-point",
+        "fabric"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Globox 全家桶共享库（Modrinth 380 万下载），仅 Fabric。Village Spawn Point 等模组的共同前置；Fabric 项目之外不用考虑。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-malilib",
+      "label": "MaLiLib 全家桶共享库要点",
+      "path": "authored/lib-malilib.md",
+      "url": "",
+      "tags": [
+        "malilib",
+        "masa",
+        "shared-lib",
+        "client",
+        "litematica",
+        "minihud",
+        "tweakeroo",
+        "fabric",
+        "forge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "masa 全家桶共享库（Modrinth 3140 万下载），客户端专用。Litematica、MiniHUD、Tweakeroo 等工具模组的共同前置；服务端不需要也不该装。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-mantle",
+      "label": "Mantle 全家桶共享库要点",
+      "path": "authored/lib-mantle.md",
+      "url": "",
+      "tags": [
+        "mantle",
+        "slimeknights",
+        "shared-lib",
+        "tinkers-construct",
+        "natura",
+        "ceramics",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "SlimeKnights 全家桶共享库（Modrinth 320 万下载，Forge 系）。Tinkers' Construct、Natura、Ceramics 的共同前置；⚠️ 1.21+ / 26.x 无版本。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准（1.21+ 无版本）"
+    },
+    {
+      "id": "authored/lib-midnightlib",
+      "label": "MidnightLib 配置库集成要点",
+      "path": "authored/lib-midnightlib.md",
+      "url": "",
+      "tags": [
+        "midnightlib",
+        "config",
+        "gui",
+        "client",
+        "jar-in-jar",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "轻量配置库（2510 万下载；F/Forge/Neo/Quilt，1.17-26.2）。API 简单，鼓励以 Jar-in-Jar 方式打包进宿主模组分发。",
+      "mcHint": "1.17-26.2"
+    },
+    {
+      "id": "authored/lib-modern-ui",
+      "label": "Modern UI 现代文本排版与 GUI 库要点",
+      "path": "authored/lib-modern-ui.md",
+      "url": "",
+      "tags": [
+        "modern-ui",
+        "modernui",
+        "gui",
+        "text-rendering",
+        "unicode",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "现代文本排版引擎（中文/Unicode 渲染友好：SDF 抗锯齿、字体回退、HarfBuzz 整形）+ GUI API，F/Forge/Neo（Quilt 复用 Fabric universal jar，release 止 1.21.3），中文模组圈使用率高。官方仓库 BloCamLimb/ModernUI-MC。",
+      "mcHint": "1.18.2+（以官方 Releases 为准）"
+    },
+    {
+      "id": "authored/lib-moonlight",
+      "label": "Moonlight Lib（原 Selene）集成要点",
+      "path": "authored/lib-moonlight.md",
+      "url": "",
+      "tags": [
+        "moonlight",
+        "selene",
+        "dynamic-registration",
+        "blockset",
+        "villager",
+        "fluid",
+        "forge",
+        "fabric",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "MehVahdJukaar 的动态注册/资源库（3690 万下载，CF 2.33 亿，release 窗口 1.16.5-1.21.1）。动态注册、BlockSetAPI、村民 AI、流体系统；⚠️ release 上限 1.21.1（Forge 线止 1.20.1）；26.x 并非无构建，但 26.1.2 只有 4.0.x beta（预发布，非 release）。Supplementaries/Sawmill 依赖。",
+      "mcHint": "1.16.5-1.21.1"
+    },
+    {
+      "id": "authored/lib-necronomicon",
+      "label": "Necronomicon 全家桶共享库要点",
+      "path": "authored/lib-necronomicon.md",
+      "url": "",
+      "tags": [
+        "necronomicon",
+        "elocindev",
+        "shared-lib",
+        "api",
+        "forge",
+        "neoforge",
+        "fabric"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "ElocinDev 全家桶共享库（Modrinth 1230 万下载）。其全部模组的共同前置；较新、迭代快的 API 型共享库，版本窗口滚动快，以页面为准。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-owo",
+      "label": "owo-config 配置集成要点（owo-lib）",
+      "path": "authored/lib-owo.md",
+      "url": "",
+      "tags": [
+        "owo-lib",
+        "owo-config",
+        "owo-ui",
+        "config",
+        "gui",
+        "client",
+        "network",
+        "fabric",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "owo-lib 内的注解式配置（owo-config）+ 自动 GUI + 配置同步（owo-lib 4380 万下载；Fabric/Quilt 1.17-26.2、NeoForge 1.21.1-1.21.10）。⚠️ 不支持 Forge，纯 Forge 项目不可用；Neo 侧没有 1.21.11/26.x 构建。",
+      "mcHint": "1.17-26.2"
     },
     {
       "id": "authored/lib-patchouli",
-      "label": "authored/lib-patchouli",
+      "label": "Patchouli 指南书集成要点",
       "path": "authored/lib-patchouli.md",
       "url": "",
-      "tags": [],
+      "tags": [
+        "patchouli",
+        "guidebook",
+        "documentation",
+        "datapack",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt"
+      ],
       "sourceKind": "authored",
       "priority": "⭐",
-      "summary": "需要游戏内指南书 / 分类条目。以 Patchouli 数据包格式为主，少写死 Java UI。",
-      "mcHint": ""
+      "summary": "游戏内指南书库，book 资源放 data/<modid>/patchouli_books/，数据包为主、自定义页面类型才写 Java；解锁与进度联动可选；1.21.1 起弃 Forge 转 NeoForge。",
+      "mcHint": "1.14.4-26.1"
+    },
+    {
+      "id": "authored/lib-pehkui",
+      "label": "Pehkui 实体缩放 API 集成要点",
+      "path": "authored/lib-pehkui.md",
+      "url": "",
+      "tags": [
+        "pehkui",
+        "scale",
+        "entity",
+        "resize",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt",
+        "virtuoel"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "实体缩放 API（920 万下载，F/Forge/Neo/Quilt 1.14.4-1.21.1）：20+ 缩放类型（身高/宽度/视距/命中盒等）可分别设置并带平滑过渡；注意版本窗口停在 1.21.1。",
+      "mcHint": "1.14.4-1.21.1"
+    },
+    {
+      "id": "authored/lib-placebo",
+      "label": "Placebo 全家桶共享库要点",
+      "path": "authored/lib-placebo.md",
+      "url": "",
+      "tags": [
+        "placebo",
+        "shadows-of-fire",
+        "shared-lib",
+        "apotheosis",
+        "zenith",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Shadows_of_Fire 全家桶共享库（Modrinth 57 万下载，CF 口径更大）。Apotheosis（神化）、Zenith 的共同前置；版本跟随作者发布节奏，以页面为准。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-player-ability-lib",
+      "label": "PlayerAbilityLib (PAL) 玩家能力库要点",
+      "path": "authored/lib-player-ability-lib.md",
+      "url": "",
+      "tags": [
+        "playerabilitylib",
+        "pal",
+        "ability",
+        "ladysnake",
+        "fabric",
+        "quilt",
+        "server"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Ladysnake 玩家能力库（42 万，F/Quilt 服务端，1.20-26.1）：飞行/缩放等玩家能力的注册与兼容修正；常依赖 CCA。服务端注册能力，客户端经网络/属性同步表现。",
+      "mcHint": "1.20-26.1"
+    },
+    {
+      "id": "authored/lib-playeranimator",
+      "label": "playerAnimator 玩家动画库集成要点",
+      "path": "authored/lib-playeranimator.md",
+      "url": "",
+      "tags": [
+        "playeranimator",
+        "animation",
+        "keyframe",
+        "player",
+        "renderer",
+        "bendy-lib",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "玩家关键帧动画库（2480 万下载；F/Forge/Neo/Quilt，1.16.4-1.21.7），第一/第三人称玩家动画，配套 bendy-lib 弯曲增强，战斗模组（Better Combat、Iron's Spells 等）常见。",
+      "mcHint": "1.16.4-1.21.7"
+    },
+    {
+      "id": "authored/lib-polymer",
+      "label": "Polymer 纯服务端内容库集成要点",
+      "path": "authored/lib-polymer.md",
+      "url": "",
+      "tags": [
+        "polymer",
+        "server-side",
+        "virtual-block",
+        "autohost",
+        "fabric",
+        "quilt",
+        "patbox"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "纯服务端生成内容的库（356 万下载，F/Quilt 1.18-26.2）：服务端注册虚拟方块/物品/实体，原版客户端免装 mod 即可见；AutoHost 托管自定义模型纹理；适合定制服务器与\"客户端零 mod\"内容分发。",
+      "mcHint": "1.18-26.2"
+    },
+    {
+      "id": "authored/lib-puzzles-lib",
+      "label": "Puzzles Lib 全家桶共享库要点",
+      "path": "authored/lib-puzzles-lib.md",
+      "url": "",
+      "tags": [
+        "puzzles-lib",
+        "fuzs",
+        "shared-lib",
+        "forge-config-api-port",
+        "fabric",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Fuzs 全家桶共享库（Modrinth 5630 万下载）。装 Bag of Holding、TrashSlot 等任一 Fuzs 模组自动拉入；与 Forge Config API Port 构成依赖链；面向作者自家模组，非通用 API。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-resourceful",
+      "label": "Resourceful Lib 集成要点",
+      "path": "authored/lib-resourceful.md",
+      "url": "",
+      "tags": [
+        "resourceful-lib",
+        "network",
+        "codec",
+        "resourcepack",
+        "highlight",
+        "forge",
+        "fabric",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Team Resourceful 的跨平台工具库（3220 万下载，F/Forge/Neo 1.19.2-26.2）。跨平台网络、codec 工具、内存资源包、Highlight API；Resourceful Bees 与 Ad Astra 生态在用。",
+      "mcHint": "1.19.2-26.2"
+    },
+    {
+      "id": "authored/lib-satin",
+      "label": "Satin 后期处理着色器库集成要点",
+      "path": "authored/lib-satin.md",
+      "url": "",
+      "tags": [
+        "satin",
+        "shader",
+        "post-processing",
+        "renderer",
+        "client",
+        "fabric",
+        "quilt",
+        "ladysnake"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Fabric/Quilt 后期处理着色器包装库（170 万下载；1.18-1.21.4），把原版后期处理管线封装成易用 API。加载器只有 Fabric 与 Quilt（Quilt 复用同一条 Fabric 构件，release 止 1.21.1），Forge/Neo 无构建。",
+      "mcHint": "1.18-1.21.4"
+    },
+    {
+      "id": "authored/lib-server-translations",
+      "label": "Server Translations API 服务端翻译库集成要点",
+      "path": "authored/lib-server-translations.md",
+      "url": "",
+      "tags": [
+        "server-translations-api",
+        "server-i18n",
+        "translation",
+        "text",
+        "nucleoid",
+        "fabric",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "服务端按玩家语言渲染可翻译文本的库（F/Forge/Neo，版本以 GitHub Releases 为准）。Modrinth 页面已下架，分发走 maven.nucleoid.xyz；替代品 Server I18n API。",
+      "mcHint": "以 GitHub Releases 为准（目录未标注版本区间）"
+    },
+    {
+      "id": "authored/lib-sophisticated-core",
+      "label": "Sophisticated Core 全家桶共享库要点",
+      "path": "authored/lib-sophisticated-core.md",
+      "url": "",
+      "tags": [
+        "sophisticated-core",
+        "p3pp3r1y",
+        "shared-lib",
+        "sophisticated-backpacks",
+        "sophisticated-storage",
+        "forge",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "P3pp3rF1y 全家桶共享库（Modrinth 1630 万下载）。Sophisticated Backpacks、Sophisticated Storage 的共同前置；Fabric 版背包为社区移植，别与官方库混用。",
+      "mcHint": "以 Modrinth/CurseForge 页面为准"
+    },
+    {
+      "id": "authored/lib-spruceui-obsidianui",
+      "label": "SpruceUI / ObsidianUI GUI 抽象库要点",
+      "path": "authored/lib-spruceui-obsidianui.md",
+      "url": "",
+      "tags": [
+        "spruceui",
+        "obsidianui",
+        "gui",
+        "architectury",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "GUI 抽象库（245 万，1.16.4-1.21.5）。SpruceUI 原版已下架，ObsidianUI 是 Architectury 移植延续（跨加载器）。新项目优先 ObsidianUI，或评估 Modern UI / owo-ui。",
+      "mcHint": "1.16.4-1.21.5"
+    },
+    {
+      "id": "authored/lib-terrablender",
+      "label": "TerraBlender 生物群系 API 集成要点",
+      "path": "authored/lib-terrablender.md",
+      "url": "",
+      "tags": [
+        "terrablender",
+        "biome",
+        "worldgen",
+        "region",
+        "surface-rule",
+        "forge",
+        "fabric",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "region 机制兼容式添加生物群系的 API（3610 万下载，F/Forge/Neo/Quilt 1.18.1-26.2），1.18+ 地形系统的标准方案。BOP/BYG/Regions Unexplored 等群系模组依赖。",
+      "mcHint": "1.18.1-26.2"
+    },
+    {
+      "id": "authored/lib-text-placeholder-api",
+      "label": "Text Placeholder API 占位符库集成要点",
+      "path": "authored/lib-text-placeholder-api.md",
+      "url": "",
+      "tags": [
+        "text-placeholder-api",
+        "placeholder",
+        "simplified-text-format",
+        "text",
+        "fabric",
+        "quilt",
+        "patbox"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "占位符解析库（5670 万下载，F/Quilt 1.17-26.2）：注册与消费 %modid:type% 占位符，配合 Simplified Text Format 简化文本构建；适合聊天、名牌、命令输出、GUI 与数据驱动文本。",
+      "mcHint": "1.17-26.2"
+    },
+    {
+      "id": "authored/lib-traps-2026",
+      "label": "库模组陷阱专篇（2026 版）",
+      "path": "authored/lib-traps-2026.md",
+      "url": "",
+      "tags": [
+        "traps",
+        "library",
+        "pitfalls",
+        "2026"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "选库依赖前必读的八条陷阱：ChocolateCore 不存在、owo-lib 无 Forge、Trinkets 上游止于 1.21.1（1.21.4+ 只剩分叉 beta/rc）、Bookshelf 重名、LibGui/Server Translations API/SpruceUI 下架、Botarium 停更、Cloth Config 功能冻结（≠停更）、EMI 活跃窗口与 26.x 未跟进。底稿来自《Minecraft 社区常用库模组全览（2026 版）》第五节（二手），Cloth/YACL/Curios/Trinkets 四项已按 2026-09-02 Modrinth API 实测复核。",
+      "mcHint": "1.17–26.x；选库依赖前先过这 8 条"
+    },
+    {
+      "id": "authored/lib-trinkets",
+      "label": "Trinkets 饰品槽集成要点",
+      "path": "authored/lib-trinkets.md",
+      "url": "",
+      "tags": [
+        "trinkets",
+        "trinkets-polymer",
+        "accessory",
+        "slot",
+        "fabric",
+        "quilt",
+        "datadriven",
+        "stopped"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Fabric/Quilt 系饰品槽标准（Modrinth API 实测 2344 万下载，上游 F/Quilt 1.17-1.21.1，6 组槽位，数据驱动）。⚠️ 上游分发止于 1.21.1（末次发布 2024-07-15）；1.21.4+ 走分叉 trinkets-polymer（实测 1.19-26.2，全为 beta/rc）或自研。Forge 用户读 lib-curios。",
+      "mcHint": "1.17-1.21.1（上游 Modrinth）；分叉 trinkets-polymer 1.19-26.2"
+    },
+    {
+      "id": "authored/lib-yacl",
+      "label": "YACL 配置库集成要点",
+      "path": "authored/lib-yacl.md",
+      "url": "",
+      "tags": [
+        "yacl",
+        "yet-another-config-lib",
+        "config",
+        "gui",
+        "client",
+        "modmenu",
+        "fabric",
+        "forge",
+        "neoforge",
+        "quilt"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "新一代配置库（Modrinth API 实测 1.18 亿下载；F/Forge/Neo/Quilt，union 1.19-26.3 有稳定版，Forge 止 1.20.2、Quilt 止 1.20.4）。Builder 式 API、GUI 契合原版风格，因 Cloth Config 功能冻结而生，新项目配置库首选之一。",
+      "mcHint": "1.19-26.3 稳定（26.3 有 fabric/neoforge 正式版；Forge 1.20.2、Quilt 1.20.4 为止）"
+    },
+    {
+      "id": "authored/library-catalog-2026",
+      "label": "库模组总目录（2026 版）",
+      "path": "authored/library-catalog-2026.md",
+      "url": "",
+      "tags": [
+        "library-catalog",
+        "cloth-config",
+        "yacl",
+        "fabric-language-kotlin",
+        "architectury",
+        "geckolib",
+        "collective",
+        "puzzles-lib",
+        "text-placeholder-api",
+        "balm",
+        "owo-lib",
+        "bookshelf",
+        "terrablender",
+        "curios",
+        "trinkets",
+        "cardinal-components",
+        "kubejs",
+        "jei",
+        "emi"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "社区常用库模组总目录与分类导航：Top 12、十大功能分类、作者全家桶共享库、平台推荐路线与八条陷阱。排名与分类主体取自《Minecraft 社区常用库模组全览（2026 版）》二手快照；下载量与版本窗口已就地标注 Modrinth API 实测 2026-09-02 / 2026-09-04 值，与四篇库短文（cloth/yacl/curios/trinkets）的实测表冲突时以实测表为准。",
+      "mcHint": "1.18+ / 26.x；按各库 mcHint 再收窄"
     },
     {
       "id": "authored/library-integration",
@@ -174,31 +1479,37 @@
         "modlist",
         "dist",
         "forge",
-        "library"
+        "fabric",
+        "neoforge",
+        "library",
+        "api"
       ],
       "sourceKind": "authored",
       "priority": "⭐",
-      "summary": "硬/软依赖；Gradle 配置与 mods.toml；客户端专用 API；兼容类隔离；与 cursemaven、ModList 短文配合。",
-      "mcHint": "1.20.1+ Forge 为主"
+      "summary": "硬/软依赖；Gradle 配置与 mods.toml / fabric.mod.json 声明；客户端专用 API；兼容类隔离；配方查看器与 lib-* 专题索引。",
+      "mcHint": "1.20.1+ / 1.21+ / 26.x；F/Forge/Neo"
     },
     {
       "id": "authored/library-integration-jei-emi",
-      "label": "JEI / EMI 软依赖接入要点",
+      "label": "JEI / EMI / REI 配方查看器软依赖接入要点",
       "path": "authored/library-integration-jei-emi.md",
       "url": "",
       "tags": [
         "jei",
         "emi",
+        "rei",
         "interop",
         "optional",
         "client",
         "datagen",
-        "forge"
+        "forge",
+        "fabric",
+        "neoforge"
       ],
       "sourceKind": "authored",
       "priority": "⭐",
-      "summary": "DataGen 配方常零代码；软依赖 Gradle；Dist.CLIENT 注册；自定义分类再查官方；与 library-integration 总清单配合。",
-      "mcHint": "1.20.1+ Forge"
+      "summary": "DataGen 配方常零代码；三查看器软依赖 Gradle；Forge/Neo Dist.CLIENT / Fabric client 源集注册；REI 可与 JEI 同装；1.21.2+ JEI 服务端同步与 EMI 活跃窗口；自定义分类再查官方。",
+      "mcHint": "1.20.1+ / 1.21+ / 26.x"
     },
     {
       "id": "authored/localization-lang",
@@ -214,7 +1525,7 @@
       "sourceKind": "authored",
       "priority": "⭐",
       "summary": "禁止硬编码玩家可见文本；assets 下 lang；占位符与双语；MCP localize_mod / mc-localize-mod。",
-      "mcHint": ""
+      "mcHint": "全版本通用（lang JSON 路径随版本）"
     },
     {
       "id": "authored/machine-be-gui-working",
@@ -234,18 +1545,25 @@
       "sourceKind": "authored",
       "priority": "⭐",
       "summary": "机器全链路；进度必须用 ContainerData；WORKING 仅在 ticker 对比后 setBlock；对外物流需 ITEM_HANDLER Capability。",
-      "mcHint": "1.20.1+"
+      "mcHint": "1.20.1–1.21.x"
     },
     {
       "id": "authored/mapping-fields-v3",
-      "label": "authored/mapping-fields-v3",
+      "label": "convert_mapping 字段映射（schema v3）",
       "path": "authored/mapping-fields-v3.md",
       "url": "",
-      "tags": [],
+      "tags": [
+        "mapping",
+        "convert_mapping",
+        "field",
+        "searge",
+        "yarn",
+        "csv"
+      ],
       "sourceKind": "authored",
       "priority": "⭐",
-      "summary": "需要在 **mojang / mcp / yarn / parchment** 之间互转**字段名**时（如 `field_110151_bq` ↔ `absorptionAmount`）。",
-      "mcHint": ""
+      "summary": "mojang/mcp/yarn/parchment 字段名互转；memberKind=field；ownerClass 时机；SCHEMA_FIELDS_UNAVAILABLE 时重建 yarn-sqlite。",
+      "mcHint": "1.14+"
     },
     {
       "id": "authored/mc-26-no-obfuscation",
@@ -263,7 +1581,7 @@
       "sourceKind": "authored",
       "priority": "⭐",
       "summary": "26.1+ 游戏已去混淆；勿再灌 Yarn；文档用真实树 neoforge_26.1 / fabric_26.1.2；禁止把旧版克隆成 26.2；convert_mapping 拒绝 yarn。",
-      "mcHint": ""
+      "mcHint": "26.x（去混淆 / 仅 mojmap）"
     },
     {
       "id": "authored/menu-screen-sync",
@@ -281,7 +1599,28 @@
       "sourceKind": "authored",
       "priority": "⭐",
       "summary": "Menu 与 Screen 职责；双构造器与 FriendlyByteBuf；ContainerData；槽位分区与 quickMoveStack；stillValid；ClientSetup 注册。",
-      "mcHint": "1.20.1+"
+      "mcHint": "1.20.1–1.21.x"
+    },
+    {
+      "id": "authored/mixin-practices-crossplatform",
+      "label": "Mixin 实务与兼容性（跨加载器）",
+      "path": "authored/mixin-practices-crossplatform.md",
+      "url": "",
+      "tags": [
+        "mixin",
+        "inject",
+        "redirect",
+        "mixinextras",
+        "wrapoperation",
+        "accessor",
+        "mixins-json",
+        "fabric",
+        "forge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "@Mixin 合并语义；@Inject/@Redirect/@Overwrite 兼容性排序；MixinExtras（WrapOperation 等，Fabric Loader 0.15+ 自带）优先；mixins.json 注册要点；唯一命中描述符、私有成员 Accessor；调试与冲突排查。",
+      "mcHint": "概念全版本通用；MixinExtras 随 Fabric Loader 0.15+ / NeoForge 自带"
     },
     {
       "id": "authored/mod-entry-init-structure",
@@ -302,6 +1641,23 @@
       "mcHint": "1.20.1+"
     },
     {
+      "id": "authored/modloader-1.6.4",
+      "label": "Risugami's ModLoader 1.6.4 实务",
+      "path": "authored/modloader-1.6.4.md",
+      "url": "",
+      "tags": [
+        "modloader",
+        "1.6.4",
+        "basemod",
+        "mcp",
+        "safe-api"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "官方文档近乎没有。只能用仓库 safe-api 表内的 MCP named；禁止用 Forge Javadoc 冒充；缺名则停。",
+      "mcHint": "1.6.4"
+    },
+    {
       "id": "authored/multi-face-block-models",
       "label": "多面贴图与朝向方块模型",
       "path": "authored/multi-face-block-models.md",
@@ -318,6 +1674,61 @@
       "priority": "⭐",
       "summary": "cube_all 局限；machine 贴图组织；HorizontalDirectionalBlock 三方法；逻辑朝向 vs JSON 旋转；复杂 BlockItem 用 cube 分面。",
       "mcHint": "1.20.1+"
+    },
+    {
+      "id": "authored/neoforge-26.1-deobfuscation",
+      "label": "NeoForge 26.1 去混淆（官方博客摘录）",
+      "path": "authored/neoforge-26.1-deobfuscation.md",
+      "url": "https://neoforged.net/news/26.1release/",
+      "tags": [
+        "26.1",
+        "neoforge",
+        "mappings",
+        "mojmap",
+        "parchment"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "Mojang 在 26.1 去掉混淆；NeoForm 版本号改为 `<mc>-<build>`；可删 Parchment 配置。短文不是 API 规范。",
+      "mcHint": "NeoForge 26.1"
+    },
+    {
+      "id": "authored/neoforge-payload-networking",
+      "label": "NeoForge 自定义网络包（CustomPacketPayload / PayloadRegistrar）",
+      "path": "authored/neoforge-payload-networking.md",
+      "url": "",
+      "tags": [
+        "networking",
+        "payload",
+        "streamcodec",
+        "custompacketworkpayload",
+        "RegisterPayloadHandlersEvent",
+        "neoforge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "1.20.5+/26.x 包写法：record 实现 CustomPacketPayload + TYPE + StreamCodec.composite；RegisterPayloadHandlersEvent 注册 playToServer/playToClient 与版本号；IPayloadContext 处理端与 enqueueWork；与旧 SimpleChannel 的关系。",
+      "mcHint": "NeoForge 1.20.5+（26.X 课程源码核实）"
+    },
+    {
+      "id": "authored/ore-generation-worldgen",
+      "label": "矿物生成三层链路（ConfiguredFeature → PlacedFeature → BiomeModifier）",
+      "path": "authored/ore-generation-worldgen.md",
+      "url": "",
+      "tags": [
+        "worldgen",
+        "oregen",
+        "configured-feature",
+        "placed-feature",
+        "biome-modifier",
+        "datagen",
+        "neoforge",
+        "forge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "ConfiguredFeature 定义矿脉与替换目标；PlacedFeature 摆放修饰器（count/in_square/height_range/biome）；datagen BootstrapContext 写法；BiomeModifier JSON 挂到群系；三角分布与高度选择；1.18+ 高度语义。",
+      "mcHint": "1.19+/1.20+/1.21（NeoForge 示例核实于 1.21.x）"
     },
     {
       "id": "authored/patterns-framework",
@@ -338,6 +1749,23 @@
       "mcHint": "1.20.1+（示例偏 Forge）"
     },
     {
+      "id": "authored/profiling-performance",
+      "label": "性能分析与 profiler 实务",
+      "path": "authored/profiling-performance.md",
+      "url": "",
+      "tags": [
+        "performance",
+        "profiler",
+        "spark",
+        "lag",
+        "memory"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "模组性能排查实务：spark 集成与读数、/debug tick、内存诊断与常见泄漏面、「先测量后优化」清单。",
+      "mcHint": "全版本通用；spark 命令以官方文档为准"
+    },
+    {
       "id": "authored/publishing",
       "label": "模组发布要点（CurseForge / Modrinth / GitHub / Maven）",
       "path": "authored/publishing.md",
@@ -353,7 +1781,7 @@
       "sourceKind": "authored",
       "priority": "⭐",
       "summary": "分发渠道对比、发布前检查、reobf jar、自建 Maven（mcmodsrepo）、README 徽章与附属说明。",
-      "mcHint": ""
+      "mcHint": "全版本通用；reobf 仅 FG≤1.20.4，MDG/NeoGradle/26.1+ 免 reobf"
     },
     {
       "id": "authored/register-helpers",
@@ -373,6 +1801,26 @@
       "mcHint": "1.20.1+"
     },
     {
+      "id": "authored/saveddata-world-persistence",
+      "label": "世界数据持久化（SavedData）与选型",
+      "path": "authored/saveddata-world-persistence.md",
+      "url": "",
+      "tags": [
+        "saveddata",
+        "DimensionDataStorage",
+        "SavedDataType",
+        "codec",
+        "persistence",
+        "world-data",
+        "neoforge",
+        "forge"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "SavedData 存世界级数据；1.20.4- 的 DimensionDataStorage+Factory+save(NBT) 与 1.21.5+ 的 SavedDataType+Codec 两条 API；computeIfAbsent 挂载；setDirty 才落盘；Overworld 存跨维度数据；与 persistentData / attachment 的选型边界。",
+      "mcHint": "API 分版本：≤1.20.6 Factory/NBT；≥1.21.5 SavedDataType/Codec（1.21.1–1.21.8 过渡期两套并存，以当档文档为准）"
+    },
+    {
       "id": "authored/soft-deps-modlist",
       "label": "软依赖：ModList.isLoaded 与可选联动",
       "path": "authored/soft-deps-modlist.md",
@@ -387,7 +1835,77 @@
       "sourceKind": "authored",
       "priority": "⭐",
       "summary": "硬/软依赖区分；ModList 探测；类加载隔离；mods.toml optional；与 compileOnly/Mixin 条件注册配合。",
+      "mcHint": "Forge/NeoForge（ModList）；Fabric 用 FabricLoader.isModLoaded"
+    },
+    {
+      "id": "authored/testing-automation",
+      "label": "模组自动化测试（JUnit / GameTest 选型）",
+      "path": "authored/testing-automation.md",
+      "url": "",
+      "tags": [
+        "testing",
+        "junit",
+        "gametest",
+        "ci",
+        "client"
+      ],
+      "sourceKind": "authored",
+      "priority": "⭐",
+      "summary": "非 GameTest 的自动化测试实务：JUnit 单测何时可行、三 loader 的 test 配置要点、客户端渲染类的现实测试路径与可测性设计清单。",
+      "mcHint": "1.15+ GameTest；JUnit 侧各 loader 通用思路"
+    },
+    {
+      "id": "links/bedrock-script-api-official-samples",
+      "label": "基岩版官方文档与示例仓库索引（外链）",
+      "path": "links/bedrock-script-api-official-samples.md",
+      "url": "https://learn.microsoft.com/minecraft/creator/",
+      "tags": [
+        "index",
+        "bedrock",
+        "script-api",
+        "addon",
+        "microsoft-learn",
+        "link-only"
+      ],
+      "sourceKind": "links",
+      "priority": "🟢",
+      "summary": "Microsoft Learn 基岩创作者文档主页 + 官方示例仓库（behavior pack samples、script API samples、starter kits）；本地 search_bedrock_docs 的线上补充。",
+      "mcHint": "stable / preview 双线"
+    },
+    {
+      "id": "links/fabric-26.2-blog",
+      "label": "Fabric for Minecraft 26.2（官方博客，外链）",
+      "path": "links/fabric-26.2-blog.md",
+      "url": "https://fabricmc.net/2026/06/15/262.html",
+      "tags": [
+        "official",
+        "fabric",
+        "26.2"
+      ],
+      "sourceKind": "links",
+      "priority": "🟢",
+      "summary": "Loom 1.17、Vulkan 后端、BlockIds DataGen、GUI setScreen 迁移。不是 API 规范。",
       "mcHint": ""
+    },
+    {
+      "id": "links/fabric-wiki-tutorial-index",
+      "label": "Fabric Wiki / Fabric 文档教程总索引（外链）",
+      "path": "links/fabric-wiki-tutorial-index.md",
+      "url": "https://wiki.fabricmc.net/tutorial:start",
+      "tags": [
+        "index",
+        "fabric",
+        "wiki",
+        "mixin",
+        "commands",
+        "worldgen",
+        "publishing",
+        "link-only"
+      ],
+      "sourceKind": "links",
+      "priority": "🟢",
+      "summary": "Fabric 社区 Wiki 教程目录 + 新版 docs.fabricmc.net；Mixin 十二篇系列、命令、worldgen、SavedData、发布（Modrinth/CurseForge/GitHub Actions）等全主题指针。",
+      "mcHint": "1.14+（新版教程迁移 docs.fabricmc.net；旧页保留）"
     },
     {
       "id": "links/forge-docs-official",
@@ -403,6 +1921,87 @@
       "priority": "🟢",
       "summary": "官方 Getting Started / Concepts；API 与注册请以此为准，勿用社区教程替代。",
       "mcHint": ""
+    },
+    {
+      "id": "links/kaupenjoe-courses-index",
+      "label": "Kaupenjoe 教程课程总索引（外链）",
+      "path": "links/kaupenjoe-courses-index.md",
+      "url": "https://github.com/Tutorials-By-Kaupenjoe",
+      "tags": [
+        "index",
+        "kaupenjoe",
+        "neoforge",
+        "fabric",
+        "forge",
+        "course",
+        "link-only",
+        "all-versions"
+      ],
+      "sourceKind": "links",
+      "priority": "🟢",
+      "summary": "Kaupenjoe（Nico Kaupenjoe）全部模组开发课程仓库总目录；NeoForge/Fabric/Forge × 1.16.5–1.21.x 与 26.X，分支即章节，MIT 许可。",
+      "mcHint": "1.16.5–1.21.x, 26.X（已全量核对 73 仓库；无 1.15 及更早）"
+    },
+    {
+      "id": "links/legacy-loader-upstreams",
+      "label": "老加载器上游指针（LiteLoader / Rift / ModLoader / MCP）",
+      "path": "links/legacy-loader-upstreams.md",
+      "url": "https://www.liteloader.com/",
+      "tags": [
+        "index",
+        "liteloader",
+        "rift",
+        "modloader",
+        "mcp",
+        "legacy",
+        "link-only"
+      ],
+      "sourceKind": "links",
+      "priority": "🟢",
+      "summary": "三个历史加载器的可核实上游：liteloader.com 官方 wiki（教程全文已入库本地版本档）、DimensionalDevelopment/Rift、ModCoderPack 映射档案；标注存活状态。第三方老加载器教程稀少，API 一律以本地版本档核实表为准。",
+      "mcHint": "LiteLoader 1.8.9/1.10.2/1.12.2；Rift 1.13.2；ModLoader 1.2.5/1.5.2/1.6.4"
+    },
+    {
+      "id": "links/major-mod-tutorial-indexes",
+      "label": "高影响力模组教程索引（Create/AE2/MEK/GT/TiC/帕秋莉等）",
+      "path": "links/major-mod-tutorial-indexes.md",
+      "url": "https://www.mcmod.cn/post/2373.html",
+      "tags": [
+        "index",
+        "mcmod",
+        "chinese",
+        "create",
+        "ae2",
+        "mekanism",
+        "gregtech",
+        "tinkers",
+        "patchouli",
+        "botania",
+        "immersive-engineering",
+        "link-only"
+      ],
+      "sourceKind": "links",
+      "priority": "🟢",
+      "summary": "生态型大模组（附属多、机制深、使用量大）的站内教程地图：机械动力目录大纲、帕秋莉手册入门、AE2/MEK/GT/TiC/植物魔法/沉浸工程 导航与全进度指南。给这些模组写附属或做兼容前，先从这里建立宿主全貌。",
+      "mcHint": "各条随模组版本；引用前先对版本"
+    },
+    {
+      "id": "links/mcjty-modding-guide",
+      "label": "McJty 模组开发指南（外链）",
+      "path": "links/mcjty-modding-guide.md",
+      "url": "https://mcjty.eu/",
+      "tags": [
+        "index",
+        "mcjty",
+        "forge",
+        "neoforge",
+        "guide",
+        "link-only"
+      ],
+      "sourceKind": "links",
+      "priority": "🟢",
+      "summary": "McJty（RFTools/NeoTech 作者）的模组开发教程站；工程化视角讲解，覆盖较新 NeoForge/Forge 版本；本库未逐页核实，使用时须打开原文。",
+      "mcHint": "版本随站点更新（曾覆盖 1.19–1.21）"
     },
     {
       "id": "links/mcmod-6071-forge-engineering",
@@ -424,67 +2023,114 @@
       "mcHint": "1.20.1"
     },
     {
+      "id": "links/mcmod-dev-tutorials",
+      "label": "MC百科开发类教程指针（社区+个人双区全量扫描精选）",
+      "path": "links/mcmod-dev-tutorials.md",
+      "url": "https://www.mcmod.cn/post/3282.html",
+      "tags": [
+        "index",
+        "mcmod",
+        "chinese",
+        "forge",
+        "neoforge",
+        "fabric",
+        "kubejs",
+        "crafttweaker",
+        "mixin",
+        "datapack",
+        "obj",
+        "ctm",
+        "addon",
+        "loaders",
+        "link-only"
+      ],
+      "sourceKind": "links",
+      "priority": "🟢",
+      "summary": "mcmod.cn 教程区开发类中文教程全集（社区53页+个人271页全量扫描，约6500标题）：Java模组/附属开发、Mixin/AT/Coremod/Cleanroom、Fabric系列、帕秋莉手册、数据组件与资产、KubeJS·CrT·GroovyScript脚本生态、加载器名录。许可逐篇核实，禁转载仅外链。",
+      "mcHint": "见各条；跨度 1.7.10–26.x，引用前先对版本"
+    },
+    {
+      "id": "links/neoforge-26.1-release",
+      "label": "NeoForge for Minecraft 26.1（官方博客，外链）",
+      "path": "links/neoforge-26.1-release.md",
+      "url": "https://neoforged.net/news/26.1release/",
+      "tags": [
+        "official",
+        "neoforge",
+        "26.1",
+        "mappings"
+      ],
+      "sourceKind": "links",
+      "priority": "🟢",
+      "summary": "26.1 去混淆、NeoForm 版本号变化、可移除 Parchment。不是 API 规范。",
+      "mcHint": ""
+    },
+    {
       "id": "mcmod-3993/crash-publishing",
-      "label": "崩溃日志类型与发布渠道（社区）",
+      "label": "崩溃日志类型与发布渠道（仅指针）",
       "path": "permitted/mcmod-3993-forge-mod-guide/pages/crash-publishing.md",
       "url": "https://www.mcmod.cn/post/3993.html",
       "tags": [
         "crash",
         "publishing",
         "curseforge",
-        "modrinth"
+        "modrinth",
+        "link-only"
       ],
       "sourceKind": "permitted",
       "priority": "🟡",
-      "summary": "提炼自社区教程「游戏崩溃篇 / 发表模组篇」。更完整的自写说明见 `authored/crash-reports.md` 与 `authored/publishing.md`。（来源教程：如何制作并且维护你的mod？（Forge））",
+      "summary": "仅指针页：《如何制作并且维护你的mod？（Forge）》游戏崩溃篇 / 发表模组篇入口（作者耿悠博），本页不入库正文。崩溃分类看 `authored/crash-reports.md`，发布看 `authored/publishing.md`。",
       "mcHint": "version-agnostic"
     },
     {
       "id": "mcmod-3993/items-registry",
-      "label": "物品注册：1.18/1.19 与 1.20 差异",
+      "label": "物品注册：1.18/1.19 与 1.20 差异（仅指针）",
       "path": "permitted/mcmod-3993-forge-mod-guide/pages/items-registry.md",
       "url": "https://www.mcmod.cn/post/3993.html",
       "tags": [
         "item",
         "registry",
         "deferredregister",
-        "creativetab"
+        "creativetab",
+        "link-only"
       ],
       "sourceKind": "permitted",
       "priority": "🟡",
-      "summary": "提炼自社区教程；实现以各版本官方 API 与本仓库 rules 为准。（来源教程：如何制作并且维护你的mod？（Forge））",
+      "summary": "仅指针页：《如何制作并且维护你的mod？（Forge）》物品注册篇入口（作者耿悠博；1.18/1.19 与 1.20 差异），本页不入库正文。注册写法以各版本 rules `01-registry` 与 `search_forge_docs` 为准。",
       "mcHint": "1.18-1.20"
     },
     {
       "id": "mcmod-3993/mixin-basics",
-      "label": "Mixin 实务要点（社区）",
+      "label": "Mixin 实务要点（仅指针）",
       "path": "permitted/mcmod-3993-forge-mod-guide/pages/mixin-basics.md",
       "url": "https://www.mcmod.cn/post/3993.html",
       "tags": [
         "mixin",
         "inject",
         "redirect",
-        "bytecode"
+        "bytecode",
+        "link-only"
       ],
       "sourceKind": "permitted",
       "priority": "🟡",
-      "summary": "提炼自社区教程 Mixin 篇；生产环境请配合官方 Mixin 文档与本仓库 `mc-mixin` skill。（来源教程：如何制作并且维护你的mod？（Forge））",
+      "summary": "仅指针页：《如何制作并且维护你的mod？（Forge）》Mixin 篇入口（作者耿悠博），本页不入库正文。生产环境配合官方 Mixin 文档与本仓库 `mc-mixin` skill，API 细节用 `search_forge_docs`。",
       "mcHint": "version-agnostic"
     },
     {
       "id": "mcmod-3993/setup",
-      "label": "Forge MDK 与工程搭建要点",
+      "label": "Forge MDK 与工程搭建要点（仅指针）",
       "path": "permitted/mcmod-3993-forge-mod-guide/pages/setup.md",
       "url": "https://www.mcmod.cn/post/3993.html",
       "tags": [
         "setup",
         "mdk",
         "gradle",
-        "idea"
+        "idea",
+        "link-only"
       ],
       "sourceKind": "permitted",
       "priority": "🟡",
-      "summary": "提炼自 MC百科教程（耿悠博），主体偏 1.18；细节以官方 Getting Started 为准。（来源教程：如何制作并且维护你的mod？（Forge））",
+      "summary": "仅指针页：《如何制作并且维护你的mod？（Forge）》工程搭建 / MDK 篇入口（作者耿悠博，主体偏 1.18），本页不入库正文。工程与 API 细节用 `search_forge_docs` / 平台 rules。",
       "mcHint": "1.18.x+"
     }
   ]

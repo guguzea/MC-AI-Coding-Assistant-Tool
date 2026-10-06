@@ -1,4 +1,4 @@
-﻿---
+---
 description: 09 — 反模式库
 ---
 
@@ -20,27 +20,28 @@ description: 09 — 反模式库
 
 ## 1. 注册系统反模式
 
-### ❌ 在 onInitialize() 外注册
+### ❌ 无入口的类加载副作用注册
 
 ```java
-// ❌ 错误
-public class ExampleMod implements FabricMod {
+// ❌ 错误：static {} 在没有任何 entrypoint 调用时就会跑，专用服务端/类加载顺序不可控
+public class ExampleMod implements ModInitializer {
     private static final Item MY_ITEM = new Item(new Item.Settings());
-
-    // 类加载时注册，但应在 onInitialize() 中
     static {
-        Registry.register(Registries.ITEM, new Identifier(MOD_ID, "my_item"), MY_ITEM);
+        Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "my_item"), MY_ITEM);
     }
 }
 
-// ✅ 正确
-public class ExampleMod implements FabricMod {
-    private static final RegistrySupplier<Item> MY_ITEM =
-        Registry.register(Registries.ITEM, new Identifier(MOD_ID, "my_item"), new Item(new Item.Settings()));
-
+// ✅ 正确：onInitialize 触发静态注册（官方常见 ModItems.initialize()）
+public class ModItems {
+    public static final Item MY_ITEM = new Item(new Item.Settings());
+    public static void initialize() {
+        Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "my_item"), MY_ITEM);
+    }
+}
+public class ExampleMod implements ModInitializer {
     @Override
     public void onInitialize() {
-        // 静态初始化已在类加载时完成，但最佳实践是在此处初始化
+        ModItems.initialize();
     }
 }
 ```
@@ -49,13 +50,13 @@ public class ExampleMod implements FabricMod {
 
 ```java
 // ❌ 错误
-Registry.register(Registries.BLOCK, new Identifier(MOD_ID, "my_block"), myBlock);
-Registry.register(Registries.ITEM, new Identifier(MOD_ID, "my_block_item"),  // 不同名！
+Registry.register(Registries.BLOCK, Identifier.of(MOD_ID, "my_block"), myBlock);
+Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "my_block_item"),  // 不同名！
     new BlockItem(myBlock, new Item.Settings()));
 
 // ✅ 正确：使用完全相同的 Identifier
-Registry.register(Registries.BLOCK, new Identifier(MOD_ID, "my_block"), myBlock);
-Registry.register(Registries.ITEM, new Identifier(MOD_ID, "my_block"),  // 同名！
+Registry.register(Registries.BLOCK, Identifier.of(MOD_ID, "my_block"), myBlock);
+Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "my_block"),  // 同名！
     new BlockItem(myBlock, new Item.Settings()));
 ```
 
@@ -191,14 +192,14 @@ MyClass.class_12345 obj = new MyClass.class_12345();  // 错误！
 
 ## 5. Loom / Gradle 反模式
 
-### ❌ 忘记运行 ./gradlew clean loom
+### ❌ 运行不存在的 ./gradlew genSources（Gradle 无此任务）
 
 ```bash
 # ❌ 错误：Mappings 变更后直接 build
 ./gradlew build  # 可能不生效
 
-# ✅ 正确：Mappings 变更后先 clean 再 loom
-./gradlew clean loom
+# ✅ 正确：Mappings 变更后先 clean 再 genSources
+./gradlew clean genSources
 ```
 
 ### ❌ 混用 modImplementation 和 modApi
@@ -206,14 +207,31 @@ MyClass.class_12345 obj = new MyClass.class_12345();  // 错误！
 ```groovy
 // ❌ 错误：依赖传递性混淆
 dependencies {
-    modImplementation("net.fabricmc.fabric-api:fabric-api:0.200.1+build.3")  // 不传递依赖
+    modImplementation("net.fabricmc.fabric-api:fabric-api:0.141.6+1.21.11")  // 不传递依赖
 }
 
 // ✅ 正确：API 需要传递，实现不需要
 dependencies {
-    modApi("net.fabricmc.fabric-api:fabric-api:0.200.1+build.3")  // 传递依赖
+    modApi("net.fabricmc.fabric-api:fabric-api:0.141.6+1.21.11")  // 传递依赖
     modImplementation("com.example:third-party-mod:1.0.0")  // 不传递
 }
+```
+
+---
+
+### ❌ 使用已删除的 Fabric API
+
+本档 **1.21.11** 不要再用：
+
+- `ScreenHandlerRegistry` / `ScreenRegistry` — 用 `Registry.register(Registries.SCREEN_HANDLER, …)` + `HandledScreens.register`；`ScreenHandlerType` 构造依赖 fabric-api access widener
+- `FabricItemSettings` — 用原版 `Item.Settings`
+- `FuelRegistry`（旧命令式 API）— 用本档 datagen / 燃料数据包，不要抄邻版 `FuelRegistry.INSTANCE.add`
+
+```java
+// ❌ 错误：这些类已从本档 Fabric API 移除
+ScreenHandlerRegistry.registerSimple(...);
+new FabricItemSettings();
+FuelRegistry.INSTANCE.add(...);
 ```
 
 ---
@@ -224,7 +242,7 @@ dependencies {
 
 ```java
 // ❌ 错误：MinecraftClient 仅存在于客户端
-public class ExampleMod implements FabricMod {
+public class ExampleMod implements ModInitializer {
     @Override
     public void onInitialize() {
         MinecraftClient client = MinecraftClient.getInstance();  // 服务端崩溃！

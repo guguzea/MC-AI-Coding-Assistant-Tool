@@ -1,191 +1,87 @@
 [
   {
-    "id": "1.21.1/develop_loader_fabric-mod-json",
-    "version": "1.21.1",
-    "label": "fabric mod json",
-    "url": "https://docs.fabricmc.net/develop/loader/fabric-mod-json",
-    "tags": [
-      "registry",
-      "entrypoint",
-      "networking",
-      "event",
-      "datagen",
-      "sides",
-      "item",
-      "block",
-      "blockentity",
-      "entity",
-      "recipe",
-      "command",
-      "mixin",
-      "rendering",
-      "config"
-    ],
-    "priority": "⭐",
-    "sectionCount": 5,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:36.446Z",
-    "sha256": "d3ca850d530adfe6d1bfe4a11cf6f3af08cece3749e3a371825a5850a8ffdb4b"
-  },
-  {
     "id": "1.21.1/develop_items_first-item",
     "version": "1.21.1",
-    "label": "items first item",
-    "url": "https://docs.fabricmc.net/develop/items/first-item",
+    "label": "Creating Your First Item",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/first-item.md",
     "tags": [
       "registry",
       "entrypoint",
       "event",
       "item",
+      "recipe",
       "resource",
       "config"
     ],
     "priority": "⭐",
     "sectionCount": 8,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:38.028Z",
-    "sha256": "d9980f68ab6b627f8f38513311252dac469b66f29490f0012b45af72f9b6a64b"
-  },
-  {
-    "id": "1.21.1/develop_items_item-models",
-    "version": "1.21.1",
-    "label": "items item models",
-    "url": "https://docs.fabricmc.net/develop/items/item-models",
-    "tags": [
-      "registry",
-      "item",
-      "block",
-      "resource",
-      "particle"
-    ],
-    "priority": "⭐",
-    "sectionCount": 2,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:39.180Z",
-    "sha256": "4cf065ee88eb66564a56fe0f9985fc8006e8984ef62763115c75d23669627ed2"
-  },
-  {
-    "id": "1.21.1/develop_items_custom-tools",
-    "version": "1.21.1",
-    "label": "items custom tools",
-    "url": "https://docs.fabricmc.net/develop/items/custom-tools",
-    "tags": [
-      "registry",
-      "event",
-      "item",
-      "block",
-      "tag",
-      "resource",
-      "config"
-    ],
-    "priority": "⭐",
-    "sectionCount": 4,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:40.752Z",
-    "sha256": "9f8066e242597a2bb092a10659511b0fa1cd16c2d10bbc61ed07195d6133adce"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:04.419Z",
+    "sha256": "078b6449ac9621f4a7e662689b369540a9041ce93d0b199604c8a191a0a0f495"
   },
   {
     "id": "1.21.1/develop_blocks_first-block",
     "version": "1.21.1",
-    "label": "blocks first block",
-    "url": "https://docs.fabricmc.net/develop/blocks/first-block",
+    "label": "Creating Your First Block",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/blocks/first-block.md",
     "tags": [
       "registry",
       "entrypoint",
-      "event",
       "datagen",
       "item",
       "block",
-      "loot"
+      "loot",
+      "resource"
     ],
     "priority": "⭐",
     "sectionCount": 9,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:42.541Z",
-    "sha256": "f99308d4e3538fdd7754a55b25c6d0af1af397c82a07b794e6e54808da16eec7"
-  },
-  {
-    "id": "1.21.1/develop_blocks_block-models",
-    "version": "1.21.1",
-    "label": "blocks block models",
-    "url": "https://docs.fabricmc.net/develop/blocks/block-models",
-    "tags": [
-      "registry",
-      "block",
-      "resource",
-      "particle"
-    ],
-    "priority": "⭐",
-    "sectionCount": 2,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:45.836Z",
-    "sha256": "8e9976f8cbdaa4b9ae2a2ab31e9288b51d47d824d7877f25d5ad3b28d4a5548c"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:06.987Z",
+    "sha256": "cb46e21bca4732eecc7d8d8b32631d6b540b32801cd806af1b4760eb38e28dc3"
   },
   {
     "id": "1.21.1/develop_blocks_block-entities",
     "version": "1.21.1",
-    "label": "blocks block entities",
-    "url": "https://docs.fabricmc.net/develop/blocks/block-entities",
+    "label": "Block Entities",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/blocks/block-entities.md",
     "tags": [
-      "registry",
       "block",
       "blockentity",
       "entity"
     ],
     "priority": "⭐",
-    "sectionCount": 6,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:47.066Z",
-    "sha256": "f0d17654186e99bf0235aae348de62611a3e73b88c252474b9a2974d78bf5ec4"
+    "sectionCount": 5,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:09.799Z",
+    "sha256": "7737de191a6756a6ea568988e36a7c1bbc82940e2ef09f283d486f64cbdd2514"
   },
   {
     "id": "1.21.1/develop_events",
     "version": "1.21.1",
-    "label": "events",
-    "url": "https://docs.fabricmc.net/develop/events",
+    "label": "Events",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/events.md",
     "tags": [
-      "registry",
+      "entrypoint",
       "event",
       "item",
       "block",
       "loot",
-      "mixin",
-      "resource"
+      "mixin"
     ],
     "priority": "⭐",
     "sectionCount": 3,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:48.132Z",
-    "sha256": "cbf4152cafd4ea702a0c50175a133228d46dc811086c15550eba9cea7f2d1d6f"
-  },
-  {
-    "id": "1.21.1/develop_entities_first-entity",
-    "version": "1.21.1",
-    "label": "entities first entity",
-    "url": "https://docs.fabricmc.net/develop/entities/first-entity",
-    "tags": [
-      "registry",
-      "entrypoint",
-      "networking",
-      "sides",
-      "item",
-      "block",
-      "entity",
-      "rendering"
-    ],
-    "priority": "⭐",
-    "sectionCount": 7,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:51.772Z",
-    "sha256": "c6382f4cd88e1d734087e3c4c9fe2c1862e7f17a9e33f87cd5b3dd3aa8a6399f"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:10.943Z",
+    "sha256": "af2f78f805c60a0bf877d48a869997f62ac9f270cb10543a8a89e20ba14a4048"
   },
   {
     "id": "1.21.1/develop_commands_basics",
     "version": "1.21.1",
-    "label": "commands basics",
-    "url": "https://docs.fabricmc.net/develop/commands/basics",
+    "label": "Creating Commands",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/commands/basics.md",
     "tags": [
       "registry",
+      "entrypoint",
       "event",
       "sides",
       "block",
@@ -193,15 +89,15 @@
     ],
     "priority": "⭐",
     "sectionCount": 5,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:53.348Z",
-    "sha256": "2e0fb17ea58d39f2745303b8f4fc15a303f552a33c2e0377ff22b6aa5178327a"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:14.622Z",
+    "sha256": "ea33df63d1da09d63482b7c5eb6154b6055c20f5363755045125f1c6eaca6fa7"
   },
   {
     "id": "1.21.1/develop_data-generation_setup",
     "version": "1.21.1",
-    "label": "data generation setup",
-    "url": "https://docs.fabricmc.net/develop/data-generation/setup",
+    "label": "Data Generation Setup",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/setup.md",
     "tags": [
       "entrypoint",
       "datagen",
@@ -211,37 +107,32 @@
     ],
     "priority": "⭐",
     "sectionCount": 5,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:54.574Z",
-    "sha256": "27cbd384517b7a1e54e4b0b6045eb1454e6ee2832b32c7c5ccf476f3e709dd87"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:14.990Z",
+    "sha256": "05a6fa69cbca7bf8156247960ab169d75a2952570805a17ca61e7341b3f265db"
   },
   {
     "id": "1.21.1/develop_data-generation_recipes",
     "version": "1.21.1",
-    "label": "data generation recipes",
-    "url": "https://docs.fabricmc.net/develop/data-generation/recipes",
+    "label": "Recipe Generation",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/recipes.md",
     "tags": [
-      "registry",
       "entrypoint",
       "datagen",
-      "item",
-      "block",
-      "recipe",
-      "resource"
+      "recipe"
     ],
     "priority": "⭐",
     "sectionCount": 5,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:55.960Z",
-    "sha256": "ace6d9882631eaa92e47570eb3cf051505fb31cfea7ab0fe40159358aff2c311"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:16.232Z",
+    "sha256": "f057a2c620f07c917b0f4efc0d0df179418a8bbc8ae66f7c296be27d4bcccbed"
   },
   {
     "id": "1.21.1/develop_data-generation_loot-tables",
     "version": "1.21.1",
-    "label": "data generation loot tables",
-    "url": "https://docs.fabricmc.net/develop/data-generation/loot-tables",
+    "label": "Loot Table Generation",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/loot-tables.md",
     "tags": [
-      "registry",
       "entrypoint",
       "datagen",
       "item",
@@ -250,200 +141,638 @@
       "loot"
     ],
     "priority": "⭐",
-    "sectionCount": 4,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:57.736Z",
-    "sha256": "d973d45b2419e42c0fffcfbd1cbf6efcac09f675318e513734fd3acd3dc1698f"
+    "sectionCount": 3,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:16.600Z",
+    "sha256": "a22f599baca09eed8c73e0c4d5dbfe9f314f1969f4cbeedd9ae8d2063009952a"
   },
   {
     "id": "1.21.1/develop_data-generation_tags",
     "version": "1.21.1",
-    "label": "data generation tags",
-    "url": "https://docs.fabricmc.net/develop/data-generation/tags",
+    "label": "Tag Generation",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/tags.md",
     "tags": [
       "registry",
       "entrypoint",
       "datagen",
       "item",
+      "entity",
       "tag",
       "config"
     ],
     "priority": "⭐",
     "sectionCount": 2,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:05:11.212Z",
-    "sha256": "67b92dbe694c174e9ba9bc0ec32f7c7bee33334dfb7624bcbb335c1c6a03cfc1"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:17.473Z",
+    "sha256": "137e53c552270756de5f979ab61efc0335546a259390b6626d60f4dd080e6403"
   },
   {
-    "id": "1.21.1/develop_mixins_bytecode",
+    "id": "1.21.1/develop_rendering_basic-concepts",
     "version": "1.21.1",
-    "label": "mixins bytecode",
-    "url": "https://docs.fabricmc.net/develop/mixins/bytecode",
+    "label": "Basic Rendering Concepts",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/basic-concepts.md",
     "tags": [
+      "entrypoint",
+      "event",
+      "rendering"
+    ],
+    "priority": "⭐",
+    "sectionCount": 4,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:25.074Z",
+    "sha256": "c548e17ac60a3146b680ae70fc8104f0b8d85b012e147f14025df3b09288066e"
+  },
+  {
+    "id": "1.21.1/develop_rendering_gui_custom-screens",
+    "version": "1.21.1",
+    "label": "Custom Screens",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/gui/custom-screens.md",
+    "tags": [
+      "rendering"
+    ],
+    "priority": "⭐",
+    "sectionCount": 3,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:25.687Z",
+    "sha256": "1f0c5221f91da214af3ff8d2b2efa62f7faf5003a0f45fbe7b8c096bd2f3e36a"
+  },
+  {
+    "id": "1.21.1/develop_codecs",
+    "version": "1.21.1",
+    "label": "Codecs",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/codecs.md",
+    "tags": [
+      "registry",
+      "item",
+      "block",
+      "resource"
+    ],
+    "priority": "⭐",
+    "sectionCount": 3,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:28.220Z",
+    "sha256": "ae6a9f133c452a47944862c695f242964dcd19032878c466f24e82ba7ed6774c"
+  },
+  {
+    "id": "1.21.1/develop_automatic-testing",
+    "version": "1.21.1",
+    "label": "Automated Testing",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/automatic-testing.md",
+    "tags": [
+      "registry",
+      "event",
       "sides",
+      "item",
       "mixin"
     ],
     "priority": "⭐",
-    "sectionCount": 5,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:05:12.685Z",
-    "sha256": "ccf12b8c4e699e71b675daf681f308efad6bfb944f14cb92aa7f321022d64695"
+    "sectionCount": 1,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:11.360Z",
+    "sha256": "999f95a02693d11203e048a395bd4282455dca9194b3504400189848a072a41d"
   },
   {
-    "id": "1.21.1/develop_getting-started_building-a-mod",
+    "id": "1.21.1/develop_blocks_block-entity-renderer",
     "version": "1.21.1",
-    "label": "getting started building a mod",
-    "url": "https://docs.fabricmc.net/develop/getting-started/building-a-mod",
+    "label": "Block Entity Renderers",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/blocks/block-entity-renderer.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "block",
+      "blockentity",
+      "entity",
+      "rendering"
+    ],
+    "priority": "⭐",
+    "sectionCount": 2,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:11.823Z",
+    "sha256": "6c6a3962598d8bf7a6a84324a76a71c71993dc1336f6ca0435aa71fcb819c3f9"
+  },
+  {
+    "id": "1.21.1/develop_blocks_blockstates",
+    "version": "1.21.1",
+    "label": "Block States",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/blocks/blockstates.md",
+    "tags": [
+      "event",
+      "block",
+      "blockentity",
+      "resource"
+    ],
+    "priority": "⭐",
+    "sectionCount": 2,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:13.029Z",
+    "sha256": "068c1cc77d8447a71999847c1c164c5056e142359ebc3f738ae3efebdecb0780"
+  },
+  {
+    "id": "1.21.1/develop_commands_arguments",
+    "version": "1.21.1",
+    "label": "Command Arguments",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/commands/arguments.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "command"
+    ],
+    "priority": "⭐",
+    "sectionCount": 1,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:13.478Z",
+    "sha256": "f1ce51114d1807f0e89b76099eba157745bb9054e195c09f038d4880ad13c0dd"
+  },
+  {
+    "id": "1.21.1/develop_commands_suggestions",
+    "version": "1.21.1",
+    "label": "Command Suggestions",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/commands/suggestions.md",
+    "tags": [
+      "item",
+      "entity",
+      "loot",
+      "command"
+    ],
+    "priority": "⭐",
+    "sectionCount": 4,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:13.902Z",
+    "sha256": "cf12064fa1d2ad95c320794e0dfdc07a51cea0c5b7a8ea1fdf8a4bd0857261f4"
+  },
+  {
+    "id": "1.21.1/develop_data-generation_advancements",
+    "version": "1.21.1",
+    "label": "Advancement Generation",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/advancements.md",
+    "tags": [
+      "entrypoint",
+      "datagen",
+      "sides",
+      "config"
+    ],
+    "priority": "⭐",
+    "sectionCount": 6,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:14.382Z",
+    "sha256": "a387140059ad40b744e4c245fd493e0c7303482440a140735f0e38f4a2c3442c"
+  },
+  {
+    "id": "1.21.1/develop_data-generation_translations",
+    "version": "1.21.1",
+    "label": "Translation Generation",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/data-generation/translations.md",
+    "tags": [
+      "entrypoint",
+      "datagen",
+      "item",
+      "block",
+      "entity"
+    ],
+    "priority": "⭐",
+    "sectionCount": 3,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:15.166Z",
+    "sha256": "5bb14f37749b377ad19d9d09b96d92c4fdf6b966c87ad3f3f570bf293b116764"
+  },
+  {
+    "id": "1.21.1/develop_entities_effects",
+    "version": "1.21.1",
+    "label": "Mob Effects",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/entities/effects.md",
+    "tags": [
+      "registry",
+      "sides",
+      "item",
+      "entity",
+      "resource",
+      "particle"
+    ],
+    "priority": "⭐",
+    "sectionCount": 1,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:16.570Z",
+    "sha256": "54426649269c9eb0e403fbf99a6dde535d4fafb40e2cb6f9ba187f4a7b99092e"
+  },
+  {
+    "id": "1.21.1/develop_getting-started_introduction-to-fabric-and-modding",
+    "version": "1.21.1",
+    "label": "Introduction to Fabric and Modding",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/getting-started/introduction-to-fabric-and-modding.md",
+    "tags": [
+      "registry",
+      "event",
+      "item",
+      "block",
+      "entity",
+      "mixin",
+      "resource"
+    ],
+    "priority": "⭐",
+    "sectionCount": 4,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:17.035Z",
+    "sha256": "6c4ed2364037325a9da49ffc7e236d4b54b8dcd215576c191dd3c0fcf6f2e4b1"
+  },
+  {
+    "id": "1.21.1/develop_getting-started_launching-the-game",
+    "version": "1.21.1",
+    "label": "Launching the Game",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/getting-started/launching-the-game.md",
+    "tags": [
+      "sides",
+      "command",
+      "mixin",
+      "config"
+    ],
+    "priority": "⭐",
+    "sectionCount": 4,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:17.570Z",
+    "sha256": "dd6278bfaffa11ebedfe79ab3d17d1628c463d4fd66ece23a549709ca01a477d"
+  },
+  {
+    "id": "1.21.1/develop_getting-started_project-structure",
+    "version": "1.21.1",
+    "label": "Project Structure",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/getting-started/project-structure.md",
+    "tags": [
+      "entrypoint",
+      "sides",
+      "mixin",
+      "resource",
+      "rendering",
+      "config"
+    ],
+    "priority": "⭐",
+    "sectionCount": 6,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:18.046Z",
+    "sha256": "86df3125975a13a14fafe0503a8f475ceb11d2eb1d2aaf398736039076b80ca2"
+  },
+  {
+    "id": "1.21.1/develop_getting-started_setting-up-a-development-environment",
+    "version": "1.21.1",
+    "label": "Setting up a Development Environment",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/getting-started/setting-up-a-development-environment.md",
     "tags": [
       "sides"
     ],
     "priority": "⭐",
     "sectionCount": 3,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:05:15.725Z",
-    "sha256": "7dae32539ddb2c4cc90c7cf213c64f307673dba76dbb80f28e2eab759b51a4b8"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:18.390Z",
+    "sha256": "8947fc24f468620275118192c24f658640ff15535218f3a8e1268be3b045c75d"
   },
   {
-    "id": "1.21.1/develop_loom_index",
+    "id": "1.21.1/develop_ide-tips-and-tricks",
     "version": "1.21.1",
-    "label": "loom",
-    "url": "https://docs.fabricmc.net/develop/loom",
+    "label": "IDE Tips and Tricks",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/ide-tips-and-tricks.md",
     "tags": [
       "sides",
-      "mixin",
-      "config"
-    ],
-    "priority": "⭐",
-    "sectionCount": 8,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:05:17.756Z",
-    "sha256": "da8f3742569b62e99e7ca172fe7be201ebee2792f0d39ff6f0651a54e3d4cc3a"
-  },
-  {
-    "id": "1.21.1/develop_rendering_basic-concepts",
-    "version": "1.21.1",
-    "label": "rendering basic concepts",
-    "url": "https://docs.fabricmc.net/develop/rendering/basic-concepts",
-    "tags": [
-      "registry",
-      "rendering",
+      "item",
+      "block",
+      "blockentity",
+      "entity",
+      "command",
       "particle"
     ],
     "priority": "⭐",
-    "sectionCount": 4,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:05:18.872Z",
-    "sha256": "69c22aef5e53a0957585d8818c233b55658975ab6981b926127dfcf53034d92c"
+    "sectionCount": 6,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:19.325Z",
+    "sha256": "f7744f171b0a38ae5cadf4df7c170a977942fa24fbff0131618497b6b7073741"
   },
   {
-    "id": "1.21.1/develop_rendering_gui_custom-screens",
+    "id": "1.21.1/develop_index",
     "version": "1.21.1",
-    "label": "rendering gui custom screens",
-    "url": "https://docs.fabricmc.net/develop/rendering/gui/custom-screens",
+    "label": "Developer Guides",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/index.md",
+    "tags": [
+      "networking",
+      "sides",
+      "rendering"
+    ],
+    "priority": "⭐",
+    "sectionCount": 0,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:19.694Z",
+    "sha256": "05636bc00af38966c86f9f05c0259e0115dddc894785de5693fdc914363a42ee"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-armor",
+    "version": "1.21.1",
+    "label": "Custom Armor",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-armor.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "event",
+      "item",
+      "block",
+      "entity",
+      "resource"
+    ],
+    "priority": "⭐",
+    "sectionCount": 6,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:20.727Z",
+    "sha256": "58eff820c472b3ecd6f012e38ee16c26c0b392943fac267dd1fa76290c950cdd"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-creative-tabs",
+    "version": "1.21.1",
+    "label": "Custom Creative Tabs",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-creative-tabs.md",
+    "tags": [
+      "event",
+      "item"
+    ],
+    "priority": "⭐",
+    "sectionCount": 2,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:21.364Z",
+    "sha256": "332548a322574a55f8efd3ecc99bd9f1c3eae233aa0648071e79b6683cf1dc17"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-data-components",
+    "version": "1.21.1",
+    "label": "Custom Data Components",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-data-components.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "item",
+      "command"
+    ],
+    "priority": "⭐",
+    "sectionCount": 6,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:22.261Z",
+    "sha256": "01f53401abfa72441f7d62521d19ac155e3eee4a6a3e1d3e55804535d241599b"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-enchantment-effects",
+    "version": "1.21.1",
+    "label": "Custom Enchantment Effects",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-enchantment-effects.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "event",
+      "datagen",
+      "item",
+      "config"
+    ],
+    "priority": "⭐",
+    "sectionCount": 3,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:22.636Z",
+    "sha256": "22b4fdb02fa16676dfe2b6c6df8ba5311266d6d0225facc57f37464bff0141a7"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-item-interactions",
+    "version": "1.21.1",
+    "label": "Custom Item Interactions",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-item-interactions.md",
+    "tags": [
+      "event",
+      "item",
+      "block"
+    ],
+    "priority": "⭐",
+    "sectionCount": 4,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:23.875Z",
+    "sha256": "1c6763775ccd064dc6cbc8dc79a0d491c64f6bf1366ebff732409892bbcf968f"
+  },
+  {
+    "id": "1.21.1/develop_items_potions",
+    "version": "1.21.1",
+    "label": "Potions",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/potions.md",
+    "tags": [
+      "registry",
+      "entrypoint",
+      "event",
+      "item",
+      "block",
+      "entity"
+    ],
+    "priority": "⭐",
+    "sectionCount": 1,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:25.503Z",
+    "sha256": "743829cdf4833e1ca5c0ab130235cc9205931ed99bd7bb614bee08fed2edda79"
+  },
+  {
+    "id": "1.21.1/develop_rendering_gui-graphics",
+    "version": "1.21.1",
+    "label": "Drawing to the GUI",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/gui-graphics.md",
+    "tags": [
+      "rendering"
+    ],
+    "priority": "⭐",
+    "sectionCount": 4,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:26.859Z",
+    "sha256": "ae051d83620652de724401004d6448a27436f9b892809532aa94df4ec8869d81"
+  },
+  {
+    "id": "1.21.1/develop_rendering_gui_custom-widgets",
+    "version": "1.21.1",
+    "label": "Custom Widgets",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/gui/custom-widgets.md",
     "tags": [
       "event",
       "rendering"
     ],
     "priority": "⭐",
     "sectionCount": 3,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:05:21.557Z",
-    "sha256": "ecb93bc7d86562fc4f19b8348cd4911622ab15e6008fee65a98a876dca007219"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:27.229Z",
+    "sha256": "121f9147dc66792f1bc3a9d802e6dbcf8dd904c97334e1ec572219fbfefa1624"
   },
   {
-    "id": "1.21.1/develop_saved-data",
+    "id": "1.21.1/develop_rendering_hud",
     "version": "1.21.1",
-    "label": "Saved Data",
-    "url": "https://docs.fabricmc.net/develop/saved-data",
+    "label": "Rendering in the Hud",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/hud.md",
     "tags": [
+      "entrypoint",
       "event",
-      "block",
-      "blockentity",
-      "resource"
+      "rendering"
     ],
     "priority": "⭐",
     "sectionCount": 1,
-    "source": "github_raw"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:28.118Z",
+    "sha256": "e1332c3949803bfa9c57b45c47474d6cd700af7cf719c29b001c064664021dee"
   },
   {
-    "id": "1.21.1/develop_codecs",
+    "id": "1.21.1/develop_rendering_particles_creating-particles",
     "version": "1.21.1",
-    "label": "Codecs",
-    "url": "https://docs.fabricmc.net/develop/codecs",
+    "label": "Creating Custom Particles",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/rendering/particles/creating-particles.md",
     "tags": [
-      "registry",
-      "networking",
-      "datagen",
-      "item",
-      "block",
-      "resource"
+      "entrypoint",
+      "sides",
+      "resource",
+      "rendering",
+      "particle"
     ],
     "priority": "⭐",
-    "sectionCount": 2,
-    "source": "github_raw"
+    "sectionCount": 4,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:28.796Z",
+    "sha256": "56ffe4972ccf1bc1c02c157ca1d1edf24b58c27030f6e84ccf3dbf3404249f53"
   },
   {
-    "id": "1.21.1/develop_key-mappings",
+    "id": "1.21.1/develop_sounds_custom",
     "version": "1.21.1",
-    "label": "key mappings",
-    "url": "https://docs.fabricmc.net/develop/key-mappings",
+    "label": "Creating Custom Sounds",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/sounds/custom.md",
     "tags": [
       "registry",
+      "entrypoint",
       "event",
-      "datagen",
-      "config"
+      "sides",
+      "resource",
+      "rendering"
     ],
     "priority": "⭐",
-    "sectionCount": 3,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:05:27.874Z",
-    "sha256": "fd46bfe18455552d6ee318953e646992411311694335791486c7f5e856bac835"
+    "sectionCount": 5,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:29.782Z",
+    "sha256": "90eedf9718dd01e422aa6a4deb9bda70b38a5c473d7af9f9e966dc2deade8d55"
   },
   {
-    "id": "1.21.1/develop_networking",
+    "id": "1.21.1/develop_sounds_dynamic-sounds",
     "version": "1.21.1",
-    "label": "networking",
-    "url": "https://docs.fabricmc.net/develop/networking",
+    "label": "Dynamic and Interactive Sounds",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/sounds/dynamic-sounds.md",
     "tags": [
-      "registry",
       "networking",
       "event",
       "sides",
-      "item",
       "blockentity",
-      "entity"
+      "entity",
+      "mixin"
     ],
     "priority": "⭐",
+    "sectionCount": 4,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:30.886Z",
+    "sha256": "e602055543a49933026bd67f56518e221f08269dd69def3373d790a5792bd3f7"
+  },
+  {
+    "id": "1.21.1/develop_sounds_using-sounds",
+    "version": "1.21.1",
+    "label": "Playing Sounds",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/sounds/using-sounds.md",
+    "tags": [
+      "event",
+      "sides"
+    ],
+    "priority": "⭐",
+    "sectionCount": 1,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:31.762Z",
+    "sha256": "92b8e5c0164b4deb50681a54622ff8534b0e8b9e9698781d232b8c3839f1faff"
+  },
+  {
+    "id": "1.21.1/develop_text-and-translations",
+    "version": "1.21.1",
+    "label": "Text and Translations",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/text-and-translations.md",
+    "tags": [
+      "event",
+      "item",
+      "command",
+      "rendering"
+    ],
+    "priority": "⭐",
+    "sectionCount": 5,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:32.300Z",
+    "sha256": "748e71b0f7b368b19e0d0125475c310a325df04652207fdad4ce566699a7615d"
+  },
+  {
+    "id": "1.21.1/develop_items_custom-tools",
+    "version": "1.21.1",
+    "label": "Tools and Weapons",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/custom-tools.md",
+    "tags": [
+      "item",
+      "block",
+      "tag",
+      "resource",
+      "config"
+    ],
+    "priority": "🟡",
     "sectionCount": 2,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:04:33.978Z",
-    "sha256": "ddea2ffaf12d694823ab606e291db66ccff0889e471db92e502fae5417e00631"
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:06.594Z",
+    "sha256": "292b29c269f09ae753114f8805afbbd64903a679aff22995b8e4417c94056af4"
+  },
+  {
+    "id": "1.21.1/develop_entities_damage-types",
+    "version": "1.21.1",
+    "label": "Damage Types",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/entities/damage-types.md",
+    "tags": [
+      "entity",
+      "resource"
+    ],
+    "priority": "🟡",
+    "sectionCount": 1,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:15.676Z",
+    "sha256": "b633363e9ac373ecfe7bd40dbca654d60be008267bc903a88084798861b91fb9"
+  },
+  {
+    "id": "1.21.1/develop_items_food",
+    "version": "1.21.1",
+    "label": "Food Items",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/items/food.md",
+    "tags": [
+      "item",
+      "config"
+    ],
+    "priority": "🟡",
+    "sectionCount": 1,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T09:45:24.817Z",
+    "sha256": "f51716287e8fb85e596504f0f689eab3226a7ec6209e3c874aed9e4c6dcf663a"
   },
   {
     "id": "1.21.1/develop_getting-started_creating-a-project",
     "version": "1.21.1",
-    "label": "getting started creating a project",
-    "url": "https://docs.fabricmc.net/develop/getting-started/creating-a-project",
+    "label": "Creating a Project",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/getting-started/creating-a-project.md",
     "tags": [
-      "resource",
       "config"
     ],
     "priority": "🟢",
-    "sectionCount": 2,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:05:14.251Z",
-    "sha256": "fd34e2905ed02b48e766854f0be93d94009ad99dd82f841c43c27262c62d1a03"
+    "sectionCount": 3,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:19.918Z",
+    "sha256": "f493bc82c4828e03e31ad0c14f8b9239d75a95ef193143a61a29de912c196623"
   },
   {
     "id": "1.21.1/develop_porting_index",
     "version": "1.21.1",
-    "label": "porting index",
-    "url": "https://docs.fabricmc.net/develop/porting",
-    "tags": [],
+    "label": "Porting to 1.21.1",
+    "url": "https://raw.githubusercontent.com/FabricMC/fabric-docs/main/versions/1.21.1/develop/porting/index.md",
+    "tags": [
+      "resource"
+    ],
     "priority": "🟢",
-    "sectionCount": 3,
-    "source": "vitepress",
-    "fetchedAt": "2026-07-11T14:05:29.430Z",
-    "sha256": "a2f5c4f72755877a59b7be759aee207bd263b638f83d7dbc5402b9b8da85cc61"
+    "sectionCount": 2,
+    "source": "github_raw_versioned",
+    "fetchedAt": "2026-08-20T06:01:31.178Z",
+    "sha256": "53d0e9892738fc96e3658f0c42de301faffbc84677be32131a323e83dabc2c5f"
   }
 ]

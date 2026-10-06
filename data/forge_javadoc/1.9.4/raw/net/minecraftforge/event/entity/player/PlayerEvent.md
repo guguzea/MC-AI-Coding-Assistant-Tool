@@ -1,10 +1,28 @@
 ---
 title: "PlayerEvent"
-description: ""
+description: "public class PlayerEvent extends LivingEvent"
 package: "net/minecraftforge/event/entity/player"
 version: "1.9.4"
+forgeBuild: "12.17.0.2051"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.9.4-12.17.0.2051/net/minecraftforge/event/entity/player/PlayerEvent.html"
 sourceType: javadoc
 ---
 
 # PlayerEvent
+
+**Inheritance:** java.lang.Object → net.minecraftforge.fml.common.eventhandler.Event → net.minecraftforge.event.entity.EntityEvent → net.minecraftforge.event.entity.living.LivingEvent → net.minecraftforge.event.entity.player.PlayerEvent
+
+## Class signature
+
+```java
+public class PlayerEvent extends LivingEvent
+```
+
+## Constructors
+
+- `PlayerEvent(EntityPlayer player)`
+
+## Methods
+
+- `EntityPlayer getEntityPlayer()`

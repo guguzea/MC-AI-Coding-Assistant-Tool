@@ -1,9 +1,8 @@
 import { toPascalCase, toUpperSnake } from "./common.js";
 
-export function generateRecipe(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
-  void targetName;
-  return `// Recipe Provider — Forge 1.20.1
+export function generateRecipe(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
+  return `// Recipe Provider — Forge 1.20.1 (${modId}:${targetName})
 package com.example.${modId}.datagen;
 
 import java.util.function.Consumer;
@@ -33,14 +32,14 @@ public class ${pascalName}RecipeProvider extends RecipeProvider {
             .define('C', Items.IRON_INGOT)
             .define('D', Items.AIR)
             .unlockedBy("has_diamond", has(Items.DIAMOND))
-            .save(consumer);
+            .save(consumer, "${modId}:${targetName}");
 
         SimpleCookingRecipeBuilder.smelting(
             Ingredient.of(Items.DIRT),
             RecipeCategory.MISC,
             Items.DIAMOND, 0.1f, 200)
             .unlockedBy("has_dirt", has(Items.DIRT))
-            .save(consumer);
+            .save(consumer, "${modId}:${targetName}_smelting");
     }
 
     public static void gatherData(GatherDataEvent event) {
@@ -52,8 +51,8 @@ public class ${pascalName}RecipeProvider extends RecipeProvider {
 `;
 }
 
-export function generateBlockState(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateBlockState(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upperName = toUpperSnake(targetName);
   return `// Block State Provider — Forge 1.20.1
 package com.example.${modId}.datagen;
@@ -64,6 +63,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.client.model.generators.BlockStateProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.data.event.GatherDataEvent;
+// 注：DeferredRegister 需在 @Mod 主类构造中挂 modEventBus（register(modEventBus)），否则运行期 get() 会失败（registry demo 通用提醒）
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -94,9 +94,9 @@ public class ${pascalName}BlockStatesProvider extends BlockStateProvider {
 `;
 }
 
-export function generateItemModel(modId: string, targetName: string): string {
+export function generateItemModel(modId: string, targetName: string, classBase?: string): string {
   const upperName = toUpperSnake(targetName);
-  const pascalName = toPascalCase(modId);
+  const pascalName = classBase || toPascalCase(modId);
   return `// Item Model Provider — Forge 1.20.1
 package com.example.${modId}.datagen;
 
@@ -105,6 +105,7 @@ import net.minecraft.world.item.Item;
 import net.minecraftforge.client.model.generators.ItemModelProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.data.event.GatherDataEvent;
+// 注：DeferredRegister 需在 @Mod 主类构造中挂 modEventBus（register(modEventBus)），否则运行期 get() 会失败（registry demo 通用提醒）
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -135,8 +136,8 @@ public class ${pascalName}ItemModelProvider extends ItemModelProvider {
 `;
 }
 
-export function generateLootTable(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateLootTable(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upperName = toUpperSnake(targetName);
   return `// Loot Table Provider — Forge 1.20.1
 package com.example.${modId}.datagen;
@@ -152,16 +153,17 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraftforge.data.event.GatherDataEvent;
+// 注：DeferredRegister 需在 @Mod 主类构造中挂 modEventBus（register(modEventBus)），否则运行期 get() 会失败（registry demo 通用提醒）
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 public class ${pascalName}LootTableProvider extends LootTableProvider {
-    public static final DeferredRegister<Block> BLOCKS =
+    public static final DeferredRegister<Block> LOOT_DEMO_BLOCKS =
         DeferredRegister.create(ForgeRegistries.BLOCKS, "${modId}");
 
     public static final RegistryObject<Block> ${upperName}_BLOCK =
-        BLOCKS.register("${targetName}", () -> new Block(BlockBehaviour.Properties.of()));
+        LOOT_DEMO_BLOCKS.register("${targetName}", () -> new Block(BlockBehaviour.Properties.of()));
 
     public ${pascalName}LootTableProvider(PackOutput output) {
         super(
@@ -192,7 +194,7 @@ class ${pascalName}BlockLoot extends BlockLootSubProvider {
 
     @Override
     protected Iterable<Block> getKnownBlocks() {
-        return ${pascalName}LootTableProvider.BLOCKS.getEntries().stream()
+        return ${pascalName}LootTableProvider.LOOT_DEMO_BLOCKS.getEntries().stream()
             .map(RegistryObject::get)
             .collect(Collectors.toList());
     }
@@ -200,8 +202,8 @@ class ${pascalName}BlockLoot extends BlockLootSubProvider {
 `;
 }
 
-export function generateTag(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateTag(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upperName = toUpperSnake(targetName);
   return `// Block Tags Provider — Forge 1.20.1
 package com.example.${modId}.datagen;
@@ -215,17 +217,18 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.common.data.BlockTagsProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.data.event.GatherDataEvent;
+// 注：DeferredRegister 需在 @Mod 主类构造中挂 modEventBus（register(modEventBus)），否则运行期 get() 会失败（registry demo 通用提醒）
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 
 public class ${pascalName}BlockTagsProvider extends BlockTagsProvider {
-    public static final DeferredRegister<Block> BLOCKS =
+    public static final DeferredRegister<Block> TAG_DEMO_BLOCKS =
         DeferredRegister.create(ForgeRegistries.BLOCKS, "${modId}");
 
     public static final RegistryObject<Block> ${upperName}_BLOCK =
-        BLOCKS.register("${targetName}", () -> new Block(BlockBehaviour.Properties.of()));
+        TAG_DEMO_BLOCKS.register("${targetName}", () -> new Block(BlockBehaviour.Properties.of()));
 
     public ${pascalName}BlockTagsProvider(
             PackOutput output,
@@ -254,19 +257,18 @@ public class ${pascalName}BlockTagsProvider extends BlockTagsProvider {
 `;
 }
 
-export function generateAdvancement(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateAdvancement(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   return `// Advancement Provider — Forge 1.20.1 (ForgeAdvancementProvider)
+// 1.20.2+ 才有 Holder 包装类型，禁止从 neo 1.21 回植。
 package com.example.${modId}.datagen;
 
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.advancements.Advancement;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.common.data.ForgeAdvancementProvider;
@@ -293,30 +295,28 @@ public class ${pascalName}AdvancementProvider extends ForgeAdvancementProvider {
         @Override
         public void generate(
                 HolderLookup.Provider registries,
-                Consumer<AdvancementHolder> saver,
+                Consumer<Advancement> saver,
                 ExistingFileHelper existingFileHelper) {
             Advancement.Builder.advancement()
                 .addCriterion(
                     "has_${targetName}",
                     InventoryChangeTrigger.TriggerInstance.hasItems(Items.DIAMOND))
-                .save(
-                    saver,
-                    ResourceLocation.fromNamespaceAndPath("${modId}", "${targetName}"),
-                    existingFileHelper);
+                .save(saver, "${modId}:${targetName}");
         }
     }
 }
 `;
 }
 
-export function generateParticle(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateParticle(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upper = toUpperSnake(targetName);
   return `// ParticleType 注册 + particles.json — Forge 1.20.1
 package com.example.${modId}.init;
 
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
+// 注：DeferredRegister 需在 @Mod 主类构造中挂 modEventBus（register(modEventBus)），否则运行期 get() 会失败（registry demo 通用提醒）
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -335,8 +335,8 @@ public class ${pascalName}Particles {
 `;
 }
 
-export function generateSound(modId: string, targetName: string): string {
-  const pascalName = toPascalCase(modId);
+export function generateSound(modId: string, targetName: string, classBase?: string): string {
+  const pascalName = classBase || toPascalCase(modId);
   const upper = toUpperSnake(targetName);
   return `// SoundEvent + SoundDefinitionsProvider — Forge 1.20.1
 package com.example.${modId}.datagen;
@@ -347,6 +347,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.common.data.SoundDefinitionsProvider;
 import net.minecraftforge.data.event.GatherDataEvent;
+// 注：DeferredRegister 需在 @Mod 主类构造中挂 modEventBus（register(modEventBus)），否则运行期 get() 会失败（registry demo 通用提醒）
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -358,7 +359,7 @@ public class ${pascalName}SoundDefinitionsProvider extends SoundDefinitionsProvi
     public static final RegistryObject<SoundEvent> ${upper} = SOUND_EVENTS.register(
         "${targetName}",
         () -> SoundEvent.createVariableRangeEvent(
-            ResourceLocation.fromNamespaceAndPath("${modId}", "${targetName}")));
+            new ResourceLocation("${modId}", "${targetName}")));
 
     public ${pascalName}SoundDefinitionsProvider(
             PackOutput output, ExistingFileHelper existingFileHelper) {
@@ -371,7 +372,7 @@ public class ${pascalName}SoundDefinitionsProvider extends SoundDefinitionsProvi
             ${upper}.get(),
             definition()
                 .subtitle("subtitles.${modId}.${targetName}")
-                .with(sound(ResourceLocation.fromNamespaceAndPath("${modId}", "${targetName}"))));
+                .with(sound(new ResourceLocation("${modId}", "${targetName}"))));
     }
 
     public static void gatherData(GatherDataEvent event) {

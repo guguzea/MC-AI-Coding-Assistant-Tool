@@ -15,12 +15,13 @@ const PRIMITIVES: Record<string, string> = {
 };
 
 /** Parse one field/type descriptor starting at `i`; returns [javaType, nextIndex]. */
-export function parseTypeAt(desc: string, i: number): [string, number] {
+export function parseTypeAt(desc: string, i: number, depth = 0): [string, number] {
+  if (depth > 32) return ["?", desc.length]; // 防嵌套数组爆栈；消费剩余描述符，禁止拆成多个参数
   if (i >= desc.length) return ["?", i];
   const c = desc[i];
   if (PRIMITIVES[c]) return [PRIMITIVES[c], i + 1];
   if (c === "[") {
-    const [inner, next] = parseTypeAt(desc, i + 1);
+    const [inner, next] = parseTypeAt(desc, i + 1, depth + 1);
     return [`${inner}[]`, next];
   }
   if (c === "L") {
@@ -29,6 +30,12 @@ export function parseTypeAt(desc: string, i: number): [string, number] {
     const slash = desc.slice(i + 1, end);
     const simple = slash.includes("/") ? slash.slice(slash.lastIndexOf("/") + 1) : slash;
     return [simple.replace(/\$/g, "."), end + 1];
+  }
+  // Method descriptor `()V;garbage`：`(` 不是字段类型。解析到返回类型为止，尾渣不渲染成 `?(`。
+  if (c === "(") {
+    const close = desc.indexOf(")", i);
+    if (close < 0) return ["?", desc.length];
+    return parseTypeAt(desc, close + 1, depth + 1);
   }
   return [`?${c}`, i + 1];
 }

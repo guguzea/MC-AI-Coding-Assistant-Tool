@@ -31,7 +31,7 @@
 : Forge 所有内置注册表的静态持有类。通过 `ForgeRegistries.BLOCKS`、`ForgeRegistries.ITEMS` 等字段访问。
 
 ### ResourceKey
-: Vanilla 注册表的键（如 `Registries.BIOME`），用于 `DeferredRegister.create(ResourceKey, modId)`。
+: Vanilla 注册表的键（如 `ForgeRegistries.BIOMES`），用于 `DeferredRegister.create(ResourceKey, modId)`。
 
 ### IForgeRegistry
 : Forge 注册表的接口，可通过 `ForgeRegistries.Keys.XXX` 访问 `ResourceKey`。
@@ -65,8 +65,8 @@
 ### AttachCapabilitiesEvent
 : 在实体 / 方块实体上附加 Capability Provider 的事件。
 
-### RegisterEvent
-: 每个注册表触发一次的通知事件。`DeferredRegister` 内部封装了对 `RegisterEvent` 的订阅。
+### RegistryEvent.Register
+: 每个注册表触发一次的通知事件。`DeferredRegister` 内部封装了对 `RegistryEvent.Register` 的订阅。
 
 ### RegistryEvent.Register
 : 1.17.1 推荐使用的注册事件类型。每个注册表触发一次，在 `IEventBus` 上订阅。
@@ -93,9 +93,9 @@
 
 | 映射层 | 说明 |
 |--------|------|
-| **mojang** | Minecraft 的原始混淆名（srg），如 `aqm`、`b_` |
+| **mojang** | Mojang 官方可读映射名（**不是** SRG/混淆名） |
 | **mcp** | Forge 维护的中间映射（1.17.1 主要使用） |
 | **yarn** | Fabric 社区的映射，与 MCP 类似 |
 | **parchment** | 基于 mojang 的社区映射，补充了参数名和 javadoc（1.18+ 推荐） |
 
-> 注：Forge 1.17.1 主要使用 **mcp** 映射通道，1.18+ 逐步切换到 **official**（即 mojang）和 **parchment**。
+> 注：Forge 1.17.1 主要使用 **mcp** 映射通道，1.18+ 逐步切换到 **official**（即 mojmap/官方可读名）和 **parchment**。

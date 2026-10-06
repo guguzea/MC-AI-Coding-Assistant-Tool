@@ -1,1 +1,0 @@
-# ISpecialArmor.ArmorProperties

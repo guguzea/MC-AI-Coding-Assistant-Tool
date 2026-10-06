@@ -14,9 +14,9 @@
 |------|-----|
 | 平台 | Forge |
 | Minecraft 版本 | 1.14.4 |
-| 注册模式 | `DeferredRegister`（推荐）/ `RegisterEvent`（备选） |
-| Java 版本 | **Java 11**（Forge 1.14.4 要求） |
-| Gradle | Gradle 7.x + ForgeGradle 3.x |
+| 注册模式 | `DeferredRegister`（推荐）/ `RegistryEvent.Register`（备选） |
+| Java 版本 | **Java 8**（Forge 1.14.4 官方要求） |
+| Gradle | Gradle 4.9 + ForgeGradle 3.+（官方 1.14.4 MDK 组合） |
 | Mappings | **MCP**（`minecraft "1.14.4"` 下默认） |
 | 构建工具 | ForgeGradle（`build.gradle`） |
 
@@ -144,9 +144,24 @@ src/main/java/
 | 功能 | 1.14.4 Forge | 1.20.1+ Forge | 备注 |
 |------|---------------|----------------|------|
 | 注册方式 | `DeferredRegister` | `DeferredRegister` | 一致（均推荐） |
-| Java 版本 | Java 11 | Java 17+ | 1.14.4 要求 Java 11 |
-| pack_format | 5 | 15 | 1.20.x 用 15 |
+| Java 版本 | Java 8 | Java 17+ | 官方 1.14.4-28.2.26 MDK `build.gradle:19` = `sourceCompatibility = '1.8'`（1.14.4 文档语料不提 JDK） |
+| pack_format | 4 | 15 | 官方 1.14.4-28.2.26 MDK `src/main/resources/pack.mcmeta` = `"pack_format": 4`（本包 scaffold 同为 4；原写 5 是 1.15.x 的号）。1.18 前数据包与资源包共用此号，1.18 起分家（资源 8 / 数据 9）。1.20.1-47.4.10 MDK = 15 |
 | DataGen | 有 | 有 | API 有差异 |
 | BlockEntity | 旧版签名 | 相同 | - |
 
 如果你发现用户的代码与本规则集描述不符，先询问 Minecraft 版本。
+
+## 配置（不落盘树级 mc-config）
+
+不要为本档新写 `mc-config` Skill。配置走仓库根 `knowledge/libs/all-platforms/mc-config/SKILL.md` + `generate_config`（工作流 `mc-config`）。LiteLoader / Rift / ModLoader / 基岩不要套 Cloth / ForgeConfigSpec。
+
+<!-- MC_SKILL_WORKFLOW_NOTE -->
+
+## 工作流提醒（人在环）
+
+完整流程（从零建工程 / 完整新方块 / GUI / 崩溃分诊 / 移植 / 真机循环 / 汉化 / 发布 / 反编译研究）才调 `get_workflow_template`；改已有代码、补方法、查文档走规则 + Skill + `search_*_docs`，不要先调工作流。
+
+- 汉化：`localize_mod`（diff / draft_zh / jar extract / pack_draft；无机器翻译）。
+- 崩溃分诊：`crash_analyze`。
+- 发布：`mc-publish` 工作流 + `check_publish_ready`；不代跑 Gradle、不拷 jar、不上传。
+- 写盘 / Gradle / 拷 jar / 上传均须用户确认（人在环）。

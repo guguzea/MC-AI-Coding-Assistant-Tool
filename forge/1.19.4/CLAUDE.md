@@ -14,7 +14,7 @@ IF src/main/resources/META-INF/mods.toml exists AND build.gradle contains "forge
 IF build.gradle contains "1.19.4"
   → Use Forge 1.19.4 rules
 
-IF build.gradle contains "neoforge" OR "neogradle"
+IF build.gradle contains "neoforge"  /* 真实标记：id 'net.neoforged.moddev' 或 id 'net.neoforged.gradle.userdev'；"neogradle" 这个字符串在 Gradle 里不存在 */
   → Use NeoForge rules instead
 ```
 
@@ -42,17 +42,17 @@ IF build.gradle contains "neoforge" OR "neogradle"
 
 | File | Topic |
 |------|-------|
-| `00-project-setup.md` | Java 17, Gradle 8.x, build.gradle structure |
-| `01-registry.md` | DeferredRegister, RegistryObject (most important) |
-| `02-block.md` | Block, EntityBlock, BlockEntity |
-| `03-item.md` | Item, SwordItem, ArmorItem, FoodProperties |
-| `04-entity.md` | EntityType, LivingEntity, EntityRenderer |
-| `05-events.md` | @SubscribeEvent, Bus.FORGE vs Bus.MOD |
-| `06-networking.md` | SimpleChannel, IMessage, DistExecutor |
-| `07-datagen.md` | GatherDataEvent, RecipeProvider, LootTableProvider |
-| `08-client-server.md` | @OnlyIn, DistExecutor, KeyBinding |
-| `09-anti-patterns.md` | Common mistakes and fixes |
-| `10-gui.md` | MenuType, AbstractContainerMenu, Screen |
+| `00-project-setup.mdc` | Java 17, Gradle 8.x, build.gradle structure |
+| `01-registry.mdc` | DeferredRegister, RegistryObject (most important) |
+| `02-block.mdc` | Block, EntityBlock, BlockEntity |
+| `03-item.mdc` | Item, SwordItem, ArmorItem, FoodProperties |
+| `04-entity.mdc` | EntityType, LivingEntity, EntityRenderer |
+| `05-events.mdc` | @SubscribeEvent, Bus.FORGE vs Bus.MOD |
+| `06-networking.mdc` | SimpleChannel, IMessage, DistExecutor |
+| `07-datagen.mdc` | GatherDataEvent, RecipeProvider, LootTableProvider |
+| `08-client-server.mdc` | @OnlyIn, DistExecutor, KeyMapping |
+| `09-anti-patterns.mdc` | Common mistakes and fixes |
+| `10-gui.mdc` | MenuType, AbstractContainerMenu, Screen |
 
 ---
 
@@ -83,7 +83,17 @@ src/main/java/com/example/mod/
 
 ## Version-Specific Notes (1.19.4)
 
-- **MobCategory** is used for entity spawn groups (renamed to `SpawnGroup` in 1.20.7+)
-- **Parchment mappings** recommended: `1.19.4-2023.04.04`
-- **pack_format = 9** for resources/datapacks (1.19.4)
-- **Forge 43.2.x** for Minecraft 1.19.4
+- **MobCategory** is used for entity spawn groups (`net.minecraft.world.entity.MobCategory`); `SpawnGroup` is a Yarn (Fabric) name that exists in **no** Forge/Mojmap version — there is no "some Forge minor version renamed it" event, so never rename on that basis
+- **Parchment mappings** recommended: `2023.06.26-1.19.4`
+- **pack_format**：数据包 **12**、资源包 **13**（1.19.4）
+- **Forge 45.4.x** for Minecraft 1.19.4
+<!-- MC_SKILL_WORKFLOW_NOTE -->
+
+## 工作流提醒（人在环）
+
+完整流程（从零建工程 / 完整新方块 / GUI / 崩溃分诊 / 移植 / 真机循环 / 汉化 / 发布 / 反编译研究）才调 `get_workflow_template`；改已有代码、补方法、查文档走规则 + Skill + `search_*_docs`，不要先调工作流。
+
+- 汉化：`localize_mod`（diff / draft_zh / jar extract / pack_draft；无机器翻译）。
+- 崩溃分诊：`crash_analyze`。
+- 发布：`mc-publish` 工作流 + `check_publish_ready`；不代跑 Gradle、不拷 jar、不上传。
+- 写盘 / Gradle / 拷 jar / 上传均须用户确认（人在环）。

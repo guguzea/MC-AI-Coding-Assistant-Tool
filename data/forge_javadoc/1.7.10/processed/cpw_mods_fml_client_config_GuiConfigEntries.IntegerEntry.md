@@ -1,1 +1,24 @@
 # GuiConfigEntries.IntegerEntry
+
+**Inheritance:** java.lang.Object → cpw.mods.fml.client.config.GuiConfigEntries.ListEntryBase → cpw.mods.fml.client.config.GuiConfigEntries.StringEntry → cpw.mods.fml.client.config.GuiConfigEntries.IntegerEntry
+
+## Class signature
+
+```java
+public static class GuiConfigEntries.IntegerEntry extends GuiConfigEntries.StringEntry
+```
+
+## Constructors
+
+- `IntegerEntry(GuiConfig owningScreen, GuiConfigEntries owningEntryList, IConfigElement configElement)`
+
+## Methods
+
+- `boolean isChanged()` — Has the value of this entry changed?
+- `void keyTyped(char eventChar, int eventKey)` — Handles user keystrokes for any GuiTextField objects in this entry.
+- `boolean saveConfigElement()` — Handles saving any changes that have been made to this entry back to the underlying object.
+- `void undoChanges()` — Handles reverting any changes that have occurred to this entry.
+
+## Fields
+
+- `protected int beforeValue`

@@ -1,70 +1,79 @@
 
-# Creating a Project 26.1.2 ​
-A step-by-step guide on how to create a new mod project using the Fabric template mod generator.Fabric provides an easy way to create a new mod project using the Fabric Template Mod Generator - if you want, you can manually create a new project using the example mod repository, you should refer to the Manual Project Creation section.
+---
+title: Creating a Project
+description: A step-by-step guide on how to create a new mod project using the Fabric template mod generator.
+authors:
+  - IMB11
+  - Cactooz
 
-## Generating a Project ​
-You can use the Fabric Template Mod Generator to generate a new project for your mod - you should fill in the required fields, such as the mod name, package name, and the Minecraft version that you want to develop for.
+search: false
+---
 
+Fabric provides an easy way to create a new mod project using the Fabric Template Mod Generator - if you want, you can manually create a new project using the example mod repository, you should refer to the [Manual Project Creation](#manual-project-creation) section.
 
-<!-- key:🟠 role:常见错误 -->
+## Generating a Project {#generating-a-project}
 
-The package name should be lowercase, separated by dots, and unique to avoid conflicts with other programmers' packages. It is typically formatted as a reversed internet domain, such as com.example.example-mod.
-
-
-<!-- key:🟠 role:常见错误 -->
-
-IMPORTANTMake sure you remember your mod's ID! Whenever you find example-mod in these docs, especially in file paths, you will have to replace it with your own.
-
-For example, if your mod ID was my-cool-mod, instead of resources/assets/example-mod use resources/assets/my-cool-mod.
-
-If you either want to use Kotlin, Kotlin buildscripts, or want to add data generators, you can select the appropriate options in the Advanced Options section.
-
-INFOCode examples given on this site use the names present in the unobfuscated game. If you have an existing mod that used mappings other than the ones provided by Mojang, please see our docs on Porting to 26.1 for more information.
-
-Once you've filled in the required fields, click the Generate button, and the generator will create a new project for you to use in the form of a zip file.
-
-You should extract this zip file to a location of your choice, and then open the extracted folder in your IDE.
-
-TIPYou should follow these rules when choosing the path to your project:
+You can use the [Fabric Template Mod Generator](https://fabricmc.net/develop/template/) to generate a new project for your mod - you should fill in the required fields, such as the mod name, package name, and the Minecraft version that you want to develop for.
 
 
 <!-- key:🟠 role:常见错误 -->
 
-- Avoid cloud storage directories (for example Microsoft OneDrive)
+The package name should be lowercase, separated by dots, and unique to avoid conflicts with other programmers' packages. It is typically formatted as a reversed internet domain, such as `com.example.example-mod`.
 
-<!-- key:🟠 role:常见错误 -->
+![Preview of the generator](/assets/develop/getting-started/template-generator.png)
 
-- Avoid non-ASCII characters (for example emoji, accented letters)
+If you either want to use Kotlin, or Fabric's Yarn mappings instead of the default Mojang Mappings, or want to add data generators, you can select the appropriate options in the `Advanced Options` section.
 
-<!-- key:🟠 role:常见错误 -->
+::: info
+Code examples given on this site use Mojang's official mappings. If your mod is not using the same mappings that these docs are written in, you will need to convert the examples using sites like [mappings.dev](https://mappings.dev/) or [Linkie](https://linkie.shedaniel.dev/mappings?namespace=yarn&translateMode=ns&translateAs=mojang_raw&search=).
+:::
 
-- Avoid spaces
-An example of a "good" path may be: C:\Projects\YourProjectName
+![Advanced options section](/assets/develop/getting-started/template-generator-advanced.png)
 
-## Manual Project Creation ​
-PREREQUISITESYou will need Git installed in order to clone the example mod repository.
+Once you've filled in the required fields, click the `Generate` button, and the generator will create a new project for you to use in the form of a zip file.
+
+You should extract this zip file to a location of your choice, and then open the extracted folder in IntelliJ IDEA:
+
+![Open Project Prompt](/assets/develop/getting-started/open-project.png)
+
+## Importing the Project {#importing-the-project}
+
+Once you've opened the project in IntelliJ IDEA, the IDE should automatically load the project's Gradle configuration and perform the necessary setup tasks.
+
+If you receive a notification talking about a Gradle build script, you should click the `Import Gradle Project` button:
+
+![Gradle Prompt](/assets/develop/getting-started/gradle-prompt.png)
+
+Once the project has been imported, you should see the project's files in the project explorer, and you should be able to start developing your mod.
+
+## Manual Project Creation {#manual-project-creation}
+
+::: warning
+You will need [Git](https://git-scm.com/) installed in order to clone the example mod repository.
+:::
 
 If you cannot use the Fabric Template Mod Generator, you can create a new project manually by following these steps.
 
 Firstly, clone the example mod repository using Git:
 
-shgit clone https://github.com/FabricMC/fabric-example-mod.git example-mod1This will clone the repository into a new folder called example-mod.
+```sh
+git clone https://github.com/FabricMC/fabric-example-mod/ my-mod-project
+```
 
-You should then delete the .git folder from the cloned repository, and then open the project. If the .git folder does not appear, you should enable the display of hidden files in your file manager.
+This will clone the repository into a new folder called `my-mod-project`.
 
-### Setting Up Your IDE ​
-Once you've opened the project in your IDE, it should automatically load the project's Gradle configuration and perform the necessary setup tasks.
+You should then delete the `.git` folder from the cloned repository, and then open the project in IntelliJ IDEA. If the `.git` folder does not appear, you should enable the display of hidden files in your file manager.
 
-If you receive a notification talking about a Gradle build script, you should click the Import Gradle Project button.
+Once you've opened the project in IntelliJ IDEA, it should automatically load the project's Gradle configuration and perform the necessary setup tasks.
 
-For more information, please check out the Setting Up Your IDE page.
+Again, as previously mentioned, if you receive a notification talking about a Gradle build script, you should click the `Import Gradle Project` button.
 
-### Modifying the Template ​
+### Modifying the Template {#modifying-the-template}
+
 Once the project has been imported, you should modify the project's details to match your mod's details:
 
-- Modify the project's gradle.properties file to change the maven_group and archive_base_name properties to match your mod's details.
-- Modify the fabric.mod.json file to change the id, name, and description properties to match your mod's details.
-- Make sure to update the versions of Minecraft, the mappings, the Loader and the Loom - all of which can be queried through the Develop site - to match the versions you wish to target.
-You can then change the package name and the mod's main class to match your mod's details.
+- Modify the project's `gradle.properties` file to change the `maven_group` and `archive_base_name` properties to match your mod's details.
+- Modify the `fabric.mod.json` file to change the `id`, `name`, and `description` properties to match your mod's details.
+- Make sure to update the versions of Minecraft, the mappings, the Loader and the Loom - all of which can be queried through <https://fabricmc.net/develop/> - to match the versions you wish to target.
 
-Copied
+You can obviously change the package name and the mod's main class to match your mod's details.

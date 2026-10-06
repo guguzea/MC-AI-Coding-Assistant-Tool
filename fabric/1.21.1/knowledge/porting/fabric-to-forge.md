@@ -7,9 +7,9 @@
 | 注册系统 | `Registry.register()` | `DeferredRegister` |
 | 事件系统 | Event Callback | `@SubscribeEvent` + EventBus |
 | 映射 | Yarn | MCP / Parchment |
-| 加载器 | `FabricLoader` | `FMLLoadingPlugin` |
-| 入口点 | `FabricMod`/`ClientModInitializer` | `@Mod` |
-| Mixin | 内置 | 单独引入 |
+| 加载器 | `FabricLoader` | `FMLLoader` / Forge 入口 `@Mod`（不要写 1.12 的 `FMLLoadingPlugin`） |
+| 入口点 | `ModInitializer`/`ClientModInitializer` | `@Mod` |
+| Mixin | Loom 内置 | 随 Forge 提供；1.20.1 MDK 无 `org.spongepowered.mixin` `0.7.+` |
 
 ## 移植步骤
 
@@ -18,7 +18,7 @@
 **Fabric**:
 ```
 src/main/java/com/example/
-├── ExampleMod.java          // implements FabricMod
+├── ExampleMod.java          // implements ModInitializer
 └── ExampleModClient.java    // implements ClientModInitializer
 ```
 
@@ -33,8 +33,8 @@ src/main/java/com/example/
 
 **Fabric**:
 ```java
-private static final RegistrySupplier<Item> MY_ITEM =
-    Registry.register(Registries.ITEM, new Identifier(MOD_ID, "my_item"),
+private static final Item MY_ITEM =
+    Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "my_item"),
         new Item(new Item.Settings()));
 ```
 
@@ -48,8 +48,8 @@ private static final RegistryObject<Item> MY_ITEM = ITEMS.register("my_item",
 
 **Fabric**:
 ```java
-PlayerTickEvents.END.register(player -> {
-    // 处理
+ServerTickEvents.END_SERVER_TICK.register(server -> {
+    // 不要编造 PlayerTickEvents
 });
 ```
 

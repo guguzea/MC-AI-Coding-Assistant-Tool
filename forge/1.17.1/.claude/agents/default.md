@@ -11,10 +11,10 @@
 |------|-----|
 | 平台 | Forge |
 | Minecraft 版本 | 1.17.1 |
-| 注册模式 | `DeferredRegister`（推荐）/ `RegisterEvent`（备选） |
-| Java 版本 | **Java 16**（Forge 1.17.1 最低要求） |
-| Gradle | Gradle 7.x + ForgeGradle 4.x |
-| Mappings | **Parchment**（`Parchment 1.17.1-2021.09.06`） |
+| 注册模式 | `DeferredRegister`（推荐）/ `RegistryEvent.Register`（备选） |
+| Java 版本 | **Java 16**（本档语料 `gettingstarted.md:14`；官方 1.17.1-37.1.1 MDK `build.gradle:21` = `JavaLanguageVersion.of(16)`） |
+| Gradle | **Gradle 7.2 + ForgeGradle `5.1.+`**（本包 `scaffold/build.gradle:10` 与官方 1.17.1-37.1.1 MDK 同值；MDK `gradle-wrapper.properties:3` = `gradle-7.2-bin.zip`。「ForgeGradle 4.x」是 1.16.5 档的 scaffold 口径，不是本档） |
+| Mappings | **official**（`20210624.103621`） |
 | 构建工具 | ForgeGradle（`build.gradle`） |
 
 ---
@@ -123,7 +123,7 @@ src/main/java/
 2. **不要用 Mixin 的 `@Inject` 在构造函数里修改 final 字段**：会导致游戏崩溃
 3. **不要在 `server` 包里放 `@OnlyIn(Dist.CLIENT)` 的代码**：客户端类会被服务端打包进 jar，导致混淆问题
 4. **不要忘记 `mods.toml` 中的 `dependencies`**：任何对 Forge API 的依赖必须声明
-5. **不要在 `FMLClientSetupEvent` 里直接执行游戏逻辑**：只用于注册 KeyBinding 和渲染器
+5. **不要在 `FMLClientSetupEvent` 里直接执行游戏逻辑**：只用于注册按键绑定（KeyMapping）和渲染器
 
 ---
 
@@ -132,7 +132,7 @@ src/main/java/
 1. 先读 `01-registry.mdc` 确认注册方式
 2. 再读对应主题的规则文件（如 `02-block.mdc`）
 3. 检查 `09-anti-patterns.mdc` 确认没有踩坑
-4. 最后运行 `validate_project` 自查（Phase 1.5 CLI 工具）
+4. 最后运行 `validate_project` 自查（`node mcp-server/dist/cli.js validate_project --project .`，或 MCP 工具 `validate_project`）
 
 ---
 
@@ -141,10 +141,24 @@ src/main/java/
 | 功能 | 1.17.1 Forge | 1.20.x Forge | 备注 |
 |------|----------------|---------------|------|
 | 注册方式 | `DeferredRegister` | `DeferredRegister` | 一致（均推荐） |
-| Fluid 注册 | `FluidType` | `FluidType` | 一致 |
+| Fluid 注册 | `FluidAttributes` | `FluidType`（1.19+） | 本档无 FluidType |
 | BlockEntity | 签名一致 | 签名一致 | - |
 | DataGen | 基础支持 | 完整支持 | 1.17.1 API 较基础 |
 | Java 版本 | Java 16 | Java 17+ | 关键差异 |
-| Mappings | Parchment | MCP 或 Parchment | 1.17.1 推荐 Parchment |
+| Mappings | **official** | official | 本档三处一致为 official：`AGENTS.md` 基本信息、`scaffold/gradle.properties:14` `mapping_channel=official`、`.cursor/rules/00-project-setup.mdc:159` `mappings channel: 'official', version: '1.17.1'`；官方 1.17.1-37.1.1 MDK `build.gradle:36` 同为 `'official'`。1.20.1 侧同样 official（MDK `gradle.properties:35`）。原写「Parchment / MCP」是邻档口径，不要按 Parchment 记忆补参数名 |
 
 如果你发现用户的代码与本规则集描述不符，先询问 Minecraft 版本。
+
+## 配置（不落盘树级 mc-config）
+
+不要为本档新写 `mc-config` Skill。配置走仓库根 `knowledge/libs/all-platforms/mc-config/SKILL.md` + `generate_config`（工作流 `mc-config`）。
+<!-- MC_SKILL_WORKFLOW_NOTE -->
+
+## 工作流提醒（人在环）
+
+完整流程（从零建工程 / 完整新方块 / GUI / 崩溃分诊 / 移植 / 真机循环 / 汉化 / 发布 / 反编译研究）才调 `get_workflow_template`；改已有代码、补方法、查文档走规则 + Skill + `search_*_docs`，不要先调工作流。
+
+- 汉化：`localize_mod`（diff / draft_zh / jar extract / pack_draft；无机器翻译）。
+- 崩溃分诊：`crash_analyze`。
+- 发布：`mc-publish` 工作流 + `check_publish_ready`；不代跑 Gradle、不拷 jar、不上传。
+- 写盘 / Gradle / 拷 jar / 上传均须用户确认（人在环）。

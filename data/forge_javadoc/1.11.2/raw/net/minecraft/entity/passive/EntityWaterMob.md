@@ -1,10 +1,35 @@
 ---
 title: "EntityWaterMob"
-description: ""
+description: "public abstract class EntityWaterMob extends EntityLiving implements IAnimals"
 package: "net/minecraft/entity/passive"
 version: "1.11.2"
+forgeBuild: "13.20.0.2228"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.11.2-13.20.0.2228/net/minecraft/entity/passive/EntityWaterMob.html"
 sourceType: javadoc
 ---
 
 # EntityWaterMob
+
+**Inheritance:** java.lang.Object → net.minecraft.entity.Entity → net.minecraft.entity.EntityLivingBase → net.minecraft.entity.EntityLiving → net.minecraft.entity.passive.EntityWaterMob
+
+## Class signature
+
+```java
+public abstract class EntityWaterMob extends EntityLiving implements IAnimals
+```
+
+## Methods
+
+- `boolean canBreatheUnderwater()`
+- `protected boolean canDespawn()`
+- `boolean getCanSpawnHere()`
+- `protected int getExperiencePoints(EntityPlayer player)`
+- `int getTalkInterval()`
+- `boolean isNotColliding()`
+- `boolean isPushedByWater()`
+- `void onEntityUpdate()`
+
+## Fields
+
+- `EntityWaterMob`

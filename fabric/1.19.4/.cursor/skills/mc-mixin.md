@@ -2,12 +2,14 @@
 name: mc-mixin
 description: Fabric Mixin 注入。Loom 一流支持，fabric.mixins.json，@Mixin、@Inject、@At。触发词：Mixin、@Inject、@At、fabric.mixins.json、AccessWidener
 platform: fabric
-version: "1.20.1"
+version: "1.19.4"
 dependencies: []
 mappings: yarn
 ---
+<!-- external-apis: sponge-mixin, mixin-extras, jdk, fabric-loom-gradle-dsl -->
 
-# Mixin 注入（Fabric 1.20.1）
+
+# Mixin 注入（Fabric 1.19.4）
 
 ## 快速开始
 
@@ -33,15 +35,15 @@ Fabric 使用 Loom 编译器，Mixin 支持是一等的。只需在 `fabric.mixi
 @Mixin(PlayerEntity.class)
 public class MixinPlayerEntity {
     @Shadow
-    public abstract int getHealth();
+    public abstract float getHealth();
 
     @Inject(at = @At("HEAD"), method = "tick")
-    private void onTick(CallbackInfoReturnable ci) {
+    private void onTick(CallbackInfo ci) {
         // 在 tick 方法开头执行
     }
 
     @Inject(at = @At("RETURN"), method = "getHealth")
-    private void onGetHealth(CallbackInfoReturnable<Integer> cir) {
+    private void onGetHealth(CallbackInfoReturnable<Float> cir) {
         // 在 getHealth 返回后执行
         System.out.println("Health: " + cir.getReturnValue());
     }
@@ -63,7 +65,7 @@ IF 注入到类方法
   → @Inject + CallbackInfo
 
 IF 修改方法返回值
-  → @ModifyReturnValue
+  → @Inject RETURN + CallbackInfoReturnable；@ModifyReturnValue 仅 MixinExtras
 
 IF 修改方法参数
   → @ModifyVariable
@@ -120,17 +122,19 @@ public abstract class MixinPlayerEntity {
 }
 ```
 
-## @ModifyReturnValue
+## @ModifyReturnValue（MixinExtras，不是 Mixin 核心）
+
+工程没有 `mixin-extras` 依赖时不要用。核心 Mixin 改返回值用 `@Inject` + `CallbackInfoReturnable`。
 
 ```java
 @Mixin(PlayerEntity.class)
 public class MixinPlayerEntity {
     @ModifyReturnValue(
-        method = "getHealth()I",
+        method = "getHealth()F",
         at = @At("RETURN")
     )
-    private int addHealthBonus(int original) {
-        return original + 10;  // 生命值 +10
+    private float addHealthBonus(float original) {
+        return original + 10f;
     }
 }
 ```
@@ -143,9 +147,8 @@ Access Widener 可以将 `private` / `protected` 成员开放为 `public`，无�
 
 ```
 # examplemod.accesswidener
-accessWidener v2
-accessWidener class net/minecraft/entity/LivingEntity health # 开放 health 字段
-accessWidener method net/minecraft/entity/LivingEntity getHealth()I public # 开放 getHealth 方法
+accessWidener v2 named
+accessible method net/minecraft/entity/LivingEntity getHealth ()F
 ```
 
 ### 2. 在 build.gradle 中配置 Loom
@@ -156,6 +159,21 @@ loom {
 }
 ```
 
+
+### 条目行的名字层必须与工程 mappings 一致：让工具成行
+
+上面按 `named` 头写的那行，成员名用的就是**工程当前映射层**的名字（Yarn 工程 ⇒ Yarn 名）。
+换层时整行的名字与描述符都要跟着换，不能只改文件头。
+条目的名字与描述符要跟工程层一致，跨层转换走 `convert_mapping`：
+
+```bash
+node mcp-server/dist/cli.js convert_mapping --from=yarn --to=intermediary --platform=fabric \
+  --version=1.19.4 --ownerClass=net/minecraft/entity/LivingEntity \
+  --memberName=getHealth --memberKind=method --accessLines=true
+```
+
+该工具产出的行与 `validate_aw` 用的是同一套解析器自检（`selfCheckOk`），
+取不到成员名或描述符时行内留 `<TODO…>` 且 `complete:false`，不要手写凑一行。
 ## 与 Forge Mixin 的区别
 
 | 维度 | Forge | Fabric |

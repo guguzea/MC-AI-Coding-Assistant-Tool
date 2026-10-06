@@ -1,0 +1,383 @@
+{
+  "slug": "impersonate",
+  "modId": "impersonate",
+  "id": "authored/lib-impersonate",
+  "role": "api",
+  "source": {
+    "shard": "jsonl",
+    "dirs": [
+      "impersonate"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:25:28.985Z",
+  "versions": {
+    "1.21.11": {
+      "packages": [
+        "org.ladysnake.impersonate"
+      ],
+      "classes": [
+        "org.ladysnake.impersonate.Impersonate",
+        "org.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "org.ladysnake.impersonate.Impersonate": [
+          "id(String)",
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "org.ladysnake.impersonate.Impersonator": [
+          "impersonate(Identifier, PlayerConfigEntry)"
+        ]
+      },
+      "sampleCount": 2
+    },
+    "1.21.4": {
+      "packages": [
+        "org.ladysnake.impersonate"
+      ],
+      "classes": [
+        "org.ladysnake.impersonate.Impersonate",
+        "org.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "org.ladysnake.impersonate.Impersonate": [
+          "id(String)",
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "org.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.21.1": {
+      "packages": [
+        "org.ladysnake.impersonate"
+      ],
+      "classes": [
+        "org.ladysnake.impersonate.Impersonate",
+        "org.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "org.ladysnake.impersonate.Impersonate": [
+          "id(String)",
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "org.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.21": {
+      "packages": [
+        "org.ladysnake.impersonate"
+      ],
+      "classes": [
+        "org.ladysnake.impersonate.Impersonate",
+        "org.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "org.ladysnake.impersonate.Impersonate": [
+          "id(String)",
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "org.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.20.6": {
+      "packages": [
+        "org.ladysnake.impersonate"
+      ],
+      "classes": [
+        "org.ladysnake.impersonate.Impersonate",
+        "org.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "org.ladysnake.impersonate.Impersonate": [
+          "id(String)",
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "org.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.20.5": {
+      "packages": [
+        "org.ladysnake.impersonate"
+      ],
+      "classes": [
+        "org.ladysnake.impersonate.Impersonate",
+        "org.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "org.ladysnake.impersonate.Impersonate": [
+          "id(String)",
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "org.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.20.4": {
+      "packages": [
+        "org.ladysnake.impersonate"
+      ],
+      "classes": [
+        "org.ladysnake.impersonate.Impersonate",
+        "org.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "org.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "org.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.20.1": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.20": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.19.3": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.19.2": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.19.1": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.19": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.18.2": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.18.1": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.18": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.17-pre1": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.17": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.16.5": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.16.4": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    },
+    "1.16.3": {
+      "packages": [
+        "io.github.ladysnake.impersonate"
+      ],
+      "classes": [
+        "io.github.ladysnake.impersonate.Impersonate",
+        "io.github.ladysnake.impersonate.Impersonator"
+      ],
+      "methods": {
+        "io.github.ladysnake.impersonate.Impersonate": [
+          "onInitialize()",
+          "registerEntityComponentFactories(EntityComponentFactoryRegistry)"
+        ],
+        "io.github.ladysnake.impersonate.Impersonator": []
+      },
+      "sampleCount": 2
+    }
+  },
+  "classCount": 42,
+  "methodCount": 49
+}

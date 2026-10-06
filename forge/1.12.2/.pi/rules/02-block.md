@@ -1,4 +1,4 @@
-﻿---
+---
 description: 02 — 方块开发
 ---
 
@@ -13,18 +13,17 @@ description: 02 — 方块开发
 ### Block 子类规范
 
 - 方块类必须继承 `Block`（`net.minecraft.block.Block`）
-- 推荐使用 `Block.Properties.create(Material)` 创建属性
+- 用 `new Block(Material)`，再链式 `setHardness` / `setResistance` / `setSoundType`（没有 `Block.Properties`）
 - 禁止重写已废弃的方法
 
-### Block.Properties 常用配置
+### 1.12.2 方块属性（setter）
 
 ```java
-Block.Properties.create(Material material)
-    .hardness(float hardness)                    // 破坏时间
-    .resistance(float resistance)                 // 抗爆性
-    .harvestLevel(String toolClass, int level)  // 挖掘等级
-    .harvestTool(ToolType tool)                 // 工具类型
-    .sound(SoundType sound)                     // 放置/破坏音效
+new Block(Material.ROCK)
+    .setHardness(1.5F)
+    .setResistance(10.0F)
+    .setSoundType(SoundType.STONE)
+    .setHarvestLevel("pickaxe", 0);
 ```
 
 ### 注册约束
@@ -34,11 +33,12 @@ Block.Properties.create(Material material)
 - 注册名称必须全小写
 - ItemBlock 需要单独注册
 
-### 方块实体（BlockContainer）约束
+### 方块实体约束
 
-- 有状态或需要持久化的方块必须使用 `BlockContainer`（而非仅靠 `Block`）
-- BlockContainer 在方块类中重写 `createNewTileEntity(World, IBlockState)` 方法
-- BlockContainer 的 `readFromNBT/writeToNBT` 方法处理 NBT 序列化
+- 有状态或需要持久化的方块：继承 `BlockContainer`，或普通 `Block` 重写 `hasTileEntity(IBlockState)` + `createTileEntity(World, IBlockState)`
+- `ITileEntityProvider.createNewTileEntity` 签名是 `(World, int meta)`，**不是** `(World, IBlockState)`
+- NBT 在 **TileEntity** 上：`writeToNBT(NBTTagCompound)` **返回** NBTTagCompound；`readFromNBT(NBTTagCompound)`。不要写在 Block 上
+- 无参构造 `TileEntity()`。每 tick 实现 `ITickable#update()`（不是 1.13 的 `tick()`）
 - **禁止**在 `readFromNBT` 中直接读取世界数据
 
 ### IBlockState 配置
@@ -62,7 +62,7 @@ IF 需要可放置物品、不可交互的基础方块
 IF 需要存储数据（箱子、熔炉等）
   → 方块实体方块（Block + BlockContainer）
   → 需要在方块类重写 createNewTileEntity()
-  → 需要注册 TileEntityType
+  → 需要 `GameRegistry.registerTileEntity`
 
 IF 需要可交互（右键打开 GUI、触发事件）
   → 基础方块 + onBlockActivated 事件
@@ -76,17 +76,17 @@ IF 需要特殊渲染（多面材质、透明度、动画）
 
 ```
 IF 自然方块（石头、木头、草）
-  → Material.STONE / Material.WOOD / Material.GRASS
+  → Material.ROCK / Material.WOOD / Material.GRASS
 
 IF 泥土类
   → Material.GROUND / Material.SAND / Material.SNOW
 
 IF 玻璃/冰/透明
   → Material.GLASS / Material.ICE
-  → 需要 .doesNotBlockMovement() 和 .notSolid()
+  → 碰撞/完整方块靠重写 isFullCube / isOpaqueCube 等，不要抄 1.13+ Properties.notSolid()
 
 IF 植物
-  → Material.PLANT / Material.VINE
+  → Material.PLANTS / Material.VINE
   → 不能放置方块，需要特殊放置逻辑
 
 IF 液体
@@ -101,8 +101,7 @@ IF 需要存储玩家数据（容器内容、熔炉燃料/物品）
   → 在方块类重写 createNewTileEntity()
 
 IF 需要每 tick 逻辑（自动机、计时器）
-  → 必须使用 BlockContainer + TileEntity
-  → TileEntity 使用 @SuppressWarnings("deprecation") 标记
+  → TileEntity 实现 ITickable，方法是 update()
 
 IF 只需要静态方块（装饰、完整方块）
   → 普通 Block 即可，不需要 BlockContainer
@@ -116,17 +115,17 @@ IF 只需要静态方块（装饰、完整方块）
 // blocks/BlockExample.java
 public class BlockExample extends Block {
     public BlockExample() {
-        super(Block.Properties.create(Material.ROCK)
-                .hardness(1.5f)
-                .resistance(6.0f)
-        );
+        super(Material.ROCK);
+        setHardness(1.5F);
+        setResistance(6.0F);
+        setSoundType(SoundType.STONE);
     }
 }
 ```
 
 ```java
 // registry/ModBlocks.java
-@EventBusSubscriber(modid = ExampleMod.MODID, bus = EventBusSubscriber.Bus.FORGE)
+@Mod.EventBusSubscriber(modid = ExampleMod.MODID)
 public class ModBlocks {
     public static Block EXAMPLE_BLOCK;
 
@@ -141,7 +140,7 @@ public class ModBlocks {
 
 ```java
 // registry/ModItems.java
-@EventBusSubscriber(modid = ExampleMod.MODID, bus = EventBusSubscriber.Bus.FORGE)
+@Mod.EventBusSubscriber(modid = ExampleMod.MODID)
 public class ModItems {
     public static Item EXAMPLE_BLOCK_ITEM;
 
@@ -160,8 +159,8 @@ public class ModItems {
 // blocks/BlockExampleContainer.java
 public class BlockExampleContainer extends BlockContainer {
     public BlockExampleContainer() {
-        super(Block.Properties.create(Material.WOOD), BlockExampleContainer.class);
-        setDefaultState(blockState.getBaseState());
+        super(Material.WOOD);
+        setDefaultState(this.blockState.getBaseState());
     }
 
     @Override
@@ -179,12 +178,9 @@ public class BlockExampleContainer extends BlockContainer {
     }
 
     @Override
-    public void breakBlock(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
         TileEntity tile = world.getTileEntity(pos);
-        if (tile instanceof TileEntityExample) {
-            player.addItemStackToInventory(((TileEntityExample) tile).getStack());
-        }
-        super.breakBlock(world, pos, state, player);
+        super.breakBlock(world, pos, state);
     }
 }
 ```

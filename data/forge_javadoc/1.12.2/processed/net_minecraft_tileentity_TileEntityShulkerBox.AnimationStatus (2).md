@@ -1,1 +1,0 @@
-# TileEntityShulkerBox.AnimationStatus

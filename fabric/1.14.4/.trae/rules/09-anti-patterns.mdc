@@ -21,7 +21,7 @@
 ```java
 // ❌ 错误
 public class ExampleMod implements ModInitializer {
-    private static final Item MY_ITEM = new Item(new Item.Properties());
+    private static final Item MY_ITEM = new Item(new Item.Settings());
 
     // 类加载时注册，但应在 onInitialize() 中
     static {
@@ -32,7 +32,7 @@ public class ExampleMod implements ModInitializer {
 // ✅ 正确
 public class ExampleMod implements ModInitializer {
     private static final Item MY_ITEM =
-        Registry.register(Registry.ITEM, new Identifier(MOD_ID, "my_item"), new Item(new Item.Properties()));
+        Registry.register(Registry.ITEM, new Identifier(MOD_ID, "my_item"), new Item(new Item.Settings()));
 
     @Override
     public void onInitialize() {
@@ -47,12 +47,12 @@ public class ExampleMod implements ModInitializer {
 // ❌ 错误
 Registry.register(Registry.BLOCK, new Identifier(MOD_ID, "my_block"), myBlock);
 Registry.register(Registry.ITEM, new Identifier(MOD_ID, "my_block_item"),  // 不同名！
-    new BlockItem(myBlock, new Item.Properties()));
+    new BlockItem(myBlock, new Item.Settings()));
 
 // ✅ 正确：使用完全相同的 Identifier
 Registry.register(Registry.BLOCK, new Identifier(MOD_ID, "my_block"), myBlock);
 Registry.register(Registry.ITEM, new Identifier(MOD_ID, "my_block"),  // 同名！
-    new BlockItem(myBlock, new Item.Properties()));
+    new BlockItem(myBlock, new Item.Settings()));
 ```
 
 ---
@@ -176,7 +176,7 @@ MyClass.class_12345 obj = new MyClass.class_12345();  // 错误！
 // ✅ 正确：必须包含 fabricloader
 {
   "depends": {
-    "fabricloader": ">=0.3.2",
+    "fabricloader": ">=0.3.7.111",
     "minecraft": ">=1.14.4",
     "java": ">=8"
   }
@@ -201,15 +201,15 @@ plugins {
 }
 ```
 
-### ❌ 忘记运行 ./gradlew clean loom
+### ❌ 运行不存在的 ./gradlew genSources（Gradle 无此任务）
 
 ```bash
 # ❌ 错误：Mappings 变更后直接 build
 ./gradlew build  # 可能不生效
 
-# ✅ 正确：Mappings 变更后先 clean 再 loom
+# ✅ 正确：Mappings 变更后先 clean 再 genSources
 ./gradlew clean
-./gradlew loom
+./gradlew genSources
 ```
 
 ### ❌ 混用 modImplementation 和 modApi
@@ -217,12 +217,12 @@ plugins {
 ```groovy
 // ❌ 错误：依赖传递性混淆
 dependencies {
-    modImplementation("net.fabric.sdk:fabric-api:0.3.2+build.1")  // 不传递依赖
+    modImplementation("net.fabricmc.fabric-api:fabric-api:0.28.5+1.14")  // 不传递依赖
 }
 
 // ✅ 正确：API 需要传递，实现不需要
 dependencies {
-    modApi("net.fabric.sdk:fabric-api:0.3.2+build.1")  // 传递依赖
+    modApi("net.fabricmc.fabric-api:fabric-api:0.28.5+1.14")  // 传递依赖
     modImplementation("com.example:third-party-mod:1.0.0")  // 不传递
 }
 ```
@@ -283,11 +283,12 @@ Registry.register(Registry.ITEM, new Identifier(MOD_ID, "my_item"), myItem);
 ### ❌ Block.Properties 使用错误
 
 ```java
-// ❌ 错误：AbstractBlock.Settings 是 1.17+ 的类
+// ❌ 错误：AbstractBlock.Settings 是 1.17+ 的类；Mojmap Block.Properties 也不是 Yarn 1.14 名
 new Block(AbstractBlock.Settings.create(Material.STONE));
-
-// ✅ 正确（1.14.4）
 new Block(Block.Properties.create(Material.STONE));
+
+// ✅ 正确（Yarn 1.14.4）
+new Block(Block.Settings.of(Material.STONE));
 ```
 
 ### ❌ EntityType MobCategory 使用错误

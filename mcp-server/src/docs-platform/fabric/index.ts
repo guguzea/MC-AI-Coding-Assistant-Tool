@@ -3,42 +3,237 @@
  *
  * 提供四个递进式查询工具（Fabric 专用）：
  *   list_fabric_versions       — 版本列表
- *   search_fabric_docs         — L0 索引搜索
+ *   search_fabric_docs         — hybrid 搜索（L0 + 语义 RRF）
  *   get_fabric_doc_summary    — L1 摘要
  *   get_fabric_doc_full       — L2/L2+ 全文
  *   get_fabric_doc_related    — 相关文档
  *
  * 支持两个数据源：
- *   fabric-docs  — FabricMC/fabric-docs GitHub（版本无关，main 分支）
- *   fabric-wiki — fabricmc.net/wiki（DokuWiki 教程页）
+ *   fabric-docs  — 仅 github_raw_versioned / archive；无 versions/ 的旧档为空树
+ *   fabric-wiki — fabricmc.net/wiki（现行站，不是历史快照）
  */
 
 import * as z from "zod";
-import { existsSync, readdirSync } from "fs";
+import { existsSync, readdirSync, readFileSync } from "fs";
 import { join } from "path";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { createFabricDocStore, DocNotFoundError, VersionNotFoundError } from "./store.js";
+import { createFabricDocStore, DocNotFoundError, VersionNotFoundError, IndexCorruptError, type SearchResult } from "./store.js";
 import { resolveDataDir } from "../../utils/path.js";
 import {
   asPlatformDataMissingResult,
   platformDataMissingResult,
   hasPlatformDocData,
+  buildListVersionsNotes,
+  sortMcVersions,
+  versionNotFoundResult,
 } from "../platform-data.js";
+import { semanticSearch } from "../semantic/search.js";
+import { mergeSemanticResultsWithPool, poolFieldsOf, joinSearchWarnings, withDocsFallbackFields, annotateVerbatim, limitWindowOf, limitClampWarning } from "../search-utils.js";
+import { missingSemanticDbWarning, semanticStaleSearchWarning } from "../semantic/status.js";
+import { knowledgeVersion } from "../../platform-pack/catalog.js";
+import {
+  findFabricPorting,
+  isFabricPortingId,
+  loadFabricPortingPages,
+  searchFabricPortingPages,
+} from "./extra-porting.js";
 
 function getDataRoot(): string {
   return resolveDataDir();
 }
 
+function fabricDocsVersion(requested: string): { requested: string; resolved: string } {
+  return { requested, resolved: knowledgeVersion("fabric", requested) };
+}
+
 // 按 source 缓存 store 实例（避免重复创建；key 含 dataRoot）
 const _stores = new Map<string, ReturnType<typeof createFabricDocStore>>();
+const STORE_CACHE_MAX = 8;
+
+function publishResultSource(
+  row: Record<string, unknown>,
+  sourceById: Map<string, FabricDocSource>,
+  fallback: FabricDocSource,
+): Record<string, unknown> {
+  const raw = row as Record<string, unknown> & { _source?: FabricDocSource };
+  const { _source: _drop, ...rest } = raw;
+  void _drop;
+  // porting-extra 等旁路自带 source，不覆盖
+  if (typeof rest.source === "string") return rest;
+  return { ...rest, source: raw._source ?? sourceById.get(String(rest.id ?? "")) ?? fallback };
+}
+
+type FabricDocSource = "fabric-docs" | "fabric-wiki";
+
+/**
+ * search 在 fabric-docs 空树上会兜底到 fabric-wiki，返回的 id 只有带
+ * source=fabric-wiki 才解析得出来。以前这条信息只在顶层 sourceUsed 里，
+ * 调用方照 DOC_NOT_FOUND 的 hint 去重搜一遍，只会拿回同一个坏 id。
+ */
+class FabricDocInOtherSourceError extends Error {
+  override name = "FabricDocInOtherSourceError";
+  constructor(
+    public id: string,
+    public version: string,
+    public requestedSource: FabricDocSource,
+    public requiredSource: FabricDocSource,
+  ) {
+    super(`${id} 不在 ${requestedSource} 树内；该版本可解析的同名页面在 ${requiredSource}`);
+  }
+}
+
+async function fabricDocExistsInSource(
+  version: string,
+  source: FabricDocSource,
+  load: (store: ReturnType<typeof createFabricDocStore>) => unknown,
+): Promise<boolean> {
+  try {
+    await load(getStore(version, source));
+    return true;
+  } catch {
+    // 探测只用来决定 hint 怎么说；缺树 / 坏索引都必须让原始 DOC_NOT_FOUND 照旧返回
+    return false;
+  }
+}
+
+async function loadFabricDocWithSourceHint<T>(
+  version: string,
+  source: FabricDocSource,
+  load: (store: ReturnType<typeof createFabricDocStore>) => T | Promise<T>,
+): Promise<T> {
+  try {
+    return await load(getStore(version, source));
+  } catch (e) {
+    if (!(e instanceof DocNotFoundError)) throw e;
+    const other: FabricDocSource = source === "fabric-docs" ? "fabric-wiki" : "fabric-docs";
+    if (await fabricDocExistsInSource(version, other, load)) {
+      throw new FabricDocInOtherSourceError(e.id, version, source, other);
+    }
+    throw e;
+  }
+}
 
 function getStore(version: string, source: string) {
   const root = getDataRoot();
   const key = `${root}:${version}:${source}`;
-  if (!_stores.has(key)) {
-    _stores.set(key, createFabricDocStore(version, source, root));
+  const hit = _stores.get(key);
+  if (hit) {
+    _stores.delete(key);
+    _stores.set(key, hit);
+    return hit;
   }
-  return _stores.get(key)!;
+  const store = createFabricDocStore(version, source, root);
+  _stores.set(key, store);
+  while (_stores.size > STORE_CACHE_MAX) {
+    const oldest = _stores.keys().next().value;
+    if (oldest === undefined) break;
+    _stores.delete(oldest);
+  }
+  return store;
+}
+
+export const FABRIC_WIKI_CURRENT_SITE_WARNING =
+  "fabric-wiki 是现行 Wiki，不是该 Minecraft 版本的历史快照。禁止把 wiki 正文里的 Registries / BuiltInRegistries 当成 1.16.5/1.18.2 等旧档 API。";
+
+export const FABRIC_WIKI_NETWORKING_PAYLOAD_WARNING =
+  "现行 Wiki tutorial:networking 含 1.20.5 Payload 段，不是 1.20.4 API。PacketByteBufs / ServerPlayNetworking.send(Identifier, buf) 才是旧形态。禁止把 Payload 段当 1.20.4 官方页抄写。";
+
+function isFabric26_2Line(v: string): boolean {
+  return v === "26.2" || v.startsWith("26.2.");
+}
+
+/**
+ * 26.2 线没有 `data/fabric_26.2` 主文档树（禁止克隆一棵冒充）。26.2 查询的正文
+ * 实际取自 `data/fabric_porting/` 移植旁路 + 最近已建档主树 `fabric_26.1.2`，
+ * 所以返回体的 resolvedVersion / source_version 必须是这个档位，不能谎报 26.2。
+ */
+const FABRIC_262_SOURCE_VERSION = "26.1.2";
+
+function detectFabricDocsTopic(query: string): "networking" | "mixin" | "datagen" | null {
+  const q = query.toLowerCase();
+  if (/network/.test(q)) return "networking";
+  if (/\bmixin/.test(q)) return "mixin";
+  if (/datagen|data[- ]?gen|data generation/.test(q)) return "datagen";
+  return null;
+}
+
+function hitMatchesFabricTopic(
+  hit: { id?: string; label?: string; url?: string },
+  topic: string,
+): boolean {
+  const blob = `${hit.id ?? ""} ${hit.label ?? ""} ${hit.url ?? ""}`.toLowerCase();
+  if (topic === "networking") return /network/.test(blob);
+  if (topic === "mixin") return /mixin/.test(blob);
+  if (topic === "datagen") return /data-generation|datagen|data generation/.test(blob);
+  return true;
+}
+
+function fabricPageIdVersion(id: string): string | undefined {
+  return id.match(/^(\d+(?:\.\d+)*)\//)?.[1];
+}
+
+function annotateFabricGetResult(
+  requested: string,
+  id: string,
+  source: string,
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  const { _source: _drop, ...clean } = payload;
+  void _drop;
+  const wiki = source === "fabric-wiki";
+  const idVer = fabricPageIdVersion(id);
+  const neighbor = Boolean(idVer && idVer !== requested);
+  if (!wiki && !neighbor) return { ...clean, source };
+  return withDocsFallbackFields({
+    ...clean,
+    source,
+    version: requested,
+    requestedVersion: requested,
+    resolvedVersion: wiki ? "fabric-wiki" : idVer,
+    versionFallback: neighbor,
+    wikiFallback: wiki,
+    sourceUsed: wiki ? "fabric-wiki" : source,
+    warning: joinSearchWarnings(
+      typeof payload.warning === "string" ? payload.warning : undefined,
+      wiki ? FABRIC_WIKI_CURRENT_SITE_WARNING : undefined,
+    ),
+  });
+}
+
+function fabricDocsIndexEmpty(version: string): boolean {
+  const canonical = join(getDataRoot(), `fabric_${version}`, "fabric-docs", version, "index-l0.json");
+  const flat = join(getDataRoot(), `fabric_${version}`, "index-l0.json");
+  for (const p of [canonical, flat]) {
+    if (!existsSync(p)) continue;
+    try {
+      const data = JSON.parse(readFileSync(p, "utf8")) as unknown;
+      if (Array.isArray(data) && data.length > 0) return false;
+    } catch {
+      continue;
+    }
+  }
+  return true;
+}
+
+function searchSourceOrEmpty(
+  version: string,
+  source: "fabric-docs" | "fabric-wiki",
+  query: string,
+  tags?: string[],
+): { results: SearchResult[]; requestedVersion: string; resolvedVersion: string; versionFallback: boolean } {
+  try {
+    return getStore(version, source).searchIndexDetailed(query, version, tags);
+  } catch (e) {
+    if (e instanceof VersionNotFoundError) {
+      return {
+        results: [],
+        requestedVersion: version,
+        resolvedVersion: version,
+        versionFallback: false,
+      };
+    }
+    throw e;
+  }
 }
 
 // ── 统一错误处理 ──────────────────────────────────────────────────────────────────
@@ -48,15 +243,39 @@ function handleError(e: unknown): CallToolResult {
   if (miss) return miss;
   if (e instanceof VersionNotFoundError) {
     if (e.availableVersions.length === 0) return platformDataMissingResult("fabric");
+    return versionNotFoundResult({
+      platform: "fabric",
+      message: e.message,
+      availableVersions: e.availableVersions,
+    });
+  }
+  if (e instanceof IndexCorruptError) {
     return {
       content: [{
         type: "text",
         text: JSON.stringify({
           ok: false,
           error: {
-            code: "VERSION_NOT_FOUND",
+            code: "INDEX_CORRUPT",
             message: e.message,
-            hint: `请使用支持的版本：${e.availableVersions.join(", ") || "未知"}`,
+            hint: "索引 JSON 损坏或截断，请勿当成 VERSION_NOT_FOUND；检查 data/fabric_* 的 index-l*.json",
+          },
+        }, null, 2),
+      }],
+    };
+  }
+  if (e instanceof FabricDocInOtherSourceError) {
+    return {
+      content: [{
+        type: "text",
+        text: JSON.stringify({
+          ok: false,
+          error: {
+            code: "DOC_NOT_FOUND",
+            message: e.message,
+            hint: `id 不要改，重试时加 source:"${e.requiredSource}"（本档 ${e.requestedSource} 无可解析页，命中来自 ${e.requiredSource}）`,
+            requestedSource: e.requestedSource,
+            requiredSource: e.requiredSource,
           },
         }, null, 2),
       }],
@@ -118,18 +337,43 @@ export async function listFabricVersions(): Promise<CallToolResult> {
           if (existsSync(docsL0) || existsSync(wikiL0)) versionSet.add(ver);
         }
       }
-    } catch { /* ignore */ }
+    } catch (err) {
+      console.warn(`[fabric] 扫描 fabric_* 版本目录失败: ${(err as Error).message}`);
+    }
   }
-  const allVersions = [...versionSet].sort();
+  const allVersions = sortMcVersions([...versionSet]);
   if (allVersions.length === 0) return platformDataMissingResult("fabric");
   return {
-    content: [{ type: "text", text: JSON.stringify({ ok: true, platform: "fabric", versions: allVersions }, null, 2) }],
+    content: [{
+      type: "text",
+      text: JSON.stringify(
+        {
+          ok: true,
+          platform: "fabric",
+          versions: allVersions,
+          notes: buildListVersionsNotes("fabric", allVersions, ROOT_DIR),
+        },
+        null,
+        2,
+      ),
+    }],
   };
 }
 
+/**
+ * A2（2026-09-24）：`search_fabric_docs` 的按调用窗口常量。
+ * 上界**派生自本面的构造上界**：L0 腿 `enhancedSearch({limit: 10})`（`fabric/store.ts`）
+ * ∪ 语义腿 `semanticSearch(..., limit = 10)` ⇒ ≤ 20。
+ * porting 旁路另行追加到 `FABRIC_SEARCH_PORTING_CAP` 条（默认窗口 10 → 旁路后最多 12）。
+ * 实际可得 ≤ 响应里 `limitWindow.candidates`（每调用现算，请求超池即 clamp + warning）。
+ */
+export const FABRIC_SEARCH_DEFAULT_LIMIT = 10;
+export const FABRIC_SEARCH_PORTING_CAP = 12;
+export const FABRIC_SEARCH_LIMIT_MAX = 20;
+
 export const searchFabricDocsSchema = {
   name: "search_fabric_docs",
-  description: `Fabric 官方文档搜索（L0 索引）。
+  description: `Fabric 官方文档搜索（hybrid：L0 关键词 + 语义检索，RRF 融合；无语义库时回退纯 L0）。
 
 使用方法：
   1. 先调用 search_fabric_docs(query) 找出相关页面。
@@ -151,7 +395,16 @@ export const searchFabricDocsSchema = {
   - tags: 可选标签过滤（小写无连字符，如 registry, event, networking, datagen, mixin, command）。
   - source: 数据源，fabric-docs（默认）、fabric-wiki 或 all（合并两个源）。
     fabric-wiki 包含入门级教程（tutorial_blocks / tutorial_items 等），适合新手。
+  - 每条 results[].source 标出该页属于哪棵 corpus：fabric-docs 空树的版本（如 1.20.1）会兜底到
+    fabric-wiki，此时取正文/摘要/相关页必须把该值回填给 get_fabric_doc_*，否则必然 DOC_NOT_FOUND。
 
+
+verbatim 逐字支撑位（2026-09-20）：
+  - query 为**单个标识符形态**（类名 / 方法名 / FQCN / 资源路径；散文与 OR 分组不判）时，
+    每条命中带 verbatim 字段：true = 该名字在该页正文逐字出现（**点号 / FQCN 查询按末段类名判这一层**，逐行的层写在 verbatimOn、整体构成写在 verbatim_summary.matchedOn：term／tail／mixed；tail 表示语料可能压根没出现你输入的那串点号全名）；false = 读到正文且确认没有；**没有该字段 = 未判定**（薄档 / primer / porting 旁路 / 取不到正文），未判定不等于「语料没有」。
+  - 顶层 verbatim_summary{term,judged,hits,matchedOn}；hits=0 时结果仍可能相关，但**不构成该名字存在的证据**，需要签名请 get_*_doc_full 读正文，或留 // TODO(未核实)。
+  - 该位只做事后标注：命中集合、顺序与 total 与加它之前逐字相同，检索顺序（先语义搜索）不变。
+注意：本面的 total 是本次返回条数，不是语料命中总数，且随 limit 变；进窗前该面手里的候选池看同载荷里的 totalPool，是否被窗口截断看 truncated（= total < totalPool），两者**不传 limit 也在**。该池只到「本面在手可得」这一层，不等于语料全量（limitWindow.candidates 是窗口不是池）。
 Fabric 使用 Identifier 作为资源定位符，Registry.register() 注册物品/方块等，
 与 Forge 的 DeferredRegister 完全不同。`,
   inputSchema: z.object({
@@ -166,6 +419,16 @@ Fabric 使用 Identifier 作为资源定位符，Registry.register() 注册物�
       .optional()
       .default("fabric-docs")
       .describe("数据源，默认为 fabric-docs；all 合并两个源的结果"),
+    limit: z
+      .number()
+      .int()
+      .positive()
+      .max(FABRIC_SEARCH_LIMIT_MAX)
+      .optional()
+      .describe(
+        `最多返回条数（默认 ${FABRIC_SEARCH_DEFAULT_LIMIT}；porting 旁路追加后默认最多 ${FABRIC_SEARCH_PORTING_CAP}；上界 ${FABRIC_SEARCH_LIMIT_MAX}）。` +
+        `不传 = 既有默认窗口（载荷逐字不变）；传了会带 limitWindow{candidates,...}，请求超过本次候选池即按池截断并在 warning 里说破。`,
+      ),
   }),
 } as const;
 
@@ -176,44 +439,267 @@ export async function searchFabricDocs(
     if (!hasPlatformDocData("fabric", getDataRoot())) {
       return platformDataMissingResult("fabric");
     }
-    const { query, version, tags, source } = args;
+    const { query, tags, source } = args;
+    const { requested, resolved: version } = fabricDocsVersion(args.version);
+    // A2（2026-09-24）：只放宽不收紧 —— 不传 limit 时三处建造窗口（10 / 10 / 12）与加参数之前逐字相同。
+    const requestedLimit = args.limit;
+    const buildLimit = requestedLimit === undefined
+      ? FABRIC_SEARCH_DEFAULT_LIMIT
+      : Math.max(FABRIC_SEARCH_DEFAULT_LIMIT, requestedLimit);
+    const portingLimit = requestedLimit === undefined
+      ? FABRIC_SEARCH_PORTING_CAP
+      : Math.max(FABRIC_SEARCH_PORTING_CAP, requestedLimit);
+
+    const available = getStore(version, "fabric-docs").getAvailableVersions();
+    if (!available.includes(version)) {
+      if (isFabric26_2Line(requested)) {
+        const portingHits = searchFabricPortingPages(query, version);
+        const extraWarn =
+          `无 fabric_26.2 主文档树；26.2 移植页是独立旁路（source=porting-extra），` +
+          `正文实际取自 data/fabric_porting + 最近已建档主树 fabric_${FABRIC_262_SOURCE_VERSION}` +
+          `（该档 develop_porting_index 是 1.21.11→26.1）。禁止当 26.2 本版专属正文抄写。`;
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                withDocsFallbackFields({
+                  ok: true,
+                  query,
+                  version: requested,
+                  requestedVersion: requested,
+                  // 本分支不查主文档树：resolvedVersion 必须是实际取内容的档位，不是请求的 26.2
+                  resolvedVersion: FABRIC_262_SOURCE_VERSION,
+                  versionFallback: true,
+                  fallback: true,
+                  platform: "fabric",
+                  source: "porting-extra",
+                  sourceUsed: "porting-extra",
+                  // provenance 三件套（字段名与 quilt 回退路径一致）：平台仍是 Fabric，
+                  // 但不是请求版本自己的正文 —— 调用方必须看 sourceIsRequestedVersion。
+                  sourcePlatform: "fabric",
+                  sourceIsRequestedVersion: false,
+                  warning: extraWarn,
+                  total: portingHits.length,
+                  results: portingHits,
+                }),
+                null,
+                2,
+              ),
+            },
+          ],
+        };
+      }
+      throw new VersionNotFoundError(version, available);
+    }
 
     let results: ReturnType<typeof getStore.prototype.searchIndex>;
+    // `L79` ②：池的两个来源 —— 语义融合池（在手并集，进窗前）与 porting 旁路追加数
+    let fusionPool: number | undefined;
+    let portingAdds = 0;
+    const resolvedSource = source ?? "fabric-docs";
+    const docsEmpty = fabricDocsIndexEmpty(version);
+    let usedWikiFallback = false;
+    // mergeSemanticResults 重建行对象时会丢掉 _source，所以单独记 id → corpus
+    const sourceById = new Map<string, FabricDocSource>();
+    const registerSource = (rows: Array<{ id: string }>, src: FabricDocSource) => {
+      // 首次登记优先：L0 搜索腿已经确定的 corpus 不被后续语义腿覆盖
+      for (const r of rows) if (!sourceById.has(r.id)) sourceById.set(r.id, src);
+    };
 
-    if (source === "all") {
-      // 合并两个数据源
-      const docsStore = getStore(version, "fabric-docs");
-      const wikiStore = getStore(version, "fabric-wiki");
-      const docs = docsStore.searchIndexDetailed(query, version, tags);
-      const wiki = wikiStore.searchIndexDetailed(query, version, tags);
+    if (resolvedSource === "all") {
+      const docs = searchSourceOrEmpty(version, "fabric-docs", query, tags);
+      const wiki = searchSourceOrEmpty(version, "fabric-wiki", query, tags);
+      registerSource(docs.results, "fabric-docs");
+      registerSource(wiki.results, "fabric-wiki");
       const merged = [
         ...docs.results.map((r) => ({ ...r, _source: "fabric-docs" as const })),
         ...wiki.results.map((r) => ({ ...r, _source: "fabric-wiki" as const })),
       ];
       const order: Record<string, number> = { "⭐": 0, "🟡": 1, "🟢": 2 };
       merged.sort((a, b) => (order[a.priority] ?? 3) - (order[b.priority] ?? 3));
-      results = merged.slice(0, 10) as typeof docs.results;
+      // A2：这一刀切的是**融合输入**（L0 候选腿），必须钉在默认窗口上 ——
+      // 放宽它会让 rrfFuseScores 的输入排行变长、语义腿的成员位次跟着挪，
+      // 实测 `--source all` 下默认结果就不再是放宽结果的前缀（前缀判据当场红）。
+      // 放宽只作用在**输出侧**（merge 的 limit 与最后按池截断）。
+      results = merged.slice(0, FABRIC_SEARCH_DEFAULT_LIMIT) as typeof docs.results;
+    } else if (resolvedSource === "fabric-docs" && docsEmpty) {
+      const wiki = searchSourceOrEmpty(version, "fabric-wiki", query, tags);
+      registerSource(wiki.results, "fabric-wiki");
+      results = wiki.results.map((r) => ({ ...r, _source: "fabric-wiki" as const })) as typeof wiki.results;
+      usedWikiFallback = true;
     } else {
-      const detailed = getStore(version, source).searchIndexDetailed(query, version, tags);
+      const detailed = searchSourceOrEmpty(version, resolvedSource, query, tags);
+      registerSource(detailed.results, resolvedSource);
       results = detailed.results;
     }
+
+    const sources = resolvedSource === "all"
+      ? (docsEmpty ? ["fabric-wiki"] : ["fabric-docs", "fabric-wiki"])
+      : usedWikiFallback
+        ? ["fabric-wiki"]
+        : [resolvedSource];
+    let semanticRanked = false;
+    let semanticMissing = false;
+    const semanticList: NonNullable<Awaited<ReturnType<typeof semanticSearch>>> = [];
+    for (const src of sources) {
+      const hits = await semanticSearch(query, "fabric", version, src, getDataRoot());
+      if (hits === null) {
+        if (resolvedSource !== "all" || src === "fabric-docs") semanticMissing = true;
+      }
+      else semanticRanked = true;
+      if (hits) {
+        registerSource(hits.map((h) => ({ id: h.docId })), src as FabricDocSource);
+        semanticList.push(...hits);
+      }
+    }
+    if (semanticRanked) {
+      // 成员校验口径：本次检索的每个 source 的 L0 全集并集（命中集会封死语义召回）
+      const membership = new Set<string>();
+      for (const src of sources) {
+        try {
+          for (const id of getStore(version, src).getAllDocIds(version)) membership.add(id);
+        } catch {
+          /* 该 source 无 L0 索引 */
+        }
+      }
+      if (membership.size === 0) for (const r of results) membership.add(r.id);
+      const fused = mergeSemanticResultsWithPool(results, semanticList, {
+        tags,
+        limit: buildLimit,
+        version,
+        allowedIds: membership,
+      });
+      results = fused.rows as unknown as typeof results;
+      // `L79` ②：池 = 融合去重后的在手候选（进输出窗前），不是返回条数
+      fusionPool = fused.poolSize;
+    }
+    // 补齐 stale 警告（此前 fabric 独立路径未接入，仅 quilt 回退路径有）
+    const staleWarn = joinSearchWarnings(
+      ...sources.map((src) => semanticStaleSearchWarning(getDataRoot(), "fabric", version, src)),
+    );
+
+    const topic = detectFabricDocsTopic(String(args.query ?? ""));
+    let wikiTopicFallback = false;
+    if (topic && resolvedSource === "fabric-docs" && !docsEmpty) {
+      const asHits = results as Array<{ id: string; label?: string; url?: string }>;
+      const onTopic = asHits.filter((h) => hitMatchesFabricTopic(h, topic));
+      if (onTopic.length === 0) {
+        const wiki = searchSourceOrEmpty(version, "fabric-wiki", query, tags);
+        const wikiOnTopic = wiki.results.filter((h) => hitMatchesFabricTopic(h, topic));
+        if (wikiOnTopic.length) {
+          usedWikiFallback = true;
+          wikiTopicFallback = true;
+          registerSource(wikiOnTopic, "fabric-wiki");
+          results = wikiOnTopic.map((r) => ({ ...r, _source: "fabric-wiki" as const })) as typeof results;
+        }
+        // wiki 为空时保留原 fabric-docs 命中
+      }
+    }
+
+    const portingHits = searchFabricPortingPages(query, version);
+    if (portingHits.length) {
+      const asHits = results as Array<{ id: string }>;
+      const seen = new Set(asHits.map((r) => r.id));
+      const extras = portingHits.filter((p) => !seen.has(p.id));
+      portingAdds = extras.length;
+      // porting/26.2 不得抢首位：仅追加在树内命中之后（含 develop_porting_index）
+      results = [...asHits, ...extras].slice(0, portingLimit) as typeof results;
+    }
+    // A2：显式 limit ⇒ 按池截断并把窗口/池写进载荷；不传 ⇒ 一个字段都不加。
+    const limitWindow = limitWindowOf({
+      requested: requestedLimit,
+      candidates: (results as unknown as Array<unknown>).length,
+      limitMax: FABRIC_SEARCH_LIMIT_MAX,
+    });
+    if (limitWindow) {
+      results = (results as unknown as Array<unknown>).slice(0, limitWindow.resultLimit) as typeof results;
+    }
+    // `L79` ②：池的两种来源不能重复计数 —— 走语义腿时用「融合池 + porting 追加」，
+    // 没走语义腿时 `limitWindow.candidates` 本身已是截断前的在手条数（extras 已在里面）。
+    const returnedCount = (results as unknown as Array<unknown>).length;
+    const pool = poolFieldsOf(
+      fusionPool === undefined ? (limitWindow?.candidates ?? returnedCount) : fusionPool + portingAdds,
+      returnedCount,
+    );
+
+    const extraWarn =
+      requested === "26.2"
+        ? "无 fabric_26.2 主文档树；26.2 移植页是独立旁路（source=porting-extra），26.1.2 develop_porting_index 是到 26.1。"
+        : undefined;
+    // verbatim 逐字支撑位：只事后标注，不改排序 / 召回。逐行按它自己的语料取正文，
+    // porting-extra 等没有 processed/*.md 的行保持「未判定」（不给字段）。
+    const fallbackSrc = usedWikiFallback
+      ? "fabric-wiki"
+      : resolvedSource === "all"
+        ? "fabric-docs"
+        : resolvedSource;
+    const vb = annotateVerbatim(results as Array<{ id: string }>, query, (r) => {
+      try {
+        return getStore(version, sourceById.get(r.id) ?? fallbackSrc).pageText(r.id, version);
+      } catch {
+        return undefined;
+      }
+    });
+    const wikiInvolved = resolvedSource === "fabric-wiki" || resolvedSource === "all" || usedWikiFallback;
+    const emptyDocsNote = docsEmpty
+      ? "本档 fabric-docs 无版本化页（已清除现行站污染）。index 文件存在但 [] ≠ 可搜官方树；search_fabric_docs 默认改走 wiki。不要把 BuiltInRegistries 当旧档 API。"
+      : undefined;
 
     return {
       content: [
         {
           type: "text",
           text: JSON.stringify(
-            {
+            withDocsFallbackFields({
               ok: true,
               query,
-              version,
-              resolvedVersion: version,
-              versionFallback: false,
-              source,
+              version: requested,
+              requestedVersion: requested,
+              resolvedVersion: usedWikiFallback ? "fabric-wiki" : version,
+              versionFallback: requested !== version,
+              wikiFallback: usedWikiFallback,
+              platform: "fabric",
+              // provenance 字段名与 quilt/neoforge 回退路径一致：sourcePlatform 恒为平台族名
+              // （fabric-wiki 只是语料，由 wikiFallback / sourceUsed 表达）；
+              // sourceIsRequestedVersion=false 覆盖「版本折叠（26.1→26.1.2）」与「wiki 兜底」两种非本版正文。
+              sourcePlatform: "fabric",
+              sourceIsRequestedVersion: requested === version && !usedWikiFallback,
+              source: resolvedSource,
+              sourceUsed: usedWikiFallback ? "fabric-wiki" : resolvedSource,
+              fabricDocsEmpty: docsEmpty || undefined,
+              wikiIsCurrentSite: wikiInvolved || undefined,
               tags,
+              semantic: semanticRanked,
+              ...(limitWindow ? { limitWindow } : {}),
+              warning: joinSearchWarnings(
+                missingSemanticDbWarning(semanticMissing),
+                staleWarn,
+                extraWarn,
+                emptyDocsNote,
+                wikiInvolved ? FABRIC_WIKI_CURRENT_SITE_WARNING : undefined,
+                wikiTopicFallback && topic === "networking"
+                  ? FABRIC_WIKI_NETWORKING_PAYLOAD_WARNING
+                  : undefined,
+                limitClampWarning(limitWindow),
+                (results as unknown as Array<unknown>).length === 0 && /[\u4e00-\u9fff]/.test(String(args.query ?? ""))
+                  ? "中文查询命中为空：文档正文为英文，改用英文关键词（如 register item）或按 id 直接取 get_fabric_doc_full。"
+                  : undefined,
+                vb.warning,
+              ),
               total: (results as unknown as Array<unknown>).length,
-              results,
-            },
+              ...pool,
+              ...(vb.term
+                ? { verbatim_summary: { term: vb.term, judged: vb.judged, hits: vb.hits, matchedOn: vb.matchedOn } }
+                : {}),
+              results: (vb.rows as Array<Record<string, unknown>>).map((r) =>
+                publishResultSource(
+                  r,
+                  sourceById,
+                  usedWikiFallback ? "fabric-wiki" : resolvedSource === "all" ? "fabric-docs" : resolvedSource,
+                ),
+              ),
+            }),
             null,
             2,
           ),
@@ -250,7 +736,7 @@ export const getFabricDocSummarySchema = {
       .enum(["fabric-docs", "fabric-wiki"])
       .optional()
       .default("fabric-docs")
-      .describe("数据源，默认 fabric-docs"),
+      .describe('数据源，默认 fabric-docs；请回填 search_fabric_docs 的 results[].source（wiki 兜底档不带它会 DOC_NOT_FOUND）'),
   }),
 } as const;
 
@@ -258,16 +744,47 @@ export async function getFabricDocSummary(
   args: z.infer<typeof getFabricDocSummarySchema.inputSchema>,
 ): Promise<CallToolResult> {
   try {
+    if (isFabricPortingId(args.id)) {
+      const page = findFabricPorting(args.id);
+      if (!page) {
+        return handleError(new DocNotFoundError(args.id, args.version));
+      }
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              ok: true,
+              id: page.id,
+              version: page.to,
+              label: page.title,
+              url: page.url,
+              firstParagraph: page.body.split(/\n/).find((l) => l.trim() && !l.startsWith("#")) ?? "",
+              source: "porting-extra",
+            }),
+          },
+        ],
+      };
+    }
     const resolvedSource = args.source ?? "fabric-docs";
-    const result = getStore(args.version, resolvedSource).loadSummary(
-      args.id,
-      args.version,
+    const version = fabricDocsVersion(args.version).resolved;
+    const result = await loadFabricDocWithSourceHint(version, resolvedSource, (store) =>
+      store.loadSummary(args.id, version),
     );
     return {
       content: [
         {
           type: "text",
-          text: JSON.stringify({ ...result, _source: resolvedSource }, null, 2),
+          text: JSON.stringify(
+            annotateFabricGetResult(args.version, args.id, resolvedSource, {
+              ...result,
+              ...(resolvedSource === "fabric-wiki"
+                ? { wikiIsCurrentSite: true, warning: FABRIC_WIKI_CURRENT_SITE_WARNING }
+                : {}),
+            }),
+            null,
+            2,
+          ),
         },
       ],
     };
@@ -309,7 +826,7 @@ highlight_key=true 时，关键要点（🔴新手必读、🟠常见错误、�
       .enum(["fabric-docs", "fabric-wiki"])
       .optional()
       .default("fabric-docs")
-      .describe("数据源，默认 fabric-docs"),
+      .describe('数据源，默认 fabric-docs；请回填 search_fabric_docs 的 results[].source（wiki 兜底档不带它会 DOC_NOT_FOUND）'),
   }),
 } as const;
 
@@ -317,17 +834,44 @@ export async function getFabricDocFull(
   args: z.infer<typeof getFabricDocFullSchema.inputSchema>,
 ): Promise<CallToolResult> {
   try {
+    if (isFabricPortingId(args.id)) {
+      const page = findFabricPorting(args.id);
+      if (!page) {
+        return handleError(new DocNotFoundError(args.id, args.version));
+      }
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({
+              ok: true,
+              content: page.body,
+              meta: { id: page.id, version: page.to, label: page.title, url: page.url },
+              source: "porting-extra",
+            }),
+          },
+        ],
+      };
+    }
     const resolvedSource = args.source ?? "fabric-docs";
-    const result = await getStore(args.version, resolvedSource).loadFullDoc(
-      args.id,
-      args.version,
-      args.highlight_key ?? true,
+    const version = fabricDocsVersion(args.version).resolved;
+    const result = await loadFabricDocWithSourceHint(version, resolvedSource, (store) =>
+      store.loadFullDoc(args.id, version, args.highlight_key ?? true),
     );
     return {
       content: [
         {
           type: "text",
-          text: JSON.stringify({ ...result, _source: resolvedSource }, null, 2),
+          text: JSON.stringify(
+            annotateFabricGetResult(args.version, args.id, resolvedSource, {
+              ...result,
+              ...(resolvedSource === "fabric-wiki"
+                ? { wikiIsCurrentSite: true, warning: FABRIC_WIKI_CURRENT_SITE_WARNING }
+                : {}),
+            }),
+            null,
+            2,
+          ),
         },
       ],
     };
@@ -357,7 +901,7 @@ export const getFabricDocRelatedSchema = {
       .enum(["fabric-docs", "fabric-wiki"])
       .optional()
       .default("fabric-docs")
-      .describe("数据源，默认 fabric-docs"),
+      .describe('数据源，默认 fabric-docs；请回填 search_fabric_docs 的 results[].source（wiki 兜底档不带它会 DOC_NOT_FOUND）'),
     limit: z
       .number()
       .optional()
@@ -370,16 +914,36 @@ export async function getFabricDocRelated(
   args: z.infer<typeof getFabricDocRelatedSchema.inputSchema>,
 ): Promise<CallToolResult> {
   try {
+    if (isFabricPortingId(args.id)) {
+      const page = findFabricPorting(args.id);
+      if (!page) {
+        return handleError(new DocNotFoundError(args.id, args.version));
+      }
+      const others = loadFabricPortingPages()
+        .filter((p) => p.id !== page.id)
+        .slice(0, args.limit ?? 5)
+        .map((p) => ({
+          id: p.id,
+          label: p.title,
+          url: p.url,
+          score: 1,
+        }));
+      return {
+        content: [{
+          type: "text",
+          text: JSON.stringify({ results: others, source: "fabric-porting", id: args.id }, null, 2),
+        }],
+      };
+    }
     const resolvedSource = args.source ?? "fabric-docs";
-    const result = getStore(args.version, resolvedSource).getRelatedDocs(
-      args.id,
-      args.version,
-      args.limit ?? 5,
+    const version = fabricDocsVersion(args.version).resolved;
+    const result = await loadFabricDocWithSourceHint(version, resolvedSource, (store) =>
+      store.getRelatedDocs(args.id, version, args.limit ?? 5),
     );
     return {
       content: [{
         type: "text",
-        text: JSON.stringify({ results: result, _source: resolvedSource }, null, 2),
+        text: JSON.stringify({ results: result, source: resolvedSource }, null, 2),
       }],
     };
   } catch (e) {

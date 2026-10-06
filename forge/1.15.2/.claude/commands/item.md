@@ -1,4 +1,4 @@
-﻿---
+---
 name: mc-item
 description: Minecraft Forge 物品开发。创建物品、工具（剑/镐/斧）、盔甲、食物。触发词：物品、Item、ItemStack、Item.Properties、ITier、SwordItem、PickaxeItem、ArmorItem
 platform: forge
@@ -15,8 +15,8 @@ mappings: mcp
 // 注册（参见 mc-registry Skill）
 public static final RegistryObject<Item> MY_ITEM = ITEMS.register("my_item",
     () -> new Item(new Item.Properties()
-        .maxStackSize(64)
-        .group(CreativeModeTab.TAB_MISC)
+        .stacksTo(64)
+        .tab(ItemGroup.TAB_MISC)
     )
 );
 ```
@@ -37,14 +37,14 @@ IF 可食用
   → Item + .food()
 
 IF 可在创造模式标签中找到
-  → 使用 .tab() 设置 CreativeModeTab
+  → 使用 .tab(ItemGroup) 设置创造栏（本档 scaffold official 层名；.group/.maxStackSize 是 1.14.4 及更早 MCP 名）
 ```
 
-## ITier
+## IItemTier
 
 ```java
-public enum MyTier implements ITier {
-    COPPER(3, 1561, 8.0f, 3.0f, 15, () -> Ingredient.fromItems(Items.DIAMOND));
+public enum MyTier implements IItemTier {
+    COPPER(3, 1561, 8.0f, 3.0f, 15, () -> Ingredient.of(Items.DIAMOND));
 
     private final int level;
     private final int uses;
@@ -60,7 +60,7 @@ public enum MyTier implements ITier {
     @Override public float getSpeed() { return speed; }
     @Override public float getAttackDamageBonus() { return damage; }
     @Override public int getEnchantmentValue() { return enchantment; }
-    @Override public Ingredient getRepairMaterial() { return repair.get(); }
+    @Override public Ingredient getRepairIngredient() { return repair.get(); }
 }
 ```
 
@@ -68,23 +68,23 @@ public enum MyTier implements ITier {
 
 ```java
 // 正确：4 参数构造函数
-// 参数：(ITier tier, float attackDamage, float attackSpeed, Item.Properties)
-// 攻击伤害计算：attackDamage + 3.0f（剑的类型加成）
+// 参数：(IItemTier tier, int attackDamageIn, float attackSpeedIn, Item.Properties)
+// 攻击伤害计算：attackDamageIn + 3.0f（剑的类型加成）
 public static final RegistryObject<Item> COPPER_SWORD = ITEMS.register("copper_sword",
-    () -> new SwordItem(MyTier.COPPER, 3.0f, -2.4f, new Item.Properties()
-        .group(CreativeModeTab.TAB_COMBAT)
+    () -> new SwordItem(MyTier.COPPER, 3, -2.4f, new Item.Properties()
+        .tab(ItemGroup.TAB_COMBAT)
     )
 );
 ```
 
-## 挖掘工具（DiggerItem）
+## 挖掘工具（PickaxeItem）
 
 ```java
-// 镐：public DiggerItem(float attackDamage, float attackSpeed, ITier tier, IItemTier, Properties)
-// 斧：同 DiggerItem
-public static final RegistryObject<Item> COPPER_PICKAXE = ITEMS.register("copper_pickaxe",
-    () -> new PickaxeItem(MyTier.COPPER, 1.0f, -2.8f, new Item.Properties()
-        .group(CreativeModeTab.TAB_TOOLS)
+// official 构件实证（javap @1.15.2 official 2026-10-05）：PickaxeItem(IItemTier, int, float, Item.Properties)；❌ ITier = MCP 层名
+// 镐斧铲父类是 ToolItem，没有 Mojmap DiggerItem
+public static final RegistryObject<Item> IRON_LIKE_PICKAXE = ITEMS.register("iron_like_pickaxe",
+    () -> new PickaxeItem(MyTier.COPPER, 1, -2.8f, new Item.Properties()
+        .tab(ItemGroup.TAB_TOOLS)
     )
 );
 ```
@@ -94,17 +94,17 @@ public static final RegistryObject<Item> COPPER_PICKAXE = ITEMS.register("copper
 ```java
 public enum MyArmorMaterial implements IArmorMaterial {
     COPPER("copper", 40, new int[]{4, 7, 9, 4}, 20,
-        SoundEvents.ARMOR_EQUIP_IRON, 3.0f, 0.1f);
+        SoundEvents.ARMOR_EQUIP_IRON, 3.0f);
 
-    // 格式：new int[]{ boots, leggings, chestplate, helmet }
-    // getDurability(), getDamageReductionAmount(), getEnchantability()
-    // getEquipSound(), getToughness(), getKnockbackResistance(), getRepairMaterial()
+    // getDurabilityForSlot(), getDefenseForSlot(), getEnchantmentValue()
+    // getEquipSound(), getToughness(), getRepairIngredient(), getName()
+    // 1.15.2 没有 getKnockbackResistance
 }
 
 // 注册各部位
 public static final RegistryObject<Item> COPPER_HELMET = ITEMS.register("copper_helmet",
     () -> new ArmorItem(MyArmorMaterial.COPPER, EquipmentSlotType.HEAD,
-        new Item.Properties().group(CreativeModeTab.TAB_COMBAT))
+        new Item.Properties().tab(ItemGroup.TAB_COMBAT))
 );
 ```
 
@@ -113,11 +113,11 @@ public static final RegistryObject<Item> COPPER_HELMET = ITEMS.register("copper_
 ```java
 public static final RegistryObject<Item> GOLDEN_APPLE = ITEMS.register("golden_apple",
     () -> new Item(new Item.Properties()
-        .group(CreativeModeTab.TAB_FOOD)
+        .tab(ItemGroup.TAB_FOOD)
         .food(new Food.Builder()
-            .hunger(4)
-            .saturation(1.2f)
-            .effect(() -> new MobEffectInstance(MobEffects.ABSORPTION, 2400, 0), 1.0f)
+            .nutrition(4)
+            .saturationMod(1.2f)
+            .effect(() -> new EffectInstance(Effects.ABSORPTION, 2400, 0), 1.0f)
             .alwaysEat()
             .fast()
             .meat()
@@ -129,13 +129,13 @@ public static final RegistryObject<Item> GOLDEN_APPLE = ITEMS.register("golden_a
 
 ## hurtAndBreak（工具耐久损耗）
 
-在 `hitEntity()` 或 `onItemUse()` 中正确处理耐久：
+在 `hurtEnemy()` 或 `useOn()` 中正确处理耐久：
 
 ```java
 @Override
-public boolean hitEntity(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-    // ✅ 正确：使用 lambda 接受装备槽位回调
-    stack.damageItem(1, attacker, entity -> entity.sendBreakAnimation(EquipmentSlotType.MAINHAND));
+public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    // ✅ 本档 official 构件实证面：hurtAndBreak + broadcastBreakEvent
+    stack.hurtAndBreak(1, attacker, entity -> entity.broadcastBreakEvent(EquipmentSlotType.MAINHAND));
     return true;
 }
 ```
@@ -143,8 +143,11 @@ public boolean hitEntity(ItemStack stack, LivingEntity target, LivingEntity atta
 ## 常见错误
 
 - ❌ `SwordItem(Tier, Item.Properties)` — Forge 1.15.2 只有 4 参数版本，不存在 2 参数版本
-- ❌ `Tier` 用法：Forge 用 `ITier`，不是 Fabric 的 `ToolMaterial`
-- ❌ `MobEffects.JUMP_BOOST`（Fabric Yarn 名）→ Forge 用 `MobEffects.JUMP`
+- ❌ `Tier` 用法：本档 1.15.2 用 `IItemTier`（`Tier` 是 1.17+ mojmap 名；165 official 构件仍为 `IItemTier`——2026-10-05 javap 实证），不是 Fabric 的 `ToolMaterial`
+- ❌ `MobEffects` / `StatusEffects` / `Effects.JUMP_BOOST` → 本档 official 构件用 `Effects.JUMP`（类 `net.minecraft.potion.Effects`；`JUMP_BOOST` 是 1.16.5+ MCP/parchment 字段名，`MobEffects` 是 1.17+ mojmap 类名）
+- ❌ `.group(ItemGroup.MISC)` / `.maxStackSize()` — 那是 1.14.4 及更早 MCP 层名；本档 scaffold official 用 `.tab(ItemGroup.TAB_MISC)` / `.stacksTo()`（真构件 javap 实证）
+- ❌ `Food.Builder.setAlwaysEdible()` / `fastToEat()` / `hunger()` / `saturation()` — 那是 1.12–1.14 MCP 名；本档 official 构件是 `alwaysEat()` / `fast()` / `nutrition()` / `saturationMod()`（javap 实证）
+- ❌ `stack.damageItem(...)` / `entity.sendBreakAnimation(...)` / `item.getUseAction(...)` / `onItemUse/onItemUseFinish` — 本档 official 构件分别是 `hurtAndBreak` / `broadcastBreakEvent` / `getUseAnimation` / `useOn` / `finishUsingItem`（javap 实证）
 
 ## 参考资料
 

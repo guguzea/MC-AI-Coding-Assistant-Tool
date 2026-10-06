@@ -1,6 +1,6 @@
 ---
 name: mc-capability
-description: Minecraft Forge Capability 系统。AttachCapabilitiesEvent、IStorageSerializable、getCapability 存储和查询模式。触发词：Capability、IStorage、IStorageSerializable、AttachCapabilitiesEvent、LazyOptional、getCapability
+description: Minecraft Forge Capability 系统。AttachCapabilitiesEvent、ICapabilitySerializable、getCapability 存储和查询模式。触发词：Capability、IStorage、ICapabilitySerializable、AttachCapabilitiesEvent、LazyOptional、getCapability
 platform: forge
 version: "1.18.2"
 dependencies: []
@@ -18,8 +18,8 @@ public interface IExampleData {
     void setValue(int value);
 }
 
-// 2. 实现 IStorageSerializable
-public class ExampleData implements IExampleData, IStorageSerializable<CompoundTag> {
+// 2. 实现 ICapabilitySerializable
+public class ExampleData implements IExampleData, ICapabilitySerializable<CompoundTag> {
     private int value = 0;
 
     @Override
@@ -28,7 +28,8 @@ public class ExampleData implements IExampleData, IStorageSerializable<CompoundT
     public void setValue(int v) { this.value = v; }
 
     @Override
-    public CompoundTag serializeNBT(CompoundTag nbt) {
+    public CompoundTag serializeNBT() {
+        CompoundTag nbt = new CompoundTag();
         nbt.putInt("value", value);
         return nbt;
     }
@@ -56,7 +57,7 @@ public class CapabilityEvents {
         if (!(event.getObject() instanceof Player)) return;
         event.addCapability(
             new ResourceLocation(MOD_ID, "example_data"),
-            new ICapabilityProvider<>() {
+            new ICapabilityProvider() {
                 private final ExampleData instance = new ExampleData();
                 private final LazyOptional<IExampleData> opt = LazyOptional.of(() -> instance);
 
@@ -90,12 +91,14 @@ int val = player.getCapability(CAP).get().getValue(); // NPE!
 ## 内置 Capability
 
 ```java
+// 构件 javap 实证 2026-10-06（forge-1.18.2-40.1.80）：本档没有 `Capabilities` 类，也没有 `ForgeCapabilities`（那是 1.19+）；
+// 内置能力字段按各自 Capability 持有类取值：
 // ItemHandler（物品栏）
-player.getCapability(Capabilities.ITEM_HANDLER)
+player.getCapability(net.minecraftforge.items.CapabilityItemHandler.ITEM_HANDLER_CAPABILITY)
 // FluidHandler（流体栏）
-player.getCapability(Capabilities.FLUID_HANDLER)
+player.getCapability(net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY)
 // EnergyStorage（能量）
-player.getCapability(Capabilities.ENERGY)
+player.getCapability(net.minecraftforge.energy.CapabilityEnergy.ENERGY)
 ```
 
 ## 常见错误

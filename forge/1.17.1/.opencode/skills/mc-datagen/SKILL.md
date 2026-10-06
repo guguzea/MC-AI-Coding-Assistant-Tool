@@ -1,6 +1,7 @@
-﻿---
+---
 name: mc-datagen
-description: Minecraft Forge 数据生成器。生成方块状态、物品模型、配方、战利品表、标签、进度、语言文件。触发词：DataGen、DataGenerator、LootTables、Recipes、BlockStates、TagProvider、AdvancementProvider、LanguageProvider
+description: Minecraft Forge 数据生成器。GatherDataEvent、DataProvider、RecipeProvider、LootTableProvider、LanguageProvider。触发词：DataGen、DataGenerator、LootTables、Recipes、BlockStates、TagProvider、AdvancementProvider、LanguageProvider
+mappings: official
 ---
 
 # 数据生成器（Forge 1.17.1）
@@ -13,32 +14,33 @@ description: Minecraft Forge 数据生成器。生成方块状态、物品模型
 ```
 
 生成内容在 `src/generated/resources/` 目录，**不要手动编辑**。
+**不要** `PackOutput` / `getLookupProvider()` / `addProvider(true, ...)` / `RecipeCategory`。
 
 ## 主类注册
 
+> **示例工程自造名（不需语料出处，按你工程实际替换）**：`DataGenerators` 与其事件方法 `gatherData`、`ModBlockTagsProvider` / `ModItemTagsProvider` / `ModRecipeProvider` / `ModLootTableProvider` / `ModItemModelsProvider` / `ModBlockStatesProvider` / `ModLanguageProvider` / `ModRecipes`、注册类 `ModItems` / `ModBlocks` 及常量 `MY_ITEM` / `MY_BLOCK` / `OTHER_ITEM` / `MY_BLOCK_ITEM`。
+> 真正有本档语料出处的只有：`GatherDataEvent`、`DataGenerator`、`DataGenerator#addProvider`（`data/forge_1.17.1/forge-docs/1.17.1/processed/datagen_intro.md:29`）、`DataProvider`（同文件 `:27`）、`ExistingFileHelper` 与 `GatherDataEvent#getExistingFileHelper()`（`datagen_modelproviders.md:11`）。
+
 ```java
-// 在 mod 主类中注册 DataProvider
+// net.minecraftforge.forge.event.lifecycle.GatherDataEvent
 @Mod.EventBusSubscriber(modid = MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class DataGenerators {
     @SubscribeEvent
     public static void gatherData(GatherDataEvent event) {
         DataGenerator generator = event.getGenerator();
-        PackOutput output = generator.getPackOutput();
+        ExistingFileHelper helper = event.getExistingFileHelper();
 
         if (event.includeServer()) {
-            generator.addProvider(true, output ->
-                new ModBlockTagsProvider(output, event.getLookupProvider()));
-            generator.addProvider(true, output ->
-                new ModItemTagsProvider(output, event.getLookupProvider(), event.getLookupProvider()));
-            generator.addProvider(true, new ModRecipeProvider(output, event.getLookupProvider()));
-            generator.addProvider(true, output ->
-                new ModLootTableProvider(output, event.getLookupProvider()));
+            ModBlockTagsProvider blockTags = new ModBlockTagsProvider(generator, helper);
+            generator.addProvider(blockTags);
+            generator.addProvider(new ModItemTagsProvider(generator, blockTags, helper));
+            generator.addProvider(new ModRecipeProvider(generator));
+            generator.addProvider(new ModLootTableProvider(generator));
         }
-
         if (event.includeClient()) {
-            generator.addProvider(true, new ModBlockStatesProvider(output, event.getLookupProvider(), event.getExistingFileHelper()));
-            generator.addProvider(true, new ModItemModelProvider(output, event.getExistingFileHelper()));
-            generator.addProvider(true, new ModLanguageProvider(output, "en_us"));
+            generator.addProvider(new ModItemModelsProvider(generator, helper));
+            generator.addProvider(new ModBlockStatesProvider(generator, helper));
+            generator.addProvider(new ModLanguageProvider(generator, "en_us"));
         }
     }
 }
@@ -46,37 +48,55 @@ public class DataGenerators {
 
 ## Decision: 选择 Provider
 
-| 数据类型 | Provider 类 |
-|----------|------------|
-| 方块状态变体 | `BlockStateProvider`（自定义子类） |
-| 方块/物品模型 | `ItemModelProvider`（自定义子类） |
-| 配方 | `RecipeProvider` |
-| 战利品表 | `LootTableProvider` |
-| 进度 | `AdvancementProvider`（自定义子类） |
-| 语言 | `ModLanguageProvider`（自定义子类） |
+| 数据类型 | Provider |
+|----------|----------|
+| 方块状态变体 | `BlockStateProvider#registerStatesAndModels` |
+| 方块/物品模型 | `ItemModelProvider#registerModels` |
+| 配方 | `RecipeProvider`（覆盖 **buildCraftingRecipes**；⚠️ 本档语料 `datagen_intro.md:46` 逐字写的是 `#buildShapelessRecipes`，`buildCraftingRecipes` 语料零命中 ⇒ 哪个拼写适用于 1.17.1 未核实，须反编译或按你工程 IDE 实名核对，勿二选一照抄） |
+| 战利品表 | `LootTableProvider#getTables` |
+| 进度 | AdvancementProvider#registerAdvancements |
+| 语言 | `LanguageProvider#addTranslations` |
 | 方块标签 | `BlockTagsProvider` |
-| 物品标签 | `ItemTagsProvider` |
-| 实体类型标签 | `EntityTypeTagsProvider` |
+| 物品标签 | `ItemTagsProvider`（传入 BlockTagsProvider） |
+
+
 
 ## 配方生成
 
 ```java
+// datagen/ModRecipes.java
+// TODO(未核实：Items.DIAMOND 未在 forge 1.17.1 语料命中，需 search_forge_docs 复核或反编译)
+// TODO(未核实：Items.STICK 未在 forge 1.17.1 语料命中，需 search_forge_docs 复核或反编译)
+// TODO(未核实：Items.GOLD_INGOT 未在 forge 1.17.1 语料命中，需 search_forge_docs 复核或反编译)
+// TODO(未核实：Items.COBBLESTONE 未在 forge 1.17.1 语料命中，需 search_forge_docs 复核或反编译)
+// 本档正处 MCP → mojmap 口径分叉档（mappings=official），成员拼写只按本档语料判：
+// 语料内没有任何 `Items.<常量>` 与 `Ingredient.*` 工厂方法 ⇒ 上面四个物品名与 `Ingredient.of` 一律未核实。
+// 本段唯一有出处的是 RecipeProvider 与要覆盖的 #buildShapelessRecipes（datagen_intro.md:46）
+// —— 下面整体是结构壳，编译前须逐名核实，勿当已核实签名照抄。
 public class ModRecipeProvider extends RecipeProvider {
-    public ModRecipeProvider(PackOutput output) {
-        super(output);
+    public ModRecipeProvider(DataGenerator generator) {
+        super(generator);
     }
 
     @Override
-    protected void buildRecipes(Consumer<FinishedRecipe> consumer) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.MY_ITEM.get(), 1)
-            .pattern("ABA")
-            .pattern("CDC")
-            .pattern("ABA")
-            .define('A', Items.DIAMOND)
-            .define('B', Items.EMERALD)
-            .define('C', Items.IRON_INGOT)
-            .define('D', ModItems.MY_INGOT.get())
-            .unlockedBy("has_item", has(ModItems.MY_INGOT.get()))
+    protected void buildCraftingRecipes(Consumer<FinishedRecipe> consumer) {
+        ShapedRecipeBuilder.shaped(ModItems.MY_ITEM.get())
+            .pattern(" X ")
+            .pattern(" X ")
+            .pattern(" Y ")
+            .define('X', Items.DIAMOND)
+            .define('Y', Items.STICK)
+            .unlockedBy("has_diamond", has(Items.DIAMOND))
+            .save(consumer);
+
+        ShapelessRecipeBuilder.shapeless(ModItems.OTHER_ITEM.get())
+            .requires(Items.GOLD_INGOT, 3)
+            .requires(Items.DIAMOND)
+            .unlockedBy("has_gold", has(Items.GOLD_INGOT))
+            .save(consumer);
+
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(Items.COBBLESTONE), Items.STONE, 0.1f, 200)
+            .unlockedBy("has_cobblestone", has(Items.COBBLESTONE))
             .save(consumer);
     }
 }
@@ -84,202 +104,87 @@ public class ModRecipeProvider extends RecipeProvider {
 
 ## 方块状态生成
 
-`BlockStateProvider` 构造函数需要 3 个参数：`PackOutput`、`modId`、`ExistingFileHelper`。
+`BlockStateProvider` 构造：`DataGenerator`、`modId`、`ExistingFileHelper`。
 
 ```java
+// TODO(未核实：simpleBlock 未在 forge 1.17.1 语料命中，需 search_forge_docs 复核或反编译)
+// TODO(未核实：cubeAll 未在 forge 1.17.1 语料命中，需 search_forge_docs 复核或反编译)
+// TODO(未核实：modLoc 未在 forge 1.17.1 语料命中，需 search_forge_docs 复核或反编译)
+// 本档语料只背书 BlockStateProvider#registerStatesAndModels（datagen_intro.md:36）与可取的 #models() / #itemModels()
+// 实例（datagen_modelproviders.md:21）；具体建模 helper 名未收录 ⇒ 下面是结构壳，勿当已核实签名照抄。
 public class ModBlockStatesProvider extends BlockStateProvider {
-    public ModBlockStatesProvider(PackOutput output, String modid, ExistingFileHelper efh) {
-        super(output, modid, efh);
+    public ModBlockStatesProvider(DataGenerator generator, ExistingFileHelper efh) {
+        super(generator, MOD_ID, efh);
     }
 
     @Override
     protected void registerStatesAndModels() {
-        // 无变体方块
         simpleBlock(ModBlocks.MY_BLOCK.get(),
-            models().cubeAll(name(ModBlocks.MY_BLOCK.get()), modLoc("block/my_block"))
+            models().cubeAll(ModBlocks.MY_BLOCK.getId().getPath(), modLoc("block/my_block"))
         );
     }
-
-    private String name(ResourceLocation rl) {
-        return rl.getPath();
-    }
 }
-```
-
-在 `GatherDataEvent` 中注册时传 3 个参数：
-```java
-generator.addProvider(true, new ModBlockStatesProvider(output, MOD_ID, event.getExistingFileHelper()));
 ```
 
 ## 物品模型（来自方块）
 
 ```java
-// ItemModelProvider
+// TODO(未核实：withExistingParent 未在 forge 1.17.1 语料命中，需 search_forge_docs 复核或反编译)
+// TODO(未核实：modLoc 未在 forge 1.17.1 语料命中，需 search_forge_docs 复核或反编译)
+// 本档语料只背书 ItemModelProvider 及要覆盖的 #registerModels / #generateModels
+// （datagen_intro.md:35、datagen_modelproviders.md:19）；建模 helper 名未收录 ⇒ 结构壳，须逐名核实。
 public class ModItemModelsProvider extends ItemModelProvider {
-    public ModItemModelsProvider(PackOutput output, ExistingFileHelper helper) {
-        super(output, MOD_ID, helper);
+    public ModItemModelsProvider(DataGenerator generator, ExistingFileHelper helper) {
+        super(generator, MOD_ID, helper);
     }
 
     @Override
-    public void registerModels() {
-        // 使用已有的方块模型作为物品模型
-        withExistingParent(name(ModItems.MY_BLOCK_ITEM.get()),
-            modLoc("block/my_block"));
+    protected void registerModels() {
+        withExistingParent(ModItems.MY_BLOCK_ITEM.getId().getPath(), modLoc("block/my_block"));
     }
 }
 ```
 
 ## 战利品表
 
-```java
-// ModLootTableProvider
-public class ModLootTableProvider extends LootTableProvider {
-    public ModLootTableProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, Collections.emptySet(),
-            List.of(
-                new SubProviderEntry(ModBlockLootSubProvider::new, LootContextParamSets.BLOCK),
-                new SubProviderEntry(ModEntityLootSubProvider::new, LootContextParamSets.EMPTY)
-            ),
-            registries
-        );
-    }
-}
-
-// 方块战利品
-public class ModBlockLootSubProvider extends BlockLootSubProvider {
-    public ModBlockLootSubProvider() {
-        super(Collections.emptySet(), FeatureFlags.REGISTRY.allFlags());
-    }
-
-    @Override
-    protected void addTables() {
-        this.dropSelf(ModBlocks.MY_BLOCK.get());
-    }
-
-    @Override
-    protected Iterable<Block> getKnownBlocks() {
-        return ModBlocks.BLOCKS.getEntries().stream()
-            .flatMap(r -> r.stream())
-            ::iterator;
-    }
-}
-```
+覆盖 `LootTableProvider#getTables`。完整 `BlockLoot` / 1.14 `Consumer` 示例见 `07-datagen.mdc`。
+不要 `BlockLootSubProvider` / `FeatureFlags`。
 
 ## 标签生成
 
-```java
-// BlockTagsProvider
-public class ModBlockTagsProvider extends BlockTagsProvider {
-    public ModBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, MOD_ID, lookupProvider);
-    }
-
-    @Override
-    protected void addTags(HolderLookup.Provider provider) {
-        tag(BlockTags.NEEDS_DIAMOND_TOOL)
-            .add(ModBlocks.MY_BLOCK.get());
-    }
-}
-
-// ItemTagsProvider
-public class ModItemTagsProvider extends ItemTagsProvider {
-    public ModItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider,
-            CompletableFuture<HolderLookup.Provider> blockLookupProvider) {
-        super(output, lookupProvider, blockLookupProvider, MOD_ID);
-    }
-
-    @Override
-    protected void addTags(HolderLookup.Provider provider) {
-        tag(ItemTags.PIGLIN_LOVED)
-            .add(ModItems.MY_INGOT.get());
-    }
-}
-```
-
-## 进度生成（AdvancementProvider）
-
-```java
-public class ModAdvancementProvider extends AdvancementProvider {
-    public ModAdvancementProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, registries, List.of(
-            // 每一项是一个 Consumer<Consumer<FinishedRecipe>>，通常对应一个 json 文件
-            new ModAdvancementSubProvider()
-        ));
-    }
-
-    private static class ModAdvancementSubProvider implements Consumer<Consumer<FinishedAdvancement>> {
-        @Override
-        public void accept(Consumer<FinishedAdvancement> consumer) {
-            // 根进度
-            Advancement.Builder.advancement()
-                .display(
-                    ModItems.MY_ITEM.get(),
-                    Component.literal("First Steps"),
-                    Component.literal("Obtain your first item"),
-                    null,
-                    FrameType.TASK,
-                    false, false, false
-                )
-                .addCriterion("has_item", InventoryChangeTrigger.TriggerInstance.hasItems(
-                    ModItems.MY_ITEM.get()
-                ))
-                .save(consumer, MOD_ID + ":custom/root");
-
-            // 子进度
-            Advancement.Builder.advancement()
-                .parent(new ResourceLocation(MOD_ID, "custom/root"))
-                .display(
-                    Items.DIAMOND,
-                    Component.literal("Upgrade"),
-                    Component.literal("Upgrade your equipment"),
-                    null,
-                    FrameType.GOAL,
-                    true, true, false
-                )
-                .addCriterion("has_diamond", InventoryChangeTrigger.TriggerInstance.hasItems(Items.DIAMOND))
-                .save(consumer, MOD_ID + ":custom/upgrade");
-        }
-    }
-}
-```
-
-在 `GatherDataEvent` 中注册：
-```java
-generator.addProvider(true, new ModAdvancementProvider(output, event.getLookupProvider()));
-```
+覆盖 **addTags**。Forge 构造传入 `MOD_ID` 与 `ExistingFileHelper`。完整示例见 `07-datagen.mdc`。
 
 ## 语言生成（ModLanguageProvider）
 
 ```java
 public class ModLanguageProvider extends LanguageProvider {
-    public ModLanguageProvider(PackOutput output, String locale) {
-        super(output, MOD_ID, locale);
+    public ModLanguageProvider(DataGenerator generator, String locale) {
+        super(generator, MOD_ID, locale);
     }
 
     @Override
     protected void addTranslations() {
-        // 添加翻译键值对
-        add("item." + MOD_ID + ".my_item", "My Item");
-        add("block." + MOD_ID + ".my_block", "My Block");
+        add(ModItems.MY_ITEM.get(), "My Item");
+        add(ModBlocks.MY_BLOCK.get(), "My Block");
         add("advancement." + MOD_ID + ".custom.root.title", "First Steps");
         add("advancement." + MOD_ID + ".custom.root.description", "Obtain your first item");
     }
 }
 ```
 
-在 `GatherDataEvent` 中注册：
-```java
-generator.addProvider(true, new ModLanguageProvider(output, "en_us"));
-// 如需其他语言（如中文）：
-generator.addProvider(true, new ModLanguageProvider(output, "zh_cn"));
-```
+如需中文：`generator.addProvider(new ModLanguageProvider(generator, "zh_cn"));`
 
 ## 常见错误
 
-- ❌ 手动编辑 `src/generated/resources/`（DataGen 重新运行会覆盖）
-- ❌ 标签 Provider 依赖顺序错误（标签必须在配方之前）
-- ❌ `modLoc()` vs `mcLoc()`：mod 内容用 `modLoc`，Minecraft 内容用 `mcLoc`
-- ❌ `ExistingFileHelper` 检查失败（文件不存在时不要调用）
+- ❌ `PackOutput` / `getPackOutput()` — 1.17.1 用 `DataGenerator` 构造 Provider
+- ❌ `addProvider(true, provider)` — 本档 `DataGenerator#addProvider(DataProvider)` 无 boolean
+- ❌ `event.getLookupProvider()` / `HolderLookup` — 1.19.3+
+- ❌ `RecipeCategory` — 1.19.3+
+- ❌ 手改 `src/generated/resources/`
+- ❌ `FurnaceRecipe.Builder` / `setRegistryName` 当 DataGen 保存配方
+- ❌ `modLoc()` 与 `mcLoc()` 用反（本档语料对这两个名字逐字零命中 ⇒ 均未核实，见上文 `TODO(未核实)`，不得当已核实 API 照抄）
+- ❌ 标签 Provider 依赖顺序错误（先 BlockTags，再 ItemTags，再配方）
+- ❌ `ExistingFileHelper` 检查失败（引用的贴图不存在）
 
 ## 参考资料
 

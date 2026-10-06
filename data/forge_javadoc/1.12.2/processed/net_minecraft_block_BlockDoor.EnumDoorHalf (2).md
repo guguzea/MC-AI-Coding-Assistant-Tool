@@ -1,1 +1,0 @@
-# BlockDoor.EnumDoorHalf

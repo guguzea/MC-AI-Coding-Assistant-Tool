@@ -8,9 +8,9 @@
 
 ### Java 版本
 
-- **必须使用 Java 11**（Forge 1.13.2 要求；不支持 Java 17）
-- `build.gradle` 中声明 `java.toolchain.languageVersion = JavaLanguageVersion.of(11)`
-- Gradle Wrapper 版本不低于 **Gradle 6.9.4**
+- **必须使用 Java 8**（Forge 1.13.2 要求；不支持 Java 17）
+- 官方 1.13.2 MDK 用 `sourceCompatibility = '1.8'`（Gradle 4.9 无 `java.toolchain`）
+- Gradle Wrapper 必须是官方 MDK 的 **Gradle 4.9**（不要用系统 Gradle 8/9）
 - IDE（IDEA / VSCode）需配置相同的 JDK 版本
 
 ### Gradle 约束
@@ -44,8 +44,8 @@
   ```properties
   minecraft_version=1.13.2
   forge_version=25.0.219
-  mapping_channel=mcp
-  mapping_version=1.13.2
+  mapping_channel=snapshot
+  mapping_version=20180921-1.13
   loader_version=25.0.219
   ```
   > 注意：
@@ -56,7 +56,7 @@
 ### Mappings 约束
 
 - Forge 1.13.2 使用 **MCP SRG** 格式
-- `gradle.properties` 中的 `mapping_channel` 和 `mapping_version` 对应 MCP 配置
+- `gradle.properties` 中的 `mapping_channel` 和 `mapping_version` 对应 MCP SRG 映射，本档取值 `snapshot` / `20180921-1.13`（与本包 `scaffold/gradle.properties:14-15` 一致；`mcp` 是映射家族名、不是通道值）
 - **禁止**在 `build.gradle` 中切换到 `yarn` 或 `parchment`
 
 ### 项目目录结构（强制规范）
@@ -114,7 +114,7 @@ IF 报错包含 "Could not resolve net.minecraftforge"
   → 检查 gradle.properties 中 forge_version 是否有效
 
 IF 报错包含 "Incompatible Java version"
-  → 确认使用 Java 11，不兼容 Java 17 或更高版本
+  → 确认使用 Java 8，不兼容 Java 17 或更高版本
 
 IF 报错包含 "Could not find net.minecraftforge:forge"
   → 确认 build.gradle 中 minecraft_version 和 forge_version 版本匹配
@@ -128,43 +128,40 @@ IF 以上都不匹配
 
 ## 示例：正确的 build.gradle 结构（Forge 1.13.2）
 
-```java
-plugins {
-    id 'eclipse'
-    id 'idea'
-    id 'maven-publish'
-    id 'net.minecraftforge.gradle' version '[3.2,3.3)'
+```groovy
+// 官方 1.13.2-25.0.223 MDK：plugins DSL 的 [3.2,3.3) 在 marker 上解析不到
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '3.+', changing: true
+    }
 }
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'eclipse'
+apply plugin: 'maven-publish'
 
 version = mod_version
 group = mod_group_id
-
 archivesBaseName = mod_id
-
-java.toolchain.languageVersion = JavaLanguageVersion.of(11)
+sourceCompatibility = targetCompatibility = '1.8'
 
 minecraft {
-    mappings channel: 'mcp', version: mapping_version
-    copyIdeResources = true
-
+    mappings channel: 'snapshot', version: '20180921-1.13'
     runs {
-        configureEach {
-            workingDirectory project.file('run')
-            property 'forge.logging.markers', 'REGISTRIES'
-            property 'forge.logging.console.level', 'debug'
-            property 'forge.enabledGameTestNamespaces', mod_id
-            mods {
-                "${mod_id}" {
-                    source sourceSets.main
-                }
-            }
-        }
         client {
-            property 'forge.enabledGameTestNamespaces', mod_id
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
+            property 'forge.logging.console.level', 'debug'
+            mods { examplemod { source sourceSets.main } }
         }
         server {
-            property 'forge.enabledGameTestNamespaces', mod_id
-            args '--nogui'
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
+            property 'forge.logging.console.level', 'debug'
+            mods { examplemod { source sourceSets.main } }
         }
     }
 }
@@ -234,9 +231,9 @@ side = "BOTH"
 {
   "pack": {
     "description": "${mod_name}",
-    "pack_format": 6
+    "pack_format": 4
   }
 }
 ```
 
-> Forge 1.13.2 使用 `pack_format = 6`（不是 15）
+> Forge 1.13.2 使用 `pack_format = 4`：官方 1.13.2-25.0.223 MDK `src/main/resources/pack.mcmeta` 即写 `"pack_format": 4`，其 `_comment` 为「A pack_format of 4 requires json lang files. Note: we require v4 pack meta for all mods.」；本包 `scaffold/src/main/resources/pack.mcmeta:4` 与 `knowledge/common/datapack-format.md:34,39`、`knowledge/common/resourcepack-format.md:11` 同为 4。**不是 6**（6 是 1.16.2+ 的 MDK 值），也不是 15。

@@ -34,15 +34,15 @@ fabric-mod/
 
 ## 优先修改：`gradle.properties`
 
-所有版本号集中在此文件，**禁止在 `build.gradle` 中硬编码版本号**：
+所有**依赖/映射/loader/mod** 版本号集中在此文件，禁止在 `build.gradle` 中硬编码；唯一例外是 Gradle **插件**版本（`fabric-loom` 等），插件块按 Gradle 惯例必须内联，不算违规：
 
 ```properties
 minecraft_version=1.18.2
 yarn_mappings=1.18.2+build.4
 loader_version=0.14.24
-fabric_api_version=0.44.1+build.3
+fabric_api_version=0.77.0+1.18.2
 
-mod_id=examplemod          # 全部小写，禁止含 `-`
+mod_id=examplemod          # 全小写；Fabric 允许 `_` 与 `-`（官方示例 example-mod），Forge 系才禁止 `-`
 mod_name=Example Mod
 mod_version=1.0.0
 mod_group_id=com.example.examplemod   # Java 包名前缀
@@ -63,7 +63,7 @@ mod_license=MIT
 
 ```java
 // 静态字段
-private static final RegistrySupplier<Block> MY_BLOCK =
+private static final Block MY_BLOCK =
     Registry.register(
         Registry.BLOCK,
         new Identifier(MOD_ID, "my_block"),
@@ -71,18 +71,18 @@ private static final RegistrySupplier<Block> MY_BLOCK =
     );
 
 // 同名 BlockItem
-private static final RegistrySupplier<Item> MY_BLOCK_ITEM =
+private static final Item MY_BLOCK_ITEM =
     Registry.register(
         Registry.ITEM,
         new Identifier(MOD_ID, "my_block"),  // 必须同名！
-        new BlockItem(MY_BLOCK.get(), new Item.Settings().group(ItemGroup.BUILDING_BLOCKS))
+        new BlockItem(MY_BLOCK, new Item.Settings().group(ItemGroup.BUILDING_BLOCKS))
     );
 ```
 
 ### 添加新物品
 
 ```java
-private static final RegistrySupplier<Item> MY_ITEM =
+private static final Item MY_ITEM =
     Registry.register(
         Registry.ITEM,
         new Identifier(MOD_ID, "my_item"),
@@ -98,13 +98,13 @@ public class MyEntity extends AnimalEntity {
 }
 
 // 在静态字段中注册
-public static final RegistrySupplier<EntityType<MyEntity>> MY_ENTITY =
+public static final EntityType<MyEntity> MY_ENTITY =
     Registry.register(
         Registry.ENTITY_TYPE,
         new Identifier(MOD_ID, "my_entity"),
-        EntityType.Builder.create(MyEntity::new, EntityCategory.CREATURE)
-            .dimensions(0.9f, 1.4f)
-            .build()
+        EntityType.Builder.create(MyEntity::new, SpawnGroup.CREATURE)
+            .setDimensions(0.9f, 1.4f)
+            .build("my_entity")
     );
 ```
 
@@ -125,15 +125,19 @@ public void onInitialize() {
 // Registry.register() 在类加载时已执行，不需要再次调用
 ```
 
-### 禁止使用 `-` 作为 mod ID 的一部分
+### mod ID 里的 `-`：Fabric 允许，Forge 系禁止
 
 ```properties
-# ❌ 错误
+# ✅ Fabric / Quilt 允许连字符（官方示例即 example-mod）
 mod_id=example-mod
 
-# ✅ 正确
+# ✅ 也允许下划线
 mod_id=example_mod
+
+# ❌ 真正的禁令：mod_id 与 fabric.mod.json 的 "id"、MOD_ID 常量、资源路径不一致
 ```
+
+> 只有 Forge / NeoForge / LiteLoader / Rift / ModLoader 才禁止 `-`（那些平台须用 `_`）。本 scaffold 默认值写 `examplemod`（无分隔符），两种分隔符在 Fabric 下都合法；改 `mod_id` 后必须同步 `fabric.mod.json` 的 `id`、`ExampleMod.java` 的 `MOD_ID` 与所有 `Identifier` 注册名（见同档 `AGENTS.md:167`、`.cursor/rules/00-project-setup.mdc:197`）。
 
 ### 禁止在服务端引用客户端类
 
@@ -187,8 +191,8 @@ public class ExampleModClient implements ClientModInitializer {
 # 启动数据生成器
 ./gradlew runDatagen
 
-# 刷新 Loom（Mappings 变更后必需）
-./gradlew clean loom
+# 刷新映射后的源码（Mappings 变更后必需）
+./gradlew clean genSources
 
 # 生成 IDE 项目
 ./gradlew idea    # IntelliJ IDEA
@@ -221,4 +225,11 @@ public class ExampleModClient implements ClientModInitializer {
 
 > **AI 注意**：`fabric.mod.json` 中的 `${mod_id}` 会在 Gradle 构建时替换为 `gradle.properties` 中的值。不要手动修改 `fabric.mod.json` 中的 `id`，修改 `gradle.properties` 即可。
 
-> **1.18.x vs 1.18.x 差异**：1.18.2 的 `fabric.mod.json` **没有** `environment` 字段，该字段从 1.19+ 开始支持。
+> **`fabric.mod.json` 的 `environment` 字段**：Fabric 侧 `environment` 自 schemaVersion 1 起即支持（同档 `AGENTS.md:80`），本 scaffold 未写该字段 = 省略声明，不是「1.19+ 才有」。旧稿「1.18.x vs 1.18.x 差异 / 该字段从 1.19+ 开始支持」为误记，已改。
+
+## 兼容声明（钉值）
+
+- 本目录 `gradle.properties` / `build.gradle` 里的版本钉值随 modloader 与工具链演进，**可能过期或与最新构建不兼容**。实测例：`fabric-language-kotlin` 1.14.1 要求 `fabricloader >=0.19.5`，而某档钉 0.19.3 时 `runClient` 在依赖解析阶段直接拒启（`Incompatible mods found!`，无崩溃报告）。
+- **钉值仅供参考，一律以实际解析结果与该 loader / 库的官方发布为准**；引用前按当前 maven / Modrinth 事实核对。
+- 发现钉值过期或有误，请提 issue：<https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues>
+

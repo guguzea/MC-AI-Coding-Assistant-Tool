@@ -1,4 +1,4 @@
-﻿---
+---
 description: 05 — 事件系统
 ---
 
@@ -30,13 +30,13 @@ description: 05 — 事件系统
 
 ```java
 // 客户端执行（DistExecutor 自动处理类加载隔离）
-DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> clientMethod());
+DistExecutor.runWhenOn(Dist.CLIENT, () -> () -> clientMethod());
 
 // 服务端执行
-DistExecutor.unsafeRunWhenOn(Dist.DEDICATED_SERVER, () -> () -> serverMethod());
+DistExecutor.runWhenOn(Dist.DEDICATED_SERVER, () -> () -> serverMethod());
 ```
 
-> **注意**：`safe*` 变体在 Java 9+ 开发环境中有问题（抛出 `BootstrapMethodError`），**推荐始终使用 `unsafe*`**。
+> **注意**：本档 DistExecutor 只有 `runWhenOn` / `callWhenOn` / `runForDist`，没有 `unsafe*`。
 
 **次选方案：`FMLEnvironment#dist`**
 
@@ -65,7 +65,7 @@ if (FMLEnvironment.dist == Dist.CLIENT) {
 ```
 IF 监听玩家右键点击方块
   → PlayerInteractEvent.RightClickBlock（或 RightClickItem）
-  → 注意：此事件仅在服务端触发
+  → 注意：此事件双侧触发（客户端+服务端），改世界前用 world.isRemote 守卫
 
 IF 监听生物死亡
   → LivingDeathEvent
@@ -91,7 +91,7 @@ IF 监听方块放置/破坏
   → BlockEvent.PlaceEvent
 
 IF 监听配方解锁（合成/烧炼/烟熏等）
-  → `CraftingEvent`（玩家完成合成时）
+  → `PlayerEvent.ItemCraftedEvent`（玩家完成合成时）
   → `FurnaceSmeltEvent`（物品被烧炼时）
   → 优先使用数据生成器注册配方，而非监听事件
 
@@ -139,11 +139,11 @@ IF 不确定
 | 实体死亡时处理掉落 | `LivingDeathEvent` | 与 `LivingDropsEvent` 区分 |
 | 修改方块掉落物 | `BlockEvent.BreakEvent` | 可用 `setExpToDrop()` 改变经验值 |
 | 修改方块掉落列表 | `LivingDropsEvent` | 可操作 `getDrops()` 列表 |
-| 添加合成配方 | `CraftingEvent` 或数据生成器 | 优先用数据生成器 |
+| 添加合成配方 | `PlayerEvent.ItemCraftedEvent` 或数据生成器 | 优先用数据生成器 |
 | 监听烧炼 | `FurnaceSmeltEvent` | 熔炉烧炼时触发 |
 | 监听药水效果 | `PotionEvent` | 多个子事件 |
 | 监听实体生成 | `EntityJoinWorldEvent` | 注意不要做重操作 |
-| 修改物品 NBT | `CraftingEvent` 或 `AnvilUpdateEvent` | |
+| 修改物品 NBT | `PlayerEvent.ItemCraftedEvent` 或 `AnvilUpdateEvent` | |
 
 ---
 
@@ -215,25 +215,25 @@ KeyBinding 注册应使用 `ClientRegistry.registerKeyBinding()`，而非直接�
 ```java
 @SubscribeEvent
 public static void onAttachEntityCapabilities(AttachCapabilitiesEvent<Entity> event) {
-    if (event.getObject() instanceof PlayerEntity player) {
+    if (event.getObject() instanceof PlayerEntity) {
         event.addCapability(
             new ResourceLocation(ExampleMod.MOD_ID, "my_capability"),
-            new ICapabilityProvider<>() {
+            new ICapabilitySerializable<CompoundNBT>() {
                 private final MyCapability instance = new MyCapability();
 
                 @Override
-                public NBTTagCompound serializeNBT() {
+                public CompoundNBT serializeNBT() {
                     return instance.saveNBT();
                 }
 
                 @Override
-                public void deserializeNBT(NBTTagCompound nbt) {
+                public void deserializeNBT(CompoundNBT nbt) {
                     instance.loadNBT(nbt);
                 }
 
                 @Override
-                public boolean isInvalid() {
-                    return false;
+                public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+                    return LazyOptional.empty();
                 }
             }
         );

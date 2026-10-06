@@ -1,10 +1,29 @@
 ---
 title: "PlayerMainInvWrapper"
-description: ""
+description: "public class PlayerMainInvWrapper extends RangedWrapper"
 package: "net/minecraftforge/items/wrapper"
 version: "1.9.4"
+forgeBuild: "12.17.0.2051"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.9.4-12.17.0.2051/net/minecraftforge/items/wrapper/PlayerMainInvWrapper.html"
 sourceType: javadoc
 ---
 
 # PlayerMainInvWrapper
+
+**Inheritance:** java.lang.Object → net.minecraftforge.items.wrapper.RangedWrapper → net.minecraftforge.items.wrapper.PlayerMainInvWrapper
+
+## Class signature
+
+```java
+public class PlayerMainInvWrapper extends RangedWrapper
+```
+
+## Constructors
+
+- `PlayerMainInvWrapper(InventoryPlayer inv)`
+
+## Methods
+
+- `InventoryPlayer getInventoryPlayer()`
+- `ItemStack insertItem(int slot, ItemStack stack, boolean simulate)` — Inserts an ItemStack into the given slot and return the remainder.

@@ -1,4 +1,4 @@
-﻿---
+---
 description: 00 — 项目结构与构建
 ---
 
@@ -16,6 +16,16 @@ description: 00 — 项目结构与构建
 - `build.gradle` 中声明 `sourceCompatibility = JavaVersion.VERSION_17` 或通过 toolchain `java.toolchain.languageVersion = JavaLanguageVersion.of(17)`
 - Gradle Wrapper 版本不低于 **Gradle 7.3**（Forge 1.18.2 使用 ForgeGradle 5.x，需要 Gradle 7.x）
 - IDE（IDEA / VSCode）需配置相同的 JDK 版本
+
+> **⚠️ Forge 1.18.2 `scaffold/` 与官方 MDK 存在代差 —— 有意保留，不是缺陷；禁止为了「对齐」去改 scaffold 钉值。**
+> 保留理由：本档 scaffold 钉值已在本仓真机 build 记过账（`pack.meta.json` → `buildVerified: true`，覆盖 `:compileJava` + `:reobfJar`；进游戏后的行为未验），改值会使既有构建账失效。
+> 需要新版工具链：自行调用 `download_official_mdk`（默认 dryRun，只落到 `$MC_SKILL_CACHE`，不写仓库），再把返回值填进**你自己的工程**。
+
+> - Gradle Wrapper：本档 `scaffold/gradle/wrapper/gradle-wrapper.properties:3` → `gradle-7.6-bin` ↔ 官方 MDK `gradle-8.8-bin`
+> - ForgeGradle：本档 `scaffold/build.gradle:5` → `[5.1.2,5.2)` ↔ 官方 MDK `build.gradle:5` → `[6.0,6.2)`
+> - Parchment librarian 插件：本档 `scaffold/build.gradle:6` → `org.parchmentmc.librarian.forgegradle` `1.+` ↔ 官方 MDK 无此插件（未装 librarian）
+> - Forge：本档 `scaffold/gradle.properties:9` → `40.1.80` ↔ 官方 MDK `gradle.properties:16` → `40.3.0`
+> - mappings：本档 `scaffold/gradle.properties:14-15` → `parchment` / `2022.08.21-1.18.2` ↔ 官方 MDK `gradle.properties:35,38` → `official` / `1.18.2`
 
 ### Gradle 约束
 
@@ -48,7 +58,7 @@ description: 00 — 项目结构与构建
   ```properties
   minecraft_version=1.18.2
   forge_version=40.1.80
-  mappings_version=1.18.2-2022.07.31-1.18.2
+  mapping_version=2022.08.21-1.18.2
   loader_version=40.1
   ```
   > 注意：
@@ -59,7 +69,7 @@ description: 00 — 项目结构与构建
 ### Mappings 约束
 
 - Forge 1.18.2 使用 **Parchment** 作为推荐映射层
-- `gradle.properties` 中的 `mappings_version` 对应 Parchment 版本（1.18.2-2022.07.31）
+- `gradle.properties` 中的 `mapping_version` 对应 Parchment 版本（2022.08.21-1.18.2）
 - Parchment 提供带参数名和 javadoc 的映射，比 MCP 更适合开发
 
 ### 世界高度（Caves & Cliffs）
@@ -133,7 +143,7 @@ IF 报错包含 "Incompatible Java version"
 
 IF 报错包含 "Could not find net.minecraftforge:forge"
   → 确认 build.gradle 中 minecraft_version 和 forge_version 版本匹配
-  → Forge 版本对应关系：1.18.2 → 40.1.x
+  → Forge 版本对应关系：1.18.2 → 40.x（本包 scaffold 钉 `40.1.80`；官方 1.18.2-40.3.0 MDK 为 40.3.x。只要 minecraft_version 与 forge_version 同属 1.18.2 即可）
 
 IF 报错包含 "No resource bundling found"
   → 这是正常的（非客户端打包时），可忽略

@@ -12,13 +12,13 @@
 | 平台 | Fabric |
 | Minecraft 版本 | 1.16.5 |
 | 注册方式 | `Registry.register()` 在 `onInitialize()` 中执行 |
-| Java 版本 | **Java 16**（Fabric 1.16.5 最低要求） |
+| Java 版本 | **Java 8**（Minecraft 1.16.5 要求；Java 16 从 1.17 起） |
 | Gradle | Gradle 7.x + Loom **0.10.x** |
 | Mappings | **Yarn**（`net.fabricmc:yarn:1.16.5+build.10:v2`）|
 | Build 工具 | Loom（`fabric-loom` 插件） |
 | Mod 元数据 | `fabric.mod.json` |
-| Mixin 支持 | **需要显式配置 Mixin Plugin**（1.16.x 特殊要求）|
-| Fabric API | 0.16.x（`net.fabricmc.fabric-api:fabric-api:0.16.x+build.xxx-1.16.5`）|
+| Mixin 支持 | Loom 处理 Mixin；不要手写 Mixin Plugin / MixinBootstrap |
+| Fabric API | 0.42.x（`net.fabricmc.fabric-api:fabric-api:0.42.0+1.16`）|
 
 ---
 
@@ -34,7 +34,7 @@ Decision: 本规则集是否适用？
         → 继续加载本规则集（Fabric 1.16.5）
     → ELSE → fabric.mod.json schema 版本不匹配，跳转根目录 AGENTS.md
 → ELSE IF 项目中存在 src/main/resources/META-INF/mods.toml
-    → 这是 Forge 项目，跳转到 ../forge/1.16.5/AGENTS.md
+    → 先别按文件名定 Forge ⇒ 回根目录 AGENTS.md 重判平台与精确版本（NeoForge 1.20.4 及更早的元数据也叫 `mods.toml`，要用 `modId="neoforge"` 条目 + `net.neoforged.*` 包名区分）
 → ELSE → 无法判断，询问用户确认平台和版本
 ```
 
@@ -65,24 +65,25 @@ Decision: 本规则集是否适用？
 | 注册时机 | modEventBus + `RegisterEvent` | `onInitialize()` 中直接调用 |
 | 注册 API | `Registry.ITEM`（VanillaRegistry 静态字段） | `Registry.register(Registry.ITEM, id, item)` |
 | Mod 入口 | `@Mod` 注解 + `FMLJavaModLoadingContext` | `ModInitializer` 接口 + `fabric.mod.json` entrypoints |
-| Mixin | 需配置 `org.spongepowered.mixin` 插件 | **需要显式配置 Mixin Plugin**（1.16.x）|
-| Mappings | MCP（方法名如 `func_12345_a`） | **Yarn**（方法名如 `method_12345`）|
+| Mixin | 需配置 `org.spongepowered.mixin` 插件 | Loom 处理 Mixin；不要手写 Mixin Plugin |
+| Mappings | MCP（方法名如 `func_12345_a`） | **Yarn**（可读名如 `getHealth()`；`method_12345` 是 Intermediary）|
 | API 生态 | Forge 内置 | **Fabric API 模块化**（按需引入）|
-| 事件系统 | Forge 事件总线（`@SubscribeEvent`） | **Fabric 事件回调**（`EventDispatcher`）|
+| 事件系统 | Forge 事件总线（`@SubscribeEvent`） | **Fabric 事件回调**（`net.fabricmc.fabric.api.event.Event`，如 `AttackBlockCallback`）|
 
 ---
 
 ## Registry API（1.16.5 vs 1.17+）
 
-> **关键差异**：1.16.5 使用 `Registry` **静态字段**（如 `Registry.ITEM`），而非 1.17+ 的 `Registries` **枚举**。
+> **关键差异**：1.16.5 使用 `Registry` **静态字段**（如 `Registry.ITEM`）。`Registries.ITEM` / `BuiltInRegistries` 从 **1.19.3+** 才是 Fabric 主路径；1.17.1/1.18.2 仍是 `Registry.ITEM`。
 
 ```java
 // ✅ 1.16.5 正确写法
 Registry.register(Registry.ITEM, new Identifier(MOD_ID, "my_item"), myItem);
 Registry.register(Registry.BLOCK, new Identifier(MOD_ID, "my_block"), myBlock);
 
-// ❌ 1.16.5 错误写法（这是 1.17+ 的 API）
+// ❌ 1.16.5 错误写法（1.19.3+ / 现行文档）
 Registry.register(Registries.ITEM, new Identifier(MOD_ID, "my_item"), myItem);
+Registry.register(BuiltInRegistries.ITEM, new Identifier(MOD_ID, "my_item"), myItem);
 ```
 
 ---
@@ -96,66 +97,38 @@ Yarn 使用清晰的命名风格：
 | 类名 | `ClassName` | `MinecraftClient`、`ItemStack` |
 | 方法名 | `camelCase` | `getHealth()`、`setPosition()` |
 | 字段名 | `camelCase` | `inventory`、`health` |
-| 混淆保留 | `class_NNNNN` / `method_NNNNN` | `class_12345` — 仅在 Yarn 未解析时出现 |
+| Intermediary（不是 Yarn） | `class_NNNNN` / `method_NNNNN` | Yarn 未映射时才会看到；不要当 Yarn 名用 |
 
 > **注意**：Forge 的 MCP 映射风格不同（如 `func_XXXXX`、`field_XXXXX`），混用会出错。
 
 ---
 
-## Mixin 配置（1.16.x 特殊要求）
+## Mixin 配置
 
-**1.16.5 需要显式配置 Mixin Plugin**，与 1.17+ 不同：
+1.16.5 与其它 schemaVersion 1 档一样：Loom 处理 Mixin，**不要**手写 MixinBootstrap / MixinLauncher / `fabric.loom.new_mixin_engine`。
 
-### 1. 在 `fabric.mod.json` 中添加插件引用
+`fabric.mod.json` 只用 `mixins` 键（**没有**顶层 `"client"` 键）：
 
 ```json
 {
   "schemaVersion": 1,
   "id": "examplemod",
-  "version": "1.0.0",
-  "name": "Example Mod",
-  "entrypoints": { ... },
-  "mixins": ["examplemod.mixins.json"],
-  "client": ["examplemod.mixins.json"],
-  "injectors": {
-    "defaultRequire": 1
-  }
+  "mixins": ["examplemod.mixins.json"]
 }
 ```
 
-### 2. 创建 Mixin Plugin 类
+`examplemod.mixins.json` 的 `package` 之后写**相对类名**（客户端条目放 JSON 的 `client` 数组，不是 fmj 顶层）：
 
-```java
-package com.example.examplemod.mixin;
-
-import net.fabricmc.asm.Generator;
-import org.spongepowered.asm.mixin.MixinEnvironment;
-import org.spongepowered.asm.mixin.connect.MixinBootstrap;
-import org.spongepowered.asm.mixin.launcher.MixinLauncher;
-
-public class ExampleMixinPlugin {
-    public static void init() {
-        MixinBootstrap.init();
-        MixinLauncher.addPrimaryMixin("com.example.examplemod.mixin.ExampleMixin");
-    }
+```json
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.example.examplemod.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": ["ExampleMixin"],
+  "client": ["client.ExampleMixin"],
+  "injectors": { "defaultRequire": 1 }
 }
-```
-
-### 3. build.gradle 配置
-
-```groovy
-loom {
-    mixin {
-        add( sourceSets.main, "examplemod.refmap.json" )
-    }
-}
-```
-
-### 4. gradle.properties 配置
-
-```properties
-fabric.loom.platform=fabric
-fabric.loom.new_mixin_engine=true
 ```
 
 ---
@@ -173,7 +146,7 @@ fabric-mod/
     ├── java/
     │   └── com/example/examplemod/
     │       ├── ExampleMod.java    # implements ModInitializer 入口类
-    │       ├── mixin/             # Mixin 类（1.16.x 需要显式 Plugin）
+    │       ├── mixin/             # Mixin 类（mixins.json 相对 package 列出）
     │       └── ...
     │
     └── resources/
@@ -199,9 +172,9 @@ fabric-mod/
 # 运行服务端
 ./gradlew runServer
 
-# 刷新 Loom（修复混淆映射问题）
+# 刷新映射后的源码（修复混淆映射问题）
 ./gradlew clean
-./gradlew loom
+./gradlew genSources
 
 # 生成 IDE 项目文件
 ./gradlew idea   # IntelliJ IDEA
@@ -222,7 +195,7 @@ fabric-mod/
 
 ### 命名规范
 
-- `modId`：全小写，无 `-`，无空格
+- `id`：全小写；允许下划线与连字符（须与 fabric.mod.json 一致）
 - 注册名称：`new Identifier(MOD_ID, "registry_name")`
 - 资源路径：`assets/{modid}/...` 全小写
 
@@ -230,15 +203,15 @@ fabric-mod/
 
 - Fabric 1.16.5 支持 Minecraft 1.16.5
 - Fabric Loader 0.11.x（推荐 0.11.2）
-- Fabric API 0.16.x（`fabric-api-0.16.24+build.4-1.16.5`）
-- Java 16+
+- Fabric API 0.42.x（`fabric-api-0.42.0+1.16`）
+- Java 8
 
 ### 1.16.5 特有注意事项
 
-- ❌ **不要**使用 1.17+ 引入的 `Registries` 类（使用 `Registry`）
+- ❌ **不要**使用 1.19.3+ 引入的 `Registries` 类（使用 `Registry`）
 - ❌ **不要**使用 1.17+ 引入的 `Identifier` 简化 API
-- ❌ Mixin 需要显式插件配置，不能依赖 Loom 自动处理
-- ❌ **不要**在 `fabric.mod.json` 中使用 `environment` 字段（1.14-1.17.x 不支持）
+- Mixin 走 `mixins.json` + fmj 的 `mixins` 键；Loom 自动处理，不要手写 MixinBootstrap
+- `fabric.mod.json` **可以**写 `environment`（v1 schema 核心字段；本档 loader 0.11.2 支持，官方规范未列最低 loader 版本门槛 —— docs.fabricmc.net/develop/loader/fabric-mod-json §Environment，2026-09-13 核读）；本档规则 `00-project-setup.mdc` 旧述「1.14-1.17.x 不支持」已废除
 
 ---
 
@@ -269,5 +242,20 @@ fabric-mod/
 - [Fabric Docs](https://github.com/FabricMC/fabric-docs) — GitHub 文档仓库
 - [Mixin](https://github.com/SpongePowered/Mixin) — 字节码注入框架
 - [Yarn](https://github.com/FabricMC/yarn) — 社区维护映射
-- [Parchment](https://parchmentmc.org/) — 带参数的 Yarn（兼容 Fabric）
+- [Parchment](https://parchmentmc.org/) — 叠加在 Mojmap 上的参数名 + Javadoc 数据；Fabric 侧要用 `loom.layered()`，不是 Yarn 的扩展
 - [Fabric 1.16.5 Wiki](https://fabricmc.net/wiki/documentation:fabric_mod_json_spec) — fabric.mod.json 规范
+
+## 配置（不落盘树级 mc-config）
+
+不要为本档新写 `mc-config` Skill。配置走仓库根 `knowledge/libs/all-platforms/mc-config/SKILL.md` + `generate_config`（工作流 `mc-config`）。LiteLoader / Rift / ModLoader / 基岩不要套 Cloth / ForgeConfigSpec。
+
+<!-- MC_SKILL_WORKFLOW_NOTE -->
+
+## 工作流提醒（人在环）
+
+完整流程（从零建工程 / 完整新方块 / GUI / 崩溃分诊 / 移植 / 真机循环 / 汉化 / 发布 / 反编译研究）才调 `get_workflow_template`；改已有代码、补方法、查文档走规则 + Skill + `search_*_docs`，不要先调工作流。
+
+- 汉化：`localize_mod`（diff / draft_zh / jar extract / pack_draft；无机器翻译）。
+- 崩溃分诊：`crash_analyze`。
+- 发布：`mc-publish` 工作流 + `check_publish_ready`；不代跑 Gradle、不拷 jar、不上传。
+- 写盘 / Gradle / 拷 jar / 上传均须用户确认（人在环）。

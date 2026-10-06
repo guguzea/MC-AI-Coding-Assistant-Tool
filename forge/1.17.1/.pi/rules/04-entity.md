@@ -1,4 +1,4 @@
-﻿---
+---
 description: 04 — 实体开发
 ---
 
@@ -15,7 +15,7 @@ description: 04 — 实体开发
 - 实体类继承 `LivingEntity`（可移动/有生命）或 `Entity`（基础）
 - 推荐继承 `LivingEntity`，除非需要完全自定义行为
 - 实体必须通过 `DeferredRegister<EntityType>` 注册
-- 必须在 `mods.toml` 中添加 `[[entities]]` 声明
+- 实体用 `DeferredRegister` 注册。官方 `mods.toml` **没有** `[[entities]]` 表（常见是 `[[mods]]` / `[[dependencies.*]]`）；不要编实体 TOML 段
 
 ### EntityType.Builder 配置
 
@@ -30,7 +30,7 @@ EntityType.Builder.of(MyEntity::new, MobCategory.CREATURE)
 
 ### 实体属性（Attribute）
 
-- 每个实体**必须**通过 `DeferredRegister<Attribute>` 注册属性（最大生命值、攻击伤害、移动速度等）
+- 原版生物属性：静态 `createAttributes()` + `EntityAttributeCreationEvent.put(type, supplier.build())`。自定义 Attribute 才用 `DeferredRegister.create(ForgeRegistries.ATTRIBUTES, MOD_ID)`
 - 属性注册在 mod 构造函数中通过 modEventBus 完成（使用 DeferredRegister）
 - **禁止**在 Entity 构造函数中注册属性（太早，属性系统尚未初始化）
 
@@ -38,7 +38,7 @@ EntityType.Builder.of(MyEntity::new, MobCategory.CREATURE)
 
 - 使用 `Goal` 实现自主行为（行走、攻击、飞行等）
 - 使用 `TargetGoal` 实现目标选择逻辑
-- 每个 Entity 实例创建对应的 `GoalFloat`、`GoalLookAtPlayer` 等
+- 每个 Entity 实例创建对应的 `FloatGoal`、`LookAtPlayerGoal` 等
 
 ### 渲染器规范
 
@@ -86,15 +86,16 @@ IF 乘坐实体
 ### Decision: 属性注册时机
 
 ```
-IF 在 Mod init 中直接注册属性（不使用 DeferredRegister）
-  → ❌ 错误：太早，Attributes 系统未就绪
+IF 原版生物生命/速度/伤害
+  → 静态 createAttributes() + EntityAttributeCreationEvent.put
+  → 不要 LivingEntity.registerAttributes()
 
-IF 使用 DeferredRegister + modEventBus
-  → ✅ 正确：在 mod 构造函数中通过 modEventBus 完成
-  → 属性系统已在 modEventBus 阶段就绪
+IF 自定义 Attribute 类型（新属性 ID）
+  → DeferredRegister.create(ForgeRegistries.ATTRIBUTES, MOD_ID)
+  → 再写进 createAttributes().add(MY_ATTR.get(), value)
 
-IF 在 FMLCommonSetupEvent.enqueueWork() 中注册
-  → ⚠️ 可用但不推荐：已有 DeferredRegister 方案更简洁
+IF 在 Entity 构造函数里改属性
+  → ❌ 太早，属性系统尚未挂到该 EntityType
 ```
 
 ### Decision: 渲染器选择
@@ -107,7 +108,7 @@ IF 覆盖默认 Steve 模型
   → 覆盖 PlayerRenderer
 
 IF 自定义模型（Biped、Quadruped 等）
-  → 继承对应基类：LivingRenderer<Entity, Model>
+  → 继承对应基类：LivingEntityRenderer<Entity, Model>
   → 在 BakedModel 中实现自定义模型
   → 需要提供 .json 模型文件和材质贴图
 ```
@@ -153,7 +154,7 @@ public ExampleMod() {
 
 ```java
 // entities/MyEntity.java
-public class MyEntity extends LivingEntity {
+public class MyEntity extends Mob {
     private int attackCooldown = 0;
 
     protected MyEntity(EntityType<? extends MyEntity> type, Level level) {
@@ -173,8 +174,9 @@ public class MyEntity extends LivingEntity {
     }
 
     @Override
-    protected void onChangedPotionHolder(MobEffectInstance effectInstance) {
-        // 药水效果变化时
+    protected void onEffectAdded(MobEffectInstance effectInstance, Entity source) {
+        super.onEffectAdded(effectInstance, source);
+        // 药水效果变化时（本档可重写：onEffectAdded / onEffectUpdated / onEffectRemoved）
     }
 }
 ```
@@ -185,7 +187,7 @@ public class MyEntity extends LivingEntity {
 // registry/ModEntities.java
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
-        DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
+        DeferredRegister.create(ForgeRegistries.ENTITIES, MOD_ID);
 
     public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY =
         ENTITY_TYPES.register("my_entity", () ->
@@ -247,7 +249,7 @@ public class ClientSetup {
 public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityModel<MyEntity>> {
     public MyEntityRenderer(EntityRendererProvider.Context context) {
         super(context, new MyEntityModel<>(context.bakeLayer(MyEntityModel.LAYER_LOCATION)), 0.5f);
-        this.addLayer(new ItemInHandLayer<>(this, context.getItemRenderer(), context.getBlockRenderer()));
+        this.addLayer(new ItemInHandLayer<>(this));
     }
 
     @Override
@@ -259,6 +261,6 @@ public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityMod
 
 > 注意：
 > 1. `EntityRenderers` 在 Forge 1.17.1 中通过 `EntityRenderersEvent.RegisterRenderers` 事件注册（不是 `ClientSetup` 中直接调用）
-> 2. `ItemInHandLayer` 需要 `EntityRendererProvider.Context` 中的 `ItemRenderer` 和 `BlockRenderer`
+> 2. `ItemInHandLayer` 本档只需传入 `RenderLayerParent`（渲染器自身）
 > 3. 纹理文件路径：`textures/entity/my_entity.png`（对应 `assets/{modid}/textures/entity/my_entity.png`）
-> 4. `EntityModelLayer` 用于定义层标识，通过 `EntityRenderersEvent.RegisterLayerDefinitions` 注册，渲染器中用 `context.bakeLayer()` 获取
+> 4. `ModelLayerLocation` 用于定义层标识，通过 `EntityRenderersEvent.RegisterLayerDefinitions` 注册，渲染器中用 `context.bakeLayer()` 获取

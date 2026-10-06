@@ -4,7 +4,7 @@ description: Minecraft Forge 方块实体开发。BlockEntity 注册、Ticker、
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: parchment
+mappings: official
 ---
 
 # 方块实体开发（Forge 1.17.1）
@@ -64,16 +64,17 @@ public class MyBlock extends Block implements EntityBlock {
 
 **注意**：`getTicker` 每 tick 调用，避免复杂计算；必要时用计数器隔 tick 执行。
 
-## 数据持久化（saveAdditional / load）
+## 数据持久化（save / load）
 
 ```java
 public class MyBE extends BlockEntity {
     private int counter;
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);  // 必须调用 super！
+    public CompoundTag save(CompoundTag tag) {
+        super.save(tag);  // 必须调用 super！
         tag.putInt("counter", counter);
+        return tag;
     }
 
     @Override
@@ -86,7 +87,7 @@ public class MyBE extends BlockEntity {
 
 > **保留字段名**：`id`、`x`、`y`、`z`、`ForgeData`、`ForgeCaps` 不能用作自己的 key。
 
-**当数据变化时必须调用 `setChanged()`**，否则该 BE 所在的 Chunk 保存时可能被跳过：
+**当数据变化时必须调用 `setChanged()`**，否则该 BE 所在的 `LevelChunk` 保存时可能被跳过：
 
 ```java
 counter++;
@@ -166,9 +167,9 @@ public class ClientSetup {
 ```
 
 ```java
-public class MyBER extends BlockEntityRenderer<MyBE> {
-    public MyBER(EntityRendererProvider.Context context) {
-        super(context);
+public class MyBER implements BlockEntityRenderer<MyBE> {
+    public MyBER(BlockEntityRendererProvider.Context context) {
+        // BlockEntityRenderer 在 1.17.1 是接口，不要 extends / super(context)
     }
 
     @Override
@@ -186,7 +187,7 @@ public class MyBER extends BlockEntityRenderer<MyBE> {
 
 ```
 IF 数据量小、静态（每次打开 GUI 不变）
-  → getUpdateTag / handleUpdateTag（Chunk 加载时同步）
+  → getUpdateTag / handleUpdateTag（LevelChunk 加载时同步）
 
 IF 高频或大数据量
   → 自定义网络包（见 mc-networking Skill）
@@ -197,7 +198,7 @@ IF 数据属于 Container/Menu 展示用
 
 ## 常见错误
 
-- ❌ `saveAdditional` / `load` 重写后忘记调用 `super`（保留字段被覆盖）
+- ❌ `save` / `load` 重写后忘记调用 `super`（1.17.1 写出是返回 CompoundTag 的 `save`，没有 saveAdditional）
 - ❌ 数据变化后忘记调用 `setChanged()`
 - ❌ `getTicker` 中写复杂计算（每 tick 执行，会导致卡顿）
 - ❌ 用 `BlockEntityType.Builder.of(MyBE::new, blocks)` 时 `blocks` 传 null（至少传空集）

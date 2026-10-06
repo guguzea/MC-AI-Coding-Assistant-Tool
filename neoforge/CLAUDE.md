@@ -1,94 +1,37 @@
-# NeoForge 1.20.4 — AI Coding Assistant
+# NeoForge — AI Coding Assistant
 
-This file contains NeoForge 1.20.4 mod development knowledge for AI coding assistants that support `CLAUDE.md`.
-When you detect a NeoForge 1.20.4 project, read this file first.
-
----
-
-## Platform Detection
+本目录**不再**自称单一 1.20.4 规则集。`CLAUDE.md` 与 [`AGENTS.md`](AGENTS.md) 同口径：先锁版本再进 `neoforge/<ver>`。
 
 ```
-IF src/main/resources/META-INF/neoforge.mods.toml exists AND build.gradle contains "neoforge"
-  → This is a NeoForge project
-
-IF gradle.properties contains "1.20.4"
-  → Use NeoForge 1.20.4 rules
-
-IF build.gradle contains "neoforge" OR "neogradle"
-  → Use NeoForge rules
-
-IF src/main/resources/META-INF/mods.toml exists
-  → Use Forge rules instead
+Decision:
+→ list_neoforge_versions + 工程 neo_version / minecraft_version
+→ IF 版本 ∈ 1.20.4 | 1.20.6 | 1.21.1 | 1.21.3 | 1.21.5 | 1.21.8 | 1.21.10 | 1.21.11 | 26.1 → 只读 neoforge/<ver>/AGENTS.md 与该档 00–10
+→ ELSE IF 版本 ∈ 1.20.1 → session 注入 Forge 1.20.1 的 02–08/10（兼容层）；仍禁止读 neoforge/1.20.4 邻档 00–10。文档走 search_neoforge_docs（version=1.20.1）
+→ ELSE → 询问用户。禁止默默读扁平 .cursor/rules
 ```
 
----
+文档工具是 `list_neoforge_versions` / `search_neoforge_docs`，不是 `list_forge_versions`。
 
-## Core Constraints
+26.1 与 1.21.1 是两档。26.2 构建已发布但官方主文档不按版本分线（`/docs/26.2/` 与 `/docs/26.1/` 同样 404），本仓无 26.2 树，不要建克隆树。不为 26.1.1 单造规则树。
 
-### Registry
-- **Always use DeferredRegister** — the official NeoForge 1.20.4 recommended pattern
-- Never use `new Block(...)` — always register through events
-- mod ID must match `neoforge.mods.toml` exactly, all lowercase `[a-z0-9_]`
+## 禁止（写进本文件即错）
 
-### Physical Side
-- `@OnlyIn(Dist.CLIENT)` for rendering/input code
-- `@OnlyIn(Dist.DEDICATED_SERVER)` for server logic
-- Prefer `DistExecutor.unsafeRunWhenOn()` over raw `@OnlyIn`
+- 把 NeoForge **1.20.4+** 网络写成 `SimpleChannel` / `IMessage` / `NetworkRegistry.newSimpleChannel`
+- `NeoForgeAddonPlugin`、`BuildPlugin + init()` 当 Neo 入口
+- 邻档 00–10 顶上未建档版本
+- 官方 MDK 404 / 无 pin 时用邻版 MDK 顶上（必须返回 `MDK_NOT_PINNED`，禁止邻版）
 
-### Mappings
-- Always use **Official names** (e.g., `LivingEntity#getHealth`, not `func_70024_e`)
+## 网络口径（按档）
 
----
+- 1.20.1：Forge 兼容层，网络 SimpleChannel、数据 Capability（session overlay Forge 1.20.1；包名禁止默写）
+- 1.20.4：`RegisterPayloadHandlerEvent`（单数）+ `IPayloadRegistrar`
+- 1.20.6–1.21.5：`RegisterPayloadHandlersEvent` + `PayloadRegistrar` + `DirectionalPayloadHandler` 双向注册（1.21.5 已核）。「1.21.1 起才变复数」是误标：分界实测落在 1.20.4 → 1.20.6 之间（`data/neoforge_1.20.4/neoforge-docs/1.20.4/processed/networking_payload.md:9` 单数 · `data/neoforge_1.20.6/neoforge-docs/1.20.6/processed/networking_payload.md:9` 复数；本仓无 `data/neoforge_1.20.5` 主文档语料）
+- 1.21.8+：拆成 `RegisterPayloadHandlersEvent`（服务端 handler）+ `RegisterClientPayloadHandlersEvent`（客户端）；禁止把 1.21.5 的 `DirectionalPayloadHandler` 当本档双向注册
+- 26.1：`Identifier` + 与 1.21.8+ 相同的拆分注册（不要 `new ResourceLocation`）
+- Forge 1.20.1 / Neo 1.20.1 才是 SimpleChannel 形态；Neo 1.20.4+ 才是 Payload
 
-## Rule Files Reference
+## 入口
 
-| File | Topic |
-|------|-------|
-| `00-project-setup.md` | Java 17, Gradle 8.4, build.gradle structure |
-| `01-registry.md` | DeferredRegister, DeferredHolder (most important) |
-| `02-block.md` | Block, EntityBlock, BlockEntity |
-| `03-item.md` | Item, SwordItem, ArmorItem, FoodProperties |
-| `04-entity.md` | EntityType, LivingEntity, EntityRenderer |
-| `05-events.md` | @SubscribeEvent, Bus.FORGE vs Bus.MOD |
-| `06-networking.md` | SimpleChannel, IMessage, DistExecutor |
-| `07-datagen.md` | GatherDataEvent, RecipeProvider, LootTableProvider |
-| `08-client-server.md` | @OnlyIn, DistExecutor, KeyBinding |
-| `09-anti-patterns.md` | Common mistakes and fixes |
-| `10-gui.md` | MenuType, AbstractContainerMenu, Screen |
+以该档官方 MDK 为准：`@Mod` + 构造函数注入 `IEventBus`（可再加 `ModContainer`）。不是 `BuildPlugin + init()`。
 
----
-
-## Common Errors Checklist
-
-1. `NullPointerException` on entity attribute → attributes registered too early
-2. Block displays as missing (purple/black) → registered but missing resource files
-3. "Resource location is invalid" → registry name has uppercase or `-`
-4. NPE in BlockEntity.load() → world accessed before fully loaded
-5. Game crash in Mixin → trying to modify final fields in constructor
-
----
-
-## Project Structure
-
-```
-src/main/java/com/example/mod/
-├── ExampleMod.java         # BuildPlugin entry point (init() method)
-├── registry/              # DeferredRegister classes
-├── blocks/               # Block subclasses
-├── items/                # Item subclasses
-├── entities/             # Entity subclasses
-├── init/                 # @SubscribeEvent classes
-└── client/               # CLIENT ONLY: renderers, KeyBindings, Screens
-```
-
----
-
-## NeoForge 1.20.4 vs Forge 1.20.1
-
-| Feature | Forge 1.20.1 | NeoForge 1.20.4 |
-|---------|---------------|------------------|
-| Metadata file | `mods.toml` | `neoforge.mods.toml` |
-| Package namespace | `net.minecraftforge` | `net.neoforged` |
-| Event bus | `MinecraftForge.EVENT_BUS` | `NeoForge.EVENT_BUS` |
-| Entry point | `@Mod` annotation | `BuildPlugin` + `init()` |
-| Gradle | ForgeGradle | NeoGradle |
+工作流：完整流程才 `get_workflow_template`；改已有代码不要调。从零工程：`download_official_mdk`（26.1.x/26.2 须传 `buildPlugin`）。

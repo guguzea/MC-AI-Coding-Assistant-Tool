@@ -1,1 +1,18 @@
 # ItemSplashPotion
+
+**Inheritance:** java.lang.Object → net.minecraftforge.registries.IForgeRegistryEntry.Impl<Item> → net.minecraft.item.Item → net.minecraft.item.ItemPotion → net.minecraft.item.ItemSplashPotion
+
+## Class signature
+
+```java
+public class ItemSplashPotion extends ItemPotion
+```
+
+## Methods
+
+- `java.lang.String getItemStackDisplayName(ItemStack stack)`
+- `ActionResult<ItemStack> onItemRightClick(World worldIn, EntityPlayer playerIn, EnumHand handIn)`
+
+## Fields
+
+- `ItemSplashPotion`

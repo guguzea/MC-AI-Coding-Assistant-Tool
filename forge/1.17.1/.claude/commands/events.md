@@ -1,10 +1,10 @@
-﻿---
+---
 name: mc-events
 description: Minecraft Forge 事件系统。监听 Forge/FML 事件、@SubscribeEvent、物理端判断。触发词：事件、Event、@SubscribeEvent、FMLCommonSetupEvent、PlayerInteractEvent、LivingDeathEvent
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: mcp
+mappings: official
 ---
 
 # 事件系统（Forge 1.17.1）
@@ -28,11 +28,11 @@ public class ModEvents {
 ## Decision: 选择事件总线
 
 ```
-IF 监听 Forge 原生事件（Registry、LivingDrops 等）
+IF 监听游戏内 Forge 事件（LivingDrops、PlayerInteract 等）
   → @Mod.EventBusSubscriber(bus = Bus.FORGE)
 
-IF 监听 Mod 自定义事件
-  → 手动 event.addListener(this::method)
+IF 监听 Registry 注册事件（RegistryEvent.Register<T>）/ Capability 注册 / FML 生命周期事件
+  → @Mod.EventBusSubscriber(bus = Bus.MOD)
 
 IF 需要在 Mod 初始化时执行一次
   → FMLCommonSetupEvent（Bus.MOD）
@@ -45,7 +45,7 @@ IF 需要在 Mod 初始化时执行一次
 ```
 IF 监听玩家右键点击方块
   → PlayerInteractEvent.RightClickBlock
-  → 注意：此事件仅在服务端触发
+  → 注意：此事件双侧触发（客户端+服务端），改世界前用 level.isClientSide 守卫
 
 IF 监听生物死亡
   → LivingDeathEvent
@@ -77,7 +77,7 @@ IF 监听 Tick（每帧逻辑）
   → 注意：不要在 Tick 中做重操作，会导致卡顿
 
 IF 监听 Capability 附加
-  → AttachCapabilitiesEvent<Entity / Block / Item / Chunk>
+  → AttachCapabilitiesEvent<Entity / BlockEntity / ItemStack / Level / LevelChunk>
 
 IF 监听服务端/客户端启动
   → FMLCommonSetupEvent
@@ -119,7 +119,7 @@ if (FMLEnvironment.dist == Dist.CLIENT) {
 | 修改方块掉落物 | `BlockEvent.BreakEvent` | 可用 `setExpToDrop()` 改变经验值 |
 | 修改方块掉落列表 | `LivingDropsEvent` | 可操作 `getDrops()` 列表 |
 | 添加合成配方 | `ItemCraftedEvent` 或数据生成器 | 优先用数据生成器 |
-| 监听烧炼 | `FrmaceSmeltEvent` | 熔炉/烟熏炉烧炼时触发 |
+| 监听烧炼 | `FurnaceSmeltEvent` | 熔炉/烟熏炉烧炼时触发 |
 | 监听药水效果 | `PotionEvent` | 多个子事件 |
 | 监听实体生成 | `EntityJoinLevelEvent` | 注意不要做重操作 |
 | 修改物品 NBT | `ItemCraftedEvent` 或 `AnvilUpdateEvent` | |
@@ -149,12 +149,8 @@ public class ModSetup {
 public class ClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        // KeyBinding 在 RegisterKeyMappingsEvent 中注册
-    }
-
-    @SubscribeEvent
-    public static void registerBindings(RegisterKeyMappingsEvent event) {
-        event.register(EXAMPLE_KEY_MAPPING.get());
+        // 1.17.1：按键就在 FMLClientSetupEvent 里注册
+        net.minecraftforge.fmlclient.registry.ClientRegistry.registerKeyBinding(EXAMPLE_KEY_MAPPING);
     }
 }
 ```
@@ -164,25 +160,29 @@ public class ClientSetup {
 ```java
 @SubscribeEvent
 public static void onAttachEntityCapabilities(AttachCapabilitiesEvent<Entity> event) {
-    if (event.getObject() instanceof Player player) {
+    if (event.getObject() instanceof Player) {
         event.addCapability(
             new ResourceLocation(MOD_ID, "my_capability"),
-            new ICapabilityProvider<>() {
+            // ICapabilityProvider 是非泛型接口（addCapability 的第二参数就是裸类型）；要落盘就实现
+            // ICapabilitySerializable<T extends Tag>，这里把类型实参取成 CompoundTag
+            new ICapabilitySerializable<CompoundTag>() {
                 private final MyCapability instance = new MyCapability();
+                private final LazyOptional<MyCapability> opt = LazyOptional.of(() -> this.instance);
+
+                // 双参 getCapability 是唯一的抽象方法；单参重载是 default，不用覆写
+                @Override
+                public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
+                    return cap == ExampleMod.MY_CAPABILITY ? this.opt.cast() : LazyOptional.empty();
+                }
 
                 @Override
                 public CompoundTag serializeNBT() {
-                    return instance.saveNBT();
+                    return this.instance.saveNBT();
                 }
 
                 @Override
                 public void deserializeNBT(CompoundTag nbt) {
-                    instance.loadNBT(nbt);
-                }
-
-                @Override
-                public boolean invalid() {
-                    return false;
+                    this.instance.loadNBT(nbt);
                 }
             }
         );
@@ -190,7 +190,7 @@ public static void onAttachEntityCapabilities(AttachCapabilitiesEvent<Entity> ev
 }
 ```
 
-> **关键点**：`AttachCapabilitiesEvent` 可以在 Entity、Block、Item、Chunk 上附加 Capability，每个只能附加一次（ID 唯一）。
+> **关键点**：`AttachCapabilitiesEvent` 的泛型只有 Entity / BlockEntity / ItemStack / Level / LevelChunk 五种，且不能更具体（要给 `Player` 附加也得订阅 `<Entity>` 再 `instanceof` 收窄）；每个只能附加一次（ID 唯一）。provider 生命周期结束时必须 `LazyOptional#invalidate`。
 
 ## 常见错误
 

@@ -1,1 +1,23 @@
 # CooldownTracker
+
+**Inheritance:** java.lang.Object → net.minecraft.util.CooldownTracker
+
+## Class signature
+
+```java
+public class CooldownTracker extends java.lang.Object
+```
+
+## Constructors
+
+- `CooldownTracker()`
+
+## Methods
+
+- `float getCooldown(Item itemIn, float partialTicks)`
+- `boolean hasCooldown(Item itemIn)`
+- `protected void notifyOnRemove(Item itemIn)`
+- `protected void notifyOnSet(Item itemIn, int ticksIn)`
+- `void removeCooldown(Item itemIn)`
+- `void setCooldown(Item itemIn, int ticksIn)`
+- `void tick()`

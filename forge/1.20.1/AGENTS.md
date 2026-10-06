@@ -16,8 +16,8 @@
 | Minecraft 版本 | 1.20.1 |
 | 注册模式 | `DeferredRegister`（推荐）/ `RegisterEvent`（备选） |
 | Java 版本 | **Java 17**（Forge 1.20.1 最低要求） |
-| Gradle | Gradle 8.x + ForgeGradle 14.x |
-| Mappings | **MCP**（`minecraft "1.20.1"` 下默认） |
+| Gradle | Gradle 8.x + ForgeGradle `[6.0,6.2)`（官方 MDK 1.20.1-47.4.10 实证 = promotions `1.20.1-recommended`；`1.20.1-latest`=47.4.23 未逐字节核；不存在 FG 14.x） |
+| Mappings | 本包 scaffold = **parchment**（`scaffold/gradle.properties` `mapping_channel=parchment` / `mapping_version=2023.09.03-1.20.1`；= mojmap 名 + 社区参数名与 javadoc，librarian 接线已在 scaffold 内）。备选 **official** = 官方 1.20.1-47.4.10 MDK 的默认值，切回只改那两行（`mapping_version` 随之变回 `1.20.1`）。旧文档此行写的「MCP（默认）」不是本包通道（MCP 走 `snapshot`，与 mojmap 不同源）；三套映射禁止混名，详见 `00-project-setup.mdc`「Mappings 约束」 |
 | 构建工具 | ForgeGradle（`build.gradle`） |
 
 ---
@@ -129,7 +129,7 @@ src/main/java/
 2. **不要用 Mixin 的 `@Inject` 在构造函数里修改 final 字段**：会导致游戏崩溃
 3. **不要在 `server` 包里放 `@OnlyIn(Dist.CLIENT)` 的代码**：客户端类会被服务端打包进 jar，导致混淆问题
 4. **不要忘记 `mods.toml` 中的 `dependencies`**：任何对 Forge API 的依赖必须声明
-5. **不要在 `FMLClientSetupEvent` 里直接执行游戏逻辑**：只用于注册 KeyBinding 和渲染器
+5. **不要在 `FMLClientSetupEvent` 里直接执行游戏逻辑**：只用于注册按键绑定（KeyMapping）和渲染器
 
 ---
 
@@ -138,7 +138,7 @@ src/main/java/
 1. 先读 `01-registry.mdc` 确认注册方式
 2. 再读对应主题的规则文件（如 `02-block.mdc`）
 3. 检查 `09-anti-patterns.mdc` 确认没有踩坑
-4. 最后运行 `validate_project` 自查（Phase 1.5 CLI 工具）
+4. 最后运行 `validate_project` 自查（`node mcp-server/dist/cli.js validate_project --project .`，或 MCP 工具 `validate_project`）
 
 ---
 
@@ -152,3 +152,18 @@ src/main/java/
 | DataGen | `DataGenerators` | 相同 | - |
 
 如果你发现用户的代码与本规则集描述不符，先询问 Minecraft 版本。
+
+## 配置（不落盘树级 mc-config）
+
+不要为本档新写 `mc-config` Skill。配置走仓库根 `knowledge/libs/all-platforms/mc-config/SKILL.md` + `generate_config`（工作流 `mc-config`）。LiteLoader / Rift / ModLoader / 基岩不要套 Cloth / ForgeConfigSpec。
+
+<!-- MC_SKILL_WORKFLOW_NOTE -->
+
+## 工作流提醒（人在环）
+
+完整流程（从零建工程 / 完整新方块 / GUI / 崩溃分诊 / 移植 / 真机循环 / 汉化 / 发布 / 反编译研究）才调 `get_workflow_template`；改已有代码、补方法、查文档走规则 + Skill + `search_*_docs`，不要先调工作流。
+
+- 汉化：`localize_mod`（diff / draft_zh / jar extract / pack_draft；无机器翻译）。
+- 崩溃分诊：`crash_analyze`。
+- 发布：`mc-publish` 工作流 + `check_publish_ready`；不代跑 Gradle、不拷 jar、不上传。
+- 写盘 / Gradle / 拷 jar / 上传均须用户确认（人在环）。

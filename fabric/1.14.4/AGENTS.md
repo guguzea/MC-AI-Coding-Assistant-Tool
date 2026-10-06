@@ -31,7 +31,7 @@
     - 继续加载本规则集（Fabric 1.14.4）
   - ELSE -> fabric.mod.json schema 版本不匹配，跳转根目录 AGENTS.md
 - ELSE IF 项目中存在 src/main/resources/META-INF/mods.toml
-  - 这是 Forge 项目，跳转到 ../forge/1.14.4/AGENTS.md
+  - 先别按文件名定 Forge ⇒ 回根目录 AGENTS.md 重判平台与精确版本（NeoForge 1.20.4 及更早的元数据也叫 `mods.toml`，要用 `modId="neoforge"` 条目 + `net.neoforged.*` 包名区分）
 - ELSE -> 无法判断，询问用户确认平台和版本
 
 ### 本规则集的 IDE 加载优先级
@@ -62,9 +62,9 @@
 | 注册 API | DeferredRegister.create(...) | Registry.register(Registry.ITEM, id, item) |
 | Mod 入口 | @Mod 注解 + FMLJavaModLoadingContext | ModInitializer 接口 + Fabric.mod.json entrypoints |
 | Mixin | 需配置 org.spongepowered.mixin 插件 | **需要显式 Mixin 插件配置** |
-| Mappings | MCP（方法名如 func_12345_a） | **Yarn**（方法名如 method_12345）|
+| Mappings | MCP（方法名如 func_12345_a） | **Yarn**（可读名如 `readNbt`；`method_12345` 是 Intermediary 混淆名，不是 Yarn）|
 | API 生态 | Forge 内置 | **Fabric API 模块化**（按需引入）|
-| 事件系统 | Forge 事件总线（@SubscribeEvent） | **Fabric 事件回调**（EventDispatcher）|
+| 事件系统 | Forge 事件总线（@SubscribeEvent） | **Fabric 事件回调**（Event 回调接口）|
 
 ---
 
@@ -77,7 +77,7 @@ Yarn 使用清晰的命名风格：
 | 类名 | ClassName | MinecraftClient、ItemStack |
 | 方法名 | camelCase | getHealth()、setPosition() |
 | 字段名 | camelCase | inventory、health |
-| 混淆保留 | class_NNNNN / method_NNNNN | class_12345 — 仅在 Yarn 未解析时出现 |
+| Intermediary（不是 Yarn） | class_NNNNN / method_NNNNN | Yarn 未映射时才会看到 |
 
 > **注意**：Forge 的 MCP 映射风格不同（如 func_XXXXX、field_XXXXX），混用会出错。
 
@@ -121,9 +121,9 @@ fabric-mod/
 # 运行服务端
 ./gradlew runServer
 
-# 刷新 Loom（修复混淆映射问题）
+# 刷新映射后的源码（修复混淆映射问题）
 ./gradlew clean
-./gradlew loom
+./gradlew genSources
 
 # 生成 IDE 项目文件
 ./gradlew idea   # IntelliJ IDEA
@@ -143,15 +143,15 @@ fabric-mod/
 
 ### 命名规范
 
-- modId：全小写，无 -，无空格
+- modId：全小写，无空格；允许连字符 `-` 与下划线 `_`（官方示例 `example-mod`）
 - 注册名称：new Identifier(MOD_ID, "registry_name")
 - 资源路径：assets/{modid}/... 全小写
 
 ### Minecraft 版本兼容性
 
 - Fabric 1.14.4 支持 Minecraft 1.14.4
-- Fabric Loader 0.3.x（推荐 0.3.2）
-- Fabric API 0.3.2+build.1
+- Fabric Loader 0.3.x（推荐 `0.3.7.111`；meta 无无后缀的 `0.3.2`）
+- Fabric API 0.28.5+1.14
 - **Java 8**（重要：1.14.x 最低要求是 Java 8）
 
 ### Mixin 支持
@@ -186,13 +186,16 @@ fabric-mod/
 
 当 mcp-server/ 存在时，可使用以下工具：
 
+> **查 API 分工**：本档 **1.14.4 无 Parchment extracted 索引**（`query_api` → `DATA_UNAVAILABLE`）。**不是 Yarn 索引**。Vanilla 签名 → IDE `genSources` + [Yarn Javadoc](https://maven.fabricmc.net/docs/yarn-1.14.4+build.7/)；Fabric API → `query_loader_api`；教程 → `search_fabric_docs`。
+
 | 工具 | 功能 |
 |------|------|
 | search_fabric_docs | 搜索 Fabric Docs + Wiki |
 | get_fabric_doc_summary | 获取文档摘要 |
 | get_fabric_doc_full | 获取文档全文 |
-| query_api | 按类名查询 Yarn API 签名 |
-| get_method_params | 查询方法参数名 |
+| query_api | Vanilla Parchment 索引工具；**本档 1.14.4 无数据**，勿当 Yarn 签名用 |
+| get_method_params | 同上；本档不可用 |
+| query_loader_api | Fabric API 类摘要（platform=fabric + minecraftVersion=1.14.4） |
 | convert_mapping | Yarn <-> Parchment <-> Mojang 映射互转 |
 | diagnose_gradle | 诊断 Gradle/Loom 构建问题 |
 
@@ -205,3 +208,18 @@ fabric-mod/
 - Fabric Docs — GitHub 文档仓库
 - Mixin — 字节码注入框架
 - Yarn — 社区维护映射
+
+## 配置（不落盘树级 mc-config）
+
+不要为本档新写 `mc-config` Skill。配置走仓库根 `knowledge/libs/all-platforms/mc-config/SKILL.md` + `generate_config`（工作流 `mc-config`）。LiteLoader / Rift / ModLoader / 基岩不要套 Cloth / ForgeConfigSpec。
+
+<!-- MC_SKILL_WORKFLOW_NOTE -->
+
+## 工作流提醒（人在环）
+
+完整流程（从零建工程 / 完整新方块 / GUI / 崩溃分诊 / 移植 / 真机循环 / 汉化 / 发布 / 反编译研究）才调 `get_workflow_template`；改已有代码、补方法、查文档走规则 + Skill + `search_*_docs`，不要先调工作流。
+
+- 汉化：`localize_mod`（diff / draft_zh / jar extract / pack_draft；无机器翻译）。
+- 崩溃分诊：`crash_analyze`。
+- 发布：`mc-publish` 工作流 + `check_publish_ready`；不代跑 Gradle、不拷 jar、不上传。
+- 写盘 / Gradle / 拷 jar / 上传均须用户确认（人在环）。

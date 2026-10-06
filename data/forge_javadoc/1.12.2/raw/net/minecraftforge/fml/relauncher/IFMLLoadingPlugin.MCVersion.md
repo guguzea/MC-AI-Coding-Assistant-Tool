@@ -1,10 +1,22 @@
 ---
 title: "IFMLLoadingPlugin.MCVersion"
-description: ""
+description: "public static @interface IFMLLoadingPlugin.MCVersion"
 package: "net/minecraftforge/fml/relauncher"
 version: "1.12.2"
+forgeBuild: "14.23.5.2859"
+fetchedWith: "c4-2026-09-22"
 source: "https://skmedix.github.io/ForgeJavaDocs/javadoc/forge/1.12.2-14.23.5.2859/net/minecraftforge/fml/relauncher/IFMLLoadingPlugin.MCVersion.html"
 sourceType: javadoc
 ---
 
 # IFMLLoadingPlugin.MCVersion
+
+## Class signature
+
+```java
+public static @interface IFMLLoadingPlugin.MCVersion
+```
+
+## Elements
+
+- `java.lang.String value`

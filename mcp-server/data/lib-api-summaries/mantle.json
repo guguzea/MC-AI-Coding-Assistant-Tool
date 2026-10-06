@@ -1,0 +1,1625 @@
+{
+  "slug": "mantle",
+  "modId": "mantle",
+  "id": "authored/lib-mantle",
+  "role": "author_shared",
+  "source": {
+    "shard": "jsonl",
+    "dirs": [
+      "mantle"
+    ],
+    "merged": false
+  },
+  "generatedAt": "2026-09-16T03:25:43.794Z",
+  "versions": {
+    "1.12.2": {
+      "packages": [
+        "slimeknights.mantle",
+        "slimeknights.mantle.block",
+        "slimeknights.mantle.client",
+        "slimeknights.mantle.client.book",
+        "slimeknights.mantle.client.book.action",
+        "slimeknights.mantle.client.book.action.protocol",
+        "slimeknights.mantle.client.book.data",
+        "slimeknights.mantle.client.book.data.content",
+        "slimeknights.mantle.client.book.data.deserializer",
+        "slimeknights.mantle.client.book.data.element",
+        "slimeknights.mantle.client.book.repository",
+        "slimeknights.mantle.client.gui",
+        "slimeknights.mantle.client.gui.book",
+        "slimeknights.mantle.client.gui.book.element",
+        "slimeknights.mantle.client.model",
+        "slimeknights.mantle.common",
+        "slimeknights.mantle.config",
+        "slimeknights.mantle.configurate",
+        "slimeknights.mantle.configurate.commented",
+        "slimeknights.mantle.configurate.hocon",
+        "slimeknights.mantle.configurate.loader",
+        "slimeknights.mantle.configurate.objectmapping",
+        "slimeknights.mantle.configurate.objectmapping.serialize",
+        "slimeknights.mantle.configurate.transformation",
+        "slimeknights.mantle.configurate.util",
+        "slimeknights.mantle.inventory",
+        "slimeknights.mantle.item",
+        "slimeknights.mantle.multiblock",
+        "slimeknights.mantle.network",
+        "slimeknights.mantle.network.book",
+        "slimeknights.mantle.property",
+        "slimeknights.mantle.pulsar.config",
+        "slimeknights.mantle.pulsar.control",
+        "slimeknights.mantle.pulsar.debug",
+        "slimeknights.mantle.pulsar.flightpath",
+        "slimeknights.mantle.pulsar.flightpath.lib",
+        "slimeknights.mantle.pulsar.pulse",
+        "slimeknights.mantle.tileentity",
+        "slimeknights.mantle.typesafe.config",
+        "slimeknights.mantle.typesafe.config.parser",
+        "slimeknights.mantle.util"
+      ],
+      "classes": [
+        "slimeknights.mantle.block.BlockConnectedTexture",
+        "slimeknights.mantle.block.BlockInventory",
+        "slimeknights.mantle.block.BlockStairsBase",
+        "slimeknights.mantle.block.EnumBlock",
+        "slimeknights.mantle.block.EnumBlockConnectedTexture",
+        "slimeknights.mantle.block.EnumBlockSlab",
+        "slimeknights.mantle.client.book.action.protocol.ActionProtocol",
+        "slimeknights.mantle.client.book.action.protocol.ProtocolGoToPage",
+        "slimeknights.mantle.client.book.action.StringActionProcessor",
+        "slimeknights.mantle.client.book.BookHelper",
+        "slimeknights.mantle.client.book.BookLoader",
+        "slimeknights.mantle.client.book.BookTransformer",
+        "slimeknights.mantle.client.book.data.AppearanceData",
+        "slimeknights.mantle.client.book.data.BookData",
+        "slimeknights.mantle.client.book.data.BookmarkData",
+        "slimeknights.mantle.client.book.data.content.ContentBlank",
+        "slimeknights.mantle.client.book.data.content.ContentBlockInteraction",
+        "slimeknights.mantle.client.book.data.content.ContentCrafting",
+        "slimeknights.mantle.client.book.data.content.ContentDummy",
+        "slimeknights.mantle.client.book.data.content.ContentError",
+        "slimeknights.mantle.client.book.data.content.ContentImage",
+        "slimeknights.mantle.client.book.data.content.ContentImageText",
+        "slimeknights.mantle.client.book.data.content.ContentSectionList",
+        "slimeknights.mantle.client.book.data.content.ContentSmelting",
+        "slimeknights.mantle.client.book.data.content.ContentSmithing",
+        "slimeknights.mantle.client.book.data.content.ContentStructure",
+        "slimeknights.mantle.client.book.data.content.ContentTableOfContents",
+        "slimeknights.mantle.client.book.data.content.ContentText",
+        "slimeknights.mantle.client.book.data.content.ContentTextImage",
+        "slimeknights.mantle.client.book.data.content.ContentTextLeftImage",
+        "slimeknights.mantle.client.book.data.content.ContentTextRightImage",
+        "slimeknights.mantle.client.book.data.content.PageContent",
+        "slimeknights.mantle.client.book.data.deserializer.HexStringDeserializer",
+        "slimeknights.mantle.client.book.data.element.BlockData",
+        "slimeknights.mantle.client.book.data.element.DataLocation",
+        "slimeknights.mantle.client.book.data.element.ImageData",
+        "slimeknights.mantle.client.book.data.element.ItemStackData",
+        "slimeknights.mantle.client.book.data.element.TextData",
+        "slimeknights.mantle.client.book.data.IDataItem",
+        "slimeknights.mantle.client.book.data.LinkedSectionData",
+        "slimeknights.mantle.client.book.data.PageData",
+        "slimeknights.mantle.client.book.data.PageDataModule",
+        "slimeknights.mantle.client.book.data.SectionData",
+        "slimeknights.mantle.client.book.data.SectionDataModule",
+        "slimeknights.mantle.client.book.repository.BookRepository",
+        "slimeknights.mantle.client.book.repository.DummyRepository",
+        "slimeknights.mantle.client.book.repository.FileRepository",
+        "slimeknights.mantle.client.book.repository.ModuleFileRepository",
+        "slimeknights.mantle.client.book.StructureBlockAccess",
+        "slimeknights.mantle.client.book.StructureInfo",
+        "slimeknights.mantle.client.ClientProxy",
+        "slimeknights.mantle.client.CreativeTab",
+        "slimeknights.mantle.client.ExtraHeartRenderHandler",
+        "slimeknights.mantle.client.gui.book.element.BookElement",
+        "slimeknights.mantle.client.gui.book.element.ElementAnimationToggle",
+        "slimeknights.mantle.client.gui.book.element.ElementArrow",
+        "slimeknights.mantle.client.gui.book.element.ElementButton",
+        "slimeknights.mantle.client.gui.book.element.ElementImage",
+        "slimeknights.mantle.client.gui.book.element.ElementItem",
+        "slimeknights.mantle.client.gui.book.element.ElementSection",
+        "slimeknights.mantle.client.gui.book.element.ElementStructure",
+        "slimeknights.mantle.client.gui.book.element.ElementText",
+        "slimeknights.mantle.client.gui.book.element.IButtonClickHandler",
+        "slimeknights.mantle.client.gui.book.element.SizedBookElement",
+        "slimeknights.mantle.client.gui.book.GuiArrow",
+        "slimeknights.mantle.client.gui.book.GuiBook",
+        "slimeknights.mantle.client.gui.book.GuiBookmark",
+        "slimeknights.mantle.client.gui.book.TextDataRenderer",
+        "slimeknights.mantle.client.gui.book.Textures",
+        "slimeknights.mantle.client.gui.GuiElement",
+        "slimeknights.mantle.client.gui.GuiElementScalable",
+        "slimeknights.mantle.client.gui.GuiModule",
+        "slimeknights.mantle.client.gui.GuiMultiModule",
+        "slimeknights.mantle.client.gui.GuiWidget",
+        "slimeknights.mantle.client.gui.GuiWidgetSlider",
+        "slimeknights.mantle.client.gui.GuiWidgetTabs",
+        "slimeknights.mantle.client.model.BakedCompositeModel",
+        "slimeknights.mantle.client.model.BakedSimple",
+        "slimeknights.mantle.client.model.BakedWrapper",
+        "slimeknights.mantle.client.model.BlockItemModelWrapper",
+        "slimeknights.mantle.client.model.TRSRBakedModel",
+        "slimeknights.mantle.client.ModelHelper",
+        "slimeknights.mantle.common.CommonProxy",
+        "slimeknights.mantle.common.GuiHandler",
+        "slimeknights.mantle.common.IInventoryGui",
+        "slimeknights.mantle.config.AbstractConfig",
+        "slimeknights.mantle.config.AbstractConfigFile",
+        "slimeknights.mantle.config.AbstractConfigSyncPacket",
+        "slimeknights.mantle.config.BlockMeta",
+        "slimeknights.mantle.config.ExampleSync",
+        "slimeknights.mantle.configurate.commented.CommentedConfigurationNode",
+        "slimeknights.mantle.configurate.commented.SimpleCommentedConfigurationNode",
+        "slimeknights.mantle.configurate.ConfigurationNode",
+        "slimeknights.mantle.configurate.ConfigurationOptions",
+        "slimeknights.mantle.configurate.hocon.HoconConfigurationLoader",
+        "slimeknights.mantle.configurate.loader.AbstractConfigurationLoader",
+        "slimeknights.mantle.configurate.loader.AtomicFiles",
+        "slimeknights.mantle.configurate.loader.CommentHandler",
+        "slimeknights.mantle.configurate.loader.CommentHandlers",
+        "slimeknights.mantle.configurate.loader.ConfigurationLoader",
+        "slimeknights.mantle.configurate.loader.HeaderMode",
+        "slimeknights.mantle.configurate.objectmapping.DefaultObjectMapperFactory",
+        "slimeknights.mantle.configurate.objectmapping.GuiceObjectMapperFactory",
+        "slimeknights.mantle.configurate.objectmapping.InvalidTypeException",
+        "slimeknights.mantle.configurate.objectmapping.ObjectMapper",
+        "slimeknights.mantle.configurate.objectmapping.ObjectMapperFactory",
+        "slimeknights.mantle.configurate.objectmapping.ObjectMappingException",
+        "slimeknights.mantle.configurate.objectmapping.serialize.TypeSerializer",
+        "slimeknights.mantle.configurate.objectmapping.serialize.TypeSerializerCollection",
+        "slimeknights.mantle.configurate.objectmapping.serialize.TypeSerializers",
+        "slimeknights.mantle.configurate.SimpleConfigurationNode",
+        "slimeknights.mantle.configurate.transformation.ChainedConfigurationTransformation",
+        "slimeknights.mantle.configurate.transformation.ConfigurationTransformation",
+        "slimeknights.mantle.configurate.transformation.MoveStrategy",
+        "slimeknights.mantle.configurate.transformation.TransformAction",
+        "slimeknights.mantle.configurate.Types",
+        "slimeknights.mantle.configurate.util.EnumLookup",
+        "slimeknights.mantle.configurate.util.MapFactories",
+        "slimeknights.mantle.configurate.util.MapFactory",
+        "slimeknights.mantle.inventory.BaseContainer",
+        "slimeknights.mantle.inventory.ContainerMultiModule",
+        "slimeknights.mantle.inventory.ContainerSimpleChest",
+        "slimeknights.mantle.inventory.IContainerCraftingCustom",
+        "slimeknights.mantle.inventory.SlotCraftingCustom",
+        "slimeknights.mantle.inventory.SlotOut",
+        "slimeknights.mantle.inventory.SlotRestrictedItem",
+        "slimeknights.mantle.inventory.SlotWrapper",
+        "slimeknights.mantle.item.ItemArmorTooltip",
+        "slimeknights.mantle.item.ItemBlockMeta",
+        "slimeknights.mantle.item.ItemBlockSlab",
+        "slimeknights.mantle.item.ItemEdible",
+        "slimeknights.mantle.item.ItemMetaDynamic",
+        "slimeknights.mantle.item.ItemTooltip",
+        "slimeknights.mantle.Mantle",
+        "slimeknights.mantle.multiblock.IMasterLogic",
+        "slimeknights.mantle.multiblock.IMasterNode",
+        "slimeknights.mantle.multiblock.IServantLogic",
+        "slimeknights.mantle.multiblock.MultiServantLogic",
+        "slimeknights.mantle.network.AbstractPacket",
+        "slimeknights.mantle.network.AbstractPacketThreadsafe",
+        "slimeknights.mantle.network.book.PacketUpdateSavedPage",
+        "slimeknights.mantle.network.NetworkWrapper",
+        "slimeknights.mantle.property.PropertyString",
+        "slimeknights.mantle.property.PropertyUnlistedDirection",
+        "slimeknights.mantle.pulsar.config.ForgeCFG",
+        "slimeknights.mantle.pulsar.config.IConfiguration",
+        "slimeknights.mantle.pulsar.control.PulseManager",
+        "slimeknights.mantle.pulsar.debug.EventSpy",
+        "slimeknights.mantle.pulsar.flightpath.Flightpath",
+        "slimeknights.mantle.pulsar.flightpath.IExceptionHandler",
+        "slimeknights.mantle.pulsar.flightpath.ISubscriberLocator",
+        "slimeknights.mantle.pulsar.flightpath.lib.AnnotationLocator",
+        "slimeknights.mantle.pulsar.flightpath.lib.BlackholeExceptionHandler",
+        "slimeknights.mantle.pulsar.pulse.PulseMeta",
+        "slimeknights.mantle.tileentity.MantleTileEntity",
+        "slimeknights.mantle.tileentity.TileInventory",
+        "slimeknights.mantle.typesafe.config.Config",
+        "slimeknights.mantle.typesafe.config.ConfigBeanFactory",
+        "slimeknights.mantle.typesafe.config.ConfigException",
+        "slimeknights.mantle.typesafe.config.ConfigFactory",
+        "slimeknights.mantle.typesafe.config.ConfigIncludeContext",
+        "slimeknights.mantle.typesafe.config.ConfigIncluder",
+        "slimeknights.mantle.typesafe.config.ConfigIncluderClasspath",
+        "slimeknights.mantle.typesafe.config.ConfigIncluderFile",
+        "slimeknights.mantle.typesafe.config.ConfigIncluderURL",
+        "slimeknights.mantle.typesafe.config.ConfigList",
+        "slimeknights.mantle.typesafe.config.ConfigLoadingStrategy",
+        "slimeknights.mantle.typesafe.config.ConfigMemorySize",
+        "slimeknights.mantle.typesafe.config.ConfigMergeable",
+        "slimeknights.mantle.typesafe.config.ConfigObject",
+        "slimeknights.mantle.typesafe.config.ConfigOrigin",
+        "slimeknights.mantle.typesafe.config.ConfigOriginFactory",
+        "slimeknights.mantle.typesafe.config.ConfigParseable",
+        "slimeknights.mantle.typesafe.config.ConfigParseOptions",
+        "slimeknights.mantle.typesafe.config.ConfigRenderOptions",
+        "slimeknights.mantle.typesafe.config.ConfigResolveOptions",
+        "slimeknights.mantle.typesafe.config.ConfigSyntax",
+        "slimeknights.mantle.typesafe.config.ConfigUtil",
+        "slimeknights.mantle.typesafe.config.ConfigValue",
+        "slimeknights.mantle.typesafe.config.ConfigValueFactory",
+        "slimeknights.mantle.typesafe.config.ConfigValueType",
+        "slimeknights.mantle.typesafe.config.DefaultConfigLoadingStrategy",
+        "slimeknights.mantle.typesafe.config.parser.ConfigDocument",
+        "slimeknights.mantle.typesafe.config.parser.ConfigDocumentFactory",
+        "slimeknights.mantle.typesafe.config.parser.ConfigNode",
+        "slimeknights.mantle.util.ImmutableConcatList",
+        "slimeknights.mantle.util.ItemStackList",
+        "slimeknights.mantle.util.JeiPlugin",
+        "slimeknights.mantle.util.LocUtils",
+        "slimeknights.mantle.util.RecipeMatch",
+        "slimeknights.mantle.util.RecipeMatchRegistry",
+        "slimeknights.mantle.util.SlimeknightException",
+        "slimeknights.mantle.util.TagHelper",
+        "slimeknights.mantle.util.TradeGeneric",
+        "slimeknights.mantle.util.TradeRandom"
+      ],
+      "methods": {
+        "slimeknights.mantle.block.BlockConnectedTexture": [
+          "func_176221_a(IBlockState, IBlockAccess, BlockPos)",
+          "func_180661_e()",
+          "func_176201_c(IBlockState)",
+          "canConnect(IBlockState, IBlockState)"
+        ],
+        "slimeknights.mantle.block.BlockInventory": [
+          "hasTileEntity(IBlockState)",
+          "func_149915_a(World, int)",
+          "openGui(EntityPlayer, World, BlockPos)",
+          "func_180639_a(World, BlockPos, IBlockState, EntityPlayer, EnumHand, EnumFacing, float, float, float)",
+          "func_180633_a(World, BlockPos, IBlockState, EntityLivingBase, ItemStack)",
+          "func_180663_b(World, BlockPos, IBlockState)",
+          "func_180651_a(IBlockState)",
+          "func_149645_b(IBlockState)"
+        ],
+        "slimeknights.mantle.block.BlockStairsBase": [],
+        "slimeknights.mantle.block.EnumBlock": [
+          "func_149666_a(CreativeTabs, NonNullList<ItemStack>)",
+          "func_180661_e()",
+          "func_176203_a(int)",
+          "func_176201_c(IBlockState)",
+          "func_180651_a(IBlockState)",
+          "fromMeta(int)"
+        ],
+        "slimeknights.mantle.block.EnumBlockConnectedTexture": [
+          "func_176221_a(IBlockState, IBlockAccess, BlockPos)",
+          "func_180661_e()",
+          "canConnect(IBlockState, IBlockState)"
+        ],
+        "slimeknights.mantle.block.EnumBlockSlab": [
+          "func_149666_a(CreativeTabs, NonNullList<ItemStack>)",
+          "func_180661_e()",
+          "func_176203_a(int)",
+          "func_176201_c(IBlockState)",
+          "func_180651_a(IBlockState)",
+          "fromMeta(int)",
+          "func_176551_l()",
+          "func_185674_a(ItemStack)",
+          "func_150002_b(int)",
+          "getFullBlock(IBlockState)",
+          "func_176552_j()"
+        ],
+        "slimeknights.mantle.client.book.action.protocol.ActionProtocol": [
+          "processCommand(GuiBook, String)"
+        ],
+        "slimeknights.mantle.client.book.action.protocol.ProtocolGoToPage": [
+          "processCommand(GuiBook, String)"
+        ],
+        "slimeknights.mantle.client.book.action.StringActionProcessor": [
+          "registerProtocol(ActionProtocol)",
+          "process(String, GuiBook)"
+        ],
+        "slimeknights.mantle.client.book.BookHelper": [
+          "getSavedPage(ItemStack)",
+          "writeSavedPage(ItemStack, String)"
+        ],
+        "slimeknights.mantle.client.book.BookLoader": [
+          "registerPageType(String, Class<? extends PageContent>)",
+          "getPageType(String)",
+          "registerBook(String, BookRepository...)",
+          "registerBook(String, boolean, boolean, BookRepository...)",
+          "updateSavedPage(EntityPlayer, ItemStack, String)",
+          "func_110549_a(IResourceManager)"
+        ],
+        "slimeknights.mantle.client.book.BookTransformer": [
+          "IndexTranformer()",
+          "contentTableTransformer()",
+          "contentTableTransformerForSection(String)",
+          "transform(BookData)"
+        ],
+        "slimeknights.mantle.client.book.data.AppearanceData": [
+          "load()"
+        ],
+        "slimeknights.mantle.client.book.data.BookData": [
+          "reset()",
+          "load()",
+          "findSection(String)",
+          "findSection(String, GuiBook.AdvancementCache)",
+          "getFirstPageNumber(SectionData)",
+          "getFirstPageNumber(SectionData, GuiBook.AdvancementCache)",
+          "findPage(int)",
+          "findPage(int, GuiBook.AdvancementCache)",
+          "findPage(String)",
+          "findPage(String, GuiBook.AdvancementCache)",
+          "findPageNumber(String)",
+          "findPageNumber(String, GuiBook.AdvancementCache)",
+          "getPageCount()",
+          "getPageCount(GuiBook.AdvancementCache)",
+          "getFullPageCount()",
+          "getFullPageCount(GuiBook.AdvancementCache)",
+          "getItemAction(ItemStackData)",
+          "getVisibleSections(GuiBook.AdvancementCache)",
+          "translate(String)",
+          "openGui(ItemStack)",
+          "addRepository(BookRepository)",
+          "addTransformer(BookTransformer)"
+        ],
+        "slimeknights.mantle.client.book.data.BookmarkData": [],
+        "slimeknights.mantle.client.book.data.content.ContentBlank": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentBlockInteraction": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentCrafting": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentDummy": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentError": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentImage": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentImageText": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentSectionList": [
+          "addSection(SectionData)",
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentSmelting": [
+          "build(BookData, ArrayList<BookElement>, boolean)",
+          "getFuelsList()"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentSmithing": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentStructure": [
+          "load()",
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentTableOfContents": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentText": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentTextImage": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentTextLeftImage": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.ContentTextRightImage": [
+          "build(BookData, ArrayList<BookElement>, boolean)"
+        ],
+        "slimeknights.mantle.client.book.data.content.PageContent": [
+          "load()",
+          "build(BookData, ArrayList<BookElement>, boolean)",
+          "addTitle(ArrayList<BookElement>, String)",
+          "addTitle(ArrayList<BookElement>, TextData[])"
+        ],
+        "slimeknights.mantle.client.book.data.deserializer.HexStringDeserializer": [
+          "deserialize(JsonElement, Type, JsonDeserializationContext)"
+        ],
+        "slimeknights.mantle.client.book.data.element.BlockData": [],
+        "slimeknights.mantle.client.book.data.element.DataLocation": [],
+        "slimeknights.mantle.client.book.data.element.ImageData": [],
+        "slimeknights.mantle.client.book.data.element.ItemStackData": [
+          "getItems()",
+          "getItemStackData(ItemStack)",
+          "getItemStackData(ItemStack, boolean)",
+          "filterJsonQuotes(String)"
+        ],
+        "slimeknights.mantle.client.book.data.element.TextData": [],
+        "slimeknights.mantle.client.book.data.IDataItem": [],
+        "slimeknights.mantle.client.book.data.LinkedSectionData": [
+          "load()",
+          "addSection(SectionData)"
+        ],
+        "slimeknights.mantle.client.book.data.PageData": [
+          "translate(String)",
+          "load()",
+          "addSwap(Class<?>, Class<? extends PageData.ValueHotswap>)",
+          "getTitle()"
+        ],
+        "slimeknights.mantle.client.book.data.PageDataModule": [],
+        "slimeknights.mantle.client.book.data.SectionData": [
+          "translate(String)",
+          "load()",
+          "getPages(String)",
+          "update(GuiBook.AdvancementCache)",
+          "getTitle()",
+          "getPageCount()",
+          "isUnlocked(GuiBook.AdvancementCache)",
+          "requirementSatisfied(String, GuiBook.AdvancementCache)"
+        ],
+        "slimeknights.mantle.client.book.data.SectionDataModule": [
+          "getPages(String)"
+        ],
+        "slimeknights.mantle.client.book.repository.BookRepository": [
+          "getSections()",
+          "getResourceLocation(String)",
+          "getResourceLocation(String, boolean)",
+          "getResource(ResourceLocation)",
+          "resourceExists(String)",
+          "resourceExists(ResourceLocation)",
+          "resourceToString(IResource)",
+          "resourceToString(IResource, boolean)"
+        ],
+        "slimeknights.mantle.client.book.repository.DummyRepository": [
+          "getSections()",
+          "getResourceLocation(String, boolean)",
+          "getResource(ResourceLocation)",
+          "resourceExists(ResourceLocation)",
+          "resourceToString(IResource, boolean)"
+        ],
+        "slimeknights.mantle.client.book.repository.FileRepository": [
+          "getSections()",
+          "getResourceLocation(String, boolean)",
+          "getResource(ResourceLocation)",
+          "resourceExists(ResourceLocation)",
+          "resourceToString(IResource, boolean)"
+        ],
+        "slimeknights.mantle.client.book.repository.ModuleFileRepository": [
+          "getSections()",
+          "getManager()"
+        ],
+        "slimeknights.mantle.client.book.StructureBlockAccess": [
+          "func_175625_s(BlockPos)",
+          "func_175626_b(BlockPos, int)",
+          "func_180495_p(BlockPos)",
+          "func_175623_d(BlockPos)",
+          "func_180494_b(BlockPos)",
+          "func_175627_a(BlockPos, EnumFacing)",
+          "func_175624_G()",
+          "isSideSolid(BlockPos, EnumFacing, boolean)"
+        ],
+        "slimeknights.mantle.client.book.StructureInfo": [
+          "setShowLayer(int)",
+          "reset()",
+          "canStep()",
+          "step()",
+          "getLimiter()"
+        ],
+        "slimeknights.mantle.client.ClientProxy": [
+          "preInit()",
+          "init()",
+          "postInit()"
+        ],
+        "slimeknights.mantle.client.CreativeTab": [
+          "setDisplayIcon(ItemStack)",
+          "func_151244_d()",
+          "func_78016_d()"
+        ],
+        "slimeknights.mantle.client.ExtraHeartRenderHandler": [
+          "drawTexturedModalRect(int, int, int, int, int, int)",
+          "renderHealthbar(Pre)"
+        ],
+        "slimeknights.mantle.client.gui.book.element.BookElement": [
+          "draw(int, int, float, FontRenderer)",
+          "drawOverlay(int, int, float, FontRenderer)",
+          "mouseClicked(int, int, int)",
+          "mouseClickMove(int, int, int)",
+          "mouseReleased(int, int, int)",
+          "mouseDragged(int, int, int, int, int, int, int)",
+          "renderToolTip(FontRenderer, ItemStack, int, int)",
+          "drawHoveringText(List<String>, int, int, FontRenderer)"
+        ],
+        "slimeknights.mantle.client.gui.book.element.ElementAnimationToggle": [
+          "mouseClicked(int, int, int)",
+          "updateColor()"
+        ],
+        "slimeknights.mantle.client.gui.book.element.ElementArrow": [
+          "draw(int, int, float, FontRenderer)"
+        ],
+        "slimeknights.mantle.client.gui.book.element.ElementButton": [
+          "mouseClicked(int, int, int)"
+        ],
+        "slimeknights.mantle.client.gui.book.element.ElementImage": [
+          "draw(int, int, float, FontRenderer)"
+        ],
+        "slimeknights.mantle.client.gui.book.element.ElementItem": [
+          "draw(int, int, float, FontRenderer)",
+          "drawOverlay(int, int, float, FontRenderer)",
+          "mouseClicked(int, int, int)"
+        ],
+        "slimeknights.mantle.client.gui.book.element.ElementSection": [
+          "draw(int, int, float, FontRenderer)",
+          "drawOverlay(int, int, float, FontRenderer)",
+          "mouseClicked(int, int, int)"
+        ],
+        "slimeknights.mantle.client.gui.book.element.ElementStructure": [
+          "init(int[], BlockData[])",
+          "draw(int, int, float, FontRenderer)",
+          "mouseClicked(int, int, int)",
+          "mouseClickMove(int, int, int)",
+          "mouseReleased(int, int, int)",
+          "mouseDragged(int, int, int, int, int, int, int)",
+          "changeActiveLayer(int)",
+          "onButtonClick(int, ElementButton)"
+        ],
+        "slimeknights.mantle.client.gui.book.element.ElementText": [
+          "draw(int, int, float, FontRenderer)",
+          "drawOverlay(int, int, float, FontRenderer)",
+          "mouseClicked(int, int, int)"
+        ],
+        "slimeknights.mantle.client.gui.book.element.IButtonClickHandler": [],
+        "slimeknights.mantle.client.gui.book.element.SizedBookElement": [
+          "isHovered(int, int)"
+        ],
+        "slimeknights.mantle.client.gui.book.GuiArrow": [
+          "func_191745_a(Minecraft, int, int, float)"
+        ],
+        "slimeknights.mantle.client.gui.book.GuiBook": [
+          "init()",
+          "drawerTransform(boolean)",
+          "leftOffset(boolean)",
+          "topOffset()",
+          "getMouseX(boolean)",
+          "getMouseY()",
+          "func_73863_a(int, int, float)",
+          "openPage(int)",
+          "openPage(int, boolean)",
+          "_setPage(int)",
+          "getPage(int)",
+          "getPage_()",
+          "getElements(int)",
+          "openCover()",
+          "itemClicked(ItemStack)",
+          "func_73866_w_()",
+          "func_73876_c()",
+          "func_146284_a(GuiButton)",
+          "func_73869_a(char, int)",
+          "func_146274_d()",
+          "func_73864_a(int, int, int)",
+          "func_146286_b(int, int, int)",
+          "func_146273_a(int, int, int, long)",
+          "func_146281_b()",
+          "func_73868_f()"
+        ],
+        "slimeknights.mantle.client.gui.book.GuiBookmark": [
+          "func_191745_a(Minecraft, int, int, float)"
+        ],
+        "slimeknights.mantle.client.gui.book.TextDataRenderer": [
+          "drawText(int, int, int, int, TextData[], int, int, FontRenderer)",
+          "drawText(int, int, int, int, TextData[], int, int, FontRenderer, List<String>)",
+          "translateString(String)",
+          "cropStringBySize(String, String, int, int, FontRenderer, float)",
+          "cropStringBySize(String, String, int, int, int, FontRenderer, float)",
+          "drawTooltip(List<String>, int, int, FontRenderer)",
+          "drawScaledString(FontRenderer, String, float, float, int, boolean, float)"
+        ],
+        "slimeknights.mantle.client.gui.book.Textures": [],
+        "slimeknights.mantle.client.gui.GuiElement": [
+          "setTextureSize(int, int)",
+          "shift(int, int)",
+          "draw(int, int)"
+        ],
+        "slimeknights.mantle.client.gui.GuiElementScalable": [
+          "drawScaledX(int, int, int)",
+          "drawScaledY(int, int, int)",
+          "drawScaled(int, int, int, int)",
+          "shift(int, int)"
+        ],
+        "slimeknights.mantle.client.gui.GuiModule": [
+          "guiRight()",
+          "guiBottom()",
+          "getArea()",
+          "func_73866_w_()",
+          "updatePosition(int, int, int, int)",
+          "shouldDrawSlot(Slot)",
+          "isMouseInModule(int, int)",
+          "isMouseOverFullSlot(int, int)",
+          "handleDrawGuiContainerBackgroundLayer(float, int, int)",
+          "handleDrawGuiContainerForegroundLayer(int, int)",
+          "handleMouseClicked(int, int, int)",
+          "handleMouseClickMove(int, int, int, long)",
+          "handleMouseReleased(int, int, int)"
+        ],
+        "slimeknights.mantle.client.gui.GuiMultiModule": [
+          "addModule(GuiModule)",
+          "getModuleAreas()",
+          "func_73866_w_()",
+          "func_146976_a(float, int, int)",
+          "func_146979_b(int, int)",
+          "drawBackground(ResourceLocation)",
+          "drawContainerName()",
+          "drawPlayerInventoryName()",
+          "func_146280_a(Minecraft, int, int)",
+          "func_175273_b(Minecraft, int, int)",
+          "func_73863_a(int, int, float)",
+          "func_146978_c(int, int, int, int, int, int)",
+          "updateSubmodule(GuiModule)",
+          "func_146977_a(Slot)",
+          "func_146981_a(Slot, int, int)",
+          "func_73864_a(int, int, int)",
+          "func_146273_a(int, int, int, long)",
+          "func_146286_b(int, int, int)",
+          "getModuleForPoint(int, int)",
+          "getModuleForSlot(int)",
+          "getModuleForContainer(Container)",
+          "getContainer()"
+        ],
+        "slimeknights.mantle.client.gui.GuiWidget": [
+          "draw()",
+          "setPosition(int, int)",
+          "setSize(int, int)"
+        ],
+        "slimeknights.mantle.client.gui.GuiWidgetSlider": [
+          "setSize(int)",
+          "setSliderParameters(int, int, int)",
+          "getValue()",
+          "setEnabled(boolean)",
+          "enable()",
+          "disable()",
+          "isEnabled()",
+          "setHidden(boolean)",
+          "hide()",
+          "show()",
+          "isHidden()",
+          "draw()",
+          "update(int, int, boolean)",
+          "increment()",
+          "decrement()",
+          "setSliderValue(int)"
+        ],
+        "slimeknights.mantle.client.gui.GuiWidgetTabs": [
+          "addTab(ItemStack)",
+          "clear()",
+          "update(int, int)",
+          "draw()"
+        ],
+        "slimeknights.mantle.client.model.BakedCompositeModel": [
+          "func_188616_a(IBlockState, EnumFacing, long)"
+        ],
+        "slimeknights.mantle.client.model.BakedSimple": [
+          "func_188616_a(IBlockState, EnumFacing, long)",
+          "func_177555_b()",
+          "func_177556_c()",
+          "func_188618_c()",
+          "func_177554_e()",
+          "func_177552_f()",
+          "func_188617_f()",
+          "handlePerspective(TransformType)"
+        ],
+        "slimeknights.mantle.client.model.BakedWrapper": [
+          "func_188616_a(IBlockState, EnumFacing, long)",
+          "func_177555_b()",
+          "func_177556_c()",
+          "func_188618_c()",
+          "func_177554_e()",
+          "func_177552_f()",
+          "func_188617_f()"
+        ],
+        "slimeknights.mantle.client.model.BlockItemModelWrapper": [
+          "handlePerspective(TransformType)",
+          "func_188616_a(IBlockState, EnumFacing, long)",
+          "func_177555_b()",
+          "func_177556_c()",
+          "func_188618_c()",
+          "func_177554_e()",
+          "func_177552_f()",
+          "func_188617_f()"
+        ],
+        "slimeknights.mantle.client.model.TRSRBakedModel": [
+          "func_188616_a(IBlockState, EnumFacing, long)",
+          "func_177555_b()",
+          "func_177556_c()",
+          "func_188618_c()",
+          "func_177554_e()",
+          "func_177552_f()",
+          "func_188617_f()"
+        ],
+        "slimeknights.mantle.client.ModelHelper": [
+          "getTextureFromBlock(Block, int)",
+          "getTextureFromBlockstate(IBlockState)",
+          "colorQuad(int, BakedQuad)"
+        ],
+        "slimeknights.mantle.common.CommonProxy": [
+          "preInit()",
+          "init()",
+          "postInit()"
+        ],
+        "slimeknights.mantle.common.GuiHandler": [
+          "getServerGuiElement(int, EntityPlayer, World, int, int, int)",
+          "getClientGuiElement(int, EntityPlayer, World, int, int, int)"
+        ],
+        "slimeknights.mantle.common.IInventoryGui": [],
+        "slimeknights.mantle.config.AbstractConfig": [
+          "save()",
+          "load(T, Class<T>)",
+          "save(T, Class<T>)",
+          "syncConfig(AbstractConfig, List<AbstractConfigFile>)"
+        ],
+        "slimeknights.mantle.config.AbstractConfigFile": [
+          "load()",
+          "save(ConfigurationNode)",
+          "getName()",
+          "insertDefaults()",
+          "getConfigVersion()",
+          "loadFromPacket(byte[])",
+          "getAllFields(List<Field>, Class<?>)",
+          "getPacketData()",
+          "sync(AbstractConfigFile)",
+          "sync(Object, Object)",
+          "setNeedsSaving()",
+          "needsSaving()",
+          "clearNeedsSaving()",
+          "init()"
+        ],
+        "slimeknights.mantle.config.AbstractConfigSyncPacket": [
+          "getConfig()",
+          "handleClient(NetHandlerPlayClient)",
+          "handleServer(NetHandlerPlayServer)",
+          "sync()",
+          "fromBytes(ByteBuf)",
+          "toBytes(ByteBuf)"
+        ],
+        "slimeknights.mantle.config.BlockMeta": [
+          "of(IBlockState)",
+          "equals(Object)",
+          "hashCode()",
+          "toString()"
+        ],
+        "slimeknights.mantle.config.ExampleSync": [
+          "playerLoggedIn(PlayerLoggedInEvent)",
+          "playerJoinedWorld(ClientTickEvent)"
+        ],
+        "slimeknights.mantle.configurate.commented.CommentedConfigurationNode": [],
+        "slimeknights.mantle.configurate.commented.SimpleCommentedConfigurationNode": [
+          "root()",
+          "root(ConfigurationOptions)",
+          "getComment()",
+          "setComment(String)",
+          "getParent()",
+          "createNode(Object)",
+          "setValue(Object)",
+          "mergeValuesFrom(ConfigurationNode)",
+          "getNode(Object...)",
+          "getChildrenList()",
+          "getChildrenMap()",
+          "getAppendedNode()",
+          "equals(Object)",
+          "hashCode()",
+          "toString()"
+        ],
+        "slimeknights.mantle.configurate.ConfigurationNode": [
+          "getValue()",
+          "getValue(Function<Object, T>)",
+          "getList(TypeToken<T>)",
+          "getString()",
+          "getString(String)",
+          "getFloat()",
+          "getFloat(float)",
+          "getDouble()",
+          "getDouble(double)",
+          "getInt()",
+          "getInt(int)",
+          "getLong()",
+          "getLong(long)",
+          "getBoolean()",
+          "getBoolean(boolean)",
+          "getValue(TypeToken<T>)",
+          "setValue(TypeToken<T>, T)"
+        ],
+        "slimeknights.mantle.configurate.ConfigurationOptions": [
+          "defaults()",
+          "getMapFactory()",
+          "setMapFactory(MapFactory)",
+          "getHeader()",
+          "setHeader(String)",
+          "getSerializers()",
+          "setSerializers(TypeSerializerCollection)",
+          "getObjectMapperFactory()",
+          "setObjectMapperFactory(ObjectMapperFactory)",
+          "acceptsType(Class<?>)",
+          "setAcceptedTypes(Set<Class<?>>)",
+          "shouldCopyDefaults()",
+          "setShouldCopyDefaults(boolean)",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "slimeknights.mantle.configurate.hocon.HoconConfigurationLoader": [
+          "builder()",
+          "loadInternal(CommentedConfigurationNode, BufferedReader)",
+          "saveInternal(ConfigurationNode, Writer)",
+          "createEmptyNode(ConfigurationOptions)"
+        ],
+        "slimeknights.mantle.configurate.loader.AbstractConfigurationLoader": [
+          "getDefaultCommentHandler()",
+          "load(ConfigurationOptions)",
+          "loadInternal(NodeType, BufferedReader)",
+          "save(ConfigurationNode)",
+          "saveInternal(ConfigurationNode, Writer)",
+          "getDefaultOptions()",
+          "canLoad()",
+          "canSave()"
+        ],
+        "slimeknights.mantle.configurate.loader.AtomicFiles": [
+          "createAtomicWriterFactory(Path, Charset)",
+          "createAtomicBufferedWriter(Path, Charset)"
+        ],
+        "slimeknights.mantle.configurate.loader.CommentHandler": [],
+        "slimeknights.mantle.configurate.loader.CommentHandlers": [
+          "extractHeader(BufferedReader)",
+          "toComment(Collection<String>)",
+          "extractComment(BufferedReader, CommentHandler...)"
+        ],
+        "slimeknights.mantle.configurate.loader.ConfigurationLoader": [
+          "load()",
+          "createEmptyNode()"
+        ],
+        "slimeknights.mantle.configurate.loader.HeaderMode": [],
+        "slimeknights.mantle.configurate.objectmapping.DefaultObjectMapperFactory": [
+          "getMapper(Class<T>)",
+          "getInstance()"
+        ],
+        "slimeknights.mantle.configurate.objectmapping.GuiceObjectMapperFactory": [
+          "getMapper(Class<T>)"
+        ],
+        "slimeknights.mantle.configurate.objectmapping.InvalidTypeException": [],
+        "slimeknights.mantle.configurate.objectmapping.ObjectMapper": [
+          "forClass(Class<T>)",
+          "forObject(T)",
+          "collectFields(Map<String, ObjectMapper.FieldData>, Class<? super T>)",
+          "constructObject()",
+          "canCreateInstances()",
+          "bind(T)",
+          "bindToNew()",
+          "getMappedType()"
+        ],
+        "slimeknights.mantle.configurate.objectmapping.ObjectMapperFactory": [],
+        "slimeknights.mantle.configurate.objectmapping.ObjectMappingException": [],
+        "slimeknights.mantle.configurate.objectmapping.serialize.TypeSerializer": [],
+        "slimeknights.mantle.configurate.objectmapping.serialize.TypeSerializerCollection": [
+          "get(TypeToken<T>)",
+          "registerType(TypeToken<T>, TypeSerializer<? super T>)",
+          "registerPredicate(Predicate<TypeToken<T>>, TypeSerializer<? super T>)",
+          "newChild()"
+        ],
+        "slimeknights.mantle.configurate.objectmapping.serialize.TypeSerializers": [
+          "getDefaultSerializers()"
+        ],
+        "slimeknights.mantle.configurate.SimpleConfigurationNode": [
+          "root()",
+          "root(ConfigurationOptions)",
+          "getValue(Object)",
+          "getValue(Supplier<Object>)",
+          "getValue(Function<Object, T>, T)",
+          "getValue(Function<Object, T>, Supplier<T>)",
+          "getList(Function<Object, T>)",
+          "getList(Function<Object, T>, List<T>)",
+          "getList(Function<Object, T>, Supplier<List<T>>)",
+          "getList(TypeToken<T>, List<T>)",
+          "getList(TypeToken<T>, Supplier<List<T>>)",
+          "setValue(Object)",
+          "getValue(TypeToken<T>, T)",
+          "getValue(TypeToken<T>, Supplier<T>)",
+          "mergeValuesFrom(ConfigurationNode)",
+          "getNode(Object...)",
+          "isVirtual()",
+          "hasListChildren()",
+          "hasMapChildren()",
+          "getChildrenList()",
+          "getChildrenMap()",
+          "getChild(Object, boolean)",
+          "removeChild(Object)",
+          "getAppendedNode()",
+          "getKey()",
+          "getPath()",
+          "getParent()",
+          "getOptions()",
+          "createNode(Object)",
+          "attachIfNecessary()",
+          "attachChild(SimpleConfigurationNode)",
+          "clear()",
+          "equals(Object)",
+          "hashCode()",
+          "toString()"
+        ],
+        "slimeknights.mantle.configurate.transformation.ChainedConfigurationTransformation": [
+          "apply(ConfigurationNode)"
+        ],
+        "slimeknights.mantle.configurate.transformation.ConfigurationTransformation": [
+          "apply(ConfigurationNode)",
+          "builder()",
+          "versionedBuilder()",
+          "chain(ConfigurationTransformation...)"
+        ],
+        "slimeknights.mantle.configurate.transformation.MoveStrategy": [
+          "move(ConfigurationNode, ConfigurationNode)"
+        ],
+        "slimeknights.mantle.configurate.transformation.TransformAction": [],
+        "slimeknights.mantle.configurate.Types": [
+          "asString(Object)",
+          "strictAsString(Object)",
+          "asFloat(Object)",
+          "strictAsFloat(Object)",
+          "asDouble(Object)",
+          "strictAsDouble(Object)",
+          "asInt(Object)",
+          "strictAsInt(Object)",
+          "asLong(Object)",
+          "strictAsLong(Object)",
+          "asBoolean(Object)",
+          "strictAsBoolean(Object)"
+        ],
+        "slimeknights.mantle.configurate.util.EnumLookup": [
+          "lookupEnum(Class<T>, String)"
+        ],
+        "slimeknights.mantle.configurate.util.MapFactories": [
+          "unordered()",
+          "sorted(final Comparator<Object>)",
+          "sortedNatural()",
+          "insertionOrdered()"
+        ],
+        "slimeknights.mantle.configurate.util.MapFactory": [],
+        "slimeknights.mantle.inventory.BaseContainer": [
+          "syncOnOpen(EntityPlayerMP)",
+          "getTile()",
+          "getItemHandler()",
+          "syncWithOtherContainer(BaseContainer<T>, EntityPlayerMP)",
+          "syncNewContainer(EntityPlayerMP)",
+          "sameGui(BaseContainer)",
+          "func_75145_c(EntityPlayer)",
+          "func_75138_a()",
+          "getInventoryDisplayName()",
+          "addPlayerInventory(InventoryPlayer, int, int)",
+          "func_75146_a(Slot)",
+          "func_82846_b(EntityPlayer, int)",
+          "func_75135_a(ItemStack, int, int, boolean)",
+          "mergeItemStackRefill(ItemStack, int, int, boolean)",
+          "mergeItemStackMove(ItemStack, int, int, boolean)"
+        ],
+        "slimeknights.mantle.inventory.ContainerMultiModule": [
+          "addSubContainer(Container, boolean)",
+          "getSubContainer(Class<TC>)",
+          "getSubContainer(Class<TC>, int)",
+          "getSlotContainer(int)",
+          "func_75145_c(EntityPlayer)",
+          "func_75134_a(EntityPlayer)",
+          "func_184996_a(int, int, ClickType, EntityPlayer)",
+          "func_82846_b(EntityPlayer, int)",
+          "notifySlotAfterTransfer(EntityPlayer, ItemStack, ItemStack, Slot)",
+          "moveToTileInventory(ItemStack)",
+          "moveToPlayerInventory(ItemStack)",
+          "moveToAnyContainer(ItemStack, Collection<Container>)",
+          "moveToContainer(ItemStack, Container)",
+          "refillAnyContainer(ItemStack, Collection<Container>)",
+          "refillContainer(ItemStack, Container)",
+          "detectTE(Class<TE>)"
+        ],
+        "slimeknights.mantle.inventory.ContainerSimpleChest": [
+          "createSlot(IInventory, int, int, int)"
+        ],
+        "slimeknights.mantle.inventory.IContainerCraftingCustom": [],
+        "slimeknights.mantle.inventory.SlotCraftingCustom": [
+          "func_190901_a(EntityPlayer, ItemStack)"
+        ],
+        "slimeknights.mantle.inventory.SlotOut": [
+          "func_75214_a(ItemStack)"
+        ],
+        "slimeknights.mantle.inventory.SlotRestrictedItem": [
+          "func_75214_a(ItemStack)"
+        ],
+        "slimeknights.mantle.inventory.SlotWrapper": [
+          "func_75220_a(ItemStack, ItemStack)",
+          "func_75218_e()",
+          "func_75214_a(ItemStack)",
+          "func_82869_a(EntityPlayer)",
+          "func_75215_d(ItemStack)",
+          "func_190901_a(EntityPlayer, ItemStack)",
+          "func_75211_c()",
+          "func_75216_d()",
+          "func_75219_a()",
+          "func_178170_b(ItemStack)",
+          "func_178171_c()",
+          "func_75209_a(int)",
+          "func_75217_a(IInventory, int)",
+          "getBackgroundLocation()",
+          "setBackgroundName(String)",
+          "getBackgroundSprite()",
+          "setBackgroundLocation(ResourceLocation)",
+          "func_111238_b()"
+        ],
+        "slimeknights.mantle.item.ItemArmorTooltip": [
+          "func_77624_a(ItemStack, World, List<String>, ITooltipFlag)"
+        ],
+        "slimeknights.mantle.item.ItemBlockMeta": [
+          "func_77667_c(ItemStack)",
+          "setMappingProperty(Block, IProperty<?>)",
+          "func_77624_a(ItemStack, World, List<String>, ITooltipFlag)",
+          "registerItemModels()"
+        ],
+        "slimeknights.mantle.item.ItemBlockSlab": [
+          "func_180614_a(EntityPlayer, World, BlockPos, EnumHand, EnumFacing, float, float, float)",
+          "func_179222_a(World, BlockPos, EnumFacing, EntityPlayer, ItemStack)",
+          "registerItemModels()"
+        ],
+        "slimeknights.mantle.item.ItemEdible": [
+          "addFood(int, int, float, String, PotionEffect...)",
+          "addFood(int, int, float, String, boolean, PotionEffect...)",
+          "func_150906_h(ItemStack)",
+          "func_150905_g(ItemStack)",
+          "func_77849_c(ItemStack, World, EntityPlayer)",
+          "func_77655_b(String)",
+          "func_77667_c(ItemStack)",
+          "getMetadata(ItemStack)",
+          "func_77624_a(ItemStack, World, List<String>, ITooltipFlag)",
+          "func_150895_a(CreativeTabs, NonNullList<ItemStack>)",
+          "registerItemModels()",
+          "func_77659_a(World, EntityPlayer, EnumHand)"
+        ],
+        "slimeknights.mantle.item.ItemMetaDynamic": [
+          "addMeta(int, String)",
+          "func_77667_c(ItemStack)",
+          "func_150895_a(CreativeTabs, NonNullList<ItemStack>)",
+          "func_77647_b(int)",
+          "setValid(int)",
+          "isValid(int)",
+          "registerItemModels()",
+          "registerItemModels(final Item)"
+        ],
+        "slimeknights.mantle.item.ItemTooltip": [
+          "func_77624_a(ItemStack, World, List<String>, ITooltipFlag)",
+          "addOptionalTooltip(ItemStack, List<String>)"
+        ],
+        "slimeknights.mantle.Mantle": [
+          "preInit(FMLPreInitializationEvent)",
+          "init(FMLInitializationEvent)",
+          "postInit(FMLPostInitializationEvent)"
+        ],
+        "slimeknights.mantle.multiblock.IMasterLogic": [],
+        "slimeknights.mantle.multiblock.IMasterNode": [],
+        "slimeknights.mantle.multiblock.IServantLogic": [],
+        "slimeknights.mantle.multiblock.MultiServantLogic": [
+          "canUpdate()",
+          "getHasMaster()",
+          "hasValidMaster()",
+          "getMasterPosition()",
+          "overrideMaster(BlockPos)",
+          "removeMaster()",
+          "setPotentialMaster(IMasterLogic, World, BlockPos)",
+          "verifyMaster(IMasterLogic, BlockPos)",
+          "verifyMaster(IMasterLogic, World, BlockPos)",
+          "invalidateMaster(IMasterLogic, World, BlockPos)",
+          "notifyMasterOfChange()",
+          "readCustomNBT(NBTTagCompound)",
+          "writeCustomNBT(NBTTagCompound)",
+          "func_145839_a(NBTTagCompound)",
+          "func_189515_b(NBTTagCompound)",
+          "func_189517_E_()",
+          "onDataPacket(NetworkManager, SPacketUpdateTileEntity)",
+          "func_145831_w()",
+          "setMaster(BlockPos)"
+        ],
+        "slimeknights.mantle.network.AbstractPacket": [
+          "handleClient(NetHandlerPlayClient)",
+          "handleServer(NetHandlerPlayServer)",
+          "writePos(BlockPos, ByteBuf)",
+          "readPos(ByteBuf)"
+        ],
+        "slimeknights.mantle.network.AbstractPacketThreadsafe": [
+          "handleClient(final NetHandlerPlayClient)",
+          "handleServer(final NetHandlerPlayServer)",
+          "handleClientSafe(NetHandlerPlayClient)",
+          "handleServerSafe(NetHandlerPlayServer)"
+        ],
+        "slimeknights.mantle.network.book.PacketUpdateSavedPage": [
+          "handleClient(NetHandlerPlayClient)",
+          "handleServer(NetHandlerPlayServer)",
+          "fromBytes(ByteBuf)",
+          "toBytes(ByteBuf)"
+        ],
+        "slimeknights.mantle.network.NetworkWrapper": [
+          "registerPacket(Class<? extends AbstractPacket>)",
+          "registerPacketClient(Class<? extends AbstractPacket>)",
+          "registerPacketServer(Class<? extends AbstractPacket>)"
+        ],
+        "slimeknights.mantle.property.PropertyString": [
+          "getName()",
+          "isValid(String)",
+          "getType()",
+          "valueToString(String)"
+        ],
+        "slimeknights.mantle.property.PropertyUnlistedDirection": [
+          "isValid(EnumFacing)",
+          "getType()",
+          "valueToString(EnumFacing)"
+        ],
+        "slimeknights.mantle.pulsar.config.ForgeCFG": [
+          "load()",
+          "isModuleEnabled(PulseMeta)",
+          "flush()",
+          "getConfig()",
+          "getCategory()"
+        ],
+        "slimeknights.mantle.pulsar.config.IConfiguration": [],
+        "slimeknights.mantle.pulsar.control.PulseManager": [
+          "setPulseExceptionHandler(IExceptionHandler)",
+          "registerPulse(Object)",
+          "propagateEvent(Object)",
+          "isPulseLoaded(String)",
+          "isPulseLoadedGlobal(String)",
+          "getAllPulseMetadata()",
+          "toString()"
+        ],
+        "slimeknights.mantle.pulsar.debug.EventSpy": [
+          "receive(Object)"
+        ],
+        "slimeknights.mantle.pulsar.flightpath.Flightpath": [
+          "setExceptionHandler(IExceptionHandler)",
+          "register(Object)",
+          "post(Object)"
+        ],
+        "slimeknights.mantle.pulsar.flightpath.IExceptionHandler": [],
+        "slimeknights.mantle.pulsar.flightpath.ISubscriberLocator": [],
+        "slimeknights.mantle.pulsar.flightpath.lib.AnnotationLocator": [
+          "findSubscribers(Object)"
+        ],
+        "slimeknights.mantle.pulsar.flightpath.lib.BlackholeExceptionHandler": [
+          "handle(Exception)",
+          "flush()"
+        ],
+        "slimeknights.mantle.pulsar.pulse.PulseMeta": [
+          "getId()",
+          "getDescription()",
+          "isForced()",
+          "isEnabled()",
+          "setEnabled(boolean)",
+          "setMissingDeps(boolean)",
+          "isDefaultEnabled()"
+        ],
+        "slimeknights.mantle.tileentity.MantleTileEntity": [
+          "isClient()",
+          "markDirtyFast()"
+        ],
+        "slimeknights.mantle.tileentity.TileInventory": [
+          "hasCapability(Capability<?>, EnumFacing)",
+          "getCapability(Capability<T>, EnumFacing)",
+          "getItemHandler()",
+          "func_70301_a(int)",
+          "isStackInSlot(int)",
+          "resize(int)",
+          "func_70302_i_()",
+          "func_70297_j_()",
+          "func_70299_a(int, ItemStack)",
+          "func_70298_a(int, int)",
+          "func_70304_b(int)",
+          "func_94041_b(int, ItemStack)",
+          "func_174888_l()",
+          "func_70005_c_()",
+          "func_145818_k_()",
+          "setCustomName(String)",
+          "func_145748_c_()",
+          "func_70300_a(EntityPlayer)",
+          "func_174889_b(EntityPlayer)",
+          "func_174886_c(EntityPlayer)",
+          "func_145839_a(NBTTagCompound)",
+          "func_189515_b(NBTTagCompound)",
+          "writeInventoryToNBT(NBTTagCompound)",
+          "readInventoryFromNBT(NBTTagCompound)",
+          "getStackInSlotOnClosing(int)",
+          "func_174887_a_(int)",
+          "func_174885_b(int, int)",
+          "func_174890_g()",
+          "func_191420_l()"
+        ],
+        "slimeknights.mantle.typesafe.config.Config": [],
+        "slimeknights.mantle.typesafe.config.ConfigBeanFactory": [
+          "create(Config, Class<T>)"
+        ],
+        "slimeknights.mantle.typesafe.config.ConfigException": [
+          "origin()"
+        ],
+        "slimeknights.mantle.typesafe.config.ConfigFactory": [
+          "load(String)",
+          "load(ClassLoader, String)",
+          "load(String, ConfigParseOptions, ConfigResolveOptions)",
+          "load(ClassLoader, String, ConfigParseOptions, ConfigResolveOptions)",
+          "load(Config)",
+          "load(ClassLoader, Config)",
+          "load(Config, ConfigResolveOptions)",
+          "load(ClassLoader, Config, ConfigResolveOptions)",
+          "load()",
+          "load(ConfigParseOptions)",
+          "load(final ClassLoader)",
+          "load(ClassLoader, ConfigParseOptions)",
+          "load(ClassLoader, ConfigResolveOptions)",
+          "load(ClassLoader, ConfigParseOptions, ConfigResolveOptions)",
+          "load(ConfigParseOptions, ConfigResolveOptions)",
+          "defaultReference()",
+          "defaultReference(ClassLoader)",
+          "defaultOverrides()",
+          "defaultOverrides(ClassLoader)",
+          "defaultApplication()",
+          "defaultApplication(ClassLoader)",
+          "defaultApplication(ConfigParseOptions)",
+          "invalidateCaches()",
+          "empty()",
+          "empty(String)",
+          "systemProperties()",
+          "systemEnvironment()",
+          "parseProperties(Properties, ConfigParseOptions)",
+          "parseProperties(Properties)",
+          "parseReader(Reader, ConfigParseOptions)",
+          "parseReader(Reader)",
+          "parseURL(URL, ConfigParseOptions)",
+          "parseURL(URL)",
+          "parseFile(File, ConfigParseOptions)",
+          "parseFile(File)",
+          "parseFileAnySyntax(File, ConfigParseOptions)",
+          "parseFileAnySyntax(File)",
+          "parseResources(Class<?>, String, ConfigParseOptions)",
+          "parseResources(Class<?>, String)",
+          "parseResourcesAnySyntax(Class<?>, String, ConfigParseOptions)",
+          "parseResourcesAnySyntax(Class<?>, String)",
+          "parseResources(ClassLoader, String, ConfigParseOptions)",
+          "parseResources(ClassLoader, String)",
+          "parseResourcesAnySyntax(ClassLoader, String, ConfigParseOptions)",
+          "parseResourcesAnySyntax(ClassLoader, String)",
+          "parseResources(String, ConfigParseOptions)",
+          "parseResources(String)",
+          "parseResourcesAnySyntax(String, ConfigParseOptions)",
+          "parseResourcesAnySyntax(String)",
+          "parseString(String, ConfigParseOptions)",
+          "parseString(String)",
+          "parseMap(Map<String, ? extends Object>, String)",
+          "parseMap(Map<String, ? extends Object>)"
+        ],
+        "slimeknights.mantle.typesafe.config.ConfigIncludeContext": [],
+        "slimeknights.mantle.typesafe.config.ConfigIncluder": [],
+        "slimeknights.mantle.typesafe.config.ConfigIncluderClasspath": [],
+        "slimeknights.mantle.typesafe.config.ConfigIncluderFile": [],
+        "slimeknights.mantle.typesafe.config.ConfigIncluderURL": [],
+        "slimeknights.mantle.typesafe.config.ConfigList": [],
+        "slimeknights.mantle.typesafe.config.ConfigLoadingStrategy": [],
+        "slimeknights.mantle.typesafe.config.ConfigMemorySize": [
+          "ofBytes(long)",
+          "toBytes()",
+          "toString()",
+          "equals(Object)",
+          "hashCode()"
+        ],
+        "slimeknights.mantle.typesafe.config.ConfigMergeable": [],
+        "slimeknights.mantle.typesafe.config.ConfigObject": [],
+        "slimeknights.mantle.typesafe.config.ConfigOrigin": [],
+        "slimeknights.mantle.typesafe.config.ConfigOriginFactory": [
+          "newSimple()",
+          "newSimple(String)",
+          "newFile(String)",
+          "newURL(URL)"
+        ],
+        "slimeknights.mantle.typesafe.config.ConfigParseable": [],
+        "slimeknights.mantle.typesafe.config.ConfigParseOptions": [
+          "defaults()",
+          "setSyntax(ConfigSyntax)",
+          "getSyntax()",
+          "setOriginDescription(String)",
+          "getOriginDescription()",
+          "setAllowMissing(boolean)",
+          "getAllowMissing()",
+          "setIncluder(ConfigIncluder)",
+          "prependIncluder(ConfigIncluder)",
+          "appendIncluder(ConfigIncluder)",
+          "getIncluder()",
+          "setClassLoader(ClassLoader)",
+          "getClassLoader()"
+        ],
+        "slimeknights.mantle.typesafe.config.ConfigRenderOptions": [
+          "defaults()",
+          "concise()",
+          "setComments(boolean)",
+          "getComments()",
+          "setOriginComments(boolean)",
+          "getOriginComments()",
+          "setFormatted(boolean)",
+          "getFormatted()",
+          "setJson(boolean)",
+          "getJson()",
+          "toString()"
+        ],
+        "slimeknights.mantle.typesafe.config.ConfigResolveOptions": [
+          "defaults()",
+          "noSystem()",
+          "setUseSystemEnvironment(boolean)",
+          "getUseSystemEnvironment()",
+          "setAllowUnresolved(boolean)",
+          "getAllowUnresolved()"
+        ],
+        "slimeknights.mantle.typesafe.config.ConfigSyntax": [],
+        "slimeknights.mantle.typesafe.config.ConfigUtil": [
+          "quoteString(String)",
+          "joinPath(String...)",
+          "joinPath(List<String>)",
+          "splitPath(String)"
+        ],
+        "slimeknights.mantle.typesafe.config.ConfigValue": [],
+        "slimeknights.mantle.typesafe.config.ConfigValueFactory": [
+          "fromAnyRef(Object, String)",
+          "fromMap(Map<String, ? extends Object>, String)",
+          "fromIterable(Iterable<? extends Object>, String)",
+          "fromAnyRef(Object)",
+          "fromMap(Map<String, ? extends Object>)",
+          "fromIterable(Iterable<? extends Object>)"
+        ],
+        "slimeknights.mantle.typesafe.config.ConfigValueType": [],
+        "slimeknights.mantle.typesafe.config.DefaultConfigLoadingStrategy": [
+          "parseApplicationConfig(ConfigParseOptions)"
+        ],
+        "slimeknights.mantle.typesafe.config.parser.ConfigDocument": [],
+        "slimeknights.mantle.typesafe.config.parser.ConfigDocumentFactory": [
+          "parseReader(Reader, ConfigParseOptions)",
+          "parseReader(Reader)",
+          "parseFile(File, ConfigParseOptions)",
+          "parseFile(File)",
+          "parseString(String, ConfigParseOptions)",
+          "parseString(String)"
+        ],
+        "slimeknights.mantle.typesafe.config.parser.ConfigNode": [],
+        "slimeknights.mantle.util.ImmutableConcatList": [
+          "size()",
+          "isEmpty()",
+          "contains(Object)",
+          "iterator()",
+          "toArray()",
+          "toArray(T[])",
+          "add(E)",
+          "remove(Object)",
+          "containsAll(Collection<?>)",
+          "addAll(Collection<? extends E>)",
+          "addAll(int, Collection<? extends E>)",
+          "removeAll(Collection<?>)",
+          "retainAll(Collection<?>)",
+          "clear()",
+          "get(int)",
+          "set(int, E)",
+          "add(int, E)",
+          "remove(int)",
+          "indexOf(Object)",
+          "lastIndexOf(Object)",
+          "listIterator()",
+          "listIterator(int)",
+          "subList(int, int)"
+        ],
+        "slimeknights.mantle.util.ItemStackList": [
+          "create()",
+          "withSize(int)",
+          "of(ItemStack...)",
+          "of(Collection<ItemStack>)",
+          "of(IInventory)",
+          "hasItem(int)",
+          "setEmpty(int)",
+          "copy(boolean)",
+          "deepCopy(boolean)"
+        ],
+        "slimeknights.mantle.util.JeiPlugin": [
+          "register(IModRegistry)",
+          "onRuntimeAvailable(IJeiRuntime)",
+          "registerItemSubtypes(ISubtypeRegistry)",
+          "registerIngredients(IModIngredientRegistration)"
+        ],
+        "slimeknights.mantle.util.LocUtils": [
+          "makeLocString(String)",
+          "translateRecursive(String, Object...)",
+          "getTooltips(String)",
+          "convertNewlines(String)"
+        ],
+        "slimeknights.mantle.util.RecipeMatch": [
+          "getInputs()",
+          "matches(NonNullList<ItemStack>)",
+          "of(String)",
+          "of(String, int)",
+          "of(String, int, int)",
+          "of(List<ItemStack>)",
+          "of(List<ItemStack>, int)",
+          "of(List<ItemStack>, int, int)",
+          "of(net.minecraft.item.Item)",
+          "of(net.minecraft.item.Item, int)",
+          "of(net.minecraft.item.Item, int, int)",
+          "of(Block)",
+          "of(Block, int)",
+          "of(Block, int, int)",
+          "of(ItemStack)",
+          "of(ItemStack, int)",
+          "of(ItemStack, int, int)",
+          "ofNBT(ItemStack)",
+          "ofNBT(ItemStack, int)",
+          "removeMatch(NonNullList<ItemStack>, RecipeMatch.Match)"
+        ],
+        "slimeknights.mantle.util.RecipeMatchRegistry": [
+          "matches(ItemStack...)",
+          "matches(NonNullList<ItemStack>)",
+          "matches(NonNullList<ItemStack>, int)",
+          "matchesRecursively(NonNullList<ItemStack>)",
+          "addItem(String, int, int)",
+          "addItem(String)",
+          "addItem(Block, int)",
+          "addItem(Item, int, int)",
+          "addItem(ItemStack, int, int)",
+          "addItem(Item)",
+          "addRecipeMatch(RecipeMatch)",
+          "copyItemStackArray(NonNullList<ItemStack>)"
+        ],
+        "slimeknights.mantle.util.SlimeknightException": [],
+        "slimeknights.mantle.util.TagHelper": [
+          "getTagSafe(ItemStack)",
+          "getTagSafe(NBTTagCompound, String)",
+          "getTagListSafe(NBTTagCompound, String, int)"
+        ],
+        "slimeknights.mantle.util.TradeGeneric": [
+          "getInput(Random)",
+          "getInput2(Random)",
+          "getOutput(Random)",
+          "func_190888_a(IMerchant, MerchantRecipeList, Random)"
+        ],
+        "slimeknights.mantle.util.TradeRandom": [
+          "getOutput(Random)",
+          "getInput(Random)"
+        ]
+      },
+      "sampleCount": 209
+    },
+    "1.7.10": {
+      "packages": [
+        "mantle.blocks",
+        "mantle.blocks.abstracts",
+        "mantle.blocks.iface"
+      ],
+      "classes": [
+        "mantle.blocks.abstracts.AdaptiveInventoryLogic",
+        "mantle.blocks.abstracts.ExpandableInventoryLogic",
+        "mantle.blocks.abstracts.InventoryBlock",
+        "mantle.blocks.abstracts.InventoryLogic",
+        "mantle.blocks.abstracts.InventorySlab",
+        "mantle.blocks.abstracts.MultiItemBlock",
+        "mantle.blocks.abstracts.MultiServantLogic",
+        "mantle.blocks.BlockUtils",
+        "mantle.blocks.iface.IActiveLogic",
+        "mantle.blocks.iface.IFacingLogic",
+        "mantle.blocks.iface.IMasterLogic",
+        "mantle.blocks.iface.IMasterNode",
+        "mantle.blocks.iface.IServantLogic",
+        "mantle.blocks.MantleBlock"
+      ],
+      "methods": {
+        "mantle.blocks.abstracts.AdaptiveInventoryLogic": [
+          "adjustInventory(int, boolean)",
+          "getTossDirection()"
+        ],
+        "mantle.blocks.abstracts.ExpandableInventoryLogic": [
+          "func_70301_a(int)",
+          "isStackInSlot(int)",
+          "func_70302_i_()",
+          "getMaxSize()",
+          "func_70297_j_()",
+          "canDropInventorySlot(int)",
+          "func_70299_a(int, ItemStack)",
+          "func_70298_a(int, int)",
+          "func_70300_a(EntityPlayer)",
+          "getGuiContainer(InventoryPlayer, World, int, int, int)",
+          "func_145839_a(NBTTagCompound)",
+          "func_145841_b(NBTTagCompound)",
+          "func_70304_b(int)",
+          "openChest()",
+          "closeChest()",
+          "getDefaultName()",
+          "setInvName(String)",
+          "getInvName()",
+          "isInvNameLocalized()",
+          "cleanInventory()",
+          "func_94041_b(int, ItemStack)"
+        ],
+        "mantle.blocks.abstracts.InventoryBlock": [
+          "createNewTileEntity(World)",
+          "func_149915_a(World, int)",
+          "getGui(World, int, int, int, EntityPlayer)",
+          "getModInstance()",
+          "func_149727_a(World, int, int, int, EntityPlayer, int, float, float, float)",
+          "func_149749_a(World, int, int, int, Block, int)",
+          "func_149660_a(World, int, int, int, int, float, float, float, int)",
+          "func_149689_a(World, int, int, int, EntityLivingBase, ItemStack)",
+          "isActive(IBlockAccess, int, int, int)",
+          "func_149692_a(int)",
+          "getTextureNames()",
+          "getTextureDomain(int)",
+          "func_149651_a(IIconRegister)",
+          "func_149699_a(World, int, int, int, EntityPlayer)"
+        ],
+        "mantle.blocks.abstracts.InventoryLogic": [
+          "func_70301_a(int)",
+          "isStackInSlot(int)",
+          "func_70302_i_()",
+          "func_70297_j_()",
+          "canDropInventorySlot(int)",
+          "func_70299_a(int, ItemStack)",
+          "func_70298_a(int, int)",
+          "func_70300_a(EntityPlayer)",
+          "getGuiContainer(InventoryPlayer, World, int, int, int)",
+          "func_145839_a(NBTTagCompound)",
+          "readInventoryFromNBT(NBTTagCompound)",
+          "func_145841_b(NBTTagCompound)",
+          "writeInventoryToNBT(NBTTagCompound)",
+          "func_70304_b(int)",
+          "openChest()",
+          "closeChest()",
+          "getDefaultName()",
+          "setInvName(String)",
+          "getInvName()",
+          "func_145818_k_()",
+          "isInvNameLocalized()",
+          "func_94041_b(int, ItemStack)",
+          "placeBlock(EntityLivingBase, ItemStack)",
+          "removeBlock()",
+          "getDebugInfo(EntityPlayer)"
+        ],
+        "mantle.blocks.abstracts.InventorySlab": [
+          "func_149686_d()",
+          "func_149662_c()",
+          "func_149646_a(IBlockAccess, int, int, int, int)",
+          "func_149743_a(World, int, int, int, AxisAlignedBB, List, Entity)",
+          "func_149683_g()",
+          "func_149719_a(IBlockAccess, int, int, int)",
+          "func_149660_a(World, int, int, int, int, float, float, float, int)",
+          "func_149692_a(int)"
+        ],
+        "mantle.blocks.abstracts.MultiItemBlock": [
+          "setSpecialIndex(int, int)",
+          "func_77647_b(int)",
+          "func_77667_c(ItemStack)"
+        ],
+        "mantle.blocks.abstracts.MultiServantLogic": [
+          "canUpdate()",
+          "getHasMaster()",
+          "hasValidMaster()",
+          "getMasterPosition()",
+          "overrideMaster(int, int, int)",
+          "removeMaster()",
+          "setPotentialMaster(IMasterLogic, World, int, int, int)",
+          "verifyMaster(IMasterLogic, int, int, int)",
+          "verifyMaster(IMasterLogic, World, int, int, int)",
+          "invalidateMaster(IMasterLogic, World, int, int, int)",
+          "notifyMasterOfChange()",
+          "readCustomNBT(NBTTagCompound)",
+          "writeCustomNBT(NBTTagCompound)",
+          "func_145839_a(NBTTagCompound)",
+          "func_145841_b(NBTTagCompound)",
+          "func_145844_m()",
+          "onDataPacket(NetworkManager, S35PacketUpdateTileEntity)",
+          "getDebugInfo(EntityPlayer)",
+          "getWorld()",
+          "setMaster(int, int, int)"
+        ],
+        "mantle.blocks.BlockUtils": [
+          "getBlockFromItem(Item)",
+          "getBlockFromItemStack(ItemStack)",
+          "getUniqueName(Block)",
+          "getBlockFromUniqueName(String)"
+        ],
+        "mantle.blocks.iface.IActiveLogic": [],
+        "mantle.blocks.iface.IFacingLogic": [],
+        "mantle.blocks.iface.IMasterLogic": [],
+        "mantle.blocks.iface.IMasterNode": [],
+        "mantle.blocks.iface.IServantLogic": [],
+        "mantle.blocks.MantleBlock": [
+          "func_149699_a(World, int, int, int, EntityPlayer)"
+        ]
+      },
+      "sampleCount": 14
+    }
+  },
+  "classCount": 209,
+  "methodCount": 968
+}

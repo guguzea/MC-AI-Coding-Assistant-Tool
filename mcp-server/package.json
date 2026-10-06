@@ -1,11 +1,35 @@
 {
   "name": "mc-ai-coding-assistant-tool",
-  "version": "0.1.0",
-  "description": "MC AI Coding Assistant Tool — 本地 stdio MCP（Forge/Fabric/NeoForge）",
+  "version": "2.0.0",
+  "description": "MC AI Coding Assistant — 本地 stdio MCP（Forge/Fabric/NeoForge）。npm 包只含代码，data 需从 GitHub Release 获取",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "minecraft",
+    "modding",
+    "forge",
+    "fabric",
+    "neoforge",
+    "cursor",
+    "claude-code"
+  ],
+  "homepage": "https://github.com/guguzea/MC-AI-Coding-Assistant-Tool#readme",
+  "bugs": {
+    "url": "https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guguzea/MC-AI-Coding-Assistant-Tool.git",
+    "directory": "mcp-server"
+  },
+  "license": "MIT",
+  "author": "guzi",
+  "mcpName": "io.github.guguzea/mc-ai-coding-assistant-tool",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "mc-skill": "./dist/cli.js"
+    "mc-skill": "./dist/cli.js",
+    "mc-skill-scripts": "./bin/mc-skill-scripts.mjs"
   },
   "scripts": {
     "build": "tsc",
@@ -13,9 +37,12 @@
     "dev": "tsc --watch",
     "build:vanilla-registries": "npm run build && node scripts/build-vanilla-registries.mjs",
     "fetch:vanilla-registries": "npm run build && node scripts/fetch-vanilla-registries.mjs",
-    "test": "npm run build && node test-core.mjs && node test-scripts.mjs && node test-audit-data.mjs && node test-wave-bcd.mjs && node test-localize.mjs && node test-update.mjs && node test-cli.mjs && node --test scripts/_lib/pipeline-helpers.test.mjs scripts/_lib/build-yarn-mappings.test.mjs scripts/_lib/build-yarn-sqlite.test.mjs scripts/_lib/parse-tiny.test.mjs scripts/_lib/import-legacy.test.mjs scripts/_lib/ac-cross-gethealth.test.mjs && node test-mcp.mjs && node scripts/assert-no-yarn-json-slurp.mjs",
+    "test": "node scripts/assert-scripts-parse.mjs && node scripts/assert-powershell.mjs && node scripts/assert-sync-normalizers.mjs && node scripts/assert-java-spawn-cwd.mjs && npm run build && node test-core.mjs && node test-checkdeps.mjs && node test-scripts.mjs && node test-audit-data.mjs && node test-wave-bcd.mjs && node test-localize.mjs && node test-update.mjs && node test-cli-parse.mjs && node test-w3-low.mjs && node test-cli.mjs && node --test scripts/_lib/pipeline-helpers.test.mjs scripts/_lib/thin-docs-wiki.test.mjs scripts/_lib/build-yarn-mappings.test.mjs scripts/_lib/repair-yarn-named.test.mjs scripts/_lib/build-yarn-sqlite.test.mjs scripts/_lib/parse-tiny.test.mjs scripts/_lib/parse-mojang-proguard.test.mjs scripts/_lib/import-legacy.test.mjs scripts/_lib/ac-cross-gethealth.test.mjs scripts/_lib/bedrock-corpus.test.mjs scripts/_lib/test-helpers.mjs && node test-semantic.mjs && node test-decompile.mjs && node test-deep-mixin.mjs && node test-loader-api.mjs && node test-platform-pack.mjs && node test-assistant-gaps.mjs && node test-mcp.mjs && node test-audit-resources.mjs && node test-analyze-build-log.mjs && node scripts/_lib/build-yarn-mappings.mjs verify-all && node scripts/assert-yarn-named-integrity.mjs --selftest && node scripts/assert-yarn-named-integrity.mjs && node scripts/assert-config-platform-face.mjs --selftest && node scripts/assert-config-platform-face.mjs && node scripts/assert-bedrock-script-api-pin.mjs --selftest && node scripts/assert-bedrock-script-api-pin.mjs && node scripts/assert-lib-census-counts.mjs --selftest && node scripts/assert-lib-census-counts.mjs && node scripts/assert-qsl-verified-sync.mjs --selftest && node scripts/assert-qsl-verified-sync.mjs && node scripts/assert-glossary-mojmap-face.mjs --selftest && node scripts/assert-glossary-mojmap-face.mjs && node scripts/assert-rule-internal-refs.mjs --selftest && node scripts/assert-rule-internal-refs.mjs && node scripts/assert-skill-skeleton-census.mjs --selftest && node scripts/assert-skill-skeleton-census.mjs && node scripts/assert-workflow-hitl.mjs --selftest && node scripts/assert-workflow-hitl.mjs && node scripts/assert-javadoc-index-parity.mjs --selftest && node scripts/assert-javadoc-index-parity.mjs && node scripts/assert-w55-hygiene-rulings.mjs --selftest && node scripts/assert-w55-hygiene-rulings.mjs && node scripts/assert-rule-java-shapes.mjs --selftest && node scripts/assert-rule-java-shapes.mjs && node scripts/assert-script-write-guard.mjs --selftest && node scripts/assert-script-write-guard.mjs && node scripts/assert-no-yarn-json-slurp.mjs && node scripts/assert-doc-cache-bounds.mjs && node scripts/lint-skill-verified-api.mjs && node scripts/assert-scaffold-wrappers.mjs && node scripts/assert-no-invalid-api-shapes.mjs && node scripts/assert-pack-meta-coverage.mjs && node scripts/assert-fabric-transcludes.mjs && node scripts/assert-skill-mirrors.mjs && node scripts/assert-test-harness.mjs && node scripts/assert-cli-quick.mjs",
     "test:core": "npm run build && node test-core.mjs",
-    "test:cli": "npm run build && node test-cli.mjs",
+    "test:cli": "npm run build && node test-cli-parse.mjs && node test-cli.mjs",
+    "test:cli:quick": "npm run build && node scripts/assert-cli-quick.mjs",
+    "test:cli:full": "npm run build && node scripts/assert-cli-full.mjs",
+    "test:w3": "npm run build && node test-w3-low.mjs",
     "test:update": "npm run build && node test-update.mjs",
     "test:scripts": "node test-scripts.mjs",
     "test:audit": "node test-audit-data.mjs",
@@ -25,12 +52,31 @@
     "audit:data:neoforge": "node scripts/audit-data-consistency.mjs --platform=neoforge",
     "audit:data:fail-on-error": "node scripts/audit-data-consistency.mjs --platform=all",
     "build:yarn-sqlite": "node scripts/_lib/build-yarn-sqlite.mjs --all",
+    "build:yarn-named": "node scripts/_lib/build-yarn-mappings.mjs repair-named-v2 --all",
+    "community:index": "node scripts/build-community-index.mjs --write",
+    "build:semantic-index": "npm run build && node scripts/_lib/build-semantic-index.mjs",
+    "fetch:embedding-model": "node scripts/fetch-embedding-model.mjs",
+    "fetch:quilt-docs": "node scripts/fetch-quilt-docs.js --version=all",
+    "repair:quilt-indexes": "node scripts/repair-quilt-indexes.js --version=all",
+    "audit:quilt-indexes": "node scripts/repair-quilt-indexes.js --audit --version=all",
+    "fetch:bedrock-docs": "node scripts/fetch-bedrock-docs.js",
+    "test:semantic": "npm run build && node test-semantic.mjs",
     "assert:no-yarn-slurp": "node scripts/assert-no-yarn-json-slurp.mjs",
-    "smoke:release": "node scripts/release-smoke.mjs"
+    "smoke:release": "node scripts/release-smoke.mjs",
+    "test:decompile": "npm run build && node test-decompile.mjs",
+    "test:deep-mixin": "npm run build && node test-deep-mixin.mjs",
+    "test:mdk-npm-form": "tsc --outDir ../temp/_b06dist && node test-mdk-npm-form.mjs",
+    "postinstall": "node scripts/postinstall.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@xenova/transformers": "^2.17.2",
+    "java-parser": "^3.0.1",
+    "onnxruntime-node": "^1.14.0",
     "zod": "^3.23.8"
+  },
+  "overrides": {
+    "sharp": "^0.33.5"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -43,6 +89,8 @@
   "files": [
     "dist",
     "README.md",
-    "package.json"
+    "LICENSE",
+    "package.json",
+    "scripts/postinstall.mjs"
   ]
 }

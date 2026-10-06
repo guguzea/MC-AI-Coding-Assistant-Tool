@@ -4,7 +4,11 @@
 
 ## Capability 系统
 
-### Forge / NeoForge
+### Forge
+
+CLI 核实范围：`query_loader_api --platform=forge` 在 1.17.1 与 1.20.1 两档都只给
+`ICapabilityProvider` 两个成员 —— `getCapability(Capability<T>, Direction)`（抽象）与
+`getCapability(Capability<T>)`（default），**没有任何类型参数**。
 
 ```java
 public interface IMyCapability {
@@ -18,7 +22,8 @@ public static void attachCapability(AttachCapabilitiesEvent<Entity> event) {
     if (event.getObject() instanceof Player player) {
         event.addCapability(
             new ResourceLocation(MOD_ID, "my_capability"),
-            new ICapabilityProvider<>() {
+            // ICapabilityProvider 是非泛型接口，写尖括号编译不过
+            new ICapabilityProvider() {
                 private final IMyCapability instance = new MyCapabilityImpl();
                 private final LazyOptional<IMyCapability> opt = LazyOptional.of(() -> instance);
 
@@ -37,17 +42,42 @@ player.getCapability(MY_CAPABILITY).ifPresent(cap -> {
 });
 ```
 
-### Fabric（使用附加组件 API）
+### NeoForge（20.4 / 1.20.4 起，含 1.21.1 与 26.1）
+
+上面那套「往事件里 `addCapability`」在 NeoForge **不成立**：`query_loader_api --platform=neoforge
+--minecraftVersion=1.20.4 / 1.21.1 --className=AttachCapabilitiesEvent` 都是 `found:false`，
+而 `ICapabilityProvider` 换成了带两个类型参数的 `T getCapability(O object, C context)`，
+注册改走 `RegisterCapabilitiesEvent`。
 
 ```java
-// Fabric 没有内置 Capability，但可以用附加组件 API 模拟
-@AutoRegister
-public class MyAttachmentType implements AttachmentType<MyAttachmentData> {
-    // Fabric 1.20.1 使用 EntityAttributeModifierEvent + EntityAttachmentsComponent
+// 以下两条签名逐字来自
+// query_loader_api --platform=neoforge --minecraftVersion=1.21.1 --className=RegisterCapabilitiesEvent
+//   void registerEntity(EntityCapability<T,C>, EntityType<E>, ICapabilityProvider<? super E,C,T>)
+//   void registerBlockEntity(BlockCapability<T,C>, BlockEntityType<BE>, ICapabilityProvider<? super BE,C,T>)
+@SubscribeEvent
+public static void registerCaps(RegisterCapabilitiesEvent event) {
+    event.registerEntity(MY_DATA_CAP, EntityType.PLAYER, (player, context) -> player.myData);
 }
+```
 
-// 或者使用 Fabric API
-import net.fabricmc.fabric.api.entity.PlayerEntityAttachmentType;
+读取侧的 `getCapability(...)` 调用形态本档未逐签名核实，写代码前先跑一次
+`query_loader_api --platform=neoforge`（`found:false` 时改用 `search_neoforge_docs` 该版页面）。
+
+
+### Fabric（没有内置 Capability / Attachment）
+
+Fabric API 在 1.20.1 没有内置 Capability/Attachment 系统，**也没有**官方命名的「attachment API」。
+本页旧文本里的 `@AutoRegister`、`AttachmentType<MyAttachmentData>`、以及注释里的
+`EntityAttributeModifierEvent` + `EntityAttachmentsComponent` 都是编造名（出处：
+`EntityAttributeModifierEvent` 在 NeoForge 20.4.251 merged jar 同样 javap 查无，2026-10-06；
+`EntityAttachmentsComponent` 任何构件无出处）——勿照抄。
+
+实务上用第三方附加组件库，如 **CCA**（库源稿：`knowledge/libs/fabric-only/mc-cca/SKILL.md`，
+Fabric 专属，禁止当 Forge 教程）。
+
+```java
+// TODO(未核实)：CCA 等第三方库的类名与方法签名不在本档语料/构件覆盖内，
+// 写依赖与代码前先按库源稿读坐标，再用用户自备 jar 走 ingest_loader_api + query_loader_api 逐签名核实。
 ```
 
 ---
@@ -58,10 +88,10 @@ import net.fabricmc.fabric.api.entity.PlayerEntityAttachmentType;
 
 ```java
 public static final DeferredRegister<Block> BLOCKS =
-    DeferredRegister.create(NeoForgeRegistries.BLOCKS, MOD_ID);
+    DeferredRegister.create(Registries.BLOCK, MOD_ID);
 
 public static final DeferredRegister<Item> ITEMS =
-    DeferredRegister.create(NeoForgeRegistries.ITEMS, MOD_ID);
+    DeferredRegister.create(Registries.ITEM, MOD_ID);
 
 public static final DeferredHolder<Block, Block> MY_BLOCK =
     BLOCKS.register("my_block", () -> new Block(...));
@@ -82,7 +112,7 @@ public static void init(IEventBus modEventBus) {
 public static final Item MY_ITEM = Registry.register(
     Registries.ITEM,
     new Identifier(MOD_ID, "my_item"),
-    new Item(new Item.Properties().durability(100))
+    new Item(new Item.Settings().maxDamage(100))
 );
 
 public static final Block MY_BLOCK = Registry.register(
@@ -93,7 +123,7 @@ public static final Block MY_BLOCK = Registry.register(
 
 // BlockItem 需要单独注册
 Registry.register(Registries.ITEM, new Identifier(MOD_ID, "my_block"),
-    new BlockItem(MY_BLOCK, new Item.Properties()));
+    new BlockItem(MY_BLOCK, new Item.Settings()));
 ```
 
 ---
@@ -129,27 +159,17 @@ ServerTickEvents.END_SERVER_TICK.register(server -> { ... });
 
 ### Forge / NeoForge
 
-```java
-// 消息类
-public class MyMessage implements IMessage {
-    private int data;
-    public MyMessage(int data) { this.data = data; }
-    public MyMessage(FriendlyByteBuf buf) { this.data = buf.readInt(); }
-    @Override public void toBytes(FriendlyByteBuf buf) { buf.writeInt(data); }
-    @Override public void fromBytes(FriendlyByteBuf buf) { data = buf.readInt(); }
-}
+Forge 1.17–1.20 仍用 `SimpleChannel`。NeoForge **1.21.1 起不要抄下面这段**（loader-api 未收录 `SimpleChannel`；官方是 Payload）。见 `neoforge/<ver>/.cursor/rules/06-networking.mdc`。
 
-// 注册
+```java
+// Forge SimpleChannel（不要当 NeoForge 1.21+ 正文）
 SimpleChannel channel = NetworkRegistry.newSimpleChannel(id);
 channel.registerMessage(id++, MyMessage.class,
     MyMessage::toBytes, MyMessage::new, (msg, ctx) -> {
         ctx.enqueueWork(() -> { /* 处理 */ });
         ctx.setPacketHandled(true);
     });
-
-// 发送
 channel.sendToServer(new MyMessage(42));
-channel.send(PacketDistributor.PLAYER.with(() -> player), new MyMessage(42));
 ```
 
 ### Fabric

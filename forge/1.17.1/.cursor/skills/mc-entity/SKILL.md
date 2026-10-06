@@ -4,7 +4,7 @@ description: Minecraft Forge 实体开发。创建生物、实体属性、AI 目
 platform: forge
 version: "1.17.1"
 dependencies: []
-mappings: parchment
+mappings: official
 ---
 
 # 实体开发（Forge 1.17.1）
@@ -14,7 +14,7 @@ mappings: parchment
 ```java
 // 注册 EntityType（参见 mc-registry Skill）
 public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
-    DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
+    DeferredRegister.create(ForgeRegistries.ENTITIES, MOD_ID);
 
 public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPES.register("my_entity",
     () -> EntityType.Builder.of(MyEntity::new, MobCategory.CREATURE)
@@ -32,7 +32,7 @@ ENTITY_TYPES.register(modEventBus);
 ## 实体类基础结构
 
 ```java
-public class MyEntity extends LivingEntity {
+public class MyEntity extends Mob {
     protected MyEntity(EntityType<? extends MyEntity> type, Level level) {
         super(type, level);
         this.noPhysics = true;
@@ -48,15 +48,11 @@ public class MyEntity extends LivingEntity {
         this.targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
-    @Override
-    protected void registerAttributes() {
-        super.registerAttributes();
-        // 注册实体属性（生命值、移动速度、攻击伤害等）
-        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0);
-        this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.3);
-        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(3.0);
-        // 自定义属性
-        this.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(0.5);
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+            .add(Attributes.MAX_HEALTH, 20.0D)
+            .add(Attributes.MOVEMENT_SPEED, 0.3D)
+            .add(Attributes.ATTACK_DAMAGE, 3.0D);
     }
 
     @Override
@@ -96,8 +92,7 @@ public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityMod
     public MyEntityRenderer(EntityRendererProvider.Context context) {
         super(context, new MyEntityModel<>(context.bakeLayer(MyEntityModel.LAYER_LOCATION)), 0.5 f);
         // 添加层（如 ItemInHandLayer）
-        this.addLayer(new ItemInHandLayer<>(this,
-            context.getItemRenderer(), context.getBlockRenderer()));
+        this.addLayer(new ItemInHandLayer<>(this));
     }
 
     @Override
@@ -118,7 +113,7 @@ IF 自定义 Biped 模型
 
 IF 自定义任意模型
   → EntityModel + LayerDefinition + bakeLayer()
-  → 通过 EntityRenderersEvent.RegisterLayerDefinitions 注册 ModelLayer
+  → 通过 EntityRenderersEvent.RegisterLayerDefinitions 注册 ModelLayerLocation
 ```
 
 ## 实体数据同步（服务端 ↔ 客户端）
