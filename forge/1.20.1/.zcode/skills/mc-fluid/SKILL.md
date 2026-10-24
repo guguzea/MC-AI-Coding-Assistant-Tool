@@ -26,9 +26,9 @@ IF 需要流动、填装、无限水源
 ```java
 public static final ForgeFlowingFluid.Properties FLUID_PROPERTIES =
     new ForgeFlowingFluid.Properties(
-        MY_FLUID_TYPE,     // source fluid type
-        MY_FLUID,          // flowing fluid
-        MY_FLUID_SOURCE    // source fluid
+        MY_FLUID_TYPE,     // fluidType
+        MY_FLUID_SOURCE,   // still（静止/源）—— 官方 sources 实证形参序为 (fluidType, still, flowing)
+        MY_FLUID           // flowing（流动）
     )
         .bucket(() -> MY_BUCKET.get())
         .block(() -> MY_FLUID_BLOCK.get());
@@ -80,7 +80,7 @@ public static final RegistryObject<LiquidBlock> MY_FLUID_BLOCK =
             BlockBehaviour.Properties.of().mapColor(MapColor.WATER)
                 .noCollision()
                 .strength(100.0f)
-                .noDrops()
+                .noLootTable()   // 1.20.1 构件 javap：Properties 上是 noLootTable()（noDrops() 已删）
         )
     );
 ```
@@ -118,7 +118,7 @@ new FluidType(Properties.create()
     .lightLevel(0)             // 0-15，影响水下光照
     .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
     .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
-    // 构件 javap 实证 2026-10-06：本档 net.minecraftforge.common.SoundActions 只有 BUCKET_FILL / BUCKET_EMPTY / FLUID_VAPORIZE 三个常量（无 STEP），SoundEvents 无 WATER_STEP
+    // 构件 javap 实证：本档 net.minecraftforge.common.SoundActions 只有 BUCKET_FILL / BUCKET_EMPTY / FLUID_VAPORIZE 三个常量（无 STEP），SoundEvents 无 WATER_STEP
     .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)   // 可选
     .descriptionId("fluid." + MOD_ID + ".my_fluid")           // 可选
 )

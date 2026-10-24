@@ -10,7 +10,7 @@ import {
   networkFailureNextSteps,
   type FetchFn,
 } from "./http.js";
-import { gitDescribeVsRemote, isNewer, looksLikePrereleaseTag } from "./semver.js";
+import { gitDescribeVsRemote, isDataRefreshOf, isNewer, looksLikePrereleaseTag } from "./semver.js";
 
 export type { FetchFn } from "./http.js";
 
@@ -144,12 +144,21 @@ async function parseGithubResponse(res: Response): Promise<FetchReleaseResult> {
       ),
     };
   }
-  if (Array.isArray(json) || !json || typeof json !== "object" || typeof (json as GhRelease).tag_name !== "string") {
+  // P2-R3-1/C3：单 Release 路径必须与列表路径同形校验 —— 消费者（update/index.ts:84 的 pickDataAssets）
+  // 会解引用 .assets。畸形 200 体（有 tag_name 无 assets）此前放行，导致 pickDataAssets 内
+  // release.assets.find 抛 TypeError（非结构化信封）。
+  if (
+    Array.isArray(json) ||
+    !json ||
+    typeof json !== "object" ||
+    typeof (json as GhRelease).tag_name !== "string" ||
+    !Array.isArray((json as GhRelease).assets)
+  ) {
     return {
       ok: false,
       action: actionable(
         "UPDATE_CHECK_FAILED",
-        "GitHub 响应无法解析为单个 release（数组或缺少 tag_name）",
+        "GitHub 响应无法解析为单个 release（数组，或缺少 tag_name / assets 数组）",
         ["改用 releases 列表接口", "检查代理/镜像是否改写了 JSON"],
         ["mc_skill_update"],
       ),
@@ -392,7 +401,12 @@ export function dataNeedsUpdate(
   const vs = gitDescribeVsRemote(gitDescribe, remoteTag);
   if (vs === "ahead" || vs === "equal") return false;
   if (!localTag) return true;
-  if (localTag !== remoteTag) return isNewer(remoteTag, localTag);
+  if (localTag !== remoteTag) {
+    // data-refresh 特判（审查 mcp-ops F-1）：`compareSemver("V1.0.4-data-refresh","V1.0.4") = -1`
+    // ⇒ 不加这一条，data 侧永远判「不需要更新」，用户拿不到数据更新且无报错。见 isDataRefreshOf 注释。
+    if (isDataRefreshOf(localTag, remoteTag)) return true;
+    return isNewer(remoteTag, localTag);
+  }
   if (localAsset && localAsset !== remoteAsset) return true;
   return false;
 }

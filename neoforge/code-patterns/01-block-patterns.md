@@ -11,7 +11,7 @@
 ```java
 // DeferredRegister 方式（官方推荐）
 public static final DeferredRegister<Block> BLOCKS =
-    DeferredRegister.create(NeoForgeRegistries.BLOCKS, MOD_ID);
+    DeferredRegister.create(Registries.BLOCK, MOD_ID);   // 构件实测：NeoForgeRegistries 无 BLOCKS，真名是 vanilla 的 Registries.BLOCK
 
 public static final DeferredHolder<Block, Block> STONE_BLOCK = BLOCKS.register("stone_block",
     () -> new Block(BlockBehaviour.Properties.of()
@@ -22,7 +22,7 @@ public static final DeferredHolder<Block, Block> STONE_BLOCK = BLOCKS.register("
 );
 
 // ItemBlock
-// 1.20.4 实测（出处：neoforge-20.4.251-merged.jar javap 2026-10-06）：
+// 1.20.4 实测（出处：neoforge-20.4.251-merged.jar javap）：
 //   Item$Properties 没有 tab() 方法，CreativeModeTab 也没有 TAB_* 常量（旧写法编译不过）。
 //   创造模式入口改订阅 BuildCreativeModeTabContentsEvent（该类在 NeoForge 侧存在，见下）。
 public static final DeferredHolder<Item, Item> STONE_BLOCK_ITEM = ITEMS.register("stone_block",

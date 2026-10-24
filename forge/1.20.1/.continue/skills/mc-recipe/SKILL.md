@@ -97,7 +97,7 @@ public class MyRecipeSerializer implements RecipeSerializer<MyRecipe> {
 
     @Override
     public MyRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buf) {
-        Ingredient input = Ingredient.fromNetwork(buf);   // javap 实证 2026-10-05：本档 Ingredient 无 STREAM_CODEC（该字段 1.20.5+ 才有）；网络工厂 = fromNetwork(FriendlyByteBuf)
+        Ingredient input = Ingredient.fromNetwork(buf);   // javap 实证：本档 Ingredient 无 STREAM_CODEC（该字段 1.20.5+ 才有）；网络工厂 = fromNetwork(FriendlyByteBuf)
         ItemStack output = buf.readItem();
         int time = buf.readInt();
         return new MyRecipe(id, input, output, time);
@@ -145,10 +145,11 @@ public class MyMod {
 > 注意：官方文档未覆盖自定义 Serializer 的 DataGen 流程，以下方案基于社区最佳实践。
 
 ```java
+// 本档构件核实（javap @ forge-1.20.1-47.4.0_mapped_official_1.20.1）：
+//   RecipeProvider 只有单参构造 public RecipeProvider(PackOutput) —— 没有 (PackOutput, …) 重载。
 public class MyRecipeProvider extends RecipeProvider {
-    public MyRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries,
-                            CompletableFuture<HolderLookup.Provider> builtins) {
-        super(output, registries);
+    public MyRecipeProvider(PackOutput output) {
+        super(output);
     }
 
     @Override
@@ -190,17 +191,20 @@ public class MyFinishedRecipe implements FinishedRecipe {
         json.addProperty("processingTime", time);
     }
 
+    // 1.20.1 实测（构件 javap net/minecraft/data/recipes/FinishedRecipe）：
+    //   getId() / getType() / getAdvancementId() / serializeAdvancement()（无参、返回 JsonObject）
+    //   本档**没有** id() / type() / advancement() / serializeAdvancement(JsonObject) —— 那是 1.21 世代的成员名
     @Override
-    public ResourceLocation id() { return id; }
+    public ResourceLocation getId() { return id; }
 
     @Override
-    public RecipeSerializer<?> type() { return MyRecipeSerializer.INSTANCE; }
+    public RecipeSerializer<?> getType() { return MyRecipeSerializer.INSTANCE; }
 
     @Override
-    public JsonObject advancement() { return null; }
+    public ResourceLocation getAdvancementId() { return null; }
 
     @Override
-    public void serializeAdvancement(JsonObject advancement) {}
+    public JsonObject serializeAdvancement() { return null; }
 }
 ```
 

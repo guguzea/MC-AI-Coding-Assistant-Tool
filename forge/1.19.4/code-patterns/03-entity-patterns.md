@@ -7,8 +7,7 @@
 
 > **1.19.4 关键差异**：
 > 1. 注册表常量是 `ForgeRegistries.ENTITY_TYPES`（1.18.2 档写作 `ForgeRegistries.ENTITIES`，改名在 1.19；两个名字都不可照抄邻档）。
-> 2. 有 AI Goal 的生物必须 `extends Mob`——`registerGoals()` / `goalSelector` / `createMobAttributes()` 都在 `Mob` 上；
->    邻档 1.18.2:24 与 1.20.1:19 写成 `extends LivingEntity` 却又重写 `registerGoals()`，在 1.19.4 索引里 `LivingEntity` 无 `registerGoals()`（`Mob#registerGoals` FOUND）。
+> 2. 有 AI Goal 的生物必须 `extends Mob`（1.17+ 的写法是 `extends PathfinderMob`，它继承 `Mob`）——`registerGoals()` / `goalSelector` / `createMobAttributes()` 都在 `Mob` 上；`LivingEntity` 没有 `registerGoals()`（`Mob#registerGoals` FOUND）。
 
 ## 基础生物实体
 
@@ -27,7 +26,7 @@ public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPE
 );
 
 // 实体类
-public class MyEntity extends Mob {
+public class MyEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_HEALTH =
         SynchedEntityData.defineId(MyEntity.class, EntityDataSerializers.INT);
 
@@ -134,8 +133,8 @@ public class MyHumanoidRenderer extends HumanoidMobRenderer<MyEntity, MyEntityMo
         // ⚠️ 1.19.4 起索引都是 4 参数：(RenderLayerParent, HumanoidModel, HumanoidModel, ModelManager)
         //    （1.18.2 才是 3 参；1.20.1/1.20.4 档的 3 参写法已按此修正）
         this.addLayer(new HumanoidArmorLayer<>(this,
-            new MyEntityModel<>(context.bakeLayer(INNER_ARMOR)),
-            new MyEntityModel<>(context.bakeLayer(OUTER_ARMOR)),
+            new MyEntityModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
+            new MyEntityModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),
             context.getModelManager()));
     }
 }
@@ -178,6 +177,6 @@ public static AttributeSupplier.Builder createAttributes() {
 ```
 
 > 1.20.1 档 `03-entity-patterns.md:126-128` 用的
-> `this.getAttribute(ATTRIBUTES.get("extra_health")).ifPresent(attr -> this.getAttributeMap().registerAttribute(attr))`
+> 属性在实体的 `createAttributes()` 里注册（见上）。**没有** `getAttributeMap()` / `AttributeMap#registerAttribute`——1.19.4 构件 javap 实测。
 > 不是 1.19.4 的注册路径（`ForgeRegistries.ATTRIBUTES` 里没有按字符串取值的 API），
 > 本档按 `04-entity.mdc:30` / `knowledge/antipatterns/entity.md:36-48` 的 `EntityAttributeCreationEvent` 写法。

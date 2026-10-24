@@ -29,7 +29,7 @@
 |----|------|----------------|----------|
 | **Rules** | 写代码时的平台约束 | 打开对应模组工程 / 读 `AGENTS.md` | `forge\|fabric\|neoforge\|quilt\|liteloader\|rift\|modloader/<ver>/` 或扁平 `bedrock/` |
 | **Skills** | 斜杠命令 / Skill 面板里的任务手册 | IDE **扫描** `技能名/SKILL.md` | 用户全局或**模组项目**根，不是本仓库根 |
-| **MCP 工具** | 运行时查询文档 / API / 映射 / 诊断（**86** 个工具） | 宿主拉起 **stdio** 子进程 `node dist/index.js` | 各 IDE 自己的 MCP 配置文件 |
+| **MCP 工具** | 运行时查询文档 / API / 映射 / 诊断（**89** 个工具） | 宿主拉起 **stdio** 子进程 `node dist/index.js` | 各 IDE 自己的 MCP 配置文件 |
 
 本仓库 `mcp-server/` 提供的是 **本地 stdio MCP**，不是 HTTP/SSE 远程服务。配置里必须是 `command` + `args`（或等价的 command 数组），**不要**写成 `url`。
 
@@ -40,7 +40,7 @@
 ## 目标
 
 1. 编译本仓库的本地 MCP Server。
-2. 按**当前宿主**生成并合并 MCP 配置，使 Agent 能调用 **86** 个工具。
+2. 按**当前宿主**生成并合并 MCP 配置，使 Agent 能调用 **89** 个工具。
 3. （可选）按 Step 6 把平台 Skill 装到用户全局目录或**模组项目**（不要装进 `MC_skill` 仓库根）。
 
 工具覆盖：
@@ -112,13 +112,14 @@ for (const f of process.argv.slice(1)) {
 | 工作区 `.trae/` 或 Trae 设置里的 MCP | Trae |
 | `opencode.json` / `.opencode/` | OpenCode |
 | `~/.codex/config.toml` 或 Codex CLI | Codex |
+| `~/.dsh/` 存在，或工具名形如 `mcp__<server>__<tool>` | DSH（DeepSeek Harness） |
 | Windsurf / Codeium | Windsurf |
 | Cline / Roo 侧栏 | Cline / Roo |
 | 没有 MCP 面板、只有终端 | 走 CLI 兜底 |
 
 **配置写到哪里：**
 
-- **推荐默认：用户级 / 全局**，这样打开任意模组工程都能用这 86 个工具。`args` 与 `MC_SKILL_DATA` 仍指向 **本仓库**（`MC_skill`），不要改成模组工程路径。
+- **推荐默认：用户级 / 全局**，这样打开任意模组工程都能用这 89 个工具。`args` 与 `MC_SKILL_DATA` 仍指向 **本仓库**（`MC_skill`），不要改成模组工程路径。
 - **项目级**（`.mcp.json`、`.cursor/mcp.json`、`.trae/mcp.json` 等）只在用户明确要求「只给这个仓库用」时写。
 - **不要**把带本机绝对路径的 MCP 配置提交进 `MC_skill` 仓库。
 - 用户的**模组工程**可以放项目级 MCP（路径仍指向本仓库的 `dist/index.js` 与 `data/`）。
@@ -162,8 +163,8 @@ npm run build:yarn-sqlite
 
 ```bash
 cd mcp-server
-node dist/cli.js --version                      # 应打印版本号（当前 package.json = 1.0.4）
-node dist/cli.js list-tools --names-only        # 应回 86 个工具名
+node dist/cli.js --version                      # 应打印版本号（当前 package.json = 2.0.0）
+node dist/cli.js list-tools --names-only        # 应回 89 个工具名
 node dist/cli.js activate_platform_pack --action=list   # 应回本机已建档的平台 / 版本
 node dist/cli.js diagnose_data_paths            # 各平台应为 found；empty / not_found = MC_SKILL_DATA 没指对
 ```
@@ -174,7 +175,7 @@ node dist/cli.js diagnose_data_paths            # 各平台应为 found；empty 
 - Yarn 查询依赖 `data/fabric_*/mappings/yarn-mappings.sqlite`（由 `build:yarn-sqlite` 生成）。
 - 运行时 **禁止** 全量加载 `yarn-mappings.json`（体积过大，易 OOM）。
 - 可选：`set MC_SKILL_DATA=<data 绝对路径>` 后 `npm run audit:data`。有 `ERROR` 时不要宣称数据包可用。
-- 常用脚本速查（33 条全表见 `mcp-server/package.json`，逐条说明见根 `README.md`「安装后验收与 npm 脚本速查」）：`npm test`（全量门链）/ `test:core` / `test:cli` / `test:cli:quick` / `test:cli:full` / `test:scripts` / `test:audit` / `test:semantic` / `test:decompile` / `test:update` / `build:yarn-sqlite` / `build:semantic-index` / `build:vanilla-registries`（`-- --version=<v>`）/ `audit:data`（`:forge` / `:fabric` / `:neoforge` / `:fail-on-error`）/ `community:index` / `smoke:release`。
+- 常用脚本速查（35 条全表见 `mcp-server/package.json`，逐条说明见根 `README.md`「安装后验收与 npm 脚本速查」）：`npm test`（全量门链）/ `test:core` / `test:cli` / `test:cli:quick` / `test:cli:full` / `test:scripts` / `test:audit` / `test:semantic` / `test:decompile` / `test:update` / `build:yarn-sqlite` / `build:semantic-index` / `build:vanilla-registries`（`-- --version=<v>`）/ `audit:data`（`:forge` / `:fabric` / `:neoforge` / `:fail-on-error`）/ `community:index` / `smoke:release`。
 
 Windows PowerShell 没有 `&&` 时用 `;`，或 `cmd /c "..."`。环境变量：cmd 用 `set MC_SKILL_DATA=...`，PowerShell 用 `$env:MC_SKILL_DATA="..."`，Unix 用 `export`。
 
@@ -246,6 +247,7 @@ MC_SKILL_PROJECT_ROOT=<目标模组项目绝对路径>
 | Trae | 设置页 MCP，或 `.trae/mcp.json` | `mcpServers` | 产品变体路径不同，不确定就让用户粘贴 |
 | OpenCode | `opencode.json` 的 `mcp` | `command` **数组** + `environment` | **timeout ≥ 60000** |
 | Codex CLI | `~/.codex/config.toml` | `[mcp_servers.<名>]` | 不是 JSON |
+| DSH（DeepSeek Harness） | `~/.dsh/profiles/<profile>/cordis.patch.yml` | 顶层 **YAML 数组** + `- insert:` 行；字段 `serverName` / `transport: stdio` / `command` / `args` / `cwd` / `env` | **不是** `mcpServers` JSON；不要照抄 Cursor 形状 |
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` | `mcpServers` | 路径含 `codeium` |
 | Cline / Roo | 扩展 `globalStorage` 下的 MCP json | 多为 `mcpServers` | 以扩展设置页为准 |
 | ZCode | **无独立 MCP 配置文件** | Skill 走 `.zcode/skills` | 不要伪造 Cursor `mcp.json`；工具用文末 CLI |
@@ -414,6 +416,34 @@ Cline 常见：`%APPDATA%\Code\User\globalStorage\saoudrizwan.claude-dev\setting
 
 打开该产品的 MCP / 连接 / 工具设置，把 **4.1 的 JSON 对象**交给用户粘贴。若界面要 `url`，说明本服务是 stdio 不是远程 HTTP。若只要 command 数组，用 OpenCode 那种 `["node", "<dist>"]`。
 
+### 4.12 DSH（DeepSeek Harness）
+
+配置落点是 profile 的 `cordis.patch.yml`（**顶层 YAML 数组**，追加一条 `insert` 项）。下面这份片段本机实测可用：
+
+```yaml
+# ~/.dsh/profiles/<profile>/cordis.patch.yml —— 顶层 YAML 数组，追加一条 insert 项
+- insert:
+    - id: mcp-mcskill
+      name: "@deepseek-ai/dsh-mcp-client"
+      config:
+        serverName: mcskill
+        transport: stdio
+        command: "D:/DeepSeek Harness/resources/runtime/primary-runtime/dependencies/node/bin/node.exe"
+        args:
+          - "<仓库根>/mcp-server/dist/index.js"
+        cwd: "<仓库根>/mcp-server"
+        env:
+          MC_SKILL_DATA: "<仓库根>/data"
+          MC_SKILL_COMMUNITY: "<仓库根>/community_knowledge"
+        toolCallTimeoutMs: 120000
+        failOnStartupError: false
+```
+
+- **不是** `mcpServers` JSON：DSH 不读 Cursor / Claude 那套形状，整份 patch 文件就是 YAML 数组。
+- **`cwd` 必须显式写**：缺省值是 `""`，等于继承宿主进程的 cwd —— 相对路径与依赖解析都会跟着漂。
+- **`env` 必须显式写**：DSH 会清洗子进程环境里匹配 `/KEY|PASSWORD|SECRET|TOKEN/i` 的变量与**全部** `DSH_*`，所以 `MC_SKILL_DATA` / `MC_SKILL_COMMUNITY` 不能指望从宿主环境继承。
+- 工具名形如 **`mcp__mcskill__<tool>`**（即 `mcp__<serverName>__<tool>`）；本机实测 `initialize` + `tools/list` = **89** 个工具。
+
 ---
 
 ## Step 5 — 合并、重载、用工具验收
@@ -437,6 +467,7 @@ Cline 常见：`%APPDATA%\Code\User\globalStorage\saoudrizwan.claude-dev\setting
 | Continue | 重载窗口；确认处于 Agent 模式 |
 | Trae | 重载窗口；设置 → MCP 看连接状态 |
 | OpenCode / Codex | 新开会话 |
+| DSH（DeepSeek Harness） | 改 patch 文件后 HMR 原地重连该 MCP server；不行则新开会话 |
 | Windsurf / Cline / Roo | 对应 MCP 面板 Restart |
 
 ### 验收（Agent 自己调工具，不要只让用户看 UI）
@@ -452,9 +483,9 @@ Cline 常见：`%APPDATA%\Code\User\globalStorage\saoudrizwan.claude-dev\setting
    - forge / fabric / neoforge 至少一侧为 `found`（未下载的平台可以是 `not_found`，要如实告诉用户）。
 3. **`list_doc_versions`**（或当前平台的 `list_*_versions`）应返回版本数组。
 
-可选：工具列表里应能看到本服务，数量 **86**（as-of 2026-10-02 实测 `list-tools` = 86；**工具数与顺序一律以 `list-tools` 为准，不按文件分解计数** —— schema 声明与注册可跨文件，per-file 口径对不齐，见 `mcp-server/test-cli.mjs` 的 F6 判据）。对不上先 `npm run build`，不要改服务名。
+可选：工具列表里应能看到本服务，数量 **89**（实测 `list-tools` = 89；**工具数与顺序一律以 `list-tools` 为准，不按文件分解计数** —— schema 声明与注册可跨文件，per-file 口径对不齐，见 `mcp-server/test-cli.mjs` 的 F6 判据）。对不上先 `npm run build`，不要改服务名。
 
-> **这一步验的是环境，不是功能。** 环境通了不代表模组能玩：交付任何模组改动前，须按根 `AGENTS.md`「游玩测试要求（交付门槛）」把 L0 构建 → L1 结构静态 → L2 数据 → L3 GameTest → L4 真机冒烟 → L5 场景 → L6 服务端/多人 → L7 回归 逐层测到与改动面相称的那一层，并把证据（`exit-code.txt` / `state.json` / 截图 / 日志）写进「交付汇报 · 怎么验」。给人读的摘要表见 `README.md`「测试要求：交付前必须测到什么程度」。
+> **这一步验的是环境，不是功能。** 环境通了不代表模组能玩：交付任何模组改动前，须按根 `AGENTS.md`「游玩测试要求（交付门槛）」把 L0 构建 → L1 结构静态 → L2 数据 → L3 GameTest → L4 真机冒烟 → L5 场景 → L6 服务端/多人 → L7 回归 逐层测到与改动面相称的那一层，并把证据（`exit-code.txt` / `state.json` / 截图 / 日志）写进交付底稿的「怎么验」块（表单 `REPORT-FORMAT.md`，落点 `DELIVERY_LOG.md`）。给人读的摘要表见 `README.md`「测试要求：交付前必须测到什么程度」。
 
 **验收失败时的 CLI 对照**（可区分「没连上宿主」还是「data 路径错」）：
 
@@ -475,7 +506,7 @@ CLI 正常而 IDE 里没有工具 → 配置文件路径/键名/未重载。两�
 
 ### 各 IDE 如何发现 Skill（打开本仓库根时）
 
-必须是 `技能名/SKILL.md` 目录（Cursor / Claude / OpenCode 的 `name` 只允许 `[a-z0-9]+(-[a-z0-9]+)*`，须与文件夹名一致）。
+必须是 `技能名/SKILL.md` 目录（Cursor / Claude / OpenCode / DSH 的 `name` 只允许 `[a-z0-9]+(-[a-z0-9]+)*`，须与文件夹名一致；DSH 的 skill frontmatter 另要求 `name` + 非空 `description` 两项必填）。
 
 | IDE | 扫描方式 | 打开 `MC_skill` 根时 |
 |-----|----------|----------------------|
@@ -485,6 +516,7 @@ CLI 正常而 IDE 里没有工具 → 配置文件路径/键名/未重载。两�
 | Trae | 工作区根 `.trae/skills/{name}/SKILL.md` | 根上无；镜像还是扁平 `.md`，面板可能不认 |
 | OpenCode / Codex / Pi | 从 CWD **向上**找 `.opencode/skills` / `.agents/skills` / `.pi/skills` | 根上没有 → 空 |
 | ZCode | 项目 `.zcode/skills/` | 根上无 |
+| DSH（DeepSeek Harness） | 从 CWD **向上**找最近含 `.git` 的祖先作项目根，根下**深度一层**只认 `.dsh/skills` 与 `.agents/skills`（`<name>/SKILL.md` 或 `<name>.md`）；另读 `~/.dsh/skills` / `~/.agents/skills` 与 customSkillDirs | 根上无 `.dsh/skills` / `.agents/skills` → 空 |
 
 `scripts/sync-skills.ps1` 只把 Skill 镜像到**各平台版本目录**，从不写仓库根。Fabric `.cursor/skills/mc-*.md` 扁平文件对 Cursor 无效（靠 `.agents/skills/<name>/SKILL.md`）。库 Skill 在 `knowledge/libs/`（见该目录 `README.md`），默认不安装。
 
@@ -554,6 +586,7 @@ description: "[Forge 1.20.1] <从源 SKILL.md 复制的 description>"
 | Codex | `~/.agents/skills/` | `<项目>/.agents/skills/` |
 | ZCode | `~/.zcode/skills/` | `<项目>/.zcode/skills/` |
 | Pi | `~/.pi/agent/skills/` | `<项目>/.pi/skills/` |
+| DSH | `~/.dsh/skills/`（另读 `~/.agents/skills/`） | `<项目>/.agents/skills/`（与 Codex 共用同一棵树；`activate_platform_pack --hosts=dsh` 写这里） |
 
 库 Skill 默认不装。换平台/版本再跑本步骤覆盖。先列出路径与数量，确认后再写盘。完成后请用户重载 IDE，在 Skill 面板或斜杠命令里核对。
 
@@ -596,7 +629,7 @@ npx @modelcontextprotocol/inspector node dist/index.js
 调用前看清工具 schema 与根目录 `README.md`「工具边界」：
 
 - 平台专用工具不要套另一平台（`get_version_info` **仅 Forge**；`diagnose_gradle` / `validate_project` 覆盖范围见根 README，不是「仅 ForgeGradle」）
-- `query_api` **不是** Forge/Fabric API，也**不是** 1.12.2 完整 javadoc（空壳 `methods:[]`）；`found:false` 多半是索引范围，不是「类不存在」
+- `query_api` **不是** Forge/Fabric API，也**不是** 1.12.2 完整 javadoc（只有 SRG 类名与 `func_/field_` 成员名）；`found:false` 多半是索引范围，不是「类不存在」
 - 改完 mcp-server 后 `npm run build` **并重载 MCP**；
 - 规则树用 `activate_platform_pack`；官方文档先 `list_*_versions` 再 `search_*_docs`
 - `search_community_docs` 不替代官方文档；社区短文不能当 API 规范（`community_knowledge/AGENT_USAGE.md`）；库 Skill 读 `knowledge/libs/` 源稿
@@ -607,7 +640,7 @@ npx @modelcontextprotocol/inspector node dist/index.js
 
 ## CLI 兜底（宿主没有 MCP，或配置尚未生效）
 
-86 个工具均可：
+89 个工具均可：
 
 ```bash
 cd mcp-server
@@ -664,4 +697,4 @@ node dist/cli.js <工具名> --key=value
 - 服务名必须是 **`MC-AI-Coding-Assistant-Tool`**
 - 本服务是 **stdio**，不要配成 HTTP `url`
 - 验收靠调用 `get_server_status` / `diagnose_data_paths`，不要只描述点击路径
-- 无 MCP 宿主时用 CLI，不要假装已经连上 86 个工具
+- 无 MCP 宿主时用 CLI，不要假装已经连上 89 个工具

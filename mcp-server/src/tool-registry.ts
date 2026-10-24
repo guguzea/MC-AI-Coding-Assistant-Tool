@@ -204,6 +204,12 @@ export const generateDatagenSchema = z.object({
   targetName: z.string().describe("目标注册名（无 modId 前缀），如 my_block"),
   version: z.string().describe("Minecraft 版本，必填，禁止默认 1.20.1"),
   platform: z.enum(["forge", "neoforge", "fabric", "quilt"]).describe("loader 平台，必填，禁止默认 forge"),
+  mapping: z
+    .enum(["mojmap", "yarn"])
+    .optional()
+    .describe(
+      "仅 Fabric 生效。默认按档：< 1.21.11 默认 yarn（为兼容；上游已转 Mojmap），1.21.11 与 26.1+ 默认 mojmap（1.21.11 为过渡档，两套并存）。显式传参优先；yarn 覆盖 1.17.1/1.18.2/1.19.4/1.20.1/1.20.4/1.21.1/1.21.3/1.21.4/1.21.8/1.21.10/1.21.11，其余档 fail-closed 给拒因",
+    ),
   write: z.boolean().optional().describe("默认 false。true 时写入 projectPath（须 confirmed + MC_SKILL_ALLOW_WRITE=1 + MC_SKILL_PROJECT_ROOT；projectPath 不能替代后者）"),
   confirmed: z.boolean().optional().describe("write=true 时必填 true"),
   projectPath: z.string().optional().describe("写入目标工程根（须在 MC_SKILL_PROJECT_ROOT 内）"),
@@ -360,7 +366,7 @@ const QUERY_API_DESC =
   "查询 Minecraft/Vanilla 类的完整方法签名、参数名、返回值类型。数据来源：按 version 加载的 Parchment extracted 索引（version 必填，禁止默认 1.20.1）。" +
   "适用于：需要确认某个 Minecraft API 的正确用法时。" +
   "注意：不包含 Forge 特有类（如 DeferredRegister、Capability）。返回 found=true 时包含完整 javadoc。" +
-  "【边界】覆盖约 1.16.5–1.20.4。1.7.10–1.12.2 可能 found:true 但 methods 为空（类名空壳），不是完整 javadoc。" +
+  "【边界】覆盖约 1.16.5–1.20.4。1.7.10–1.12.2 只有 SRG 类名与 func_/field_ 成员名，不是完整 javadoc。" +
   "1.14.4/1.15.2 与 1.21+/26.1+ 无可用方法索引。found:false 表示本索引没有该类。" +
   "精确 FQCN 或唯一精确简名（如 Item）才 found:true（简名改写时带 autoCorrected+requestedClassName）；" +
   "Handler 等歧义子串 found:false 且 suggestions，不返回 methods。平台 API 请用 query_loader_api 或 search_*_docs。";
@@ -414,6 +420,8 @@ const GENERATE_DATAGEN_DESC =
   "注意：platform 与 version 均必填。Forge 1.20.1（Consumer<FinishedRecipe>）与 1.20.4（仅 recipe，buildRecipes(RecipeOutput)）；" +
   "NeoForge 1.20.1 改口 search_neoforge_docs（禁止默写 Forge import）；NeoForge 1.20.4 / 1.20.6（均仅 recipe）/ 1.21.x / 26.1；" +
       "Fabric 精确档 1.21.1/1.21.3/1.21.4/1.21.8/1.21.10/1.21.11 与 26.1；Quilt 无足够 QSL 类名则 error。" +
+  "Fabric 另可传 mapping=yarn（默认 mojmap）：Yarn 骨架覆盖 1.17.1/1.18.2/1.19.4/1.20.1/1.20.4/1.21.1/1.21.3/1.21.4/1.21.8/1.21.10/1.21.11，" +
+  "其余档（1.14.4/1.16.5/1.21.2/1.21.5–1.21.7/1.21.9/26.1.2）fail-closed 并逐档给拒因。" +
   "其它 Forge 版本（含 1.12.2）返回 error。" +
   "返回完整的 Java 代码模板与 suggestedPath。" +
   "【边界】默认只返回 Java 模板文本；可选 write+confirmed 走沙箱写盘。不是所有 MC 版本的 DataGen API。Fabric/Quilt 改口文档，不生成 Forge DataGen。";
@@ -427,7 +435,7 @@ const VALIDATE_PROJECT_DESC =
 
 const LIST_DOC_VERSIONS_DESC =
   "返回指定平台的可用文档版本列表。" +
-  "platform 参数指定平台（forge/neoforge/fabric/quilt/liteloader/rift/modloader），必填。基岩请用 search_bedrock_docs。";
+  "platform 参数指定平台（forge/neoforge/fabric/quilt/liteloader/rift/modloader/paper/spigot），必填。基岩请用 search_bedrock_docs。";
 
 /**
  * P0-1 上游可用性（2026-09-21 mcmap / mappings.dev / Linkie 审计里唯一值得吸收的能力）。
@@ -463,7 +471,7 @@ const VERBATIM_DESC =
  * 「total 到底是什么」口径（2026-09-27 用户裁定 ③）。放在注册面而不是只放 docs-platform 那份 schema 包装对象：
  * 后者的 description 串在 tool-registry 注册时被本文件这份字面量顶掉 ⇒ pre-call 看不见，宿主 list-tools 也读不到；
  * post-call 只有 search_community_docs 会把 note 原文回显。真生效面另有 AGENTS.md（session 注入）与 README。
- * total 的计算点逐个核过（as-of 2026-09-28）：forge:339／:953、fabric:690、neoforge:333、quilt:279／:364、
+ * total 的计算点逐个核过：forge:339／:953、fabric:690、neoforge:333、quilt:279／:364、
  * bedrock:420、community:66 —— 八个发射点全是 slice **之后**的长度。
  * `L79` ② 之后本面不再只能「说清拿不到池」：`poolFieldsOf`（docs-platform/search-utils.ts）在这 8 个点
  * 无条件回 `totalPool` + `truncated`，机器消费者按 truncated 分支即可，不必再猜（执法：assert-total-semantics-wording 判据 6）。
@@ -478,7 +486,7 @@ const TOTAL_SEMANTICS_DESC =
 
 const SEARCH_DOCS_DESC =
   "通用文档搜索（hybrid：L0 关键词 + 语义检索，RRF 融合；无语义库时回退纯 L0）。" +
-  "platform 含 forge/neoforge/fabric/quilt/liteloader/rift/modloader，必填，禁止默认 forge。" +
+  "platform 含 forge/neoforge/fabric/quilt/liteloader/rift/modloader/paper/spigot，必填，禁止默认 forge。" +
   "适用于：需要了解平台特有功能的官方说明时。" +
   "增强功能：支持 class:/event:/method: 前缀精确路由；支持 | OR 分组；自动去除 the/and/of 等停用词。" +
   "Quilt 问 QSL 时禁止把 Fabric Registry 当命中。基岩请用 search_bedrock_docs。语义索引过期时 warning 含 stale。";
@@ -686,13 +694,14 @@ server.registerTool(
     description: GENERATE_DATAGEN_DESC,
     inputSchema: generateDatagenSchema,
   },
-  async ({ providerType, modId, targetName, version, platform, write, confirmed, projectPath }): Promise<CallToolResult> => {
+  async ({ providerType, modId, targetName, version, platform, mapping, write, confirmed, projectPath }): Promise<CallToolResult> => {
     const result = generateDatagen({
       providerType,
       modId,
       targetName,
       version,
       platform,
+      mapping,
     });
     const classBase = `${targetName.replace(/(^|_)([a-z])/g, (_, __, c: string) => c.toUpperCase()).replace(/_/g, "")}`;
     const wrapped = maybeWriteGeneratorResult(
@@ -1422,7 +1431,8 @@ export const indexToolSchemas: ToolSchemaEntry[] = [
   { name: "validate_bp_json", description: "精简校验 entity/block/item/recipe JSON。不是 validate_datapack_json（Java pack_format）。", inputSchema: validateBpJsonSchema },
   { name: "generate_addon_manifest", description: "只吐 manifest JSON 文本与 suggestedPath；默认不写盘。可选 write+confirmed 走沙箱。默认 stable @minecraft/server；beta=true 才写 beta 依赖并提示世界 Beta APIs。", inputSchema: generateAddonManifestSchema },
   { name: "generate_bp_entity", description: "只吐 BP 实体 JSON 文本与 suggestedPath；默认不写盘。可选 write+confirmed 走沙箱。点名 Beta 爆炸事件时才给 script 片段，并附带 BP/manifest.json（@minecraft/server version=beta）。禁止写 experimentalGameplay。", inputSchema: generateBpEntitySchema },
-  { name: "resolve_lib_skills", description: RESOLVE_LIB_SKILLS_DESCRIPTION, inputSchema: resolveLibSkillsSchema },
+  // F-8（2026-10-20）：`resolve_lib_skills` 的 schema 条目已移进 `wave/register.ts` 的 `waveToolSchemas` ——
+  // 它一直是在 wave 面注册的，条目却留在本表 ⇒ 按「index 清单 = index 注册」读代码会数错（47 vs 46）。
 ];
 
 /** 全部工具 schema（index + wave；基岩 9 个工具计入 index）。 */

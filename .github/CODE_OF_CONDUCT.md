@@ -36,7 +36,7 @@
 - 挑衅、侮辱/贬损的评论，人身攻击或政治/宗教攻击。
 - 公开或私下的骚扰。
 - 未经对方明确许可，发布他人的私人信息（如物理或电子地址）。
-- **在没有证据的情况下把「猜测」写成「实测结论」**，或在文档、注释、CHANGELOG 中伪造读数、覆盖率、验证强度、as-of 日期。这是本项目最核心的诚信要求：口径与数字冲突时，以门禁实算为准；不知道就写「未核实」。
+- **在没有证据的情况下把「猜测」写成「实测结论」**，或在文档、注释、CHANGELOG 中伪造读数、覆盖率、验证强度、日期。这是本项目最核心的诚信要求：口径与数字冲突时，以门禁实算为准；不知道就写「未核实」。
 - 未经明确许可，冒用他人身份或代表他人发言。
 - 其他在专业或社区场景中可被合理认定为不合适的行为。
 
@@ -53,11 +53,10 @@
 滥用、骚扰或其他不可接受行为的实例，可向社区负责人举报。**所有投诉都将被迅速、公平地审查与处理。**
 
 > 📮 **举报渠道：**
-> 维护者需在此确认接收渠道（一处即可）：
 > - GitHub 账号：`@guguzea`
 >
 > 涉及安全漏洞时，**不要**用本节渠道，请改走 `.github/SECURITY.md` 第 2 节的私密通道或者提交issue。
 
 ## 8. 归属（Attribution）
 
-本准则改编自 [Contributor Covenant](https://www.contributor-covenant.org/) v2.1，遵循 [Mozilla 公共利益贡献协议](https://www.mozilla.org/en-US/MPL/2.0/)。
+本准则改编自 [Contributor Covenant](https://www.contributor-covenant.org/) v2.1（<https://www.contributor-covenant.org/version/2/1/code_of_conduct/>）。

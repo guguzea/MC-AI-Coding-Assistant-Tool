@@ -232,7 +232,7 @@
       "evidence": "删除探针实测：deleted=1828/1828、**0 失败**；删后 raw=3653 / processed=3653（与索引引用 3,653 一致）；成对关系先经精确核验（orphan↔raw(2) 零偏差）；LEDGER_TREES 已按 RELEDGER 口径同步 4567→3653",
       "evidenceRefs": [
         "mcp-server/scripts/assert-corpus-faithfulness.mjs",
-        "temp/audit/sweep81/CLEANUP-list.md"
+        "mcp-server/docs/evidence/sweep81-CLEANUP-list.md"
       ],
       "status": "closed",
       "gates": [
@@ -244,10 +244,10 @@
       "id": "corpus-sectionless-classification",
       "claim": "`sectionless`（无 `## ` 小节）经逐族定性：**全部为体例差异**（上游 `#`/`###`/setext 排版、纯文本转储、设计空表页、上游空页），无内容缺失 ⇒ 不升级为判据、保持只打印",
       "author": "sweep81 全树语义读首跑观测 → 2026-09-18 逐族抽样定性",
-      "evidence": "逐树抽样（≤5 篇/树；logs/sectionless.log + SECTIONLESS-TRIAGE.md）：bedrock 20/20 扁平转储（中位 11,323 字符）、liteloader 27/30 用 `#`+`###` 跳 `##`、forge-docs 12–21%（`#`+`###` 或扁平）、fabric-docs setext/MDX 索引页、neoforge 1–7%、quilt 25%、modloader 单页「空表」（设计）、rift 上游空页（已具名 residue）",
+      "evidence": "逐树抽样（≤5 篇/树；logs/sectionless.log + mcp-server/docs/evidence/sweep81-SECTIONLESS-TRIAGE.md）：bedrock 20/20 扁平转储（中位 11,323 字符）、liteloader 27/30 用 `#`+`###` 跳 `##`、forge-docs 12–21%（`#`+`###` 或扁平）、fabric-docs setext/MDX 索引页、neoforge 1–7%、quilt 25%、modloader 单页「空表」（设计）、rift 上游空页（已具名 residue）",
       "evidenceRefs": [
         "mcp-server/scripts/assert-corpus-semantics.mjs",
-        "temp/audit/sweep81/SECTIONLESS-TRIAGE.md"
+        "mcp-server/docs/evidence/sweep81-SECTIONLESS-TRIAGE.md"
       ],
       "status": "closed",
       "gates": [
@@ -764,16 +764,48 @@
       "id": "javadoc-index-parity-gate",
       "claim": "forge_javadoc 族必须有独立的「盘上 ↔ index-l0」双向差门：该族目录名（forge_javadoc/<ver>）不带版本前缀，audit-data-consistency 的 docSubDirs/parseIndexName 从不覆盖它 ⇒ §J/§S 对该族从不执行。判据 = raw==processed、索引↔processed 双向零差、盘上孤儿数 == 登记债务（棘轮：数量一变即红）。",
       "author": "原审查 X8/§3（576 孤儿页）+ 计划 v2 W1-4 + 2026-09-20 执行",
-      "evidence": "实测：1.10.2/1.11.2/1.12.2/1.8.9/1.9.4 三数相等、孤儿 0；1.7.10 raw=proc=2464、index-l0=1888、孤儿 576（=` (N)` 重件），登记 ORPHAN_DEBT。投毒：temp 假根造 1 个孤儿 ⇒ rc=1（「本档不许有孤儿」）；真数据 ⇒ rc=0。孤儿清单落 temp/w14-javadoc-orphan-list.txt（576 条，待裁定入索引 or 删除）。",
+      "evidence": "实测：1.10.2/1.11.2/1.12.2/1.8.9/1.9.4 三数相等、孤儿 0；1.7.10 raw=proc=2464、index-l0=1888、孤儿 576（=` (N)` 重件），登记 ORPHAN_DEBT。投毒：temp 假根造 1 个孤儿 ⇒ rc=1（「本档不许有孤儿」）；真数据 ⇒ rc=0。孤儿清单落 mcp-server/docs/evidence/w14-javadoc-orphan-list.txt（576 条，待裁定入索引 or 删除）。",
       "evidenceRefs": [
         "mcp-server/scripts/assert-javadoc-index-parity.mjs",
-        "temp/w14-javadoc-orphan-list.txt"
+        "mcp-server/docs/evidence/w14-javadoc-orphan-list.txt"
       ],
       "status": "closed",
       "gates": [
         "assert-javadoc-index-parity.mjs"
       ],
       "closedAt": "2026-09-20"
+    },
+    {
+      "id": "signature-face-integrity-gate",
+      "claim": "两个服务端面**签名层**（`data/spigot_stable/spigot-javadoc/stable` 1396 页、`data/paper_stable/paper-javadoc/stable` 2116 页）必须有独立的「出处可核 + 档内一致 + 索引差双向空 + raw↔processed 1:1 + 孤儿留痕自洽」门。**不得复用 `forge_javadoc` 那三道**：它们逐处绑死 Forge 约定（数据根硬编码 `forge_javadoc`、版本目录须 `/^\\d/` 开头、`raw` 须 `.md`、`fmValue` 只认双引号、判据②要 `<mc>-<build>` 钉表），而签名面 `raw` 是 `.html`、目录名是伪版本 `stable`、frontmatter 无引号、上游 javadoc URL 无版本段（`/spigot/1.21.4/` 实测 404）⇒ 硬套会**全线误红**。",
+      "author": "2026-10-14 服务端面扩面（Spigot + Paper 签名面）+ 子代理对三道门内部结构的侦察",
+      "evidence": "判绿实测：spigot 页/index/raw/processed 均 1396、asOf=26.3-R0.1-SNAPSHOT；paper 均 2116、asOf=26.3.build.178-stable；两面 fetchedWith 均等于代码钉值 fetch-spigot-javadoc.mjs@1；孤儿 0，且 _orphan-report 的 rawTotal/processedTotal 与磁盘实扫一致。投毒自证（**temp 假根，不碰仓库语料**）：4/4 畸形必红 —— ①索引里有盘上没有 ②孤儿报告 count 失实 ③source 的包路径与目录不符 ④档内 asOfVersion 混版本；另有干净必绿对照。缺面默认**降级并吼**（CI/部分安装上 data/ 不在，硬要求会让门恒红而挂不进链），`--require` 走 fail-closed（缺面 rc=2）。",
+      "evidenceRefs": [
+        "mcp-server/scripts/assert-signature-face-integrity.mjs",
+        "mcp-server/scripts/fetch-spigot-javadoc.mjs",
+        "DELIVERY_LOG.md"
+      ],
+      "status": "closed",
+      "gates": [
+        "assert-signature-face-integrity.mjs"
+      ],
+      "closedAt": "2026-10-14"
+    },
+    {
+      "id": "server-rules-integrity-gate",
+      "claim": "服务端面规则载体（`paper/<ver>/rules/*.md`）必须有**自己的**出处门。**不能指望现有规则面门代管**（2026-10-15 对源码实测）：`assert-rules-api-names.mjs:174` 只收 `.mdc`（`filter((x) => /\\.mdc$/.test(x))`）而本面用 `.md`；`assert-rules-match-tool.mjs` 是 **quilt 专属**（自印「90 个 quilt 源文件 / 632 条断言 / 10 档 quilt」）。⇒ 缺门时本面「每条论断带 `文件:行` 出处、且不许出现自由编造的 API 名」这条纪律**无人守护**（改错一处不会有任何门报警）。",
+      "author": "2026-10-15 服务端面规则载体（paper/26.3/rules）+ 对两道既有规则面门扫描面的实测",
+      "evidence": "判绿实测（2026-10-21 复核）：规则 10 篇 · 显式出处 **46 处**全部可解析到三个语料面之一，另有 **18 处裸行号**与 **23 处只写文件名**经补腿后全部可解析（短名按后缀匹配，`org_bukkit_*` 跨两面重名时**至少一面成立即过**）· 行号在界内 · 无空行 · 每篇均有**真标题**的「未核实」小节且**标题下至少一条**。投毒自证（temp 假根，**不碰仓库**）：**6/6** 畸形必红 —— ①引到不存在的文件 ②行号越界 ③指向空行 ④完全无「未核实」 ⑤只在行文里提该词（无标题） ⑥有标题但空段；另有干净必绿对照 **6 例**。**2026-10-21 补腿（审查 F-13「出处门盲区」）**：原文法只收 `<file>.md:<line>`，本面另有 141 处裸行号（表格里写 `:29`、正文写「见 `:147-164`」）与 23 处只写文件名的提法**全部逃检**。补三条腿并各带投毒自证，现自证为 **11/11 畸形必红 + 6 例干净必绿**：⑤ 裸行号按「本节内最近语料文件名 → 全文最近」两段式解析，解析不到/越界/**起行空**即红（只判起行：多段落区间天然跨空行，判全行会逼作者改内容迁就门）；⑥ `本文件:NN` 自引对**本篇正文**核（裸行号**不许**做自引，否则会被两段式静默算进语料 ⇒ **假绿**；自引区间内的裸行号按 span 跳过，否则同一条被判两次 ⇒ 假红）；⑦ 行内每个 `.md` 提法要么落在三个语料面、要么是同档兄弟规则件。**围栏代码块不参与 ⑤⑥⑦**（`09-traps.md:352` 的 `\"height\":1` 实测会被读成裸行号 `:1` ⇒ 假红）。补腿当场揪出 **24 处真缺陷**（口径全表见 `temp/review-fix-2026-10-20/fix-plat-bedrock-paper.md`）：`07-pdc.md` 的「实现者」表 15 处指向 `PersistentDataHolder.md` 但真实出处是 `api__pdc.md`（14 行的签名页根本没有 249/253/273 行）、`04-permissions.md:19-21` 三处继承错（表里真正的件是 `PluginManager.md`）、`06-plugin-yml-config.md:35` 的 `:121-123` 起行是空行（`### libraries` 在 120）、`03-inventory-gui.md:137` 拿裸行号做自引而两段式把它算进 `ItemStack.md`（**假绿**）。判据升级史：首版对「未核实」只测 `/未核实/`（**词出现即过**，太弱），2026-10-15 改为「真标题 + ≥1 条」并补两例投毒（现编号 ⑤⑥ 在补腿里另有所指，勿混）；同轮还修了**夹具自身**（首版夹具的「未核实」段只放一个孤立 `-`，判据升级后它自己成了空段 ⇒ 连「干净应绿」都红）。缺件默认**降级并吼**（语料面是可选数据包，CI 上没有 `data/`），`--require` 走 fail-closed（rc=2）。",
+      "evidenceRefs": [
+        "mcp-server/scripts/assert-server-rules-integrity.mjs",
+        "paper/26.3/rules.meta.json",
+        "AGENTS.md"
+      ],
+      "status": "closed",
+      "gates": [
+        "assert-server-rules-integrity.mjs"
+      ],
+      "closedAt": "2026-10-15"
     },
     {
       "id": "convert-yarn-requires-yarn-data",
@@ -863,7 +895,7 @@
         "mcp-server/src/utils/actionable.ts",
         "mcp-server/src/docs-platform/search-utils.ts",
         "mcp-server/src/prompts/index.ts",
-        "temp/audit-20260918/REPORT.md"
+        "mcp-server/docs/evidence/audit-20260918-REPORT.md"
       ],
       "status": "closed",
       "gates": [
@@ -876,9 +908,9 @@
       "id": "w14-javadoc-576-orphans-ruling",
       "claim": "1.7.10 的 576 个 ` (N)` 历史重名件已按用户 2026-09-20 裁定**成对删除**（raw 嵌套 + processed 展平各 576 = 1152 件），删除后 raw=proc=index-l0=1888 三者相等、孤儿 0；门 assert-javadoc-index-parity 的 ORPHAN_DEBT 随之归零（此后任何档出现孤儿即红）。",
       "author": "计划 v2 W1-4「入索引还是删：先出 dryRun 清单给用户」+ 2026-09-20 执行",
-      "evidence": "删除探针实测：配对 576 对 / 无 raw 配对 0 / 落在 index-l0 内 0；删除 1152/1152 成功、0 失败（清单 temp/w14-javadoc-orphan-list.txt，含每对的 raw 与 processed 绝对路径）。删后复算：1.7.10 raw=1888 proc=1888 l0=1888，其余 5 档不变；assert-javadoc-index-parity rc=0；保真门 G3 经 RELEDGER 重算后 rc=0（泛型丢失仍 416、重名 0）。",
+      "evidence": "删除探针实测：配对 576 对 / 无 raw 配对 0 / 落在 index-l0 内 0；删除 1152/1152 成功、0 失败（清单 mcp-server/docs/evidence/w14-javadoc-orphan-list.txt，含每对的 raw 与 processed 绝对路径）。删后复算：1.7.10 raw=1888 proc=1888 l0=1888，其余 5 档不变；assert-javadoc-index-parity rc=0；保真门 G3 经 RELEDGER 重算后 rc=0（泛型丢失仍 416、重名 0）。",
       "evidenceRefs": [
-        "temp/w14-javadoc-orphan-list.txt",
+        "mcp-server/docs/evidence/w14-javadoc-orphan-list.txt",
         "mcp-server/scripts/assert-javadoc-index-parity.mjs"
       ],
       "status": "closed",
@@ -892,10 +924,10 @@
       "id": "w55-hygiene-rulings",
       "claim": "W5-5 卫生件按用户 2026-09-20 裁定**全部保留**：① sm-120x.xml 保留跟踪、.gitignore:113 的 `/sm-120x.xml` 规则保留不动（不做 git rm --cached）；② scripts/_oneoff（10 件）与 temp/audit/a5/a5repo 保留不删；③ 根 .gitattributes 由并行写者建立（未跟踪），本波不 adopt、不改动。裁定由门 assert-w55-hygiene-rulings.mjs 钉住：文件被删 / 被撤跟踪 / 规则被删即红。",
       "author": "计划 v2 W5-5 + 2026-09-20 执行",
-      "evidence": "机制更正（本轮实测）：`git check-ignore -v sm-120x.xml` rc=1 是**已跟踪文件不参与 ignore 判定**的正常表现；`--no-index` 下 ⇒ `.gitignore:113:/sm-120x.xml`（规则存在且形态正确）。此前「规则无效/被覆盖」为误读，REPORT.md 已同步更正。裁定钉门真跑输出：裁定保留物 2 项均在位；selftest 2 类判据（规则被删必红）rc=0。清单 temp/w55-cleanup-list.txt 转为备查。",
+      "evidence": "机制更正（本轮实测）：`git check-ignore -v sm-120x.xml` rc=1 是**已跟踪文件不参与 ignore 判定**的正常表现；`--no-index` 下 ⇒ `.gitignore:113:/sm-120x.xml`（规则存在且形态正确）。此前「规则无效/被覆盖」为误读，`audit-20260918-REPORT.md` 已同步更正。裁定钉门真跑输出：裁定保留物 2 项均在位；selftest 2 类判据（规则被删必红）rc=0。清单 mcp-server/docs/evidence/w55-cleanup-list.txt 转为备查。",
       "evidenceRefs": [
-        "temp/w55-cleanup-list.txt",
-        "temp/audit-20260918/REPORT.md"
+        "mcp-server/docs/evidence/w55-cleanup-list.txt",
+        "mcp-server/docs/evidence/audit-20260918-REPORT.md"
       ],
       "status": "closed",
       "gates": [
@@ -1392,14 +1424,14 @@
     },
     {
       "id": "w54-no-external-injection-entry",
-      "claim": "W5-4 判定落账：外部语料里「指令式」句子的来源**未指向任何仓外注入入口**，同机理已实证为主代理 confabulation；因此现行收口取「统一附 EXTERNAL_CONTENT_NOTICE（外部正文不得当指令）」而不是追注入源，护栏 `_anchor-lint.mjs` **存在但未纳管**（纳管与否另按裁定，不在本条内代裁）。",
+      "claim": "W5-4 判定落账：外部语料里「指令式」句子的来源**未指向任何仓外注入入口**，同机理已实证为主代理 confabulation；因此现行收口取「统一附 EXTERNAL_CONTENT_NOTICE（外部正文不得当指令）」而不是追注入源，护栏 `anchor-lint.mjs` **存在（现跟踪于 `mcp-server/docs/evidence/`）但未纳管**（未进门链；纳管与否另按裁定，不在本条内代裁）。",
       "author": "原审查§0.2（子代理工具结果里的伪造指令）+ 计划 v2 W5-4 + 2026-09-24 side chat 复核后落账（A5）",
-      "evidence": "① 检索面：`data/**/processed` 与 `mcp-server/**/*.md` 对本报告原文那批措辞 0 命中（唯一命中是该报告自身在描述注入），见 external-content-trust-boundary 条目；② 同机理已实证为主代理 confabulation：`temp/ralph-20260922/PLAN-STATE-r2.md` R79 / R87⑤；③ 护栏脚本存在：`temp/ralph-20260922/_anchor-lint.mjs`（`git ls-files | grep -c _anchor-lint` = 0 ⇒ 落在 gitignored `temp/`、零 tracked 引用、不在门链 ⇒ 即 L13；「仓内没有该脚本」的说法已被实测推翻，勿写）；④ 本条只记事实、不改判据，也不改动 EXTERNAL_CONTENT_NOTICE 的既有门（test-core / test-wave-bcd 继续钉注入位）。",
+      "evidence": "① 检索面：`data/**/processed` 与 `mcp-server/**/*.md` 对本报告原文那批措辞 0 命中（唯一命中是该报告自身在描述注入），见 external-content-trust-boundary 条目；② 同机理已实证为主代理 confabulation：`temp/ralph-20260922/PLAN-STATE-r2.md` R79 / R87⑤；③ 护栏脚本存在：`mcp-server/docs/evidence/anchor-lint.mjs`（原 `temp/ralph-20260922/_anchor-lint.mjs`，已随本轮迁入 git 跟踪）；仍**不在门链** ⇒ 未纳管即 L13（「仓内没有该脚本」的说法已被实测推翻，勿写）；④ 本条只记事实、不改判据，也不改动 EXTERNAL_CONTENT_NOTICE 的既有门（test-core / test-wave-bcd 继续钉注入位）。",
       "evidenceRefs": [
         "mcp-server/src/utils/actionable.ts",
         "mcp-server/src/docs-platform/search-utils.ts",
-        "temp/ralph-20260922/_anchor-lint.mjs",
-        "temp/audit-20260918/REPORT.md"
+        "mcp-server/docs/evidence/anchor-lint.mjs",
+        "mcp-server/docs/evidence/audit-20260918-REPORT.md"
       ],
       "status": "closed",
       "gates": [

@@ -66,7 +66,7 @@ IF 需要存储数据（箱子、熔炉等）
   → 需要在 mods.toml 中添加 blockEntity 字段
 
 IF 需要可交互（右键打开 GUI、触发事件）
-  → 基础方块 + 重写 use（返回 ActionResultType；❌ onBlockActivated = MCP 层名，165 official 构件实证 2026-10-05）
+  → 基础方块 + 重写 use（返回 ActionResultType；❌ onBlockActivated = MCP 层名，165 official 构件实证）
   → 或使用 IContainerProvider + ITickableTileEntity 实现 GUI（TODO(未核实)：原写 ContainerProvider/ITickableBlockEntity 本档语料 0 命中、属别的版本线，禁止照抄；ITickableTileEntity 见语料 tileentities_tileentity.md:55）
 
 IF 需要流体
@@ -134,12 +134,12 @@ public class MyBlock extends Block {
     }
 
     @Override
-    public void onPlace(BlockState state, World world, BlockPos pos, BlockState oldState, boolean isMoving) {
+    public void setPlacedBy(World world, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         // 方块放置时的逻辑
     }
 
     @Override
-    public void wasExploded(BlockState state, World world, BlockPos pos, Explosion explosion) {
+    public void wasExploded(World world, BlockPos pos, Explosion explosion) {
         // 方块被爆炸破坏时的逻辑
     }
 }

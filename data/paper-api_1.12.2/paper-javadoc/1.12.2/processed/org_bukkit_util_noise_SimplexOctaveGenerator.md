@@ -1,0 +1,15 @@
+---
+title: "org.bukkit.util.noise.SimplexOctaveGenerator"
+package: "org.bukkit.util.noise"
+source: https://jd.papermc.io/paper/1.12.2/org/bukkit/util/noise/SimplexOctaveGenerator.html
+sourceType: javadoc
+fetchedWith: fetch-spigot-javadoc.mjs@1
+fetchedAt: 2026-10-23T09:54:19.288Z
+asOfVersion: "1.12.2-R0.1-SNAPSHOT"
+---
+
+- `double getWScale()`
+- `double noise(double x, double y, double z, double w, double frequency, double amplitude)`
+- `double noise(double x, double y, double z, double w, double frequency, double amplitude, boolean normalized)`
+- `void setScale(double scale)`
+- `void setWScale(double scale)`

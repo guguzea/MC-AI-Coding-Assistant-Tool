@@ -11,7 +11,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.event.fml.common.Mod;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -185,7 +185,7 @@ MinecraftForge.EVENT_BUS.addGenericListener(Entity.class, AttachCapabilitiesEven
 ### NeoForge 版本（1.20.4+ Data Attachments）
 
 ```java
-// 1.20.4 实测更正（neoforge-20.4.251-merged.jar javap 2026-10-06）：
+// 1.20.4 实测更正（neoforge-20.4.251-merged.jar javap）：
 // 原版 Registries 没有 ATTACHMENT_TYPE 字段（javap 查无）；该键在 NeoForge 侧：
 public static final DeferredRegister<AttachmentType<EnergyStorage>> ENERGY =
     DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MOD_ID);

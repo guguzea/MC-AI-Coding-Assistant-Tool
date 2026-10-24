@@ -174,6 +174,14 @@ function Sync-VersionDir {
             [void]$cursorSkillNames.Add([System.IO.Path]::GetFileNameWithoutExtension($skillFile.Name))
         }
     }
+    # A2：源集合为空（.cursor/skills 缺失 / 为空 / 改名）时，下面按白名单逐个 Remove-Item 的剪枝会把
+    # 宿主目录里的 skill / command 全部删光。Test-Path 只守「填充」，不守「剪枝」——这里显式兜住。
+    # 消息串必须 ASCII：本脚本 UTF-8 无 BOM，PowerShell 5.1 按 GBK 解码，中文紧贴收尾双引号时
+    # 会把那个引号吞成 GBK 尾字节 ⇒ 字符串永不闭合、后续整段被当代码（注释里的中文不受影响）。
+    $pruneAllowed = $cursorSkillNames.Count -gt 0
+    if (-not $pruneAllowed) {
+        Write-Host "[Skills] source set empty: skip host skill/command prune (avoid mass delete)" -ForegroundColor Red
+    }
     foreach ($hostSkills in @(
         @{ Path = "$Base\.continue\skills"; Kind = "dir" },
         @{ Path = "$Base\.opencode\skills"; Kind = "dir" },
@@ -183,7 +191,7 @@ function Sync-VersionDir {
     )) {
         if (-not (Test-Path $hostSkills.Path)) { continue }
         foreach ($item in Get-ChildItem $hostSkills.Path -Directory -ErrorAction SilentlyContinue) {
-            if (-not $cursorSkillNames.Contains($item.Name)) {
+            if ($pruneAllowed -and -not $cursorSkillNames.Contains($item.Name)) {
                 Remove-Item $item.FullName -Recurse -Force
                 Write-Host "  Removed extra skill: $($item.FullName)" -ForegroundColor DarkYellow
             }
@@ -193,7 +201,7 @@ function Sync-VersionDir {
     if (Test-Path $traeSkills) {
         foreach ($f in Get-ChildItem $traeSkills -Filter "*.md" -File -ErrorAction SilentlyContinue) {
             $n = [System.IO.Path]::GetFileNameWithoutExtension($f.Name)
-            if (-not $cursorSkillNames.Contains($n)) {
+            if ($pruneAllowed -and -not $cursorSkillNames.Contains($n)) {
                 Remove-Item $f.FullName -Force
                 Write-Host "  Removed extra skill: $($f.FullName)" -ForegroundColor DarkYellow
             }
@@ -203,7 +211,7 @@ function Sync-VersionDir {
     if (Test-Path $claudeCmds) {
         foreach ($f in Get-ChildItem $claudeCmds -Filter "*.md" -File -ErrorAction SilentlyContinue) {
             $stem = [System.IO.Path]::GetFileNameWithoutExtension($f.Name)
-            if (-not ($cursorSkillNames.Contains($stem) -or $cursorSkillNames.Contains("mc-$stem"))) {
+            if ($pruneAllowed -and -not ($cursorSkillNames.Contains($stem) -or $cursorSkillNames.Contains("mc-$stem"))) {
                 Remove-Item $f.FullName -Force
                 Write-Host "  Removed extra command: $($f.FullName)" -ForegroundColor DarkYellow
             }
@@ -242,11 +250,19 @@ function Sync-VersionDir {
     foreach ($rule in Get-ChildItem "$Base\.cursor\rules" -Filter "*.mdc" -ErrorAction SilentlyContinue) {
         [void]$cursorRuleNames.Add($rule.Name)
     }
+    # A2（规则面，与 :181 的 skills 面同款闸门）：源集合为空（.cursor/rules 存在但 *.mdc 为 0 /
+    # 全被改名或移走）时，下面两段按名字逐个 Remove-Item 的剪枝会把 6 宿主 + .pi 的镜像规则删光。
+    # 入口 :108-111 只在 .cursor/rules **不存在**时 return；目录在而为空时不 return —— 这里显式兜住。
+    # 消息串必须 ASCII（同 :179 的 GBK 陷阱）。
+    $pruneRulesAllowed = $cursorRuleNames.Count -gt 0
+    if (-not $pruneRulesAllowed) {
+        Write-Host "[Rules] source set empty: skip host rule prune (avoid mass delete)" -ForegroundColor Red
+    }
     foreach ($hostDir in @(".claude", ".continue", ".trae", ".opencode", ".agents", ".zcode")) {
         $p = "$Base\$hostDir\rules"
         if (-not (Test-Path $p)) { continue }
         foreach ($f in Get-ChildItem $p -Filter "*.mdc" -File -ErrorAction SilentlyContinue) {
-            if (-not $cursorRuleNames.Contains($f.Name)) {
+            if ($pruneRulesAllowed -and -not $cursorRuleNames.Contains($f.Name)) {
                 Remove-Item $f.FullName -Force
                 Write-Host "  Removed extra rule: $($f.FullName)" -ForegroundColor DarkYellow
             }
@@ -256,7 +272,7 @@ function Sync-VersionDir {
     if (Test-Path $piRules) {
         foreach ($f in Get-ChildItem $piRules -Filter "*.md" -File -ErrorAction SilentlyContinue) {
             $want = [System.IO.Path]::GetFileNameWithoutExtension($f.Name) + ".mdc"
-            if (-not $cursorRuleNames.Contains($want)) {
+            if ($pruneRulesAllowed -and -not $cursorRuleNames.Contains($want)) {
                 Remove-Item $f.FullName -Force
                 Write-Host "  Removed extra rule: $($f.FullName)" -ForegroundColor DarkYellow
             }

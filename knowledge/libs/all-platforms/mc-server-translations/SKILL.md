@@ -6,7 +6,7 @@ mcVersions: []
 communityDocId: authored/lib-server-translations
 ---
 
-> API 摘要状态（2026-09-18 复核）：**有** ⇒ `mcp-server/data/lib-api-summaries/server-translations.json`（2.0 KB）在盘，catalog `authored/lib-server-translations` 的 `verifiedApi` 非空（键含 `1.21.5/fabric` 等）；Modrinth 页面已下架（slug 空），分发走 maven.nucleoid.xyz。**旧稿「无摘要 / `verifiedApi` 为空对象 {}」已不成立**。落到类名用 `query_loader_api`，要签名先 `ingest_loader_api`（用户自备 jar）
+> API 摘要状态：**有** ⇒ `mcp-server/data/lib-api-summaries/server-translations.json`（2.0 KB）在盘，catalog `authored/lib-server-translations` 的 `verifiedApi` 非空（键含 `1.21.5/fabric` 等）；Modrinth 页面已下架（slug 空），分发走 maven.nucleoid.xyz。**旧稿「无摘要 / `verifiedApi` 为空对象 {}」已不成立**。落到类名用 `query_loader_api`，要签名先 `ingest_loader_api`（用户自备 jar）
 
 # Server Translations API 服务端翻译（操作指引）
 
@@ -39,7 +39,7 @@ Decision: 服务端文本要不要按玩家语言渲染
 
 ## 核心 API 速查
 
-类名、包名与方法签名以官方 README + 示例为准（暂未反编译核对，catalog 无 verifiedApi；勿照抄旧版本教程），下面只列能力与流程：
+类名、包名与方法签名以官方 README + 示例为准（本档 API 摘要 `server-translations.json` 在盘，catalog 的 `verifiedApi` 非空；勿照抄旧版本教程），下面只列能力与流程：
 
 - **文本传递**：把可翻译文本以 translatable 组件（key + 参数）形式交给库，**不要把已拼好的字符串交给库**；服务端按玩家语言渲染后再发送
 - **渲染/发送流程**：构建组件（key + 参数）→ 交给库的渲染/发送入口 → 各玩家收到自己语言的文本

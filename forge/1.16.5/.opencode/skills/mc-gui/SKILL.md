@@ -72,7 +72,7 @@ public class MyContainer extends Container {
 ```java
 public class MyBlock extends Block {
     @Override
-    // 构件实证（2026-10-05 javap @1.16.5 official 映射 jar）：方法 = AbstractBlock#use 返回 ActionResultType；
+    // 构件实证（javap @1.16.5 official 映射 jar）：方法 = AbstractBlock#use 返回 ActionResultType；
     // ❌ onBlockActivated（MCP 层名）与裸 ActionResult（缺泛型参且返回类型错）本包编不过
     public ActionResultType use(BlockState state, World world, BlockPos pos,
             PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
@@ -100,7 +100,9 @@ public class ClientSetup {
     @SubscribeEvent
     public static void init(FMLClientSetupEvent event) {
         event.enqueueWork(() ->
-            ScreenManager.registerFactory(MY_CONTAINER.get(), MyScreen::new)
+            // 构件实证（javap net.minecraft.client.gui.ScreenManager, 1.16.5-36.2.34_mapped_official_1.16.5）：
+            // 方法名是 register(...)；❌ registerFactory 是 MCP 层名（只有 1.14.4 / 1.15.2 用），本包编不过
+            ScreenManager.register(MY_CONTAINER.get(), MyScreen::new)
         );
     }
 }
@@ -130,7 +132,7 @@ public class MyScreen extends ContainerScreen<MyContainer> {
 
     @Override
     protected void renderBg(PoseStack poseStack, float partialTicks, int mouseX, int mouseY) {
-        this.minecraft.getTextureManager().bind(BACKGROUND_TEXTURE);
+        this.minecraft.getTextureManager().bind(AbstractGui.BACKGROUND_LOCATION);   // 1.16.5 构件 javap：AbstractGui.BACKGROUND_LOCATION（无 BACKGROUND_TEXTURE）
         blit(poseStack, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
     }
 }
@@ -150,7 +152,7 @@ int value = this.menu.dataSlots.get(0);
 
 ## 常见错误
 
-- ❌ `ScreenManager.registerFactory()` 放在服务端 → `FMLClientSetupEvent` 已经是客户端专用
+- ❌ `ScreenManager.register()` 放在服务端 → `FMLClientSetupEvent` 已经是客户端专用
 - ❌ `canInteractWith` 始终返回 true → 添加距离检查
 - ❌ 在 Container 构造函数中直接修改世界数据 → 使用 `detectAndSendChanges()`
 

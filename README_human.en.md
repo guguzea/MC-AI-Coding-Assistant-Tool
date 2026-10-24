@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 1/5 · live repository badge, colour derived from the latest commit" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 2/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 3/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 4/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 5/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a><br />
-[![Platforms · 8 loaders + Bedrock](https://img.shields.io/static/v1?label=Platforms&message=8&color=8A2BE2&style=for-the-badge)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool)&nbsp;&nbsp;[![MCP/CLI tools · 86](https://img.shields.io/static/v1?label=MCP%2FCLI%20tools&message=86&color=2563EB&style=for-the-badge)](README.en.md)&nbsp;&nbsp;[![Node ≥ 22.5](https://img.shields.io/static/v1?label=Node&message=%E2%89%A522.5&color=339933&style=for-the-badge&logo=node.js)](AUTO_SETUP.md)<br />
+[![Platforms · 8 (incl. Bedrock)](https://img.shields.io/static/v1?label=Platforms&message=8&color=8A2BE2&style=for-the-badge)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool)&nbsp;&nbsp;[![MCP/CLI tools · 86](https://img.shields.io/static/v1?label=MCP%2FCLI%20tools&message=86&color=2563EB&style=for-the-badge)](README.en.md)&nbsp;&nbsp;[![Node ≥ 22.5](https://img.shields.io/static/v1?label=Node&message=%E2%89%A522.5&color=339933&style=for-the-badge&logo=node.js)](AUTO_SETUP.md)<br />
 [![code license · MIT](https://img.shields.io/static/v1?label=code%20license&message=MIT&color=8A2BE2&style=for-the-badge)](LICENSE)&nbsp;&nbsp;[![community knowledge · CC BY-NC-SA 4.0](https://img.shields.io/static/v1?label=community%20knowledge&message=CC%20BY-NC-SA%204.0&color=D93F0B&style=for-the-badge)](community_knowledge/ATTRIBUTION.md)<br />
 [![★ Stars](https://img.shields.io/github/stars/guguzea/MC-AI-Coding-Assistant-Tool?label=%E2%98%85%20Stars&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/stargazers)&nbsp;&nbsp;[![Forks](https://img.shields.io/github/forks/guguzea/MC-AI-Coding-Assistant-Tool?label=Forks&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/forks)&nbsp;&nbsp;[![Issues](https://img.shields.io/github/issues/guguzea/MC-AI-Coding-Assistant-Tool?label=Issues&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues)&nbsp;&nbsp;[![last commit](https://img.shields.io/github/last-commit/guguzea/MC-AI-Coding-Assistant-Tool?label=last%20commit&style=flat-square)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/commits)
 
@@ -86,9 +86,11 @@ In plain words (in case the diagram does not render):
 
 ## Three steps to start
 
-1. **Install it**: build it and wire it into your AI host following [AUTO_SETUP.md](AUTO_SETUP.md) (Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / Codex, and others). Node.js 22.5 or newer is required.
+1. **Install it**: build it and wire it into your AI host following [AUTO_SETUP.md](AUTO_SETUP.md) (Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / Codex / DSH, and others). Node.js 22.5 or newer is required.
 2. **Let it see your mod project**: open the project in your host. The agent identifies the platform and the exact version per [AGENTS.md](AGENTS.md), then loads the matching rule set into the conversation.
 3. **Ask for what you need**: look up docs, generate code, triage a crash, or let it playtest inside the game. Anything that writes files, runs Gradle, copies jars, or uploads a release is shown to you first and waits for your confirmation.
+
+> **Before you start building, spend one round aligning the requirements**: hold off on new content / mechanics / gameplay until the AI has run the repo's requirement-grilling skill `mc-grill`. It asks one round of questions at a time, each with a recommended answer, until every branch of the design tree is decided, then hands you a consensus list and waits for your confirmation before writing anything. To trigger it: say "grill me / help me pin down the requirements / let's align first", or type `/mc-grill` (the reliable way); when the requirements are still open, it also enters this step on its own.
 
 ## What it can do
 
@@ -162,7 +164,7 @@ The whole toolset is also callable from a terminal or a script, with uniform JSO
 
 ## Multi-IDE support
 
-DSH support is in the works — it looks flexible enough that I want to customise it deeply.
+DSH support has landed — it looks flexible enough that I want to customise it deeply.
 
 ```
 platform/version/
@@ -171,7 +173,7 @@ platform/version/
 ├── .continue/   → Continue.dev
 ├── .trae/       → Trae AI
 ├── .opencode/   → OpenCode (skills; rules read from AGENTS.md)
-├── .agents/     → Codex (skills; rules read from AGENTS.md)
+├── .agents/     → Codex / DSH (skills; rules read from AGENTS.md)
 ├── .zcode/      → ZCode (skills; rules read from AGENTS.md)
 └── .pi/         → Pi (rules/*.md)
 ```
@@ -205,3 +207,6 @@ The skill / rules / code-pattern files can run into the occasional problem, both
    **A:** Bedrock playtesting is still under development; this page gets updated once it lands.
 
 #### Questions or problems — open an issue and I'll reply as soon as I can
+
+## Come hang out:
+DISCORD: https://discord.gg/vY8n6G865

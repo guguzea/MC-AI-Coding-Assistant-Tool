@@ -123,6 +123,9 @@ public class ModKeyBindings {
 
     @Mod.EventBusSubscriber(modid = MOD_ID, value = Dist.CLIENT)
     public static class ClientEvents {
+        // import net.minecraftforge.client.event.InputEvent.KeyInputEvent;
+        // 1.13.2 实测（构件 javap）：KeyInputEvent 在 client.event 包；fml.common.gameevent.InputEvent
+        // （1.12.2 的包）在 1.13.2 整体不存在——跨版本抄会编译不过
         @SubscribeEvent
         public static void onKeyInput(KeyInputEvent event) {
             if (TEST_KEY.isPressed()) {
@@ -136,6 +139,10 @@ public class ModKeyBindings {
 ## 示例：运行时物理端检测
 
 ```java
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+
 // 在代码中判断物理端
 if (FMLEnvironment.dist == Dist.CLIENT) {
     // 客户端代码

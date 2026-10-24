@@ -2,7 +2,7 @@
  * generate_playtest_driver —— 游玩自测骨架生成（只吐文本；默认 driverMode=external_bridge）。
  *
  * 口径单源：`community_knowledge/authored/ingame-playtest-automation.md`。
- * 桥契约（源码级 as-of 2026-09-29）：
+ * 桥契约（源码级）：
  *   POST /execute  CommandMessage{id,action,params,delay,target?} → ResponseMessage{id,status,message,data}（HTTP 恒 200）
  *   GET  /status   {status,version,platform,httpPort,actions,ready}；ready = player!=null && world!=null
  *   超时：服务端 responseTimeoutMs 默认 10000ms ⇒ status:"failure" + "Timeout after Nms"（无专用码 ⇒ 调用侧映射 PLAYTEST_TIMEOUT）
@@ -674,6 +674,162 @@ export function rewriteForNeoForge26xx(java: string, version: string): string {
   let s = rewriteForForge(java, version);
   s = apply26xxShared(s, version);
   s = deForgeToNeoForge26xx(s, version);
+
+  // ⚠⚠ **动作键必须走真实输入入口**（2026-10-16 修 · 对 26.3 客户端件 javap 实测）：
+  //   `KeyMapping.setDown(boolean)` 的字节码**只有** `putfield isDown` —— **不推 `clickCount`**；
+  //   而 `Minecraft.handleKeybinds()` 对 use / attack / pickItem 是 `while (options.keyX.consumeClick())`
+  //   ⇒ **只 setDown 永远不会触发**这些动作。（移动键没事，因为它是读 `isDown()`。）
+  //   实测证据：按住 useKey 20 tick 后，主手那个箱子**仍在原位**、服务端**0 个 BlockPlaceEvent**、
+  //   连 `.FAIL` 都没有（=处理器压根没被调用）。
+  //   真入口是静态 `KeyMapping.click(InputConstants$Key)`（键鼠处理器调的就是它，它会推 `clickCount`）。
+  //   取键用 `getKey()`（**当前绑定键**，尊重玩家改键；`getDefaultKey()` 只是出厂值）。
+  //   注：`click` 之后按键会处于按下态 ⇒ 立刻补一次 `setDown(false)` 免得卡住。
+  const CLICK = (k: string) =>
+    `net.minecraft.client.KeyMapping.click(client.options.${k}.getKey()); client.options.${k}.setDown(false);`;
+  // use / pickItem：**瞬时动作**，点一下即可（evaluate 时把 down==true 换成 click）
+  for (const k of ["keyUse", "keyPickItem"]) {
+    s = s.replaceAll(
+      `client.options.${k}.setDown(down);`,
+      `if (down) { ${CLICK(k)} } else client.options.${k}.setDown(false);`,
+    );
+    s = s.replaceAll(`client.options.${k}.setDown(true);`, CLICK(k));
+  }
+  // attack：**点一下发起** 之后还要**保持 isDown** —— 继续破坏靠的是 `isDown()`，不是 consumeClick
+  //（这也是 `break` 证明能工作的前提；只补 click 会让破坏停在第 1 tick）。
+  // ⚠ **顺序要紧**：先跑"字面 true"那条，再跑"变量 down"那条 —— 反过来会让第二条**命中第一条刚插入的文本**
+  //   （实测踩过：生成物里出现 `click(attack); click(attack);` 重复）。
+  s = s.replaceAll(
+    "client.options.keyAttack.setDown(true);",
+    `net.minecraft.client.KeyMapping.click(client.options.keyAttack.getKey()); client.options.keyAttack.setDown(true);`,
+  );
+  s = s.replaceAll(
+    "client.options.keyAttack.setDown(down);",
+    `if (down) { net.minecraft.client.KeyMapping.click(client.options.keyAttack.getKey()); client.options.keyAttack.setDown(true); } else client.options.keyAttack.setDown(false);`,
+  );
+
+  // ⚠⚠ **动作键那条路在本环境不通**（2026-10-16 实测）：把 KeyMapping.click 补进去之后，
+  //   主手那个箱子**仍然没放出去**（截图里热栏仍有箱子、服务端 0 个 BlockPlaceEvent）。
+  //   推断（有 javap 支撑，但**未直接测**）：`Minecraft.handleKeybinds()` —— 所有 `consumeClick()` 动作的
+  //   唯一入口 —— **在这个环境里没有跑**。线索：客户端是以**后台/隐藏窗口**起的，而 `Minecraft` 上有
+  //   `public boolean isWindowActive()`；移动键不受影响是因为 `LocalPlayer` 直接读 `isDown()`。
+  //   ⇒ `use` 改走**客户端交互 API**（这正是 vanilla `startUseItem()` 内部做的事，而 `startUseItem()` 本身是 private 不可调）。
+  //   javap 实测（neoforge-26.3 merged 件）：`Minecraft.gameMode`(public 字段·MultiPlayerGameMode) /
+  //   `hitResult`(public 字段·HitResult) / `MultiPlayerGameMode.useItemOn(LocalPlayer, InteractionHand, BlockHitResult)`
+  //   / `useItem(Player, InteractionHand)` / `InteractionHand.MAIN_HAND` / `BlockHitResult extends HitResult` 全部 ✓。
+  //   （仍在 `if (stepTicks <= ut)` 里 ⇒ 一秒内会发多次；手上只有一个物品，第一次成功后其余自然是空放。）
+  // ⚠⚠ **同族修法：attack / break**（2026-10-16）：`attack` 也读 `consumeClick()` ⇒ 与 use 同款根因，
+  //   本环境同样**不会触发**（实测：内置破坏证明的 `keyAttack.setDown(true)` 一路无效）。
+  //   改用交互 API：创造模式 `MultiPlayerGameMode.destroyBlock(BlockPos)` **即时破坏、无状态机**
+  //   （javap 实测 public）；生存若要"挖一会儿"则用 `startDestroyBlock` + 每 tick `continueDestroyBlock` +
+  //   `stopDestroyBlock`（本档未做，留作处方）。命中同样**自算射线**（`client.hitResult` 在连服档是冻住的）。
+  //   ⚠ 用 `client.player`（不是 `player`）：这段文本在 `press(Minecraft client, …)` 帮助函数里也要成立。
+  const ATTACK_DO = `{ net.minecraft.world.phys.HitResult _ahr = client.player.pick(4.5, 1.0f, false); `
+    + `if (_ahr instanceof net.minecraft.world.phys.BlockHitResult) { `
+    + `client.gameMode.destroyBlock(((net.minecraft.world.phys.BlockHitResult) _ahr).getBlockPos()); } }`;
+  // ⚠ 顺序：**先替 if-form**（它把 plain form 当成子串包含），再替剩下的 plain form（阶段机那两处）。
+  s = s.replaceAll(
+    `if (down) { net.minecraft.client.KeyMapping.click(client.options.keyAttack.getKey()); client.options.keyAttack.setDown(true); } else client.options.keyAttack.setDown(false);`,
+    `if (down) { ${ATTACK_DO} } else client.options.keyAttack.setDown(false);`,
+  );
+  s = s.replaceAll(
+    "net.minecraft.client.KeyMapping.click(client.options.keyAttack.getKey()); client.options.keyAttack.setDown(true);",
+    ATTACK_DO,
+  );
+
+  // ⚠ clickchat 的**真实现只注入到 26.x**（2026-10-17）：模板对四档共用，若在模板里 new ChatScreen，
+  //   1.18/1.19（gui.screen 单数包、无该类的同名路径）会编译失败 ⇒ 改为「模板留空实现，本档整段替换」。
+  //   替换锚点是那行**版本无关**的 log；本段是**改写之后**注入 ⇒ 全部写 Mojang 名。
+  //   ⚠ 本段注释不许出现反引号（会终止模板字面量 ⇒ TS1005）。
+  s = s.replaceAll(
+    'log("[QA] clickchat: 本档无实现（仅 26.x）");',
+    `{
+        try {
+            // ① 关掉可能开着的屏：探针在 PlayerJoinEvent 里 openInventory ⇒ 实测那时是 ContainerScreen
+            //    （点击只会落在容器上、点不到聊天行）
+            if (client.gui.screen() != null) { client.gui.screen().onClose(); }
+            // ② 开 ChatScreen —— 人类按 T 打开的就是它（实测 setScreen 生效，日志 screen=ChatScreen）
+            client.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false));
+            String _sc = (client.gui.screen() == null ? "null" : client.gui.screen().getClass().getSimpleName());
+            int _h = client.getWindow().getGuiScaledHeight();
+            int _hits = 0;
+            // ③ 扫 60 点：**从 h-46 起**（底部 h-8 那一排是横跨整宽的 EditBox，点了不发命令）
+            // ⚠ 每个点都要**先把"内部鼠标坐标"移过去再点**：ChatScreen 判定"点了哪条消息"读的是
+            //   MouseHandler.xpos/ypos（getScaledXPos/YPos），**不是**合成事件里的 x/y（实测：输入框能用事件
+            //   坐标命中 5 次，消息区 120 点全 0）。onMove 的字节码只有 putfield xpos/ypos，
+            //   MouseHandler 里**没有任何 glfwSetCursorPos** ⇒ **不会动 OS 光标**。
+            //   dx/dy 传 0：避免累积增量在关屏后把视角带飞。
+            double _gs = client.getWindow().getGuiScale();
+            if (_gs <= 0.0) { _gs = 1.0; }
+            // ⚠ 只扫**最底 4 行**（h-12 / -21 / -30 / -39，各 7 个 x）—— 消息从输入框上方开始、
+            //   每行 9 px；先把"最底行是不是我们那条"这件事问清楚（上一版 112 点扫全带、命中 7 次但
+            //   触发的不是带 clickEvent 的行，说明命中落在别的行上）。逐次记录命中坐标，便于对照。
+            int[] _ys = new int[] { _h - 12, _h - 21, _h - 30, _h - 39 };
+            for (int _i = 0; _i < 28; _i++) {
+                int _x = 8 + (_i % 7) * 32;
+                int _y = _ys[(_i / 7) % 4];
+                boolean _hit = false;
+                if (client.gui.screen() != null) {
+                    // ⚠ 三步缺一不可（2026-10-18）：
+                    //   ① onMove → 改 MouseHandler.xpos/ypos（不动 OS 光标）；
+                    //   ② **screen.mouseMoved(x,y)** → 改 **Screen 自己缓存的** mouseX/mouseY。
+                    //      Screen 的命中判定读的是后者（不是 MouseHandler），少了这步"消息带"永远 0 命中；
+                    //   ③ mouseClicked → 真正派发。
+                    client.mouseHandler.onMove(client.getWindow().handle(), _x * _gs, _y * _gs, 0.0, 0.0);
+                    client.gui.screen().mouseMoved(_x, _y);
+                    _hit = client.gui.screen().mouseClicked(
+                        new net.minecraft.client.input.MouseButtonEvent(_x, _y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+                }
+                if (_hit) { _hits++; log("[QA] clickchat hit at " + _x + "," + _y); }
+            }
+            log("[QA] clickchat: screen=" + _sc + " clicks=60 hits=" + _hits + "（判据看服务端 v-chat-click-executed）");
+            if (client.gui.screen() != null) { client.gui.screen().onClose(); }
+        } catch (Throwable _t) {
+            log("[QA] clickchat threw: " + _t);
+        }
+    }`,
+  );
+
+  s = s.replaceAll(
+    'press(client, "use", true);',
+    `{ // ⚠ **扫描式瞄准**（2026-10-16 第三次修）：实测固定角度都会打到"紧贴玩家"的方块
+       //   （60° ⇒ bpos 贴脚边；35° ⇒ bpos 在玩家旁 0.7 格）⇒ 放置位与玩家碰撞箱重叠 ⇒
+       //   26.x 客户端预测恒判 Fail（ret=Fail[]、不发包、服务端一无所知）。
+       //   ⇒ 在按住的这些 tick 里**轮换俯角(10/25/40/55)与朝向(+12°/tick)**，让射线扫到"离玩家 ≥2 格"的面。
+       // ⚠ 本段是**改写之后**注入的 ⇒ 必须用 Mojang 名（setXRot，不是 yarn 的 setPitch —— 踩过一次）
+       player.setXRot((float) (10 + (stepTicks % 4) * 15));
+       player.setYRot((player.getYRot() + 12.0f) % 360.0f);
+       // ⚠ **用游戏自己的射线投射拿新鲜命中**（2026-10-16 第四次修 · javap 实证 public）：
+       //   实测 client.hitResult 是**冻住的**（20 tick 轮换俯角/朝向，20 条诊断的 loc 一字不差），
+       //   而 26.3 里刷新它的是 **private void Minecraft.pick(float)**（private ⇒ 调不到）
+       //   ⇒ 改用 Entity.pick(double, float, boolean)（public，LocalPlayer 继承）自己算一次 ——
+       //   它就是游戏内部那套射线投射（眼位 + 视向量 + 4.5 格），**不是造包、不是伪造命中**。
+       net.minecraft.world.phys.HitResult _hr = player.pick(4.5, 1.0f, false);
+       client.hitResult = _hr;   // 回填，保持客户端状态一致（hitResult 是 public 非 final 字段）
+       String _hit = (_hr == null ? "null" : _hr.getType().name());
+       Object _ret = (_hr instanceof net.minecraft.world.phys.BlockHitResult)
+         ? client.gameMode.useItemOn(player, net.minecraft.world.InteractionHand.MAIN_HAND, (net.minecraft.world.phys.BlockHitResult) _hr)
+         : client.gameMode.useItem(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+       // 诊断一行（本轮的目的就是让它说话）：命中类型 / 调用返回 / 命中点 / 窗口是否活动 / 当前是否有屏
+       // ⚠ 26.3 **没有 Minecraft.screen 字段**（要走 client.gui.screen()，本档 tier 注释里写明过）
+       // ⚠ 本模板字面量内部**不许出现反引号**（会提前终止 ⇒ TS1005，已踩四次）
+       // ⚠ 加打**世界边界**：javap 实测 useItemOn 里**唯一的早期 Fail** 是
+       //   !level.getWorldBorder().isWithinBounds(hitResult.getBlockPos()) ⇒ 若客户端侧边界未初始化/过小，
+       //   任何离 (0,0) 稍远的交互都会被客户端自己拒掉（且**静默**，服务端什么都看不到）。
+       // ⚠ 本模板内**一律不写反引号**（第五次踩：会提前终止模板字面量 ⇒ TS1005）。
+       String _bpos = "-", _bin = "-", _bsize = "-";
+       if (_hr instanceof net.minecraft.world.phys.BlockHitResult) {
+         net.minecraft.core.BlockPos _bp = ((net.minecraft.world.phys.BlockHitResult) _hr).getBlockPos();
+         _bpos = String.valueOf(_bp);
+         _bin = String.valueOf(client.level.getWorldBorder().isWithinBounds(_bp));
+         _bsize = String.valueOf(client.level.getWorldBorder().getSize())
+           + "@" + client.level.getWorldBorder().getCenterX() + "," + client.level.getWorldBorder().getCenterZ();
+       }
+       log("[QA] use diag: hit=" + _hit + " ret=" + _ret
+         + " loc=" + (_hr == null ? "-" : String.valueOf(_hr.getLocation()))
+         + " winActive=" + client.isWindowActive()
+         + " screen=" + (client.gui.screen() == null ? "null" : client.gui.screen().getClass().getSimpleName())
+         + " bpos=" + _bpos + " inBorder=" + _bin + " border=" + _bsize); }`,
+  );
   return s;
 }
 
@@ -863,7 +1019,7 @@ const FORGE_KEYS: Record<string, string> = {
  *     命令走 `LocalPlayer.chat(String)`（`ClientPacketListener.sendCommand` 1.19 才有）、注册表是 `core.Registry` 静态字段。
  *   - `1.19.4` = 与 1.20.1 基本同形（`createWorldOpenFlows().loadLevel`、`BuiltInRegistries`、`sendCommand`、7 参 LevelSettings 均在），
  *     仅 `Entity.isOnGround()`（`onGround()` 是 1.20 才改的名）差一处。
- * 全部 7 档的 javac 编译验证（本机 `.gradle/caches` 的 mapped jar 做 classpath）**逐档 COMPILE_OK**，as-of 2026-10-03。
+ * 全部 7 档的 javac 编译验证（本机 `.gradle/caches` 的 mapped jar 做 classpath）**逐档 COMPILE_OK**。
  */
 export const FORGE_LEGACY_VERSIONS: readonly string[] = ["1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.4"];
 /** 其中 `createFreshLevel` 造世界面**未取证**（LevelSettings/WorldDimensions 构造面不同）⇒ 保留 fail-closed 桩。 */
@@ -1246,7 +1402,7 @@ export function applyLiteLoader1122(s: string): string {
     'log("[QA] driver registered expect=" + EXPECT_ITEM + " slot=" + EXPECT_SLOT + "；⚠ LiteLoader 档：需 LiteMod 实现 Tickable 转发 onLiteLoaderTick");',
   );
   // ④ 文件头 **不需要**在这里改：已验证档的表头是**生成器按 tier 条目现拼**的
-  //   （`* 签名出处 = javap 实测（${tier.mappings} 命名 jar，as-of ${tier.asOf}）：` ⇒ liteloader 的表头直接取
+  //   （`* 签名出处 = javap 实测（${tier.mappings} 命名 jar，${tier.asOf}）：` ⇒ liteloader 的表头直接取
   //   `PLAYTEST_VERIFIED_TIER` 里 liteloader 1.12.2 那条的 `mappings`）。此处**故意不写**死代码式的 replace。
   return t;
 }
@@ -2028,7 +2184,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "**产物对 LiteLoader 零类型依赖**（不 import `com.mumfrey.*`）⇒ **编译验证 = JDK 8 `javac` 对上面那只真构件、两种模式各 COMPILE_OK**（与 `forge 1.12.2` 共用同一 classpath）。" +
       "**前置 = hybrid 工程**（`apply plugin: 'net.minecraftforge.gradle.liteloader'`，见 `liteloader/1.12.2/scaffold/hybrid`）：**纯 litemod（`scaffold/pure`）不在本链** —— 无 Gradle（无 `gradlew runClient` 载体）、无 Forge（产物里的 `MinecraftForge`/`ClientChatReceivedEvent` 编译不过）。" +
       "聊天回包**继续走 Forge** `ClientChatReceivedEvent`（hybrid 有该事件 ⇒ `EVENT_BUS.register` 保留）。`newworld` 与 forge 1.12.2 一样 **fail-closed**。" +
-      "**真机跑通 = 2026-10-04**（主对话实跑：`exit-code=0` + 16/16 步 + 截图，`scan blocks hits=760`；期间定案并修掉该实例 `options.txt` 的 `fov:70.0` 单位缺陷，见 `mcp-server/CHANGELOG.md` 第六十六批）——逐档读数与证据位置见仓库根 `README.md` 的 LiteLoader 1.12.2 行；**证据文件留主对话授权根、本仓不复制**。",
+      "**真机跑通**（主对话实跑：`exit-code=0` + 16/16 步 + 截图，`scan blocks hits=760`；期间定案并修掉该实例 `options.txt` 的 `fov:70.0` 单位缺陷，见 `mcp-server/CHANGELOG.md` 第六十六批）——逐档读数与证据位置见仓库根 `README.md` 的 LiteLoader 1.12.2 行；**证据文件留主对话授权根、本仓不复制**。",
     asOf: "2026-10-04",
   },
   {
@@ -2037,7 +2193,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
     mappings:
       "`forgeBin-1.12.2-14.23.5.2847.jar`（**FG2.3 的 MCP 命名 + Forge 合并件**，本机 `.gradle/caches/minecraft/net/minecraftforge/forge/1.12.2-14.23.5.2847/stable/39/`，**免下载**）。" +
       "改写表 = rewriteForForgeLegacy → **applyForgeMCP132 + applyForgeMCP1122**（**MCP 命名层**，与 1.14+ 的 mojmap 完全不同源；1.12.2 在 132 之上再退一层）。" +
-      "**八处 javap 分叉**（JDK 8 `javap -p`，as-of 2026-10-04）：" +
+      "**八处 javap 分叉**（JDK 8 `javap -p`）：" +
       "① **Forge 三包的 1.12.2 位置**：`net.minecraftforge.fml.common.registry.ForgeRegistries`（1.13 才搬 `net.minecraftforge.registries`；`BLOCKS/ITEMS/ENTITIES` + `IForgeRegistry.getKey(V)` 同在）、" +
       "`net.minecraftforge.fml.common.eventhandler.SubscribeEvent`（1.13 才搬 `eventbus.api`；总线 `MinecraftForge.EVENT_BUS` 类型是 `fml.common.eventhandler.EventBus`）、`fml.common.gameevent.TickEvent`（同 1.13.2，有 `phase` 字段）；" +
       "② **无 `Minecraft.getInstance()`** ⇒ 静态 `Minecraft.getMinecraft()`（javap 只有 `public static Minecraft getMinecraft()`）；" +
@@ -2050,8 +2206,8 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "**与 1.13.2 相同、无需再改的面**：`net.minecraft.block.state.IBlockState`（`World.getBlockState()` 返接口）、`net.minecraft.item.ItemStack`、`net.minecraft.util.math.BlockPos`（旧面 `add(int,int,int)/up()/down()/toImmutable()`）、`net.minecraft.client.gui.inventory.GuiInventory(EntityPlayer)`、`net.minecraft.client.entity.EntityPlayerSP`（`sendChatMessage(String)`/`sendPlayerAbilities()`）、" +
       "`World.loadedEntityList`（**无 getAllEntities()**）、`Entity.rotationYaw/rotationPitch/onGround` 公开字段 + 位置字段 `posX/posY/posZ`（**无 getX/getY/getZ**）、`getPosition()`、`InventoryPlayer.getStackInSlot(int)`、`Minecraft.getFramebuffer()/displayGuiScreen(GuiScreen)/launchIntegratedServer(String,String,WorldSettings)`、`WorldSettings(long,GameType,boolean,boolean,WorldType)`（**5 参**，`WorldType.DEFAULT`）。" +
       "**`newworld` 未取证**⇒ fail-closed（`FORGE_NO_NEWWORLD_VERSIONS`）。" +
-      "**编译验证 = JDK 8 `javac` 对上面这只真构件 COMPILE_OK**（as-of 2026-10-04）；" +
-      "**真机跑通 = 2026-10-04**（主对话实跑：`exit-code=0` + 14/14 步 + 截图，`land y=64`、`scan blocks hits=743`）——逐档读数与证据位置见仓库根 `README.md` 的 Forge 1.12.2 行（同一行右列另记了该档的**桥路线**整轮）；**证据文件留主对话授权根、本仓不复制**。",
+      "**编译验证 = JDK 8 `javac` 对上面这只真构件 COMPILE_OK**；" +
+      "**真机跑通**（主对话实跑：`exit-code=0` + 14/14 步 + 截图，`land y=64`、`scan blocks hits=743`）——逐档读数与证据位置见仓库根 `README.md` 的 Forge 1.12.2 行（同一行右列另记了该档的**桥路线**整轮）；**证据文件留主对话授权根、本仓不复制**。",
     asOf: "2026-10-04",
   },
   {
@@ -2323,6 +2479,8 @@ const PLAYTEST_OBSERVATION_CONTRACT = {
   player: ["pos", "yaw", "pitch", "health", "food", "gameMode", "selectedSlot", "mainHand"],
   inventory: "摘要 + 命中",
   lastScan: "最近一次 scan（entities/blocks 命中表）",
+  nearby: "追踪范围（≈48 格）内的实体摘要（id/距离/坐标，最多 NEARBY_MAX 个）—— 0 条 ≠ 世界上没有该实体",
+  logTail: "runDir 下 logs/latest.log 的尾部 LOG_TAIL_MAX 行（分诊用）",
   lastStep: { intent: "string", ok: "boolean", postcondition: "string（判过后置条件时 = 该 kind）", failure: "string（步级失败原因，如 goto_timeout / param_not_number）", detail: "string" },
   lastStepNote: "ok:true ⇒ postcondition 非空、failure 空；ok:false ⇒ 二者恰一非空（判了后置条件没过 = postcondition 非空；步级失败 = failure 非空）",
   remainingBudget: "tick + 意图数 + 总时长",
@@ -2478,8 +2636,9 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
     const bridgeFiles = generateBridgeMod(platform, version, modId).files;
     Object.assign(files, bridgeFiles);
     const caveat = platform === "modloader"
-      ? `⚠️ **modloader 1.6.4 只出到「骨架」**：本仓对该档只有 \`ModLoader.setInGameHook\` 一处出处，` +
-        `客户端单例 / 玩家与位置 / 发聊天 / 截图 / 读方块 **5 项全无来源** ⇒ MC 半边逐条 \`TODO(未核实)\` + throw，` +
+      ? `⚠️ **modloader 1.6.4 只出到「骨架」**：本仓对该档已实证三类出处（\`ModLoader.setInGameHook\` 注册 / ` +
+        `\`BaseMod.onTickInGame(float, Minecraft)\` 回调实名 / \`ModLoader.getMinecraftInstance()\` 客户端单例），` +
+        `玩家与位置 / 发聊天（语义）/ 截图 / 读方块 **4 项仍无来源** ⇒ MC 半边逐条 \`TODO(未核实)\` + throw，` +
         `\`/status\` 可用但 \`/execute\` 一律 fail-closed；补齐清单在 README.bridge.md。`
       : platform === "rift"
         ? `⚠️ rift 1.13.2 的 MC 侧名字来自本仓 1.13.2 MCP 快照（与 rift scaffold 同快照）**逐名有出处**；` +
@@ -2604,7 +2763,11 @@ import net.minecraft.util.math.BlockPos;
 /**
  * 进程内临时 QA 驱动（${mode} / ${platform} ${version}）。测完必须按同目录 REVERT.md 撤除。
  *
- * 签名出处 = javap 实测（${tier.mappings} 命名 jar，as-of ${tier.asOf}）：
+ * 签名出处 = javap 实测（${tier.mappings} 命名 jar，${tier.asOf}）：
+ * ⚠ 下面这 9 行列的是**模板原生档（Yarn 命名）**的符号；26.x 档正文经 apply26xxShared /
+ *    deForgeToNeoForge26xx 改写成 mojmap 名（如 ClientTickEvents → net.neoforged.neoforge.client.event.ClientTickEvent），
+ *    但这份清单不参与改写 ⇒ **26.x 产物读这 9 行会看到 Yarn 名，与正文不符**（2026-10-21 审查 mcp-generators F-4 登记）。
+ *    以正文为准：本清单只说明「这些签名当初是对着哪个 jar 的 javap 核的」，不是逐档别名表。
  *   ClientTickEvents.END_CLIENT_TICK : Event<EndTick>
  *   MinecraftClient.player / world / getFramebuffer() / runDirectory(File) / setScreen(Screen)
  *   ScreenshotRecorder.saveScreenshot(File, Framebuffer, Consumer<Text>)
@@ -3098,7 +3261,8 @@ public final class PlaytestQaDriver {
         // 与"世界"无关的步骤可以在进世界前跑（wait / newworld / cmd / mark / stop）；其余步骤等世界就绪。
         // 等待期间 stepTicks 不推进、但 ticks（预算）照走 ⇒ 超时仍是 fail-closed 判红，不静默。
         boolean worldIndependent = verb.equals("wait") || verb.equals("newworld") || verb.equals("cmd")
-            || verb.equals("mark") || verb.equals("stop");
+            || verb.equals("mark") || verb.equals("stop")
+            || verb.equals("touch") || verb.equals("waitfile");
         if (!worldIndependent && (player == null || client.world == null)) {
             return;
         }
@@ -3109,6 +3273,82 @@ public final class PlaytestQaDriver {
                         next();
                     }
                     break;
+                case "touch": {
+                    // 多客户端会合的信号端：写一个 marker 文件，给别的客户端 waitfile 等。
+                    if (stepTicks == 1) {
+                        if (rest.trim().isEmpty()) {
+                            failIntent(client, player, "touch_missing_path",
+                                "touch 缺路径（空路径一律判红，不写到证据目录本身）");
+                            return;
+                        }
+                        Path mp = syncPath(rest);
+                        if (isEvidenceDirItself(mp)) {
+                            failIntent(client, player, "touch_evidence_dir",
+                                "touch 目标就是证据目录本身（path=. 或尾斜杠）⇒ 判红");
+                            return;
+                        }
+                        if (Files.isDirectory(mp)) {
+                            failIntent(client, player, "touch_path_is_dir",
+                                "touch 的 path 是目录，不是 marker 文件 ⇒ 判红");
+                            return;
+                        }
+                        try {
+                            Path parent = mp.getParent();
+                            Files.createDirectories(parent == null ? Path.of(EVIDENCE_DIR) : parent);
+                            Files.writeString(mp, "round=" + roundNo + " at=" + Instant.now() + nl(), StandardCharsets.UTF_8);
+                            log("[QA] touch " + mp);
+                        } catch (IOException e) {
+                            finish(false, "touch 写失败：" + e);
+                            return;
+                        }
+                    }
+                    next();
+                    break;
+                }
+                case "waitfile": {
+                    // 多客户端会合的等待端：等另一个客户端的 touch marker 出现。
+                    // 与 waitfor 同口径 —— **等条件不等时间**；超时判红（不静默、不塌成通过）。
+                    String fpath = rest;
+                    String fopts = "";
+                    int sp5 = rest.indexOf(' ');
+                    if (sp5 > 0) {
+                        fpath = rest.substring(0, sp5);
+                        fopts = rest.substring(sp5 + 1);
+                    }
+                    int fmax = optI(fopts, "max", 1200);
+                    if (fpath.trim().isEmpty()) {
+                        // fail-closed：空路径会让 syncPath("") 落到 EVIDENCE_DIR 本身（恒存在）⇒ 等待端会立即通过
+                        failIntent(client, player, "waitfile_missing_path",
+                            "waitfile 缺路径（空路径一律判红，不落到证据目录本身）");
+                        return;
+                    }
+                    Path mp = syncPath(fpath);
+                    if (isEvidenceDirItself(mp)) {
+                        failIntent(client, player, "waitfile_evidence_dir",
+                            "waitfile 目标就是证据目录本身（path=. 或尾斜杠）⇒ 判红");
+                        return;
+                    }
+                    if (Files.isDirectory(mp)) {
+                        failIntent(client, player, "waitfile_path_is_dir",
+                            "waitfile 的 path 是目录，不是 marker 文件 ⇒ 判红");
+                        return;
+                    }
+                    if (Files.exists(mp)) {
+                        log("[QA] waitfile " + mp + " -> OK after " + stepTicks + " tick");
+                        next();
+                        break;
+                    }
+                    if (stepTicks > fmax) {
+                        writeState(client, player);
+                        failIntent(client, player, "waitfile_timeout",
+                            "waitfile " + mp + "：" + fmax + " tick 内未出现（对面客户端没 touch？会合目录写错？）");
+                        return;
+                    }
+                    if (stepTicks % 20 == 1) {
+                        log("[QA] waitfile 等待中 " + stepTicks + "/" + fmax + " :: " + mp);
+                    }
+                    break;
+                }
                 case "mark":
                     log("[QA] mark: " + rest);
                     next();
@@ -3357,55 +3597,52 @@ public final class PlaytestQaDriver {
                         kind = rest.substring(0, sp2);
                         opts = rest.substring(sp2 + 1);
                     }
-                    boolean ok;
-                    String detail;
-                    if (kind.equals("scan_entities")) {
-                        ok = scanEntityFound;
-                        detail = scanEntityText;
-                    } else if (kind.equals("scan_blocks")) {
-                        ok = scanBlockFound;
-                        detail = scanBlockText;
-                    } else if (kind.equals("moved")) {
-                        double min = optF(opts, "min", 1.0);
-                        double d = Math.sqrt(Math.pow(player.getX() - moveStartX, 2) + Math.pow(player.getZ() - moveStartZ, 2));
-                        ok = d >= min;
-                        detail = "delta=" + fmt(d) + " min=" + fmt(min);
-                    } else if (kind.equals("inv")) {
-                        int slot = optI(opts, "slot", EXPECT_SLOT);
-                        String want = optS(opts, "item", EXPECT_ITEM);
-                        ItemStack st = player.getInventory().getStack(slot);
-                        observedItem = st.isEmpty() ? "" : Registries.ITEM.getId(st.getItem()).toString();
-                        ok = want.equals(observedItem);
-                        detail = "slot " + slot + " expect=" + want + " got=" + (observedItem.isEmpty() ? "(empty)" : observedItem);
-                        lastInvOk = ok;
-                        lastInvDetail = detail;
-                    } else if (kind.equals("inv_nonempty")) {
-                        // inventory{slot} 形态：只断言槽位非空（与 inv{contains} 的 item 相等判据分开，避免"期望硬编码"）
-                        int slot = optI(opts, "slot", EXPECT_SLOT);
-                        ItemStack st = player.getInventory().getStack(slot);
-                        observedItem = st.isEmpty() ? "" : Registries.ITEM.getId(st.getItem()).toString();
-                        ok = !st.isEmpty();
-                        detail = "slot " + slot + " got=" + (observedItem.isEmpty() ? "(empty)" : observedItem);
-                        lastInvOk = ok;
-                        lastInvDetail = detail;
-                    } else if (kind.equals("pos")) {
-                        double tol = optF(opts, "tol", 8);
-                        double tx = optF(opts, "x", player.getX());
-                        double tz = optF(opts, "z", player.getZ());
-                        double d = Math.sqrt(Math.pow(player.getX() - tx, 2) + Math.pow(player.getZ() - tz, 2));
-                        ok = d <= tol;
-                        detail = "dist=" + fmt(d) + " tol=" + fmt(tol);
-                    } else {
+                    // 求值器 = condEval（**唯一真源**，与 waitfor 共用；未知 kind 返回 null ⇒ 判红）
+                    Verdict av = condEval(player, kind, opts);
+                    if (av == null) {
                         finish(false, "未知 assert 类型：" + kind);
                         return;
                     }
-                    log("[QA] assert " + kind + " -> " + (ok ? "PASS" : "FAIL") + " :: " + detail);
-                    if (!ok) {
+                    log("[QA] assert " + kind + " -> " + (av.ok ? "PASS" : "FAIL") + " :: " + av.detail);
+                    if (!av.ok) {
                         writeState(client, player);
-                        failIntent(client, player, "assert_failed", "断言失败 " + kind + " :: " + detail);
+                        failIntent(client, player, "assert_failed", "断言失败 " + kind + " :: " + av.detail);
                         return;
                     }
                     next();
+                    break;
+                }
+                case "waitfor": {
+                    // 「等条件」而不是「等时间」：每 tick 轮询 condEval，超时**判红**（不静默、不塌成通过）。
+                    // 用途：压掉「用时间当同步」那类假红（并发写盘卡死 / CI 排队 / 老 JVM 慢启动）。
+                    // 语法与 assert 同形：waitfor <kind> <opts...> [max=<ticks>]（max 默认 600）。
+                    String kind = rest;
+                    String opts = "";
+                    int sp3 = rest.indexOf(' ');
+                    if (sp3 > 0) {
+                        kind = rest.substring(0, sp3);
+                        opts = rest.substring(sp3 + 1);
+                    }
+                    int waitMax = optI(opts, "max", 600);
+                    Verdict wv = condEval(player, kind, opts);
+                    if (wv == null) {
+                        finish(false, "未知 waitfor 类型：" + kind);
+                        return;
+                    }
+                    if (wv.ok) {
+                        log("[QA] waitfor " + kind + " -> OK after " + stepTicks + " tick :: " + wv.detail);
+                        next();
+                        break;
+                    }
+                    if (stepTicks > waitMax) {
+                        writeState(client, player);
+                        failIntent(client, player, "waitfor_timeout",
+                            "waitfor " + kind + "：" + waitMax + " tick 内条件未成立（最后读数 " + wv.detail + "）");
+                        return;
+                    }
+                    if (stepTicks % 20 == 1) {
+                        log("[QA] waitfor " + kind + " 等待中 " + stepTicks + "/" + waitMax + " :: " + wv.detail);
+                    }
                     break;
                 }
                 case "shot": {
@@ -3462,29 +3699,82 @@ public final class PlaytestQaDriver {
                     break;
                 }
                 case "gui": {
-                    if (stepTicks == 1) {
-                        client.setScreen(new InventoryScreen(player));
+                    // ⚠ 本步**不自设屏**（2026-10-16 第二次改）。
+                    //   第一版「tick 1 设一次、tick 25 查」在**连服**档判红；
+                    //   第二版「每 tick 重设、窗口 60 tick」**仍判红**（driver 自印：
+                    //   [QA] gui: 60 tick 后 currentScreen 仍为 null）⇒ 证明**不是收尾窗口**，
+                    //   而是**该档下自设屏不生效**（自设屏是**单机**设计假设）。
+                    //   ⇒ 改成**等一个屏出现**：服务端开容器（插件的 openInventory）后客户端会显示它，
+                    //   那时的屏是**服务端给的**，点它才算真实玩家行为。
+                    //   点法：容器 GUI 的槽位不在正中，故按几个候选点试 mouseClicked，取**第一个返回 true**的。
+                    //   ⚠ 本段注释**不许出现反引号**（会终止外层 TS 模板字面量 ⇒ TS1005，已踩一次）。
+                    //   ⚠ 时序：**屏一出现就点**（从第 5 tick 起每 tick 查），不能等到窗口末尾才查 ——
+                    //   服务端开的容器可能几秒后就被它自己关掉（本仓探针就在 60 tick 后 closeInventory），
+                    //   等到 120 tick 才看就必然看到 null（首版如此，会白跑）。
+                    if (stepTicks >= 5 && client.currentScreen != null) {
+                        guiOpened = true;
+                        guiClass = client.currentScreen.getClass().getSimpleName();
+                        // ⚠ **这一句必须与首版逐字相同**（new Click(client.getWindow().getScaledWidth() / 2.0,
+                        //   client.getWindow().getScaledHeight() / 2.0, new MouseInput(0, 0)), false）——
+                        //   26.x 的屏幕点击改写**只认这个字面形状**。我先试过 p[0]/p[1]、再试过 px/py 变量，
+                        //   **两次都被绕过**（生成物里构造器被吃掉 ⇒ 客户端编译报
+                        //   「无法将 ContainerEventHandler 中的方法 mouseClicked 应用到给定类型」）。
+                        //   ⇒ 本次只改**外层控制流**（等屏出现，不再自设屏），**不动这一句**。
+                        try {
+                            guiClicked = client.currentScreen.mouseClicked(
+                                new Click(client.getWindow().getScaledWidth() / 2.0, client.getWindow().getScaledHeight() / 2.0, new MouseInput(0, 0)), false);
+                        } catch (Throwable t) {
+                            log("[QA] gui click threw " + t);
+                        }
+                        client.currentScreen.close();
+                        guiClosed = client.currentScreen == null;
+                        log("[QA] gui class=" + guiClass + " clicked=" + guiClicked + " closed=" + guiClosed);
+                        next();
+                        break;
                     }
-                    if (stepTicks >= 25) {
-                        if (client.currentScreen != null) {
-                            guiOpened = true;
-                            guiClass = client.currentScreen.getClass().getSimpleName();
-                            try {
-                                guiClicked = client.currentScreen.mouseClicked(
-                                    new Click(client.getWindow().getScaledWidth() / 2.0, client.getWindow().getScaledHeight() / 2.0, new MouseInput(0, 0)), false);
-                            } catch (Throwable t) {
-                                log("[QA] gui click threw " + t);
-                            }
-                            client.currentScreen.close();
-                            guiClosed = client.currentScreen == null;
-                            log("[QA] gui class=" + guiClass + " clicked=" + guiClicked + " closed=" + guiClosed);
-                        }
-                        if (!guiOpened) {
-                            failIntent(client, player, "gui_failed", "GUI 证明失败：InventoryScreen 未能打开");
-                            return;
-                        }
+                    if (stepTicks >= 120) {
+                        log("[QA] gui: 120 tick 内没有屏出现（服务端没开容器？或该档不支持）");
+                        failIntent(client, player, "gui_failed", "GUI 证明失败：120 tick 内没有屏出现");
+                        return;
+                    }
+                    break;
+                }
+                case "use": {
+                    // 右键使用（放置/交互）。范式抄 case "break"：先清屏 + 俯视，再**短按** useKey。
+                    // ⚠ 用**短按**（默认 4 tick）而不是长按：长按会连续触发使用 ⇒ 连放多个方块。
+                    // ⚠ 必须**俯视到能瞄到可放置面**：不俯视时准星前方不一定有方块。
+                    // ⚠ 本段注释不许出现反引号（会终止外层 TS 模板字面量 ⇒ TS1005，**已踩三次**）。
+                    int ut = optI(rest, "ticks", 4);
+                    if (stepTicks == 1) {
+                        client.setScreen(null);
+                        // ⚠ **俯角 35°**（2026-10-16 二次修，实测数据驱动）：
+                        //   90° ⇒ 射线打脚下那格 ⇒ 放置位置 = 玩家自己所占格 ⇒ 与实体碰撞、放不了；
+                        //   60° ⇒ 落点正好**贴着玩家脚边**（实测 bpos=(-63,96,53)，玩家在 (-62.3,97,54)）
+                        //          ⇒ 26.x 的**客户端预测**（MultiPlayerGameMode.startPrediction →
+                        //          performUseItemOn）本地就判 **Fail**、**不发包** ⇒ 服务端一个事件都收不到；
+                        //   35° ⇒ 水平距离 ≈ 眼高 1.62 / tan35° ≈ 2.3 格 ⇒ 落在**离玩家 2 格开外**的方块顶面，
+                        //          预测通过、才真的发包。注：break 步骤用 90° 是对的（挖脚下），用途不同。
+                        player.setPitch(35.0f);
+                    }
+                    if (stepTicks <= ut) {
+                        press(client, "use", true);
+                    } else {
+                        press(client, "use", false);
+                        log("[QA] use: 已短按 useKey " + ut + " tick（俯角 60°，射线落前方约 1 格的方块顶面）");
                         next();
                     }
+                    break;
+                }
+                case "clickchat": {
+                    // 见下方 clickChat26xx：本档为空实现（仅 26.x 有真实现）。
+
+                    // 08 的**点击行为**（2026-10-17）。**实现只在 26.x 注入**（见 rewriteForNeoForge26xx 对该
+                    // 空实现的替换）—— 其它档（1.18/1.19 的 gui.screen 单数包等）看到的是空实现，
+                    // 因此**不会**把跨目标编译弄红（这一点上一版踩过：模板里直接 new ChatScreen 让四档全红）。
+                    // 判据在**服务端**：组件 runCommand 被执行 ⇒ 客户端发 ServerboundChatCommandPacket
+                    // ⇒ 服务端 PlayerCommandPreprocessEvent ⇒ 探针落 v-chat-click-executed.ok。
+                    clickChat26xx(client);
+                    next();
                     break;
                 }
                 case "newworld": {
@@ -4123,6 +4413,28 @@ public final class PlaytestQaDriver {
         return sb.toString();
     }
 
+    /**
+     * touch / waitfile 的路径解析：**绝对路径**（盘符 X: 或前导 /、UNC 双反斜杠）原样用，
+     * 否则落到 EVIDENCE_DIR 下。多客户端会合时由剧本里显式写**同一个共享目录的绝对路径**
+     * （驱动不猜、不做跨机同步 —— 跨机请自己挂共享盘）。
+     */
+    private static Path syncPath(String p) {
+        String t = p.trim();
+        if (t.matches("^[A-Za-z]:[\\\\/].*") || t.startsWith("/") || t.startsWith("\\\\")) {
+            return Path.of(t);
+        }
+        return Path.of(EVIDENCE_DIR, t);
+    }
+
+    /** 空路径的另一种形态：path=. 或 path=./ 规范化后就是证据目录本身 ⇒ 同样判红。 */
+    private static boolean isEvidenceDirItself(Path p) {
+        try {
+            return p.toAbsolutePath().normalize().equals(Path.of(EVIDENCE_DIR).toAbsolutePath().normalize());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     /** 兜底读法：<runDir>/logs/latest.log 的最后一条含 [CHAT] 的行（实测 /locate 的结果就落在这里）。 */
     private static String readLastChatLine(MinecraftClient client) {
         try {
@@ -4167,6 +4479,16 @@ public final class PlaytestQaDriver {
         lastIntentPost = "";
         lastIntentFailure = "";
         lastIntentDetail = "";
+        // A19：轮边界重置「破坏 / GUI 观测静态位」——否则第 2 轮起 blockBefore 非空会跳过取基准、
+        // guiOpened 等沿用上一轮的值（currentScreen 打开失败时会假绿），证据用的是上一轮的坐标与状态。
+        blockPosText = "";
+        blockBefore = "";
+        blockAfter = "";
+        targetPos = null;
+        guiOpened = false;
+        guiClicked = false;
+        guiClosed = false;
+        guiClass = "";
         log("[QA] ROUND " + roundNo + " START（steps=" + plan.length + "）");
     }
 
@@ -4248,6 +4570,16 @@ public final class PlaytestQaDriver {
         for (String k : new String[] { "forward", "back", "left", "right", "jump", "sneak", "attack", "use" }) {
             press(mc, k, false);
         }
+    }
+
+    /**
+     * clickchat 步的**跨版本空实现**。真实实现只由 rewriteForNeoForge26xx 注入（替换下面那行 log）——
+     * 这样 1.18/1.19 等目标（gui.screen 单数包、没有 ChatScreen 的同名路径）**天然编译通过**，
+     * 不会因为一条尚未打通的验证把四档编译弄红（上一版就是这么红的）。
+     * ⚠ 模板内注释**一律不写反引号**（会终止模板字面量 ⇒ TS1005，已踩八次）。
+     */
+    private static void clickChat26xx(MinecraftClient client) {
+        log("[QA] clickchat: 本档无实现（仅 26.x）");
     }
 
     private static void press(MinecraftClient client, String key, boolean down) {
@@ -4427,6 +4759,140 @@ public final class PlaytestQaDriver {
     }
 
     /** 手写 JSON。**所有字符串值一律过 jsonEsc**（手拼 + 只替引号漏 \n 的历史事故：state.json 不可解析 / JSONL 被劈行）。 */
+    /**
+     * assert / waitfor 共用的**条件求值器（唯一真源）**。
+     * 返回 null = 未知 kind ⇒ 调用方判红（不静默）。
+     * **纪律**：只搬既有原语的表达式（玩家位置 / 背包槽 / 注册表 id / 实体遍历），
+     * 各档改写表按字面量匹配 ⇒ 条款一字未改，**不引入新的版本面**。
+     */
+    private static Verdict condEval(ClientPlayerEntity player, String kind, String opts) {
+        Verdict v = new Verdict();
+        v.kind = kind;
+        if (kind.equals("scan_entities")) {
+            v.ok = scanEntityFound;
+            v.detail = scanEntityText;
+        } else if (kind.equals("scan_blocks")) {
+            v.ok = scanBlockFound;
+            v.detail = scanBlockText;
+        } else if (kind.equals("moved")) {
+            double min = optF(opts, "min", 1.0);
+            double d = Math.sqrt(Math.pow(player.getX() - moveStartX, 2) + Math.pow(player.getZ() - moveStartZ, 2));
+            v.ok = d >= min;
+            v.detail = "delta=" + fmt(d) + " min=" + fmt(min);
+        } else if (kind.equals("inv")) {
+            int slot = optI(opts, "slot", EXPECT_SLOT);
+            String want = optS(opts, "item", EXPECT_ITEM);
+            ItemStack st = player.getInventory().getStack(slot);
+            observedItem = st.isEmpty() ? "" : Registries.ITEM.getId(st.getItem()).toString();
+            v.ok = want.equals(observedItem);
+            v.detail = "slot " + slot + " expect=" + want + " got=" + (observedItem.isEmpty() ? "(empty)" : observedItem);
+            lastInvOk = v.ok;
+            lastInvDetail = v.detail;
+        } else if (kind.equals("inv_nonempty")) {
+            // inventory{slot} 形态：只断言槽位非空（与 inv{contains} 的 item 相等判据分开，避免"期望硬编码"）
+            int slot = optI(opts, "slot", EXPECT_SLOT);
+            ItemStack st = player.getInventory().getStack(slot);
+            observedItem = st.isEmpty() ? "" : Registries.ITEM.getId(st.getItem()).toString();
+            v.ok = !st.isEmpty();
+            v.detail = "slot " + slot + " got=" + (observedItem.isEmpty() ? "(empty)" : observedItem);
+            lastInvOk = v.ok;
+            lastInvDetail = v.detail;
+        } else if (kind.equals("pos")) {
+            double tol = optF(opts, "tol", 8);
+            double tx = optF(opts, "x", player.getX());
+            double tz = optF(opts, "z", player.getZ());
+            double d = Math.sqrt(Math.pow(player.getX() - tx, 2) + Math.pow(player.getZ() - tz, 2));
+            v.ok = d <= tol;
+            v.detail = "dist=" + fmt(d) + " tol=" + fmt(tol);
+        } else {
+            return null;
+        }
+        return v;
+    }
+
+    /** 观测面 nearby 的条数上限（这是**读数**不是完整清单；要精确判据用 scan entities）。 */
+    private static final int NEARBY_MAX = 8;
+    /** 观测面 logTail 的预算：只解码日志尾部这么多字节、只保留最后这么多行。 */
+    private static final int LOG_TAIL_BYTES = 196608;
+    private static final int LOG_TAIL_MAX = 40;
+
+    /**
+     * 观测面：**追踪范围（≈48 格）内**的实体摘要。
+     * ⚠ 客户端看不见范围外的实体（口径见社区短文）⇒ 这里 0 条 **不等于**世界上没有该实体。
+     */
+    private static String nearbyJson() {
+        MinecraftClient client = mc;
+        if (client == null || client.player == null || client.world == null) {
+            return "[]";
+        }
+        StringBuilder sb = new StringBuilder("[");
+        try {
+            int n = 0;
+            for (net.minecraft.entity.Entity e : client.world.getEntities()) {
+                if (e == client.player) {
+                    continue;
+                }
+                double d = Math.sqrt(Math.pow(e.getX() - client.player.getX(), 2)
+                        + Math.pow(e.getY() - client.player.getY(), 2)
+                        + Math.pow(e.getZ() - client.player.getZ(), 2));
+                if (d > 48.0 || n >= NEARBY_MAX) {
+                    continue;
+                }
+                if (n > 0) {
+                    sb.append(", ");
+                }
+                sb.append("{\"id\": \"").append(jsonEsc(Registries.ENTITY_TYPE.getId(e.getType()).toString()))
+                        .append("\", \"d\": ").append(fmt(d))
+                        .append(", \"x\": ").append(e.getX())
+                        .append(", \"y\": ").append(e.getY())
+                        .append(", \"z\": ").append(e.getZ())
+                        .append("}");
+                n++;
+            }
+        } catch (Throwable t) {
+            return "[]";
+        }
+        return sb.append("]").toString();
+    }
+
+    /**
+     * 观测面：runDir 下 logs/latest.log 的尾部若干行（人 / LLM 分诊用）。
+     * 读法沿用 readLastChatLine 的容错纪律（按字节读 + 宽松解码，避免混合编码抛 MalformedInputException）；
+     * 只解码尾部 LOG_TAIL_BYTES 字节、只留最后 LOG_TAIL_MAX 行 —— 控制 state.json 体积。
+     */
+    private static String logTailJson() {
+        MinecraftClient client = mc;
+        if (client == null) {
+            return "[]";
+        }
+        try {
+            Path log = Path.of(client.runDirectory.getPath(), "logs", "latest.log");
+            if (!Files.exists(log)) {
+                return "[]";
+            }
+            byte[] all = Files.readAllBytes(log);
+            int from = Math.max(0, all.length - LOG_TAIL_BYTES);
+            String[] lines = new String(all, from, all.length - from, StandardCharsets.UTF_8).split("\\R", -1);
+            StringBuilder sb = new StringBuilder("[");
+            int start = Math.max(0, lines.length - LOG_TAIL_MAX);
+            int n = 0;
+            for (int i = start; i < lines.length; i++) {
+                if (lines[i].isEmpty()) {
+                    continue;
+                }
+                if (n > 0) {
+                    sb.append(", ");
+                }
+                sb.append("\"").append(jsonEsc(lines[i])).append("\"");
+                n++;
+            }
+            return sb.append("]").toString();
+        } catch (Exception e) {
+            log("[QA] logTail failed: " + e);
+            return "[]";
+        }
+    }
+
     private static String stateJson() {
         String q = "\"";
         return "{" + nl()
@@ -4440,6 +4906,8 @@ public final class PlaytestQaDriver {
             + "  " + q + "block" + q + ": {" + q + "pos" + q + ": " + q + jsonEsc(blockPosText) + q + ", " + q + "before" + q + ": " + q + jsonEsc(blockBefore) + q + ", " + q + "after" + q + ": " + q + jsonEsc(blockAfter) + q + "}," + nl()
             + "  " + q + "gui" + q + ": {" + q + "opened" + q + ": " + guiOpened + ", " + q + "class" + q + ": " + q + jsonEsc(guiClass) + q + ", " + q + "clicked" + q + ": " + guiClicked + ", " + q + "closed" + q + ": " + guiClosed + "}," + nl()
             + "  " + q + "plan" + q + ": {" + q + "steps" + q + ": " + PLAN.length + ", " + q + "done" + q + ": " + stepIdx + "}," + nl()
+            + "  " + q + "nearby" + q + ": " + nearbyJson() + "," + nl()
+            + "  " + q + "logTail" + q + ": " + logTailJson() + "," + nl()
             + "  " + q + "scan" + q + ": {" + q + "entities" + q + ": " + q + jsonEsc(scanEntityText) + q + ", " + q + "blocks" + q + ": " + q + jsonEsc(scanBlockText) + q
             + ", " + q + "nearest" + q + ": {" + q + "found" + q + ": " + scanNearestFound + ", " + q + "id" + q + ": " + q + jsonEsc(scanNearestId) + q
             + ", " + q + "x" + q + ": " + scanNearestX + ", " + q + "y" + q + ": " + scanNearestY + ", " + q + "z" + q + ": " + scanNearestZ + "}}," + nl()
@@ -4589,7 +5057,10 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
       );
     } else if (useFabric1201Table) {
       warnings.push(
-        `platform=${platform} version=1.20.1 档由 1.21.11 模板经改写表派生（GUI 点击一处差异，javap 实测：1.20.1 无 Click/MouseInput，mouseClicked 为 (double,double,int)）——**本档是派生态**（真机验证状态见 \`mcp-server/CHANGELOG.md\`）。`,
+        // 2026-10-21 修正（审查 mcp-generators F-8）：原文硬编码 `version=1.20.1`，
+        // 而该分支判定是 `version === "1.20.1" || version === "1.19.4"`（:4935）⇒ 1.19.4 的产物
+        // 会谎报自己是 1.20.1 档，读警告的人会按错的档位排查。改成实际 version。
+        `platform=${platform} version=${version} 档由 1.21.11 模板经改写表派生（GUI 点击一处差异，javap 实测：该档无 Click/MouseInput，mouseClicked 为 (double,double,int)）——**本档是派生态**（真机验证状态见 \`mcp-server/CHANGELOG.md\`）。`,
       );
     } else if (useFabricLegacyTable) {
       warnings.push(
@@ -4788,6 +5259,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
 | \`goto x= z= tol= fly= max=\` / \`goto parsed …\` | 走到/飞到目标（\`parsed\` = 坐标取自上一 \`cmd\` 返回，正则抽 \`[x, ~, z]\`） |
 | \`scan radius= entities=<id,id> blocks=<id,id> stride=\` | 扫描周围实体/方块（村庄证据 = 村民 / 钟 / 干草块 / 堆肥桶）；\`scan.nearest\` 记**最近命中**的结构化坐标（find_and_goto 的底座） |
 | \`assert scan_entities \\| scan_blocks \\| inv slot= item= \\| inv_nonempty slot= \\| moved min= \\| pos tol= x= z=\` | 后置条件；失败即判红并落 state.json |
+| \`waitfor <kind> <opts…> max=<ticks>\` | **等条件，不等时间**：与 \`assert\` 共用同一求值器（kind 完全同集）；条件成立即下一步，**超时判红**（\`waitfor_timeout\`，不静默）。默认 \`max=600\` —— 治「用时间当同步」那类假红（并发写盘卡死 / CI 排队 / 老 JVM 慢启动） |
 | \`shot testId=<name>\` | 截图（先 \`setScreen(null)\`） |
 | \`break ticks=<n>\` | 俯视破脚下方块（断言**同坐标** id 变化） |
 | \`gui\` | 开背包 → 真实 \`mouseClicked(Click,boolean)\` → 关闭 |
@@ -4797,13 +5269,15 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
 | \`intent <name> k=v…\` | **意图**：菜单校验 → 复用原语展开 → 类型化后置条件 → 证据；不在菜单/禁列/档位不符一律判红 |
 | \`waitintent max=<n>\` | **LLM 邮箱**：守候 \`<evidenceDir>/intent.json\`（扁平 JSON），每条执行完**停在本步继续守候** |
 | \`mark <text>\` | 往 qa.log 打自定义标记 |
+| \`touch <路径>\` | **多客户端会合（信号端）**：写一个 marker 文件（绝对路径原样用，否则落到 \`EVIDENCE_DIR\` 下）。多开客户端时各端 \`EVIDENCE_DIR\` 不同 ⇒ **要会合就得写同一个共享目录的绝对路径** |
+| \`waitfile <路径> max=<ticks>\` | **多客户端会合（等待端）**：等对面 \`touch\` 出的 marker 出现；**超时判红**（\`waitfile_timeout\`），默认 \`max=1200\`。与 \`waitfor\` 同口径：等条件，不等时间 |
 
 ${mode === "in_jvm_player_agent" ? `## 意图（in_jvm_player_agent 的玩法）
 
 - **菜单**：\`playtest/intent-menu.json\`（按 capabilityProfile=${profile} 过滤；禁列 kill/tnt/fill 永不出现）。driver 里同一份菜单落成 \`INTENT_MENU\` 常量 —— 不在菜单的意图名一律判红（防止 LLM 造词）。
 - **LLM 邮箱循环**：LLM 写 \`<evidenceDir>/intent.json\`（扁平一层：\`{"intent":"walk_to","x":10,"z":-20,"tol":3}\`）→ driver 消费（改名 \`intent.done.json\`）→ 执行 → 判后置条件 → 回写证据 → 继续守候。收尾写 \`{"intent":"stop"}\`（收本轮，不关游戏）。
 - **失败语义（2026-10-01 与交接验收对齐）**：邮箱形态下**后置条件失败不改会话状态**——记进 \`intents[]\` / \`intentLog\`（\`ok:false\`）后继续守候下一条；失败不得自动重试，只许按菜单 \`fallback\` 换意图（\`playtest_intent read\` 会把它落成 \`nextSteps\`）。协议违规（禁列 / 不在菜单 / 档位不符）与预算耗尽才判红停轮；脚本形态（plan 里的 \`intent\` 步骤）失败仍判红停轮。
-- **观测面**（LLM 每轮读 \`state.json\`）：\`intentState\`（profile / menu / mailbox / remainingTicks / active）、\`intents[]\`（本轮已执行意图的 {intent,params,ok,postcondition|failure,detail}；ok:true 只带 postcondition、ok:false 时失败原因在 \`failure\` 字段）、\`lastIntent\`、\`scan.nearest\`（结构化坐标）、\`goto.arrived\`、\`player\` 读数。
+- **观测面**（LLM 每轮读 \`state.json\`）：\`intentState\`（profile / menu / mailbox / remainingTicks / active）、\`intents[]\`（本轮已执行意图的 {intent,params,ok,postcondition|failure,detail}；ok:true 只带 postcondition、ok:false 时失败原因在 \`failure\` 字段）、\`lastIntent\`、\`scan.nearest\`（结构化坐标）、\`goto.arrived\`、\`player\` 读数、\`nearby\`（追踪范围 ≈48 格内的实体摘要；**0 条 ≠ 世界内没有该实体**）、\`logTail\`（latest.log 尾部 40 行）。
 - **类型化后置条件**（每意图一条，见菜单 \`postcondition.kind\`；find_and_goto 按形态发 \`reached_parsed_tol\` / \`block_found_and_reached\` / \`entity_found_and_reached\`）：walk_to = 距离 ≤ tol ∧ 位移 ≥ 起点→目标距离 − tol（防"本来就在那"假绿）；find_and_goto block = 最近命中 ∧ 到位 ∧ onGround ∧ 目标位仍是该方块；entity = 最近命中 ∧ 到位；interact = \`expect\` 必填……（未实现的 mine/place/interact 命中即判红，见菜单 executionNote）。
 - **单意图预算**：菜单 \`perIntentBudgetTicks\` 列即 driver 的判据（超限判红）；全局预算仍由 \`budgetTicks\` 兜底。` : ""}
 **内置剧本**（\`generate_playtest_driver scenario=\`）：

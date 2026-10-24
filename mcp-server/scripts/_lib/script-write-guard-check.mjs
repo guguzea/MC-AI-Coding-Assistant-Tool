@@ -64,6 +64,17 @@ export const SCRIPT_WRITE_GUARD_NON_WRITERS = new Map([
   // 门模式与仓库面全程只读 —— 仓库真树只被 readFileSync 扫。依据正则一断（夹具落点改到仓库内）本豁免即失效。
   ["mcp-server/scripts/assert-skill-mirrors.mjs", /mkdtempSync\(join\(tmpdir\(\), "mirrors-l14-"/],
   ["mcp-server/scripts/assert-parser-availability.mjs", /mkdtempSync\(path\.join\(os\.tmpdir\(\), "mcskill-g2-"/], // 夹具 jar 只落 OS tmpdir；rmSync 收的就是那个目录，仓库源码全程只读
+  // Paper 服务端真机探针（2026-10-23 加）：服务端件 / 插件 jar / eula.txt / server.properties 全落
+  // `--root`（默认 F:/MC_GAME，**仓库外**沙箱，与 paper-26.3 同级）；唯一进仓库的是运行日志，
+  // 它走 `emit`（受 `wantWrite()` 闸门）。依据正则咬住那个 `--root` 解析 —— 落点一旦改到仓库内即再红。
+  ["mcp-server/scripts/playtest-paper-server.mjs", /const ROOT = path\.resolve\(opt\("--root"\) \|\| "F:\/MC_GAME"\)/],
+  // 纯 Spigot 真机探针（2026-10-23 加）：服务端件 / 插件 jar / eula.txt / server.properties / 运行日志
+  // 全落 `--root`（默认 F:/MC_GAME，**仓库外**沙箱）。依据正则咬住那个 `--root` 解析 —— 落点改到仓库内即再红。
+  ["mcp-server/scripts/playtest-spigot-server.mjs", /const ROOT = path\.resolve\(opt\("--root"\) \|\| "F:\/MC_GAME"\)/],
+  // Spigot 构件抽取（2026-10-23 加）：`spigot-api` 的 jar 下载到 `temp/spigot-jars/`（gitignored，
+  // 构件不入库）；`data/` 下的 raw/processed/index/meta **全部走 `emit`**，本文件的写盘原语只剩那个下载落点。
+  // 依据正则咬住 `join(REPO, "temp", "spigot-jars"` —— 一旦改落仓库正文即再红。
+  ["mcp-server/scripts/extract-spigot-api-surface.mjs", /join\(REPO, "temp", "spigot-jars", resolved\.name\)/],
   // 2026-09-19 N3 裁定「补投毒」：--selftest 的 8 例夹具（tiny.gz / upstream *.bak / provenance / 假基线）
   // 全部落 OS tmpdir 下一个一次目录，finally 里 rmSync 收掉；门模式与 --measure-zero-member 全程不写盘。
   // 依据正则咬住那个 mkdtemp 前缀 —— 夹具落点一旦改到仓库内，本豁免即失效（重签或改道 write-guard）。
@@ -134,12 +145,59 @@ export const SCRIPT_WRITE_GUARD_NON_WRITERS = new Map([
   // 两个前缀，同样只在 tmpdir；对仓库全程只读（生成器与 playtest_intent 均 in-process 真调）。
   // 依据正则咬住这三个 mkdtemp 前缀 —— 夹具落点一旦改到仓库内，本豁免即失效（重签或改道 write-guard）。
   ["mcp-server/scripts/assert-playtest-intent-gate.mjs", /mkdtempSync\(join\(tmpdir\(\), "mc-skill-intent-/],
+  // ── 2026-10-09（修 S20 的既有红：`98e2d777` sweep129 起一直红着的那个）──────────────
+  // npm 生命周期安装器。它与 S20 的默认口径**结构性**不同：write-guard 的语义是
+  // 「默认 dry-run，--write 才落盘」，而安装器**必须**在 `npm install --data` 里真的落盘 ——
+  // 改道只会把它变成 no-op（data 永远装不上），所以走豁免而不是走 emit。
+  // 它写的是**安装目的地**：`<pkg>/data`，即 npm 给的那个目录（本清单口径里的「由调用方给的 dest」），
+  // 且**仓库检出内默认拒写** —— 新增的 isRepoCheckoutInstall 一旦认出 `PKG_ROOT` 不在 node_modules
+  // 段下、而其自身或父目录是 git 检出（clone 里 `PKG_ROOT` = `<repo>/mcp-server`，`data` 就是
+  // 受版本控制的语料目录），主流程在落笔前 warn + return，「先删该目录再整体改名」那条路因此走不到。
+  // 依据正则咬住那个显式放行开关（MC_SKILL_POSTINSTALL_ALLOW_IN_REPO）：闸门被摘 ⇒ 依据失效 ⇒ 当场再红。
+  ["mcp-server/scripts/postinstall.mjs", /MC_SKILL_POSTINSTALL_ALLOW_IN_REPO/],
+  // 2026-10-14：真构件编译腿的夹具（FAPI 替身源 + 生成的 driver + javac 输出）**一律落在
+  // `$MC_SKILL_CACHE || os.tmpdir()` 的一次性目录，仓库全程只读**（与上面那批 selftest 门同范式）。
+  // 依据锚定那个落点表达式：一旦改成仓库内路径，本豁免即失效（重签或改道 write-guard 的 scratch* 出口）。
+  ["mcp-server/scripts/assert-playtest-driver-compiles.mjs", /process\.env\.MC_SKILL_CACHE \|\| os\.tmpdir\(\)/],
+  // 2026-10-15：**服务端面**真构件编译腿。与上一条同范式、同落点机制 —— 夹具（生成的 Java、javac 输出）
+  // 一律落在 `$MC_SKILL_CACHE || %TEMP%/mc-skill-cache` 的一次性目录，**仓库全程只读**
+  // （`paper-api` 构件件也只从本机 cache 目录读，不下载、不写仓库）。
+  // 依据锚定那个落点表达式：一旦改成仓库内路径，本豁免即失效（重签或改道 write-guard 的 scratch 出口）。
+  ["mcp-server/scripts/assert-playtest-server-driver-compiles.mjs", /process\.env\.MC_SKILL_CACHE \|\| join\(process\.env\.TEMP/],
+  // 2026-10-15：服务端面**规则载体**的出处门。`--selftest` 造 5 篇假规则 + 1 个假语料面来验四条判据，
+  // 全部落在 **OS tmpdir 的 "server-rules-" 前缀**下（`finally` 里 `rmSync` 收）；**门模式对仓库全程只读**
+  // （只 `readFileSync` 扫 `paper/<ver>/rules/*.md` 与三个语料面）。依据正则锚定那个 `mkdtempSync` 前缀：
+  // 夹具落点一旦改到仓库内，本豁免即失效（重签或改道 write-guard）。
+  ["mcp-server/scripts/assert-server-rules-integrity.mjs", /mkdtempSync\(join\(tmpdir\(\), "server-rules-"/],
+  // 2026-10-15：生成器**模板安全**门（改用编译器判定后）。`--selftest` 造一个"模板体里写反引号"的
+  // 临时 `.ts` 交给 tsc 编，落点锚定 `mkdtempSync(join(tmpdir(), "gen-tsc-"))`；主流程对仓库**只读**
+  // （`tsc --noEmit` 不写盘）。落点若改到仓库内，本豁免即失效。
+  ["mcp-server/scripts/assert-generator-template-safety.mjs", /mkdtempSync\(join\(tmpdir\(\), "gen-tsc-"/],
+  // 2026-10-20：签名面门补 `--selftest`（FINAL §四 #13 要求「4/4 畸形必红 + 干净必绿」的自证臂）。
+  // `--selftest` 要合成"一面最小快照"（index-l0.json / processed 页 / raw 页 / _orphan-report.json）
+  // 供子进程门去判红判绿，夹具根 = OS tmpdir 的 "sig-face-selftest-" 前缀（`mkdtempSync` 建、`rmSync` 收）；
+  // **门模式与仓库两个真面（spigot 1396 / paper 2116）全程只读**。与上面 assert-skill-mirrors /
+  // assert-server-rules-integrity 是同一范式。依据正则咬住那个 mkdtemp 前缀 —— 夹具落点一旦改到
+  // 仓库内，本豁免即失效（重签或改道 write-guard 的 scratch 出口）。
+  ["mcp-server/scripts/assert-signature-face-integrity.mjs", /mkdtempSync\(join\(base, "sig-face-selftest-"\)/],
 ]);
 /**
  * 会写仓库但本轮不收口的债务（并发代理 owns / 自带显式 --write 闸门未改道 / 新文件只靠 --force）。
  * 值 = 依据正则：闸门或契约一消失门禁即失败，逼重新签字；脚本收口后删掉本条即回到默认要求。
  */
 export const SCRIPT_WRITE_GUARD_DEBT = new Map([
+  // 2026-10-14：服务端面**签名层**取数器（Spigot/Bukkit 与 Paper Javadoc）。
+  // **默认 dry-run**（`if (LIST || !FETCH) { …process.exit(0) }`），只有显式 `--fetch` 才落盘；
+  // 产物是 `data/<face>_stable/<face>-javadoc/stable/{raw,processed,index-l0.json,meta.json,_orphan-report.json}` 语料，
+  // （现役两棵 = `paper-api_stable/paper-javadoc/stable/` · `spigot_stable/spigot-javadoc/stable/`），
+  // 与本仓 `fetch-forge-javadoc.js` 同一条生产者线。依据锚定 `--fetch` 这道闸门：
+  // 闸门一被删（变成默认落盘）本豁免即失效，逼改道 write-guard。
+  ["mcp-server/scripts/fetch-spigot-javadoc.mjs", /"--fetch"/],
+  // 2026-10-14：服务端面语料提取器。**默认 dry-run**（`if (!EXTRACT) process.exit(0)`），只有显式
+  // `--extract` 才落盘；未走 write-guard 的 `emit` 是有意为之 —— 它的产物是 `data/paper_stable/**` 语料，
+  // 与本仓既有 fetch-*-docs 同一条生产者线（那些也都在本清单/豁免面内）。依据锚定 `--extract` 这道闸门：
+  // 闸门一被删（变成默认落盘）本豁免即失效，逼改道 write-guard。
+  ["mcp-server/scripts/fetch-paper-docs.mjs", /"--extract"/],
   ["scripts/decompile-loader-apis.mjs", /"--write"/],
   ["scripts/build-api-summaries.mjs", /--write/],
   ["scripts/merge-verified-api.mjs", /--write/],
@@ -198,6 +256,12 @@ export const SCRIPT_WRITE_GUARD_DEBT = new Map([
   ["mcp-server/scripts/process-forge-docs.js", /const DATA_DIR = join\(__dirname, "\.\.", "\.\.", "data"/],
   ["mcp-server/scripts/tsrg-extractor.js", /const EXTRACTED = join\(__dirname, "\.\.", "\.\.", "data",/],
   ["mcp-server/scripts/fetch-embedding-model.mjs", /const cacheDir = join\(dataRoot, "_models"/],
+  // 内容断言审计（独立审计，不挂门链）：**对仓库面只读**，落笔只在 <repo>/temp/content-audit 或仓库外；
+  // 脚本里的 `openSync(jar, "r")` 是**只读**打开 jar 取类清单/常量池。
+  // 依据 = 脚本内那道**【OUTLET-IN-REPO】拒写闸门**（AUDIT_OUT_DIR 指向仓库里 temp/ 之外就当场抛）。
+  // 该闸门一被摘掉/失效，本豁免即失效（门会再红）—— 这是 2026-10-18 重签：原依据只咬死一句字面量，
+  // 而脚本后来加了 `AUDIT_OUT_DIR` 覆盖，字面量不再是事实，故改为以**闸门**为依据。
+  ["mcp-server/scripts/audit-content-claims.mjs", /【OUTLET-IN-REPO】拒绝把审计产物写进仓库正文/],
 ]);
 export const FS_MUTATION_PRIMITIVES = [
   "writeFileSync",
@@ -265,20 +329,116 @@ export function promiseImportedPrimitives(text) {
   return out;
 }
 
-/** 单行是否命中「异步写盘」：限定名 / 回调式 / 该文件从 fs/promises 具名导入的原语。 */
+/** 调用实参文本：从 `(` 起按括号配平到行内配对的 `)`；行内未闭合（跨行调用）取到行尾。 */
+function callArgsText(line, openParenIdx) {
+  let depth = 0;
+  for (let i = openParenIdx; i < line.length; i++) {
+    const c = line[i];
+    if (c === "(") depth++;
+    else if (c === ")") {
+      depth--;
+      if (depth === 0) return line.slice(openParenIdx, i + 1);
+    }
+  }
+  return line.slice(openParenIdx);
+}
+
+/** 顶层实参切分（认 paren / bracket / brace / 引号；引号内的逗号不是切点）。 */
+function splitTopLevelArgs(inner) {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  let quote = "";
+  for (let i = 0; i < inner.length; i++) {
+    const c = inner[i];
+    if (quote) {
+      cur += c;
+      if (c === "\\") {
+        cur += inner[++i] ?? "";
+        continue;
+      }
+      if (c === quote) quote = "";
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      quote = c;
+      cur += c;
+      continue;
+    }
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    if (c === "," && depth === 0) {
+      out.push(cur);
+      cur = "";
+      continue;
+    }
+    cur += c;
+  }
+  out.push(cur);
+  const args = out.map((s) => s.trim());
+  return args.length === 1 && args[0] === "" ? [] : args;
+}
+
+/**
+ * `open` 族调用是否**写意图** —— 这一族是唯一带 mode 的写盘原语，而 mode 定读写：
+ * 无第二个实参（Node 缺省 `"r"`）与读 mode ⇒ 读；mode 含 w / a / + ⇒ 写。
+ * 第二个实参不是**字面量**（变量 / 表达式）、或调用跨行（实参被截断）⇒ 信息不足，
+ * **按写盘报**（fail-closed）：本判据只负责把「证据确凿的只读探头」摘出去，其余一律照旧入账。
+ *
+ * 活体（2026-10-09）：postinstall.mjs 的两处 zip 中央目录定位是只读探头形态，
+ * 按名字命中时被误报成写盘，而豁免清单对 async 原语不生效（见 diffScriptWriteGuard 里的收窄口径）
+ * ⇒ 只有在这里认 mode，合规安装器才过得去门。
+ * ⚠️ 刻意**只接在 async 类**上：同步表的 `openSync` 在豁免文件里被整体跳过（async 表不跳），
+ * 所以非豁免文件里只读 `openSync` 的假阳性仍按旧口径报、由 NON_WRITERS 逐条签字
+ * （audit-data-consistency.mjs 就是这种形态）。两侧不对称是已知取舍，不是遗漏。
+ */
+function openCallArgsAreWrite(argsText) {
+  if (!argsText.endsWith(")")) return true;
+  const args = splitTopLevelArgs(argsText.replace(/^\s*\(/, "").replace(/\)\s*$/, ""));
+  if (args.length < 2) return false;
+  const lit = /^["'`]([^"'`]*)["'`]$/.exec(args[1]);
+  if (!lit) return true;
+  return /[wa+]/.test(lit[1]);
+}
+
+/** 本行是否存在**写意图**的 `open` 族调用（只读探头返回 false）。 */
+function lineHasWriteOpenCall(line) {
+  for (const m of line.matchAll(/\bopen\s*\(/g)) {
+    if (openCallArgsAreWrite(callArgsText(line, m.index + m[0].length - 1))) return true;
+  }
+  return false;
+}
+
+/** 文本里是否存在**写意图**的 `open` 族调用（逐行判，口径与 lineHasAsyncWritePrimitive 相同）。 */
+function textHasWriteOpenCall(text) {
+  return text.split(/\r?\n/).some((line) => lineHasWriteOpenCall(line));
+}
+
+/**
+ * 单行是否命中「异步写盘」：限定名 / 回调式 / 该文件从 fs/promises 具名导入的原语。
+ * `open` 另走 mode 判据（见上）—— 它是这一族里唯一能凭实参证明「只读」的原语。
+ */
 export function lineHasAsyncWritePrimitive(line, fn, importedPromiseNames) {
-  if (fsPromiseQualifiedRe(fn).test(line) || fsCallbackRe(fn).test(line)) return true;
-  if (!importedPromiseNames.has(fn)) return false;
-  return new RegExp(`\\b${fn}\\s*\\(`).test(line);
+  const qualified = fsPromiseQualifiedRe(fn).test(line) || fsCallbackRe(fn).test(line);
+  const bare = importedPromiseNames.has(fn) && new RegExp(`\\b${fn}\\s*\\(`).test(line);
+  if (!qualified && !bare) return false;
+  return fn === "open" ? lineHasWriteOpenCall(line) : true;
 }
 
 /** 文本里是否出现任何 fs 写盘原语（= 该脚本「能写文件」）。 */
 export function scriptWritesFiles(text) {
   if (FS_MUTATION_PRIMITIVES.some((fn) => fsMutationPrimitiveRe(fn).test(text))) return true;
-  if (FS_ASYNC_MUTATION_PRIMITIVES.some((fn) => fsPromiseQualifiedRe(fn).test(text))) return true;
-  if (FS_ASYNC_MUTATION_PRIMITIVES.some((fn) => fsCallbackRe(fn).test(text))) return true;
+  if (FS_ASYNC_MUTATION_PRIMITIVES.some((fn) => fn !== "open" && fsPromiseQualifiedRe(fn).test(text))) return true;
+  if (FS_ASYNC_MUTATION_PRIMITIVES.some((fn) => fn !== "open" && fsCallbackRe(fn).test(text))) return true;
   const imported = promiseImportedPrimitives(text);
-  for (const fn of imported) if (new RegExp(`\\b${fn}\\s*\\(`).test(text)) return true;
+  // `open` 单独走 mode 判据（三个入口都算）：它是这一族里唯一的读/写两态原语，
+  // 按名字入账会把只读探头也算成「能写文件」（2026-10-09，与 lineHasAsyncWritePrimitive 同口径）。
+  const openEntry = fsPromiseQualifiedRe("open").test(text) || fsCallbackRe("open").test(text) || imported.has("open");
+  if (openEntry && textHasWriteOpenCall(text)) return true;
+  for (const fn of imported) {
+    if (fn === "open") continue;
+    if (new RegExp(`\\b${fn}\\s*\\(`).test(text)) return true;
+  }
   return false;
 }
 

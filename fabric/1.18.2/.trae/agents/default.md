@@ -20,6 +20,8 @@
 | Mixin 支持 | **Loom 一流支持**（无需额外插件）|
 | Pack 格式 | **8**（1.18.x 对应 pack 8）|
 
+> **Yarn 正在逐步弃用，但为了兼容性，本文件依旧使用 Yarn。**
+
 ---
 
 ## Decision Flow：确认规则集适用性
@@ -50,6 +52,7 @@ Decision: 本规则集是否适用？
 | Trae AI | `.trae/rules/*.mdc` + `.trae/skills/` |
 | OpenCode | `AGENTS.md` + `.opencode/skills/` |
 | Codex | `AGENTS.md` + `.agents/skills/` |
+| DSH | `AGENTS.md` + `.agents/skills/` |
 | ZCode | `AGENTS.md` + `.zcode/skills/` |
 | Pi | `.pi/rules/*.md`（+ `AGENTS.md`） |
 

@@ -1903,11 +1903,14 @@ public class ForeignHelper {
   assert.equal(runs.realRoot.status, 0, `G3 真数据根必须绿（存量台账已钉死）：\n${runs.realRoot.stdout}${runs.realRoot.stderr}`);
   assert.match(
     runs.realRoot.stdout,
-    /49 棵 raw\/processed 树[\s\S]*处字节已在盘上[\s\S]*泛型丢失 \d+ · 重名 0[\s\S]*目录层 \d+ 个目录（0 条目 0 \/ 非法名 0）/,
+    // 树数快照随语料增长（2026-10-14：+2 棵服务端面签名层树 ⇒ 49→51；2026-10-24：spigot 3 档 +
+    // paper-api 5 档 javadoc 面入库 ⇒ 51→65）。**只改数字，形状判据不变**
+    // （`泛型丢失 \d+` / `目录层 \d+ 个目录` 本就是通配；`重名 0` 与 `0 条目 0 / 非法名 0` 仍是硬钉）。
+    /65 棵 raw\/processed 树[\s\S]*处字节已在盘上[\s\S]*泛型丢失 \d+ · 重名 0[\s\S]*目录层 \d+ 个目录（0 条目 0 \/ 非法名 0）/,
     `真根少跑了层或台账口径变了：\n${runs.realRoot.stdout}`,
   );
   console.log(
-    "  §S4 G3 语料保真门: 干净假根=0（含围栏内混淆名不报、区段标记齐全不报）/ 真根=0（49 树 · 633 处 <<< · 取件缺口 0 · 已取件处数逐档钉在台账 · 11 处正文中介名台账 · 目录层 1185 个目录全合法）；" +
+    "  §S4 G3 语料保真门: 干净假根=0（含围栏内混淆名不报、区段标记齐全不报）/ 真根=0（65 树 · 633 处 <<< · 取件缺口 0 · 已取件处数逐档钉在台账 · 11 处正文中介名台账 · 目录层 1217 个目录全合法）；" +
       "投毒 12 记全红并点名：区段标记缺失·目标形态·重名页·造页·吞页（生产者未重跑）·正文中介名·吃泛型·台账层未登记树·目录空壳·目录名错解码·blob 缺失未具名·采集面塌 0",
   );
 }
@@ -2229,6 +2232,39 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);`);
 // 为什么不能留在 `for (const gate of [ … ])` 里：四数普查的 N/M 必须「从数组本身取长度」，
 // 在别处重抄一遍名单 = 第二个真值源，必然随加门漂掉（CONTRIBUTING_LIST.md §未排期清单 `L13`/`L18`）。
 const REAL_RUN_GATES = [
+    // 2026-10-14：真构件编译腿（验证强度第 ② 等）。缺件（本机无 G:\ JDK / 无 loom named jar）时**降级并吼**，
+    // 所以能挂默认链；强口径手跑 `--require`（缺件即 rc=2）。本门在本机红过一次是真的（首次跑 4/4 挂：
+    // named jar 不带 brigadier 等 MC 库件 ⇒ 补齐 `com.mojang/**` 才过），不是恒绿假门。
+    "./scripts/assert-playtest-driver-compiles.mjs",
+    // 2026-10-14：两个服务端面签名层（spigot 1396 页 / paper 2116 页）的出处+索引差+孤儿留痕门。
+    // 依赖可选的语料包 ⇒ 缺面时**降级并吼**（否则 CI 上恒红、挂不进链）；强口径手跑 `--require`。
+    // 自带投毒自证：4/4 畸形必红、干净必绿（活门，不是橡皮章）。
+    "./scripts/assert-signature-face-integrity.mjs",
+    // 2026-10-15：服务端面 driver 的**真构件编译腿**（JDK 25 + 真 paper-api 构件件做一次真 javac）。
+    // 与客户端那条 `assert-playtest-driver-compiles.mjs` 同范式：**依赖是本机可选资产** ⇒ 缺件时
+    // 降级并吼（rc=0）、`--require` 走 fail-closed（rc=2）—— 否则在没装 paper-api 的机器上会恒红而挂不进链。
+    "./scripts/assert-playtest-server-driver-compiles.mjs",
+    // 2026-10-15：吐 Java 的生成器模块**必须能过 TypeScript 语法检查**（不依赖 dist，
+    // 所以"dist 是坏的/旧的"时它仍然能跑 —— 这正是它存在的理由）。判据用**编译器本身**，
+    // 不是启发式（首版启发式实测 73 处**全是注释里的合法反引号**，已废弃，见文件头）。
+    "./scripts/assert-generator-template-safety.mjs",
+    // 2026-10-21（P0 回归催生的新腿）：**产物级** Java 符号检查。
+    // 上面那道只跑 `tsc --noEmit`，而生成器吐的是**字符串模板** ⇒ 模板里少一行 import 它结构上抓不到。
+    // 本轮真实事故：`datagen/fabric.ts` 的 model 分支重写 import 块时把 `FabricDataOutput` 整行挤掉，
+    // 行数不变、tsc 不报，但生成物 javac 必红。本门实跑 10 个 (平台/版本/providerType) 产物，
+    // 收集未解析符号并逐条点名。依赖 dist ⇒ 缺件时降级并吼（rc=0），`--require` 走 fail-closed。
+    "./scripts/assert-generator-java-symbols.mjs",
+    // 2026-10-21（审查 mcp-gates F-7/F-9）：这两道此前**没有**自证 —— 断言写歪/被改软时
+    // 默认链只会照常打印 ok。各自补**内存**投毒臂（不 spawn ⇒ 不撞本沙箱的 spawnSync EPERM）。
+    // 条数一律以各门 `--selftest` 现印为准，此处不写死（本数组既有规矩）。
+    "./scripts/assert-sync-normalizers.mjs",
+    "./scripts/assert-cli-quick.mjs",
+    // 2026-10-15：服务端面**规则载体**（paper/<ver>/rules/*.md）的出处门。
+    // 为什么不靠既有规则面门：`assert-rules-api-names.mjs:174` 只收 `.mdc`（本面用 `.md`）、
+    // `assert-rules-match-tool.mjs` 是 quilt 专属 —— 二者实测**扫不到**本面（详见 AGENTS 服务端面小节）。
+    // 依赖可选的语料包 ⇒ 缺面降级并吼；强口径手跑 `--require`。
+    // 自带投毒自证 6/6（含"只在行文里提『未核实』不算"与"有标题但空段"两例）。
+    "./scripts/assert-server-rules-integrity.mjs",
     // 2026-09-28：镜像面今天真漂过一次（`fabric/1.17.1/.cursor/skills/mc-particle.md` 改了源稿、7 面没跟），
     // 而它从前只由 `npm test` 覆盖 ⇒ 收口跑 test-scripts 的那一轮看不见。挂进默认链（实测整道门 1.8 s）。
     "./scripts/assert-skill-mirrors.mjs",
@@ -2366,6 +2402,23 @@ const REAL_RUN_GATES = [
     // 默认只跑三族离线判据（菜单契约 ×2 profile、执行器 Java 形状、工具 14 例矩阵）；真机 E2E 是 opt-in
     // （MC_SKILL_PLAYTEST_INTENT_E2E=1 + …_EVIDENCE=<abs>），不设即跳过且不静默通过。
     "./scripts/assert-playtest-intent-gate.mjs",
+    // 2026-10-10 作者规范执法面：WRITING-FOR-AGENTS.md 的机器可判子集（J1 frontmatter 形状 /
+    // J2 指针路径防过期 / J3 纯负向棘轮 + 豁免台账原文在盘）。面 = WRITING-FOR-AGENTS.md +
+    // common_skill/**（CONTRIBUTING/根 AGENTS 属相对平台路径假红区，扩面另批，见门头注）。
+    "./scripts/assert-authoring-lint.mjs",
+    // 2026-10-09 档案指针执法面：「档案/历史/证据搬走 + 留指针」的守卫。依据 = 指针跟随实验（13 臂）：
+    // 代理会跟指针读（含 1000 文件规模），**唯一实测到的失败形态**是「档案存在、但没有一行出现在它会读到的
+    // 面上」⇒ 本门把「在册档案在盘 + 被 AGENTS / WRITING-FOR-AGENTS / CONTRIBUTING 之一按仓库相对路径
+    // 提到」变成红，并普查「名字像账本的新文件必须登记或带原因豁免」。真跑面故意窄（盲区写在门头）。
+    "./scripts/assert-archive-pointers.mjs",
+    // 2026-10-12 审计 §6.5 三条反向检测腿之①：技能源稿**围栏外**的「名字清单」必须落在本档
+    // FAPI 真构件名册（或本档 vanilla 映射）里 —— 补 assert-skill-yarn-attest 只看围栏内的盲区
+    // （F18：`mc-item/SKILL.md:15` 的散文名字清单里的不存在类名）。
+    "./scripts/assert-prose-name-roster.mjs",
+    // 之②：规则/技能里 `Registries.<MEMBER>` / `RegistryKeys.<MEMBER>` 的**字段级存在性** ——
+    // 补 assert-rules-api-names 只判类名的盲区（`Registries` 类在各档都在，而 `Registries.ENCHANTMENT`
+    // 自 1.21.1 起已改挂 `RegistryKeys`）。
+    "./scripts/assert-registry-field-existence.mjs",
   ];
 
 const SELFTEST_GATES = [
@@ -2385,6 +2438,17 @@ const SELFTEST_GATES = [
     "./scripts/assert-w55-hygiene-rulings.mjs",
     // 2026-09-21 W3-2：Java 形状判据的自证（未声明标识符 / super(null) / 构造实参不符必须当场红）。
     "./scripts/assert-rule-java-shapes.mjs",
+    // 2026-10-20（审查 §四 #15/#16/#17 的根因）：吐 Java 的生成器模块必须能过编译器，**且受守护模块
+    // 必须仍在 tsconfig include 的面内**。它原先只在 REAL_RUN_GATES（只跑主流程），没有 selftest ——
+    // 于是「include 被改成子集 ⇒ 静默变窄」这条没人钉。5 臂：模板反引号 / 未闭合模板 两记语法投毒 +
+    // 合法插值对照 + ①include 内语法错必红 + ②include 外语法错必绿（后者证明前者非恒红装饰）。
+    // 臂数与三桶计数一律由该门自印，此处不写死（沿用本数组既有规矩）。
+    "./scripts/assert-generator-template-safety.mjs",
+    // 2026-10-21：**产物级** Java 符号门（P0 回归催生）。判据纯函数 `findUnresolvedSymbols`；
+    // 自证覆盖「少一行 import / extends 未 import / 形参类型未 import」三种投毒，
+    // 以及两条「不该报」的对照（通配 import 弃权、java.lang 白名单）。
+    // ⚠ 例数一律以该门 `--selftest` 现印为准，此处不写死（本仓 test-harness R-2 会抓）。
+    "./scripts/assert-generator-java-symbols.mjs",
     // 2026-09-20 裁定③：mappings 键判据的自证（含围栏不声明 / alt 无披露块必须红）。
     "./scripts/assert-skill-mappings-key.mjs",
     // 2026-09-20 F-K1：verbatim 判据的自证（极性反转 / 子串放过 / 散文也判必须红）。
@@ -2429,7 +2493,7 @@ const SELFTEST_GATES = [
     "./scripts/assert-test-chain-coverage.mjs",
     // 第 36 轮：表形门的判据自证（第三列缺失 / 第三列为空 / 号序乱（现盘真发生过）/ 重号 / 跳号 / 首号≠1 /
     // 正则采 0 行 ⇒ COLLECTOR_RETURNED_ZERO / 锚改名 ⇒ ANCHOR_MISSING / 截断到地板下，各必须红；
-    // 另三记**不判对照**须绿：合法改词（去掉 as-of）不红、合法加一行不红（地板只 `<`）、现盘逐字副本绿）。
+    // 另三记**不判对照**须绿：合法改词（去掉时效串）不红、合法加一行不红（地板只 `<`）、现盘逐字副本绿）。
     "./scripts/assert-backlog-table-shape.mjs",
     // 清尾①（2026-09-25）：未版本化现行页判据的自证（跨档改写 / 时间戳缺或重 / 警告删 / 未登记页 / 整页缺失 ⇒ 必红）。
     "./scripts/assert-quilt-unversioned-wiki.mjs",
@@ -2450,6 +2514,10 @@ const SELFTEST_GATES = [
     // L72①（2026-09-26）：AT 示例行同答门的自证（9 记投毒 + 1 正对照，夹具 8 档/16 行全内存，
     // 投毒不碰仓库；正对照那条在两臂都必须绿，用来区分「门有牙」和「脚本自己崩了」）。
     "./scripts/assert-forge-at-example.mjs",
+    // 2026-10-12 审计 §6.5 反向检测腿之①/②：围栏外名字清单 vs FAPI 真构件名册（F18 类）、
+    // 注册表字段级存在性（F19 类）。两门各自 --selftest 带纯函数夹具 + 真库/真名册活性腿。
+    "./scripts/assert-prose-name-roster.mjs",
+    "./scripts/assert-registry-field-existence.mjs",
     // S5′（2026-09-25）：库坐标门的自证（投毒必红 + 不判红对照 + 真实输入正对照三桶，例数由该门自印；
     // 全内存 + 一次性临时根，不联网、不改仓内快照）。实测 rc=0 / 114–195 ms。
     "./scripts/assert-lib-coord-snapshot.mjs",
@@ -2473,6 +2541,22 @@ const SELFTEST_GATES = [
     // 摘 waitintent 步、mine 长出成功分支 / 假实现全 ok 必被矩阵咬住 / 证据 11 项 invariant 逐条投毒 ——
     // 各必须当场红，另四条正对照须绿（分母唯一真值源 = 该门 `--selftest` 末行）。
     "./scripts/assert-playtest-intent-gate.mjs",
+    // 2026-10-10：作者规范门的判据活性自证（J1 三形投毒 / J2 过期路径与围栏与占位符出局 /
+    // J3 棘轮升-基线缺-孤儿条目 / 豁免漂走与 basis 坏形，臂数不在这里抄 —— 分母唯一真值源 = 该门
+    // `--selftest` 末行「N 通过（x 正控 + y 投毒 + z 反退化）」）。
+    "./scripts/assert-authoring-lint.mjs",
+    // 2026-10-09：档案指针门的两向自证（P1 缺失 / P2 无提及 / P2 README 替代 / P3 缺面 / 围栏两向 /
+    // P4 未在册两向 —— 臂数不在这里抄，唯一真值源 = 该门 `--selftest` 末行）。
+    "./scripts/assert-archive-pointers.mjs",
+    // `L3` 落地门（2026-09-30 B8，台账 closed）的判据活性自证：处数=0 / 处数=2 / 两条 needle 各缺 /
+    // 落错文件各必红，另两记正对照（唯一处 + 双 needle 绿、注释里的写法不计绿）；例数由该门 `--selftest` 末行自印。
+    "./scripts/assert-iserror-anchor.mjs",
+    // 2026-10-21（审查 mcp-gates F-1/F-7/F-9）：这三道此前**没有**自证 —— 断言写歪/被改软时
+    // 默认链只会照常打印 ok。各自补**内存**投毒臂（不 spawn ⇒ 不撞本沙箱的 spawnSync EPERM 边界）。
+    // 条数一律以各门 `--selftest` 现印为准，此处不写死（本数组既有规矩）。
+    "./scripts/assert-signature-face-integrity.mjs",
+    "./scripts/assert-sync-normalizers.mjs",
+    "./scripts/assert-cli-quick.mjs",
   ];
 
 /**
@@ -2498,9 +2582,9 @@ const SELFTEST_GATES = [
  *  `Y` 的下界另配一记**差分对照**（投毒④）证明扫描是活的：往 `selfBlob` 夹具里追加一条 spawn 形引用，
  *  `Y` 必须 −1 且仍绿；只按下界的话，「扫描恒不命中 ⇒ Y=K」与「扫描恒命中 ⇒ Y=0」都不会自己现形。
  */
-const FLOOR_REAL_RUN = 30; // 口径 = REAL_RUN_GATES 去重长度；as-of 2026-09-25 实测 37（+assert-quilt-unversioned-wiki / +assert-cross-layer-names / +assert-generator-rejection-codes）；下界（< 才红），非等式
-const FLOOR_SELFTEST = 15; // 口径 = SELFTEST_GATES 去重长度；as-of 2026-09-25 实测 26（+quilt-unversioned-wiki / +qsl-verified-sync / +cross-layer-names / +generator-rejection-codes 四条自证）；下界，非等式
-const FLOOR_UNREF = 8; // 口径 = 盘上 assert-*.mjs 中「本文件源码零出现」的道数；as-of 2026-09-24 实测 10；下界，非等式（合法把某道门挪进本文件 spawn 块会让 Y 降，不该红）
+const FLOOR_REAL_RUN = 30; // 口径 = REAL_RUN_GATES 去重长度（真实值以本链 §S4 自印行「真跑 N 道」为准，会随加门漂）；地板是下界（< 才红），非等式
+const FLOOR_SELFTEST = 15; // 口径 = SELFTEST_GATES 去重长度（真实值以本链 §S4 自印行「selftest M 道」为准，会随加门漂）；地板是下界，非等式
+const FLOOR_UNREF = 8; // 口径 = 盘上 assert-*.mjs 中「本文件源码零出现」的道数；实测 10；下界，非等式（合法把某道门挪进本文件 spawn 块会让 Y 降，不该红）
 
 /**
  * 纯函数：输入（盘上清单 / 全 test-*.mjs+package.json 的引用 blob / **本文件自身源码** / 两条数组）
@@ -2637,7 +2721,12 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
   const y0 = prod.yNames[0];
   assert.ok(y0, `Y=${prod.Y} 为空 ⇒ 本文件声称 spawn 了全部 ${prod.K} 道门，与 §S18/S19 数组长度矛盾`);
   const spawnedNow = selfBlob + `\nspawnSync(node, [fileURLToPath(new URL("./scripts/${y0}", import.meta.url))]);\n`;
-  const ctrlY = censusChain({ ...base, selfBlob: spawnedNow });
+  // ⚠ 2026-10-21 修正（F-7/F-9 挂载时暴露）：本对照证的是「Y 是**扫出来的**」这个**差分**性质，
+  // 不是 Y 的地板。此前沿用生产地板 ⇒ 只要合法加门把 prod.Y 压到 FLOOR_UNREF+1 以下，
+  // 这条对照就会自己红（本轮把 assert-sync-normalizers / assert-cli-quick 两道挂进 SELFTEST_GATES，
+  // 它们的文件名出现在本文件 ⇒ Y 由 10 降到 8，控制组算得 7 < 地板 8）。故对照组显式把地板降到 0，
+  // 只留差分断言；地板本身仍由生产调用守着（另有投毒②③④三记证地板能红）。
+  const ctrlY = censusChain({ ...base, selfBlob: spawnedNow, floorUnref: 0 });
   assert.equal(ctrlY.errors.length, 0, `把 ${y0} 挪进本文件 spawn 块被判红 ⇒ Y 退化成了等式：\n${ctrlY.errors.join("\n")}`);
   assert.equal(ctrlY.Y, prod.Y - 1, `Y 不随引用面变化（${prod.Y}→${ctrlY.Y}）⇒ Y 不是扫本文件源码算的`);
   assert.equal(ctrlY.Z, prod.Z + 1, `Z 不随引用面变化（${prod.Z}→${ctrlY.Z}）⇒ Z 不是扫本文件源码算的`);
@@ -2653,7 +2742,7 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
       `本文件完全未引用 Y=${prod.Y} 道（列名：${prod.yNames.join(", ") || "无"}）`,
   );
   console.log(
-    `    断言: P===K（唯一等式）· N≥${FLOOR_REAL_RUN} · M≥${FLOOR_SELFTEST} · Y≥${FLOOR_UNREF}（三条下界，as-of 2026-09-24 实测 N/M/Y=${prod.N}/${prod.M}/${prod.Y}）`,
+    `    断言: P===K（唯一等式）· N≥${FLOOR_REAL_RUN} · M≥${FLOOR_SELFTEST} · Y≥${FLOOR_UNREF}（三条下界，实测 N/M/Y=${prod.N}/${prod.M}/${prod.Y}）`,
   );
   console.log(`    投毒① 可达腿（摘掉 ${probe} 的全部引用）红在: ${redReach}`);
   console.log(`    投毒② N 地板腿（地板抬到 K+1=${prod.K + 1}）红在: ${redFloorN}`);
@@ -2779,8 +2868,21 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
   for (const [tag, p] of [["注入 Mojang 专属类", q1], ["改名 BlockLootTables", q2], ["删锚点", q3]]) {
     expect(`api-index 通道布局投毒（${tag}）`, runGate(H, { MC_SKILL_INDEX_LAYOUT_TEST_INDEX: p }).status, 1);
   }
+  // 旧 SRG 档（1.7.10–1.12.2）成员分布地板（A5）：基线绿 + 折成「单类吞全部成员」必红。
+  const IDX1122 = fileURLToPath(new URL("../data/forge_1.12.2/extracted/api-index.json", import.meta.url));
+  const idx1122 = JSON.parse(readFileSync(IDX1122, "utf8"));
+  const k1122 = Object.keys(idx1122);
+  const foldM = [], foldF = [];
+  for (const k of k1122) { foldM.push(...(idx1122[k].methods || [])); foldF.push(...(idx1122[k].fields || [])); }
+  const folded = {};
+  for (const k of k1122) folded[k] = { javadoc: null, methods: [], fields: [] };
+  folded[k1122[0]] = { javadoc: null, methods: foldM, fields: foldF };
+  const q4 = `${tmp}\\idx-fold-1122.json`;
+  writeFileSync(q4, JSON.stringify(folded));
+  expect("idx 旧档成员分布基线", runGate(H, { MC_SKILL_INDEX_LAYOUT_TEST_INDEX: IDX1122, MC_SKILL_INDEX_LAYOUT_TEST_INDEX_PACK: "forge/1.12.2" }).status, 0);
+  expect("api-index 旧档成员分布投毒（全并进一类）", runGate(H, { MC_SKILL_INDEX_LAYOUT_TEST_INDEX: q4, MC_SKILL_INDEX_LAYOUT_TEST_INDEX_PACK: "forge/1.12.2" }).status, 1);
   console.log(
-    "  §A5/§idx 投毒自检: 判死符号台账（基线绿 + 少记/多记/锚点挪位 3 记必红）· api-index 通道布局（基线绿 + Mojang 类注入/改名/删锚点 3 记必红）",
+    "  §A5/§idx 投毒自检: 判死符号台账（基线绿 + 少记/多记/锚点挪位 3 记必红）· api-index 通道布局（基线绿 + Mojang 类注入/改名/删锚点 3 记必红 + 旧档成员分布 1 记必红）",
   );
   } finally {
     // 本块夹具 = 3 份 6.5MB api-index 投毒副本 + 3 份台账副本；此前从不清理 ⇒ 2026-09-25 实测盘上

@@ -60,6 +60,9 @@ const LIST_TOOL: Record<DocPlatform, string> = {
   rift: "list_doc_versions",
   modloader: "list_doc_versions",
   bedrock: "list_doc_versions",
+  paper: "list_doc_versions",
+  spigot: "list_doc_versions",
+  "paper-api": "list_doc_versions",
 };
 
 export function versionNotFoundPayload(args: {
@@ -114,6 +117,12 @@ const HINTS: Record<DocPlatform, string> = {
     "ModLoader 以仓库内安全 API 表为准（modloader/1.6.4/knowledge/common/safe-api.md），不把 found:false 当成类不存在。",
   bedrock:
     "基岩文档请用 search_bedrock_docs。数据有两棵语料树：data/bedrock_*/bedrock-docs/（Microsoft Learn 文档页）与 data/bedrock_*/bedrock-scriptapi/（@minecraft/server 逐声明页）；并查看 data/bedrock-docs-status.json 的滞后标记。",
+  paper:
+    "Paper（服务端插件）文档位于 data/paper_stable/paper-docs/stable/（伪版本 stable；Paper 文档不按 MC 版本分档）。产出者 = mcp-server/scripts/fetch-paper-docs.mjs（取数走 codeload tarball）。**正文许可 = CC BY-SA 4.0（署名 + ShareAlike）**，见 THIRD_PARTY_NOTICES.md。API 签名面另走 Javadoc（jd.papermc.io/paper/），不在本面。",
+  spigot:
+    "Spigot/Bukkit 只提供**签名面**（Javadoc：API 名字 / 签名 / 出处），没有官方教程正文——SpigotMC Wiki 实测**无任何开放许可**（仅 © SpigotMC Pty. Ltd.）⇒ 按本仓准入不入库。语料在 data/spigot_stable/spigot-javadoc/stable/（伪版本 stable；上游 javadoc URL 无版本轴，真实版本串在各页 frontmatter 的 asOfVersion）。产出者 = mcp-server/scripts/fetch-spigot-javadoc.mjs。教程面请用 paper（data/paper_stable/paper-docs/）。",
+  "paper-api":
+    "paper-api = Paper 的**签名层**（Javadoc），与 paper 的教程面**同平台不同树**：语料在 data/paper-api_stable/paper-javadoc/stable/（伪版本 stable，2116 类；真实上游版本串见各页 asOfVersion，实测 26.3.build.178-stable）。产出者 = mcp-server/scripts/fetch-spigot-javadoc.mjs。要**教程正文**请用 platform=paper；要 Bukkit/Spigot 签名面用 platform=spigot。三面许可不同（paper-docs = CC BY-SA 4.0），见 THIRD_PARTY_NOTICES.md。",
 };
 
 export function platformDataMissingPayload(platform: DocPlatform) {
@@ -299,6 +308,34 @@ function ruleTreeVersions(platform: DocPlatform, repoRoot: string): { version: s
   }
 }
 
+/**
+ * 服务端面（插件）的规则载体：`<platform>/<ver>/rules/*.md` —— **不带** `.cursor/`、用 `.md` 不是 `.mdc`
+ * （见根 AGENTS.md「服务端面」段）。它与模组面的 `<ver>/.cursor/rules/*.mdc` 是**两套形状**，不能共用
+ * 同一段「draft / 空壳」文案：否则 `paper/26.3`（实有 10 条 `rules/*.md`）会被说成空壳。
+ */
+function serverRuleTreeVersions(platform: DocPlatform, repoRoot: string): string[] {
+  const dir = join(repoRoot, platform);
+  if (!existsSync(dir)) return [];
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && VERSION_LIKE.test(e.name))
+      .filter((e) => {
+        const rulesDir = join(dir, e.name, "rules");
+        try {
+          return readdirSync(rulesDir, { withFileTypes: true }).some((r) => r.isFile() && r.name.endsWith(".md"));
+        } catch {
+          return false;
+        }
+      })
+      .map((e) => e.name);
+  } catch {
+    return [];
+  }
+}
+
+/** 服务端面（插件）：规则载体与文档版本轴都与模组面不同（伪版本 `stable`，见 platforms.ts）。 */
+const SERVER_FACE_PLATFORMS = new Set<DocPlatform>(["paper", "spigot", "paper-api"]);
+
 function clipList(list: string[], max = 12): string {
   if (list.length <= max) return list.join(", ");
   return `${list.slice(0, max).join(", ")}…（共 ${list.length} 档）`;
@@ -357,6 +394,19 @@ export function buildListVersionsNotes(
     notes.push(
       `${noSemantic.length} 档缺语义索引 semantic/db.sqlite（${clipList(noSemantic)}）：这些档的检索只能按标题/标签/URL 与 L1 符号匹配，正文词项 0 命中不代表该 API 不存在；补齐在 mcp-server 执行 npm run build:semantic-index。`,
     );
+  }
+
+  if (SERVER_FACE_PLATFORMS.has(platform)) {
+    // 服务端面（插件）是独立面：规则在 `<platform>/<ver>/rules/*.md`、文档版本轴是伪版本 `stable`，
+    // 与模组面的 `<ver>/.cursor/rules/*.mdc` + 真 MC 版本轴**不是一套形状** ⇒ 不套下面的 drafts /
+    // treeOnly 文案（套了会把 `paper/26.3` 说成「空壳 draft」、把可用面说成 PACK_NOT_FOUND + 无语料）。
+    const serverRules = sortMcVersions(serverRuleTreeVersions(platform, repoRoot));
+    if (serverRules.length > 0) {
+      notes.push(
+        `服务端面（插件）的规则载体是 ${platform}/<ver>/rules/*.md（不带 .cursor/、用 .md 不是 .mdc），本仓现有 ${serverRules.length} 档（${clipList(serverRules)}）：本面独立于模组平台，不走 activate_platform_pack（${platform} 不在模组平台枚举内，会被判 INVALID_INPUT）；规则读该目录的 rules/，文档检索用 search_docs platform=${platform}。`,
+      );
+    }
+    return notes;
   }
 
   const trees = ruleTreeVersions(platform, repoRoot);

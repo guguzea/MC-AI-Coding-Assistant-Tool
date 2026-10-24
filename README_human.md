@@ -1,9 +1,9 @@
 <div align="center">
 
 <a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 1/5 · 仓库活体徽章，颜色由最新 commit 生成" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 2/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 3/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 4/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 5/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a><br />
-[![平台 · 8 个加载器与基岩版](https://img.shields.io/static/v1?label=%E5%B9%B3%E5%8F%B0&message=8%20%E4%B8%AA&color=8A2BE2&style=for-the-badge)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool)&nbsp;&nbsp;[![MCP/CLI 工具 · 86 个](https://img.shields.io/static/v1?label=MCP%2FCLI%20%E5%B7%A5%E5%85%B7&message=86&color=2563EB&style=for-the-badge)](README.md)&nbsp;&nbsp;[![Node ≥ 22.5](https://img.shields.io/static/v1?label=Node&message=%E2%89%A522.5&color=339933&style=for-the-badge&logo=node.js)](AUTO_SETUP.md)<br />
+[![平台 · 8 个平台（含基岩版）](https://img.shields.io/static/v1?label=%E5%B9%B3%E5%8F%B0&message=8%20%E4%B8%AA&color=8A2BE2&style=for-the-badge)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool)&nbsp;&nbsp;[![MCP/CLI 工具 · 86 个](https://img.shields.io/static/v1?label=MCP%2FCLI%20%E5%B7%A5%E5%85%B7&message=86&color=2563EB&style=for-the-badge)](README.md)&nbsp;&nbsp;[![Node ≥ 22.5](https://img.shields.io/static/v1?label=Node&message=%E2%89%A522.5&color=339933&style=for-the-badge&logo=node.js)](AUTO_SETUP.md)<br />
 [![代码许可 · MIT](https://img.shields.io/static/v1?label=%E4%BB%A3%E7%A0%81%E8%AE%B8%E5%8F%AF&message=MIT&color=8A2BE2&style=for-the-badge)](LICENSE)&nbsp;&nbsp;[![社区知识库 · CC BY-NC-SA 4.0](https://img.shields.io/static/v1?label=%E7%A4%BE%E5%8C%BA%E7%9F%A5%E8%AF%86%E5%BA%93&message=CC%20BY-NC-SA%204.0&color=D93F0B&style=for-the-badge)](community_knowledge/ATTRIBUTION.md)<br />
-[![★ Stars](https://img.shields.io/github/stars/guguzea/MC-AI-Coding-Assistant-Tool?label=%E2%98%85%20Stars&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/stargazers)&nbsp;&nbsp;[![Forks](https://img.shields.io/github/forks/guguzea/MC-AI-Coding-Assistant-Tool?label=Forks&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/forks)&nbsp;&nbsp;[![Issues](https://img.shields.io/github/issues/guguzea/MC-AI-Coding-Assistant-Tool?label=Issues&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues)&nbsp;&nbsp;[![last commit](https://img.shields.io/github/last-commit/guguzea/MC-AI-Coding-Assistant-Tool?label=last%20commit&style=flat-square)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/commits)
+[![★ Stars](https://img.shields.io/github/stars/guguzea/MC-AI-Coding-Assistant-Tool?label=%E2%98%85%20Stars&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/stargazers)&nbsp;&nbsp;[![Forks](https://img.shields.io/github/forks/guguzea/MC-AI-Coding-Assistant-Tool?label=Forks&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/forks)&nbsp;&nbsp;[![议题](https://img.shields.io/github/issues/guguzea/MC-AI-Coding-Assistant-Tool?label=Issues&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues)&nbsp;&nbsp;[![last commit](https://img.shields.io/github/last-commit/guguzea/MC-AI-Coding-Assistant-Tool?label=last%20commit&style=flat-square)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/commits)
 
 </div>
 
@@ -27,7 +27,7 @@
 
 详细的功能细节(如版本清单、工具参数、边界条件、实测数据)这些细节都在 [README.md](README.md)（那里是技术事实的唯一出处，也是 AI 的执行契约）。
 
-## 其实我不太推荐去读readme细节,因为它真的非常长,在项目维护的时候也是直接扔给AI做的,导致README.md会出现非常多不说人话的情况(典型的番茄炒鸡蛋无牛肉版),所以我会把一些比较重要的内容放到这里,方便大家查看,如果你想要查看详细情况,你可以问问你的AI助手,这比人读好得多
+## 其实我不太推荐去读readme细节,因为它真的非常长,东西非常多,所以我会把一些比较重要的内容放到这里,方便大家查看,如果你想要查看详细情况,你可以问问你的AI助手,这比人读好得多
     关于为什么我没有清理README.md的AI味和为什么不把人类读的放到github首页:
     1.安装本项目的时候AGENT会先读一次[README.md](README.md),为了解决部分AI注意力混乱,看了文档也不做的问题,我尽量把README做成一个详细的说明书(这也导致人的可读性非常低)
     2.为了保证可读性,我把我觉得人要看的单独分离出来了
@@ -84,9 +84,11 @@ graph LR
 
 ## 三步开始
 
-1. **装上它**：按 [AUTO_SETUP.md](AUTO_SETUP.md) 编译并接入你的 AI 宿主（Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / Codex 等）。需要 Node.js 22.5 或更高。
+1. **装上它**：按 [AUTO_SETUP.md](AUTO_SETUP.md) 编译并接入你的 AI 宿主（Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / Codex / DSH 等）。需要 Node.js 22.5 或更高。
 2. **让它认识你的模组工程**：宿主里打开工程即可，AI 会按 [AGENTS.md](AGENTS.md) 判断平台和精确版本，再把对应规则装进当前对话。
 3. **干活**：查文档、生成代码、查崩溃、让它进游戏自己测——都是直接提问。涉及写文件、跑 Gradle、拷 jar、上传发布这类动作，它会先给你看清单再等你确认。
+
+> **开始写模组之前，建议先花一轮对齐需求**：新内容 / 新机制 / 新玩法先别急着写,减少弯路——让 AI 跑一遍仓库的需求拷问技能 `mc-grill`：它一轮轮提问、每题带推荐答案，把设计树每条分支问到拍板，最后给你一份共识清单，你确认完才动手。触发方式：直接说「拷问我 / 帮我理需求 / 先对齐」或输入 `/mc-grill`（最稳）；需求没定型时它也会自动进入这一步。
 
 ## 功能介绍
 
@@ -160,7 +162,7 @@ graph LR
 
 ## 多 IDE 支持
 
-另外,DSH的支持正在做(DSH看起来非常自由,我打算深度定制一下)
+另外,DSH的支持已经加上(DSH看起来非常自由,我打算深度定制一下)
 
 ```
 平台/版本/
@@ -169,12 +171,11 @@ graph LR
 ├── .continue/   → Continue.dev
 ├── .trae/       → Trae AI
 ├── .opencode/   → OpenCode（skills；规则读 AGENTS.md）
-├── .agents/     → Codex（skills；规则读 AGENTS.md）
+├── .agents/     → Codex / DSH（skills；规则读 AGENTS.md）
 ├── .zcode/      → ZCode（skills；规则读 AGENTS.md）
 └── .pi/         → Pi（rules/*.md）
 ```
 
-—                 |
 ## skill/rules/代码模式库等文件由于上游文档错误(说的就是forge,1.20.4还在教1.20.1的东西),人工维护等问题,难免出现一点问题(1.20.1+应该没有问题了),如发现无法编译,报错,可以优先以文档为主,你也可以提交issue,我会尽快修复,谢谢您的理解Thanks♪(･ω･)ﾉ
 
 ## 在哪找什么
@@ -203,3 +204,7 @@ graph LR
    A:为了保证项目的灵活性,每个部分都是单独可拆的,你只需要保留你需要的部分,其他的可以删除来节省空间,而为了可拆,工具就变得非常多了
    (其实是部分内容拆了之后会导致合并工具出现一些妙妙BUG)
 #### 有问题可以提issue与讨论,我会尽快回复
+## 可以进来玩玩:
+QQ:
+<img width="1228" height="2184" alt="0bd61b684c78842d59a5ad09de01f4be_720" src="https://github.com/user-attachments/assets/41e370aa-611c-4af2-ad9a-007e1973a24a" />
+DISCORD:https://discord.gg/vY8n6G865

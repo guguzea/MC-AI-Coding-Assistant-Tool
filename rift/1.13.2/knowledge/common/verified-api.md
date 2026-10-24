@@ -1,7 +1,7 @@
-# verified-api · rift 1.13.2（本档 **Rift 侧**的权威签名表）
+# verified-api · rift 1.13.2（**社区分支实验档** · 件是 1.13 的 · 跨版本不保证）
 
-> **性质**：本表是 **`javap` 对真构件**跑出来的，**不是 wiki 转述**。与 `listeners.md`（wiki 抓取）互为对照 ——2026-10-05 逐条比对结果是 **39 个接口名 + 全部方法名 100% 对得上**（详见末节「对账结果」）。
-> **MC 侧不在本表**（本表只收 Rift 侧签名）。**2026-10-06 更新**：本机已有 MC 1.13.2 真构件（`forgeBin-1.13.2-25.0.223_mapped_snapshot_20180921-1.13.jar`，forge 1.13.2 scaffold 编译遗留，与 rift scaffold 所钉 `snapshot_20180921` 同映射层）⇒ 桥所用 `net.minecraft.*` 已逐名 javap 核过（43/43 在盘；结果记在 `bridge-api.md` §3/§4，本表不重复）。`get_minecraft_source` 覆盖从 1.14 起、不含该档。
+> **性质**：本表是 **`javap` 对真构件**跑出来的，**不是 wiki 转述**。与 `listeners.md`（wiki 抓取）互为对照 ——逐条比对结果是 **39 个接口名 + 全部方法名 100% 对得上**（详见末节「对账结果」）。
+> **MC 侧不在本表**（本表只收 Rift 侧签名）。**更新**：本机已有 MC 1.13.2 真构件（`forgeBin-1.13.2-25.0.223_mapped_snapshot_20180921-1.13.jar`，forge 1.13.2 scaffold 编译遗留，与 rift scaffold 所钉 `snapshot_20180921` 同映射层）⇒ 桥所用 `net.minecraft.*` 已逐名 javap 核过（43/43 在盘；结果记在 `bridge-api.md` §3/§4，本表不重复）。`get_minecraft_source` 覆盖从 1.14 起、不含该档。
 
 ## 1. 构件（可复现）
 
@@ -76,9 +76,9 @@
 
 - `riftmod.json`（Rift 自己的）schema = `{ "id", "name", "authors":[], "listeners":[FQCN,…] }` ⇒ **与本仓桥模板生成的 `riftmod.json` 同形**（已逐字对照）。
 - `profile.json`：`"inheritsFrom": "1.13"`、`"releaseTime": "2018-07-18"`、`arguments.game = ["--tweakClass","org.dimdev.riftloader.launch.RiftLoaderClientTweaker"]` ⇒ **官方标称 MC 1.13**。
-  ⚠️ 真机已答（2026-10-05）：**1.13.2 客户端能起，但 21 个 hook mixin target not found ⇒ listener 不派发**（`gradle-recipe.md` §5）；1.13.1/1.13.2 的社区支持分支（Chocohead `newerer`/`newerest`）见 `bridge-api.md` §3.3 第 3 条（2026-10-06 结案）。
+  ⚠️ 真机已答：**1.13.2 客户端能起，但 21 个 hook mixin target not found ⇒ listener 不派发**（`gradle-recipe.md` §5）；1.13.1/1.13.2 的社区支持分支（Chocohead `newerer`/`newerest`）见 `bridge-api.md` §3.3 第 3 条（2026-10-06 结案）。
 
-## 5. 对账结果（2026-10-05）
+## 5. 对账结果
 
 | 检查 | 结果 |
 |---|---|
@@ -90,6 +90,6 @@
 
 ## 6. 仍未核（别外推）
 
-- **全部 `net.minecraft.*` 参数类型**：本机无 1.13.2 构件 ⇒ 只证「Rift 侧接口形状自洽」，**不证 MC 侧类名/签名存在**（替身编译的固有边界）。
+- **全部 `net.minecraft.*` 参数类型**：已对真构件 javap 核过（见 `bridge-api.md` §3/§4，43/43 在盘）；**未被桥点名的**其它名字仍未核。
 - **Rift 在 1.13.2 上的运行期行为**：tick 是否真触发、`listeners` 是否真被调用、mixin 是否生效 —— **全部要真机**。
 - **注册时机与顺序**：`registerItems()` / `registerBlocks()` 等在哪个阶段被调用、彼此顺序约束 —— javap **看不出来**，要 mixin 导出或真机日志。

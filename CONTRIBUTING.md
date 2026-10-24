@@ -4,6 +4,8 @@
 
 感谢你愿意为 **MC AI Coding Assistant Tool** 贡献力量。本文说明如何扩展规则、数据与 MCP Server,CLI 。
 
+> 写或改任一**发给 agent 读的文档**（根 `AGENTS.md`、平台规则树、Skill 源稿、工作流模板体与 `mcskill://` 正文、`CORPUS_PROVENANCE.md`、社区短文）之前，先读 [`WRITING-FOR-AGENTS.md`](./WRITING-FOR-AGENTS.md)：它管「怎么写、放哪」；本文管数据链与验证口径，冲突时以本文与根 `AGENTS.md` 为准（分工全文见该篇首行）。
+
 ---
 
 ## 模块总览
@@ -20,7 +22,7 @@
 | 社区实务知识 | `community_knowledge/` | 持续维护 | 发布 / 崩溃 / 软依赖 |
 | MCP Server | `mcp-server/` | 以 list-tools / 实际注册为准 | 新工具、脚本、测试 |
 | 离线数据 | `data/` | 8 平台多版本（档面以 `ls data/` 为准） | 抓取、索引、审计 |
-| 根文档 | `README.md` / `AUTO_SETUP.md` / `AGENTS.md` / `CONTRIBUTING.md` | 持续维护 | 修正与同步 |
+| 根文档 | `README.md` / `AUTO_SETUP.md` / `AGENTS.md` / `CONTRIBUTING.md` / `WRITING-FOR-AGENTS.md` | 持续维护 | 修正与同步 |
 
 哪个平台有哪几档、哪条是主推，**以根 `README.md`「平台说明」表为准**，本节不重述；核对用 `ls -d <平台>/*/` 与 `ls -d data/*/`。
 
@@ -43,7 +45,7 @@
 │   ├── skills/
 │   └── agents/
 ├── .claude/ / .continue/ / .trae/
-├── .opencode/ / .agents/ / .zcode/ / .pi/   # OpenCode / Codex / ZCode / Pi（代表版本已支持）
+├── .opencode/ / .agents/ / .zcode/ / .pi/   # OpenCode / Codex / ZCode / Pi（代表版本已支持；DSH 与 Codex 共用 .agents/）
 ├── scaffold/                # 可选：Gradle 骨架
 ├── code-patterns/           # 可选
 └── knowledge/               # antipatterns / common / porting / version-changes
@@ -86,6 +88,8 @@ cd <平台>/<版本>
 
 ## 扩展现有规则
 
+正文的写法与放位见仓库根 `WRITING-FOR-AGENTS.md`（负载分级、完成判据、指针句、出处、同步与门链）；本节只给形状模板。
+
 每个 `.mdc` 建议包含：
 
 1. **约束（Constraints）**
@@ -112,6 +116,8 @@ ELSE
 ---
 
 ## 添加新 Skill
+
+写正文前先读仓库根 `WRITING-FOR-AGENTS.md`（含 `mappings:` 键、镜像与门链要求）。
 
 目录：`平台/版本/.cursor/skills/<skill-name>/`
 
@@ -181,7 +187,7 @@ fabric 档 `mappings/` 里的 `yarn-tiny-provenance.json` 记录 tiny named 列�
 - **不要**假设 `mcp-server/data/` 是运行时路径；MCP 读取的是 `MC_SKILL_DATA` 指向的仓库根 `data/`
 - 大体积 `*.jar` / `*.zip` 的忽略规则见根 `.gitignore`；完整包走 Release artifact + `SHA256SUMS` + `data-manifest.json`
 - Redistribute `data/` 时附带 [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md)
-- **新增仓库顶层目录 / 顶层模块时**：交付汇报的「受管面」是根 `AGENTS.md` §交付汇报 里**手列的清单**（现为 8 个平台树 + `data/` / `knowledge/` / `community_knowledge/` / `mcp-server/` / `scripts/` / `agent-tools/` / `openspec/` / `ralphy-spec/` + 根 `*.md`）。**新目录落地必须同步补进那份清单**（清单以那份为准，本节不复述），否则改动它的那一轮会被判成主档、丢掉维护档的台账与门验证汇报。核对方法：把仓库顶层 `ls`（`Get-ChildItem -Directory`）结果与那份清单逐个比对。
+- **新增仓库顶层目录 / 顶层模块时**：交付汇报的「受管面」是 `REPORT-FORMAT.md` §先判档 里**手列的清单**（2026-10-11 从根 `AGENTS.md` §交付汇报 搬出，AGENTS 侧只留人看三件）（现为 8 个平台树 + `data/` / `knowledge/` / `community_knowledge/` / `doc/` / `mcp-server/` / `scripts/` / `agent-tools/` / `openspec/` / `ralphy-spec/` + 根 `*.md`）。**新目录落地必须同步补进那份清单**（清单以那份为准，本节不复述），否则改动它的那一轮会被判成主档、丢掉维护档的台账与门验证汇报。核对方法：把仓库顶层 `ls`（`Get-ChildItem -Directory`）结果与那份清单逐个比对。
 
 ---
 
@@ -223,13 +229,15 @@ processed 正文里的这两行都是**转引标记**，不是可执行代码；
 
 ### 库数据链计数口径（A / B 两个分母，禁止混用）
 
-- **计数口径 A（`verifiedApi` 键）**：分母 = `mcp-server/src/diagnostics/library-catalog.ts` 中各 entry 的 `verifiedApi` 顶层 `"<gameVersion>/<loader>"` 键之和，实算 **2632**（2026-09-24 复跑）；复核命令 `grep -cE '"[0-9][^"]*/[a-z]+": \{' mcp-server/src/diagnostics/library-catalog.ts`。同数被钉在 `mcp-server/scripts/assert-lib-ownership.mjs` 的 `LEDGER.verifiedApiKeys`，磁盘实算与钉值不一致该门即红。文档历史写死值 1880 / 1836 / 1830 均已过期，一律以本口径为准。
-- **计数口径 B（库 API 摘要侧）**：分母 = `mcp-server/data/lib-api-summaries/*.json` 的份数与其 `versions` 组键合计，实算 **48 份 / 824 组**（2026-09-24 复跑）；复核命令 `node -e "const fs=require('fs'),p='mcp-server/data/lib-api-summaries';const f=fs.readdirSync(p).filter(x=>x.endsWith('.json'));console.log(f.length,f.reduce((a,x)=>a+Object.keys(JSON.parse(fs.readFileSync(p+'/'+x,'utf8')).versions||{}).length,0))"`。
-- **A 与 B 是两个不同分母**（2632 ≠ 824），禁止互相顶替或混写。根 `README.md` §7.5 现场仍给出这两个读数，但**口径与复算纪律以本节为准**。
+- **计数口径 A（`verifiedApi` 键）**：分母 = `mcp-server/src/diagnostics/library-catalog.ts` 中各 entry 的 `verifiedApi` 顶层 `"<gameVersion>/<loader>"` 键之和，实算 **2632**；复核命令 `grep -cE '"[0-9][^"]*/[a-z]+": \{' mcp-server/src/diagnostics/library-catalog.ts`。同数被钉在 `mcp-server/scripts/assert-lib-ownership.mjs` 的 `LEDGER.verifiedApiKeys`，磁盘实算与钉值不一致该门即红。文档历史写死值 1880 / 1836 / 1830 均已过期，一律以本口径为准。
+- **计数口径 B（库 API 摘要侧）**：分母 = `mcp-server/data/lib-api-summaries/*.json` 的份数与其 `versions` 组键合计，实算 **48 份 / 824 组**；复核命令 `node -e "const fs=require('fs'),p='mcp-server/data/lib-api-summaries';const f=fs.readdirSync(p).filter(x=>x.endsWith('.json'));console.log(f.length,f.reduce((a,x)=>a+Object.keys(JSON.parse(fs.readFileSync(p+'/'+x,'utf8')).versions||{}).length,0))"`。
+- **A 与 B 是两个不同分母**（2632 ≠ 824），禁止互相顶替或混写。根 `README.md` §7.5 只留数据链结构与指向本节的指针，读数以本节为准。
 
 ### 台账、豁免与债务
 
 - **数字只能由门自己重算**：G3 `MC_SKILL_CORPUS_RELEDGER=1`、G4 `MC_SKILL_INDEX_RELEDGER=1` 转储后回填；G1/G2 的 LEDGER 常量取门成功行打印的实测值。**文档不重述会腐烂的计数**，只述口径。
+- **台账与实施状态一史一处**：记录类内容只住各自唯一落点（逐批实现史 / 语料取证史 / 夜批回执 / 债务账各有其家），面上（含人读 README 系）只留指针句；落点表与搬动程序见 [`WRITING-FOR-AGENTS.md`](./WRITING-FOR-AGENTS.md) §6。
+- **工具错误码台账**（实跑取证 + 全工具覆盖清单 + `PLAYTEST_VERIFIED_TIER` 计数快照）住 [`doc/tool-error-codes.md`](./doc/tool-error-codes.md)（2026-10-11 自 README 系 / `mcp-server/README.md` 并入）；README 两语只在文末「指针表」留一行指针。
 - **台账外新增即红；台账条目停止复现也即红**（drain check，G1/G3/G4 均已实现双向对账）。债务清单**清空而不删除**：留空数组 = 零容忍，复发才响亮。
 - 门禁**一律不删文件**。`data/` 下的残留（`db.sqlite.old` / `tmp-*`）只钉进 `DEBT_RESIDUE` 并出待删清单，删除动作归数据拥有者。
 - 每个门禁条款必须**可被点名的投毒红**（`mcp-server/test-scripts.mjs` 内逐条 poison 已在册）。
@@ -354,7 +362,7 @@ cd mcp-server
 npm ci
 npm run build
 npm run build:yarn-sqlite
-set MC_SKILL_DATA=<仓库>/data
+export MC_SKILL_DATA=<仓库>/data
 npm test
 npm run audit:data
 npm run smoke:release   # 可选
@@ -375,6 +383,105 @@ docs(AUTO_SETUP): 同步工具清单与配置草稿流程
 chore(data): 忽略临时 plan 文件
 docs(fabric/1.21.1): 补充 mixin 反模式
 ```
+
+---
+
+## 维护面夜批协议（阶 1）
+
+本节把「无人值守批量维护」限制在可撤销、可抽查的形态：**一次任务书 = 一次授权**，改动只落专用本地维护分支，绝不 push、绝不合主线，晨间由人抽查后决定去留。提交禁令的例外口见根 [`AGENTS.md`](./AGENTS.md)「人在环例外：维护面夜批（阶 1）」；本节只写协议，不写任务书以外的一次性决定。
+
+### 来源与定位
+
+- 方法来源：poteto（Lauren Tan）关于 agent 自动化工作流的直播录屏（B 站搬运稿 `BV1q9He6SEyX`，66m46s；本机全文转写与抽帧核字幕稿为 scratch，不入库、路径不固定——搬运稿属**二手**，非原始上传），叠加 Matt Pocock 的 sandcastle 接力与门控形态（浅 clone 实读，scratch）。
+- 定位：信任阶梯里**最小可用的一级**，不是无人值守流水线。取舍次序是「先让环境（门 + 窄准入 + 抽查）扛住风险，再谈放开自动化」，不是反过来。
+
+### 阶梯定义（本级只启用阶 1）
+
+| 阶 | 形态 | 状态 |
+| --- | --- | --- |
+| 阶 0 | 交互维护：每步人点头（现行常态） | 现状 |
+| 阶 1 | **夜批**：专用本地维护分支 + 一片一提交 + 晨间抽查（本节） | **本协议启用** |
+| 阶 2 | 全门绿自动合入 main | **未启用**；启用条件 = 阶 1 连续若干批零撤销，届时另批拍板 |
+| 阶 3 | 全自动开发（dark factory 形态） | **不计划**：本仓差在验证质量与撤销成本，不吸收 |
+
+### 准入（窄）与反向清单
+
+准入只认三类改动面：
+
+1. 门 / 夹具 / 脚本（含测试文件）的修复与建设；
+2. 根文档与纪律口径；
+3. mcp-server 内部文档与台账。
+
+**反向清单（一律不走夜批）**：删除类操作；发布物（jar / 上传 / 版本号）；平台规则树与 `data/**` 语料；API 事实与版本结论（名字、签名、常量、映射）；依赖与脚手架钉值；CI 与 secret；**`mcp-server/src/**`（产品代码走交互路径）**。
+
+**单向门待转化**：每次晨间撤销（见「晨间抽查协议」）必须当场转化出一条新门或一条准入收窄，写进下份任务书——撤销不白撤，同型错误第二次不该再出现。
+
+### 单次作业流程
+
+1. **开工闸（fail-closed）**：`git status --porcelain` 非空即不许开工（别人改到一半的工作树是别人的现场，不是脏数据）。分支 `maint/night-batch-<日期>` 从主场 HEAD 切出，记录切点 sha + 时间戳（进场锚）。
+2. 逐片作业：先声明（片 id / 准入类别 / 改动面 / 绿据命令）→ 执行 → 跑该片绿据与第 8 步（`cd mcp-server && node test-scripts.mjs`）→ **一片一提交**（commit message 带片 id 与准入类别）→ 回执照写一行。
+3. 超准入即停片：执行中发现该片超出声明准入，立刻停手，该片记「未做 · 超准入」进回执，不硬做。
+4. **收尾对锚与回执提交**：核对主场 HEAD == 分支切点（附时间戳），位移 = 该批**复锚重切**（从新 HEAD 重做），口径同根 `AGENTS.md`「进场 pin、出场 lease」；把本批回执追加到 `NIGHT_BATCH.md`，并在维护分支上补一个批级「回执提交」。
+
+### 夜批回执格式
+
+**固定落点**：仓库根 `NIGHT_BATCH.md`（滚动追加、最新在上）。批末把本批回执追加进去，并在维护分支上补一个**批级「回执提交」**（独立于「一片一提交」），随接受合并进主线——协作者 clone 即见队列状态。
+
+回执头（一批一行）：
+
+```
+batch <批 id> | branch maint/night-batch-<日期> | base <切点 sha> | main-head-at-close <sha> (==base ?) | <时间戳> | 片 n/m 完成
+```
+
+per 片一行：
+
+```
+<片 id> | 准入: <三类之一> | commit <sha> | 绿据: <命令> => exit <码>，关键数 <…> | 未做: <无/原因> | 抽查点: <该片最该被人看的一处>
+```
+
+### 缓冲队列纪律
+
+- **回执是队列的唯一载体**：不另建台账、不散落临时文件。
+- 未完成片写进回执「未做」栏并附原因，不进下一批队列；要带进必须重新过一遍准入。
+- 补货来源：上一批回执 + 当场从 `mcp-server/CHANGELOG.md`「不做/未跑」栏按准入筛。
+
+### 晨间抽查协议
+
+抽查是**抽样**，不是逐件复读：只看回执的「抽查点」列与绿据命令的实跑输出。
+
+三问：
+
+1. 这些改动我接受吗（方向对不对）？
+2. 绿据是真的吗（命令、退出码、关键数对得上吗）？
+3. 这些债配不配现在做（值不值）？
+
+四选一（对每片）：
+
+- **接受合入**：按常规提交纪律并入主线；
+- **撤销该片**：删该片提交并记录原因；
+- **加门**：把该片暴露的失败形态变成一道能红的门（首选——这是撤销的转化形态）；
+- **收窄准入**：把该片所属类别从准入里划掉或加限制条件。
+
+抽查结论体现在合并动作里（**接受 = 合入；撤销 = 丢弃该片提交**）；需要转化或收窄的裁决按「单向门待转化」写进下份任务书。
+
+### 发起任务书模板
+
+```
+【夜批任务书 · <日期>】
+授权：本批允许在专用本地维护分支 maint/night-batch-<日期> 上执行下列片；
+      一片一提交；任何情况下不 push、不合主线、不碰删除类与发布物。
+队列：
+  片 <id>：<一句话目标>
+    准入：<门/夹具/脚本 | 根文档 | mcp-server 内部文档>（越界即停）
+    改动面：<预计文件清单>
+    绿据：<命令 + 期望退出码/关键数>
+回执：固定落点 NIGHT_BATCH.md（仓内滚动追加），格式见本文件「夜批回执格式」
+硬边界：同「单次作业流程」；开工闸 = 工作树洁净。
+```
+
+### 硬边界
+
+不 push、不合主线、不碰删除类与发布物、不代接受 EULA、不碰正式游戏实例；一批授权只对当批任务书有效。
 
 ---
 

@@ -59,6 +59,7 @@ description: 00 — 项目结构与构建
 ### Mappings 约束
 
 - Fabric 1.21.3 默认使用 **Yarn**
+- **Yarn 正在逐步弃用，但为了兼容性，本文件依旧使用 Yarn。**
 - `mappings` 配置：`net.fabricmc:yarn:${yarn_mappings}:v2`
 - **禁止**切换到 MCP 或 Mojang（除非用户明确要求）
 - Yarn 映射使用 `class_XXXXX` / `method_XXXXX` / `field_XXXXX` 表示未解析的成员
@@ -108,7 +109,7 @@ IF 报错包含 "No resource bundling found"
 
 ```groovy
 plugins {
-    id 'fabric-loom' version '1.8'   // 与本档 scaffold/build.gradle:2 同值；旧示例写 1.3-SNAPSHOT 属 1.20.1 模板残留（见下方「Loom 版本口径」）
+    id 'fabric-loom' version '1.8.13'   // 与本档 scaffold/build.gradle 的 plugins 行同值（该文件 :12）；旧示例写 1.3-SNAPSHOT 属 1.20.1 模板残留（见下方「Loom 版本口径」）
     id 'maven-publish'
     id 'eclipse'
     id 'idea'
@@ -165,7 +166,7 @@ tasks.named('jar').configure {
 }
 ```
 
-> **Loom 版本口径（F185，读值日期 2026-09-13）**：本档原先三处互不相同 —— 本节示例与 `knowledge/antipatterns/gradle.md:41` / `:113`、`.cursor/skills/mc-kotlin.md:23` 写 `1.3-SNAPSHOT`，而唯一真机构建过的 `scaffold/build.gradle:2` 钉 `1.8`。现统一取 **本档 scaffold 实钉值 `1.8`**；`1.3-SNAPSHOT` 的上游最后一次发布是 2024-01-04（`https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml` + 该目录 `Last-Modified`），属 1.20.x 时代，不是 1.21.3 的可用组合。**未核实**：上游 1.8 线只有 `1.8.0-alpha.*` 与 `1.8.1`–`1.8.13`，探测不到裸 `1.8` 的 pom（`net/fabricmc/fabric-loom/1.8/fabric-loom-1.8.pom` → HTTP 404）；scaffold 裸 `1.8` 是否可解析归 S25a 处理，本代理不改钉值。
+> **Loom 版本口径（F185，读值日期）**：本档原先三处互不相同 —— 本节示例与 `knowledge/antipatterns/gradle.md:41` / `:113`、`.cursor/skills/mc-kotlin.md:23` 写 `1.3-SNAPSHOT`，而唯一真机构建过的 `scaffold/build.gradle:2` 钉 `1.8`。现统一取 **本档 scaffold 实钉值 `1.8`**；`1.3-SNAPSHOT` 的上游最后一次发布是 2024-01-04（`https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml` + 该目录 `Last-Modified`），属 1.20.x 时代，不是 1.21.3 的可用组合。**未核实**：上游 1.8 线只有 `1.8.0-alpha.*` 与 `1.8.1`–`1.8.13`，探测不到裸 `1.8` 的 pom（`net/fabricmc/fabric-loom/1.8/fabric-loom-1.8.pom` → HTTP 404）；scaffold 裸 `1.8` 是否可解析归 S25a 处理，本代理不改钉值。
 
 ---
 

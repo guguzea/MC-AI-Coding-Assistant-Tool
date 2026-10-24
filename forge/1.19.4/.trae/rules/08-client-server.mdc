@@ -89,7 +89,7 @@ IF 代码涉及网络消息处理
 
 ```
 IF 只需在客户端显示额外信息（如 GUI 覆盖层）
-  → 使用 ClientTickEvent / RenderGameOverlayEvent
+  → 使用 ClientTickEvent / RenderGuiOverlayEvent（旧名 RenderGameOverlayEvent 在本档已删）
   → 检查 OverlayMessage 来判断状态
 
 IF 需要在客户端渲染自定义模型
@@ -272,7 +272,9 @@ public class MyBlockEntity extends BlockEntity {
 ## 示例：运行时物理端检测
 
 ```java
-import net.minecraftforge.fml.util.thread.SidedThreadGroups;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.LogicalSide;
 
 // 在代码中判断物理端
 if (LogicalSide.CLIENT.equals(ctx.get().getDirection().getReceptionSide())) {

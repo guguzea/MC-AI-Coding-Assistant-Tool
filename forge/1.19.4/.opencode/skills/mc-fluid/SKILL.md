@@ -80,7 +80,7 @@ public static final RegistryObject<LiquidBlock> MY_FLUID_BLOCK =
             BlockBehaviour.Properties.of(Material.WATER)
                 .noCollision()
                 .strength(100.0f)
-                .noDrops()
+                .noLootTable()   // 1.19.4 构件 javap：Properties 上是 noLootTable()（noDrops() 已删）
         )
     );
 ```
@@ -117,7 +117,7 @@ new FluidType(Properties.create()
     .lightLevel(0)             // 0-15，影响水下光照
     .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL)
     .sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)
-    // 构件 javap 实证 2026-10-06：本档 net.minecraftforge.common.SoundActions 只有 BUCKET_FILL / BUCKET_EMPTY / FLUID_VAPORIZE 三个常量（无 STEP），SoundEvents 无 WATER_STEP
+    // 构件 javap 实证：本档 net.minecraftforge.common.SoundActions 只有 BUCKET_FILL / BUCKET_EMPTY / FLUID_VAPORIZE 三个常量（无 STEP），SoundEvents 无 WATER_STEP
     .sound(SoundActions.FLUID_VAPORIZE, SoundEvents.FIRE_EXTINGUISH)   // 可选
     .descriptionId("fluid." + MOD_ID + ".my_fluid")           // 可选
 )

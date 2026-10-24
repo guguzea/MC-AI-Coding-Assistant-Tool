@@ -101,7 +101,20 @@ const LEDGER_SUM = {
   // 顶层 51533→51516 / 31857→31858。**含页脚签名（`Additional resources`）的 chunk 254→1**；净 chunk 只减 17
   // 是因为其余 chrome 原本附着在正文 chunk 上（内容被清掉、chunk 本体还在）⇒ 「254」是污染面读数，不是待删块数。
   // 重签路径 = 本门 `MC_SKILL_INDEX_RELEDGER=1`，但该分支**只打印新台账不落盘** ⇒ 数字须按打印值手抄。
-  entries: 61, chunks: 51516, embedded: 31858,
+  // ⑧（2026-10-15 服务端面三个索引面建档）：`paper`（Paper 开发文档 67 页散文）+
+  // `paper-api`（Paper Javadoc 2116 类）+ `spigot`（Bukkit/Spigot Javadoc 1396 类）各建一个语义库。
+  // **来源已核**（门要求「先核来源再登记」）：三面都在 `SEARCH_DOC_PLATFORMS` 内、各有专属取数器
+  // （`fetch-paper-docs.mjs` / `fetch-spigot-javadoc.mjs`）、许可已记账于 `THIRD_PARTY_NOTICES.md`
+  // （`paper` 教程面 = CC BY-SA 4.0；两个签名面随上游 Paper/Spigot 条款）。
+  // 守恒校验：61+3=64 · 51516+3631+1155+2195=58497 · 31858+3169+709+1789=37525（与实扫逐字相符）。
+  // 2026-10-21 重签（lead，qsl-verified 派生件重建后）：quilt 1784→1790 / 1349→1355（+6/+6），
+  // 顶层 58497→58503 / 37525→37531。原因是 `quilt/1.21.11` 源稿补了 javap 出处构件的字样后
+  // 重跑 `index-qsl-verified.mjs --write`，processed 页变长 ⇒ 多切出 6 个 chunk。
+  // 重签路径 = `MC_SKILL_INDEX_RELEDGER=1`（该分支只打印不落盘 ⇒ 按打印值手抄，见 :103 既有口径）。
+  // 2026-10-23：+ rift 1.13 一棵库（5 页 / 46 chunks / 29 embedded）；
+  //             + paper-api 五个历史档（1.21.4/1.21.1/1.20.1/1.16.5/1.12.2，扁平落盘重抓后）。数字取自本门 RELEDGER=1 重算。
+  // 2026-10-23：+ spigot 八个版本档（构件 javap 抽的签名面，见 `extract-spigot-api-surface.mjs`）。
+  entries: 78, chunks: 83076, embedded: 57416,
   perPlatform: {
     "bedrock": { entries: 2, chunks: 15173, embedded: 4541 },
     "fabric": { entries: 27, chunks: 7935, embedded: 5898 },
@@ -109,8 +122,14 @@ const LEDGER_SUM = {
     "liteloader": { entries: 3, chunks: 464, embedded: 384 },
     "modloader": { entries: 3, chunks: 6, embedded: 2 },
     "neoforge": { entries: 9, chunks: 18877, embedded: 14169 },
-    "quilt": { entries: 6, chunks: 1784, embedded: 1349 },
-    "rift": { entries: 1, chunks: 47, embedded: 29 },
+    "paper": { entries: 1, chunks: 1155, embedded: 709 },
+    // 2026-10-23：1 → 6（stable + 1.21.4/1.21.1/1.20.1/1.16.5/1.12.2）
+    "paper-api": { entries: 6, chunks: 14291, embedded: 11194 },
+    "quilt": { entries: 6, chunks: 1790, embedded: 1355 },
+    // 2026-10-23：rift 1.13 档入库 ⇒ 2 库（1.13: 5 页/46 块/29 嵌入；1.13.2: 6 页/47 块/29 嵌入）
+    "rift": { entries: 2, chunks: 93, embedded: 58 },
+    // 2026-10-23：1 → 9（stable + 1.21.8/1.21.4/1.21.1/1.20.6/1.20.1/1.19.4/1.16.5/1.12.2，后八档来自 spigot-api 构件 javap）
+    "spigot": { entries: 9, chunks: 16062, embedded: 13620 },
   },
 };
 // A5 存量债务：有 chunks 但嵌入层为 0（语义检索静默退化成纯 FTS）
@@ -119,6 +138,8 @@ const DEBT_FTS_ONLY = [
   // 阈值只管向量层是设计，登记在此是为了让「以后又多一个纯 FTS 库」必须被看见。
   "modloader|1.2.5|modloader-docs",
   "modloader|1.5.2|modloader-docs",
+  // 2026-10-23：`paper-api|1.12.2` 曾在此（整库退纯 FTS，因当时 877 页全是空壳）。
+  // 修好老式 javadoc 回落（签名在 colFirst/colSecond 两格）后该档有 359 个嵌入块 ⇒ **显式清出**这条债。
 ];
 // A5 存量债务：整库空索引（该 source 在本仓库没有 processed/l0 正文）
 const DEBT_EMPTY_INDEX = [

@@ -2070,10 +2070,17 @@ async function testDatagenAndMappingGates() {
     q1415b.warning && /1\.14\.4\/1\.15\.2/.test(q1415b.warning),
     `1.15.2 同样必须报边界: ${JSON.stringify(q1415b.warning)}`,
   );
-  const q1415shell = await queryApi({ className: "EntityAIBase", version: "1.12.2" });
+  // P0-A 修复后：1.7.10–1.12.2 的 api-index 成员已归位，不再有「类名空壳」警告；
+  // 且查询必须给出方法清单（此前 owner 错挂使非空类恒为 1、methods 恒 0）。
+  const q1122 = await queryApi({ className: "net.minecraft.world.World", version: "1.12.2" });
+  assert.equal(q1122.found, true, `1.12.2 World 应可查: ${JSON.stringify(q1122).slice(0, 300)}`);
   assert.ok(
-    q1415shell.warning && /类名空壳/.test(q1415shell.warning),
-    `1.12.2 空壳档警告必须保留: ${JSON.stringify(q1415shell.warning)}`,
+    !q1122.warning || !/类名空壳/.test(q1122.warning),
+    `1.12.2 不应再有空壳警告: ${JSON.stringify(q1122.warning)}`,
+  );
+  assert.ok(
+    (q1122.methods ?? []).length > 0,
+    `1.12.2 World 应给出方法清单: methods=${(q1122.methods ?? []).length}`,
   );
 
   const { getMethodParams } = await import("./dist/mappings/convert.js");
@@ -2905,9 +2912,17 @@ async function testObfuscatedLayerAndLookup() {
   assert.equal(lo4.kind, "class");
   assert.equal(lo4.yarn, "net.minecraft.server.command.PlaySoundCommand");
 
+  // m_<n>_ / f_<n>_ 是 Forge SRG（MCP 侧）名，存在于本仓 Forge 库 named 列（1.16.5–1.20.4）
+  // ⇒ 必须判 found（修前被当成「mojang-hashed」误报 NOT_FOUND）。
   const lo5 = lookupObfuscated({ name: "m_46859_", version: "1.20.1" });
-  assert.equal(lo5.found, false, "mojang-hashed names not in yarn sqlite");
-  assert.equal(lo5.action?.code, "NOT_FOUND");
+  assert.equal(lo5.found, true, "Forge SRG m_<n>_ form must resolve via the Forge bank");
+  assert.equal(lo5.kind, "method");
+  assert.equal(lo5.yarn, "isEmptyBlock");
+
+  // 真·不在任何表的 token ⇒ NOT_FOUND（保留原用例的否证意图）
+  const lo5b = lookupObfuscated({ name: "zz_not_a_real_token", version: "1.20.1" });
+  assert.equal(lo5b.found, false, "a token absent from every table must be NOT_FOUND");
+  assert.equal(lo5b.action?.code, "NOT_FOUND");
 
   const lo6 = lookupObfuscated({ name: "er", version: "26.1" });
   assert.equal(lo6.found, false);
@@ -4997,6 +5012,8 @@ public class ExampleMod { }
     targetName: "x",
     platform: "fabric",
     version: "1.21.1",
+    // 2026-10-22 起 < 1.21.11 默认 Yarn；本块测的是 Mojmap 单层形状，必须显式指定。
+    mapping: "mojmap",
   });
   assert.ok(fabOneLayer.code?.includes("void buildRecipes(RecipeOutput"), fabOneLayer.code?.slice(0, 500));
   assert.ok(!/createRecipeProvider\(/.test(fabOneLayer.code || ""), "N-11 1.21.1 必须仍是单层，不得提前两层化");
@@ -5017,6 +5034,8 @@ public class ExampleMod { }
       targetName: "x",
       platform: "fabric",
       version: ver,
+      // < 1.21.11 默认 Yarn；本循环测 Mojmap 两层形状，显式指定。
+      mapping: "mojmap",
     });
     const snippet = out.code?.slice(0, 700) ?? String(out.errors?.join(";"));
     assert.ok(out.code?.includes("createRecipeProvider(HolderLookup.Provider registryLookup, RecipeOutput exporter)"), `${ver}: ${snippet}`);
@@ -5031,6 +5050,198 @@ public class ExampleMod { }
     assert.ok(!/RecipeExporter|RegistryWrapper|offerTo\(/.test(out.code || ""), `${ver} 骨架禁止混映射`);
   }
 
+  // B 方案（2026-10-22）：mapping=yarn。逐档名字来源 = 本档 yarn-mappings.sqlite 的
+  // intermediary→named 反查 + 本档 <ver>-fabric-api.json 的抽象方法槽位；缺证档必须 fail-closed。
+  const yarn2111 = generateDatagen({
+    providerType: "recipe",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.11",
+    mapping: "yarn",
+  });
+  assert.ok(yarn2111.code, JSON.stringify(yarn2111));
+  assert.ok(
+    yarn2111.code.includes("getRecipeGenerator(RegistryWrapper.WrapperLookup registries, RecipeExporter exporter)"),
+    yarn2111.code.slice(0, 700),
+  );
+  assert.ok(yarn2111.code.includes("RegistryEntryLookup<Item> items = registries.getOrThrow(RegistryKeys.ITEM)"));
+  assert.ok(yarn2111.code.includes("import net.minecraft.data.recipe.RecipeGenerator;"));
+  assert.ok(
+    !/HolderLookup|ResourceLocation|buildRecipes|createRecipeProvider|net\.minecraft\.data\.recipes/.test(yarn2111.code),
+    "yarn 骨架禁止混入 mojmap 名",
+  );
+
+  const yarn213 = generateDatagen({
+    providerType: "recipe",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.3",
+    mapping: "yarn",
+  });
+  assert.ok(yarn213.code?.includes("import net.minecraft.data.server.recipe.ShapedRecipeJsonBuilder;"), yarn213.code?.slice(0, 700));
+  assert.ok(!yarn213.code?.includes("net.minecraft.data.recipe.ShapedRecipeJsonBuilder"));
+
+  const yarn218tag = generateDatagen({
+    providerType: "tag",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.8",
+    mapping: "yarn",
+  });
+  assert.ok(yarn218tag.code?.includes("valueLookupBuilder(EXAMPLE)"), yarn218tag.code?.slice(0, 700));
+  assert.ok(!yarn218tag.code?.includes("getOrCreateTagBuilder(EXAMPLE)"));
+
+  const yarn214model = generateDatagen({
+    providerType: "itemmodel",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.4",
+    mapping: "yarn",
+  });
+  assert.ok(
+    yarn214model.code?.includes("net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider"),
+    yarn214model.code?.slice(0, 700),
+  );
+  assert.ok(yarn214model.code?.includes("import net.minecraft.client.data.BlockStateModelGenerator;"));
+
+  const yarn213model = generateDatagen({
+    providerType: "itemmodel",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.3",
+    mapping: "yarn",
+  });
+  assert.ok(
+    yarn213model.code?.includes("net.fabricmc.fabric.api.datagen.v1.provider.FabricModelProvider"),
+    yarn213model.code?.slice(0, 700),
+  );
+  assert.ok(yarn213model.code?.includes("import net.minecraft.data.client.BlockStateModelGenerator;"));
+
+  const yarn171 = generateDatagen({
+    providerType: "recipe",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.17.1",
+    mapping: "yarn",
+  });
+  assert.ok(yarn171.code?.includes("FabricRecipesProvider"), yarn171.code?.slice(0, 700));
+  assert.ok(yarn171.code?.includes("generateRecipes(Consumer<RecipeJsonProvider> exporter)"));
+  assert.ok(yarn171.code?.includes("generator.addProvider("), "1.17.1 无 Pack，必须走 addProvider(Function)");
+
+  const yarn182tag = generateDatagen({
+    providerType: "tag",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.18.2",
+    mapping: "yarn",
+  });
+  assert.ok(yarn182tag.code?.includes("import net.minecraft.tag.TagKey;"), yarn182tag.code?.slice(0, 700));
+  assert.ok(yarn182tag.code?.includes("generateTags()"));
+
+  const yarn218sound = generateDatagen({
+    providerType: "sound",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.8",
+    mapping: "yarn",
+  });
+  assert.ok(yarn218sound.code?.includes("FabricSoundsProvider"), yarn218sound.code?.slice(0, 700));
+
+  for (const miss of ["1.14.4", "1.16.5", "1.21.5", "1.21.9", "26.1.2"]) {
+    const m = generateDatagen({
+      providerType: "recipe",
+      modId: "demo",
+      targetName: "x",
+      platform: "fabric",
+      version: miss,
+      mapping: "yarn",
+    });
+    assert.equal(m.code, null, `${miss} 必须 fail-closed`);
+    assert.ok(m.errors?.some((e) => /Yarn/.test(e)), `${miss}: ${JSON.stringify(m.errors)}`);
+  }
+
+  // 既有问题修复（2026-10-22）：sound provider 的档位边界 + recipe 两层工厂名的 Yarn 对照。
+  // 边界证据：1.21.8/1.21.10/1.21.11 的 fabric-api 摘要里有
+  // net.fabricmc.fabric.api.client.datagen.v1.provider.FabricSoundsProvider（configure(class_7225.class_7874, SoundExporter)），
+  // 1.21.1–1.21.4 无该类。
+  const fabSound218 = generateDatagen({
+    providerType: "sound",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.8",
+    mapping: "mojmap",
+  });
+  assert.ok(/extends FabricSoundsProvider/.test(fabSound218.code || ""), fabSound218.code?.slice(0, 600));
+  assert.ok(fabSound218.code?.includes("FabricSoundsProvider.SoundExporter"));
+  assert.ok(
+    fabSound218.warnings?.some((w) => /FabricSoundsProvider/.test(w) && /1\.21\.8/.test(w)),
+    JSON.stringify(fabSound218.warnings),
+  );
+  const fabSound211 = generateDatagen({
+    providerType: "sound",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.1",
+    mapping: "mojmap",
+  });
+  // 该档说明类**会提到** FabricSoundsProvider（说明"本档无"），所以判据要看是否真继承。
+  assert.ok(!/extends FabricSoundsProvider/.test(fabSound211.code || ""), "1.21.1 不得继承 1.21.8 才有的 provider");
+  assert.ok(fabSound211.code?.includes("SoundAssets"));
+  assert.ok(
+    fabSound211.warnings?.some((w) => /无 FabricSoundsProvider/.test(w)),
+    JSON.stringify(fabSound211.warnings),
+  );
+
+  const fabRecipeTwoLayerWarn = generateDatagen({
+    providerType: "recipe",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.4",
+    mapping: "mojmap",
+  });
+  assert.ok(
+    fabRecipeTwoLayerWarn.warnings?.some((w) => /getRecipeGenerator/.test(w) && /createRecipeProvider/.test(w)),
+    `1.21.3+ 的 mojmap 骨架必须说明 Yarn 侧工厂名：${JSON.stringify(fabRecipeTwoLayerWarn.warnings)}`,
+  );
+
+  // 默认分档（2026-10-22 用户裁定）：< 1.21.11 默认 Yarn；1.21.11 与 26.1 默认 Mojmap。
+  const fabDefault1121 = generateDatagen({
+    providerType: "recipe",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.1",
+  });
+  // 1.21.1 是**单层**：Yarn 侧方法名是 generate(RecipeExporter)，两层 getRecipeGenerator 从 1.21.3 才有。
+  assert.ok(fabDefault1121.code?.includes("void generate(RecipeExporter"), fabDefault1121.code?.slice(0, 500));
+  assert.ok(!fabDefault1121.code?.includes("buildRecipes"), "1.21.1 默认不得是 Mojmap 方法名");
+  assert.ok(
+    fabDefault1121.warnings?.some((w) => /Yarn/.test(w)),
+    `1.21.1 默认走 Yarn 时必须说明：${JSON.stringify(fabDefault1121.warnings)}`,
+  );
+
+  // 1.21.11 是过渡档：不传 mapping 时默认取 Mojmap 侧（既有产物逐字不变）
+  const mojDefault = generateDatagen({
+    providerType: "recipe",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.21.11",
+  });
+  assert.ok(mojDefault.code?.includes("createRecipeProvider(HolderLookup.Provider registryLookup, RecipeOutput exporter)"));
+  assert.ok(!mojDefault.code?.includes("getRecipeGenerator"), "默认路径不得变成 Yarn");
+
   const fab261Recipe = generateDatagen({
     providerType: "recipe",
     modId: "demo",
@@ -5044,14 +5255,26 @@ public class ExampleMod { }
   );
   assert.ok(!/RecipeExporter|RegistryWrapper|offerTo\(/.test(fab261Recipe.code || ""), "26.1 两层 Mojmap 骨架禁止 Yarn 名");
 
+  // 1.20.4：Fabric 侧**没有 Mojmap** recipe 模板（既有设计，只覆盖 1.21.x）；显式要 mojmap 才是 null。
   const fabNoNet = generateDatagen({
     providerType: "recipe",
     modId: "demo",
     targetName: "x",
     platform: "fabric",
     version: "1.20.4",
+    mapping: "mojmap",
   });
   assert.equal(fabNoNet.code, null);
+
+  // 同一档不传 mapping 时走默认 Yarn（< 1.21.11 的默认口径），必须给出单层 Yarn 骨架。
+  const fab1204Default = generateDatagen({
+    providerType: "recipe",
+    modId: "demo",
+    targetName: "x",
+    platform: "fabric",
+    version: "1.20.4",
+  });
+  assert.ok(fab1204Default.code?.includes("void generate(RecipeExporter"), fab1204Default.code?.slice(0, 400));
 
   const fab215 = generateDatagen({
     providerType: "recipe",
@@ -5575,7 +5798,11 @@ public class ExampleMod { }
 
   // W4-7 端到端差分：同一份 >200 行 fixture，crash_analyze 与 inspect_runtime 必须同 crashKind。
   const longCrashFixture = join(dirname(fileURLToPath(import.meta.url)), "test-fixtures", "crash-long.txt");
-  if (existsSync(longCrashFixture)) {
+  // 2026-10-21 修正（审查 mcp-tests-debug F-9）：原为 `if (existsSync(longCrashFixture)) { … }` ——
+  // 该夹具是**已跟踪**件（本不必守卫），一旦被误删/改名，整条 W4-7 端到端差分腿会**静默消失**
+  // 而不是报红（块内含唯一的两条实质断言）。改为硬前置：缺失即红。
+  assert.ok(existsSync(longCrashFixture), `crash-long.txt 缺失（已跟踪夹具，缺失即红）：${longCrashFixture}`);
+  {
     const longCrashBody = readFileSync(longCrashFixture, "utf8");
     assert.ok(longCrashBody.split(/\r?\n/).length > 200, "crash-long.txt 必须 >200 行");
     const direct = analyzeCrash({ crashReportPath: longCrashFixture, version: "1.20.1" });
@@ -6376,7 +6603,7 @@ function findMalformedPins(table) {
 const WRAPPER_VERSION_GAPS = [
   "liteloader/1.12.2", "modloader/1.6.4",
   "neoforge/1.20.1",
-  "rift/1.13.2",
+  "rift/1.13", "rift/1.13.2",
 ];
 // Java 平台档的 scaffold 一律是 <平台>/<版本>/scaffold；bedrock/scaffold 是 RP/BP 目录、不含 Gradle，
 // 故不在扫描平台内。neoforge/scaffold 是平台级共享模板（不是注册档，无 pack.meta.json）。
@@ -6611,7 +6838,8 @@ async function testScaffoldWrappers() {
   assert.equal(findMalformedPins({ "8.4": { ...WRAPPER_JARS["8.4"], gradlewBatSha: "", size: 0 } }).length, 2, "batSha / size 必须分别报错");
 
   const { seen, problems, declaredCount, byVersion, noProps } = scanScaffoldWrappers(REPO_ROOT);
-  assert.equal(seen.length, 48, `全仓 Java scaffold 应为 48 档，实际 ${seen.length} → ${seen.join(",")}`);
+  // 49 = 48 + `rift/1.13`（2026-10-23 新建的原生档；它自带 scaffold，见 `rift/1.13/scaffold/`）
+  assert.equal(seen.length, 49, `全仓 Java scaffold 应为 49 档，实际 ${seen.length} → ${seen.join(",")}`);
   assert.equal(declaredCount, 44, `已声明 Gradle 版本、三件套应完整的 scaffold 应为 44 档，实际 ${declaredCount}`);
   const fabricSeen = seen.filter((k) => k.startsWith("fabric/"));
   assert.equal(fabricSeen.length, 14, `fabric/*/scaffold 应为 14 档，实际 ${fabricSeen.length}`);
@@ -7744,9 +7972,11 @@ async function testDocsToolTablesMatchRegistry() {
   const poisoned = [
     ["README 少一行工具", { ...base, readme: readme.replace(/^\|[ \t]*`check_dependencies`[ \t]*\|.*\n/m, "") }, /缺 `check_dependencies`/],
     ["README 总数标错", { ...base, readme: readme.replace(`## MCP/CLI TOOLS:${registered.length}`, `## MCP/CLI TOOLS:${registered.length - 1}`) }, new RegExp(`标题声明 ${registered.length - 1}`)],
-    ["README 分节计数标错", { ...base, readme: readme.replace("### 10. 代码生成模板（9）", "### 10. 代码生成模板（8）") }, /§10 声明 8 个/],
-    ["README 出现未注册名", { ...base, readme: readme.replace("### 11. 日志与依赖诊断（7）", "### 11. 日志与依赖诊断（7）\n\n| 工具 | 作用 |\n|------|------|\n| `not_a_real_tool` | x |") }, /未注册的工具名 `not_a_real_tool`/],
-    ["README 跨节重复", { ...base, readme: readme.replace("### 11. 日志与依赖诊断（7）", "### 11. 日志与依赖诊断（7）\n\n| 工具 | 作用 |\n|------|------|\n| `validate_at` | x |") }, /同时出现在 §/],
+    // 锚点随 README 的 §10 实际计数走（2026-10-15：新增 generate_paper_plugin ⇒ 9→10）。
+    // **只改锚点、不改判据**：投毒仍把声明改成 8（实际 10）⇒ 检查器必须报 `§10 声明 8 个`，强度不变。
+    ["README 分节计数标错", { ...base, readme: readme.replace("### 10. 代码生成模板（11）", "### 10. 代码生成模板（8）") }, /§10 声明 8 个/],
+    ["README 出现未注册名", { ...base, readme: readme.replace("### 11. 日志与依赖诊断（8）", "### 11. 日志与依赖诊断（8）\n\n| 工具 | 作用 |\n|------|------|\n| `not_a_real_tool` | x |") }, /未注册的工具名 `not_a_real_tool`/],
+    ["README 跨节重复", { ...base, readme: readme.replace("### 11. 日志与依赖诊断（8）", "### 11. 日志与依赖诊断（8）\n\n| 工具 | 作用 |\n|------|------|\n| `validate_at` | x |") }, /同时出现在 §/],
     ["AGENTS 漏一个工具", { ...base, agents: agents.replace(" / `download_official_mdk`", "") }, /AGENTS\.md 工具表缺 `download_official_mdk`/],
     ["AGENTS 名字写错", { ...base, agents: agents.replace("`analyze_bedrock_log`", "`analyze_bedrock_logs`") }, /AGENTS\.md 出现未注册的工具名/],
     ["AGENTS 表锚点被改", { ...base, agents: agents.replace("## MCP Server 工具（可选）", "## MCP 工具（可选）") }, /AGENTS\.md 找不到/],
@@ -8067,6 +8297,10 @@ async function testScriptWriteGuardFunnel() {
     ["guard 失去 DRYRUN 输出", SCRIPT_WRITE_GUARD_REL, () => guardText.replace(/DRYRUN/g, "SKIP"), /缺 DRYRUN 输出/],
     ["guard 失去 scratch 检查函数", SCRIPT_WRITE_GUARD_REL, () => guardText.replace(/function assertScratch\(/, "function notChecking("), /缺 scratch 仓库路径检查/],
     ["guard 失去 scratch throw", SCRIPT_WRITE_GUARD_REL, () => guardText.replace(/不许落在仓库内/, "随便写"), /缺 scratch 仓库路径检查/],
+    // 2026-10-09：`open` 认 mode 之后，「写意图」必须照旧被 C-3 抓住（否则认 mode 就成了放宽）。
+    ["异步 open 写成写意图（认 mode 后仍须抓）", oneoffRel, (t) => t + '\nconst fh = await fs.promises.open(p, "w");\n', /异步\/回调式写盘原语 open\(/],
+    // 2026-10-09：安装器（postinstall.mjs）的豁免依据 = 那道仓库拒写闸门，摘掉即失效。
+    ["安装器自保闸门被摘（豁免依据失效）", "mcp-server/scripts/postinstall.mjs", (t) => t.replace(/MC_SKILL_POSTINSTALL_ALLOW_IN_REPO/g, "MC_SKILL_DISABLED"), /在册豁免依据/],
   ];
   for (const [label, rel, mutate, anchor] of poisoned) {
     const src = files.find((f) => f.rel === rel);
@@ -8126,9 +8360,10 @@ async function testScriptWriteGuardFunnel() {
       `豁免依据闸门被摘掉后必须失效（${debtRel}），实际：\n${lostBasis.problems.join("\n")}`,
     );
   }
-  // 反向对照：只读脚本里的 readFileSync 不得被当成写盘（否则门禁会误伤读盘）
+  // 反向对照：只读脚本里的 readFileSync 与**只读 open 探头**都不得被当成写盘
+  //（后者是 2026-10-09 修既有红时补的：zip 中央目录定位那种 `await open(p, "r")` 曾被按名字误报）。
   const readOnly = diffScriptWriteGuard([
-    { rel: "scripts/_oneoff/probe-readonly.mjs", text: 'import { emit } from "../_lib/write-guard.mjs";\nconst t = readFileSync(p, "utf8");\nif (want) emit(p, t);\n' },
+    { rel: "scripts/_oneoff/probe-readonly.mjs", text: 'import { emit } from "../_lib/write-guard.mjs";\nconst t = readFileSync(p, "utf8");\nconst fh = await fs.promises.open(p, "r");\nif (want) emit(p, t);\n' },
   ]);
   assert.deepEqual(readOnly.problems, [], `只读脚本误报：\n${readOnly.problems.join("\n")}`);
 
@@ -8166,8 +8401,8 @@ async function testScriptWriteGuardFunnel() {
       ` 写盘原语=${s.primitiveHits}（write-guard 内 ${s.primitiveHits - s.exemptPrimitiveHits - s.outsideGuardHits}，` +
       `在册豁免 ${s.exemptPrimitiveHits}，范围外 ${s.outsideGuardHits}）` +
       ` 清单：非写盘 ${SCRIPT_WRITE_GUARD_NON_WRITERS.size} + 待收口债务 ${SCRIPT_WRITE_GUARD_DEBT.size}` +
-      ` 投毒=${poisoned.length + 3} 类全命中（含新增裸写仓库脚本 mcp-server/scripts/**.js / 已收口脚本复现裸写 / 豁免依据失效 ×1）` +
-      ` + 只读误报对照通过 + scratch 仓库拒绝实跑 throw`,
+      ` 投毒=${poisoned.length + 3} 类全命中（含新增裸写仓库脚本 mcp-server/scripts/**.js / 已收口脚本复现裸写 / 豁免依据失效 ×2（其一为安装器自保闸门））` +
+      ` + 只读误报对照（readFileSync + 只读 open 探头）通过 + scratch 仓库拒绝实跑 throw`,
   );
 }
 
@@ -8661,7 +8896,7 @@ testCommunityIndexSync();
  *
  * 判据（行级，负例形状照抄 `scripts/assert-skill-yarn-attest.mjs` 的 `NEG` 常量）：
  *   含 `@minecraft/server-beta` 且同行**不含** NEG 词（禁止/不存在/不是/勿/错误/❌/非包名/未核实…）⇒ 违规。
- *   ⇒ `09-anti-patterns` 的 ❌ 禁令行本身要写这个名字，那是合法提及，不判红（实测 as-of 2026-09-23：真面 18 处提及 / 0 违规 = bedrock 8 宿主 ×2 行 + `mc-script-server/SKILL.md` 1 + 生成器 1）。
+ *   ⇒ `09-anti-patterns` 的 ❌ 禁令行本身要写这个名字，那是合法提及，不判红（实测：真面 18 处提及 / 0 违规 = bedrock 8 宿主 ×2 行 + `mc-script-server/SKILL.md` 1 + 生成器 1）。
  * 地板：R47 `[FLOOR-COLLECTOR]` 语义 —— 采集 0 或某个**声明过的面**采到 0 ⇒ 立刻红（采集器失效/假覆盖），
  *   **不做等式棘轮**（正常新增只会抬高计数）。汇总行无条件打印。
  * 投毒：① 内存夹具走同一判据函数 ② `MC_SKILL_S19_ROOT=<假根>` 走真实文件面（该次 rc 应为 1）。

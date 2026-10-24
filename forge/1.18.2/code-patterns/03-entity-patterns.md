@@ -21,7 +21,7 @@ public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPE
 );
 
 // 实体类
-public class MyEntity extends LivingEntity {
+public class MyEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_HEALTH =
         SynchedEntityData.defineId(MyEntity.class, EntityDataSerializers.INT);
 
@@ -68,7 +68,7 @@ public class MyProjectile extends Projectile {
         super.onHit(result);
         if (!this.level.isClientSide) {
             this.level.explode(null, this.getX(), this.getY(), this.getZ(),
-                2.0f, Level.ExplosionInteraction.BLOW);
+                2.0f, Explosion.BlockInteraction.BREAK);   // 1.18.2 构件 javap：本档 explode 只吃 Explosion.BlockInteraction.{NONE,BREAK,DESTROY}；Level.ExplosionInteraction 自 1.19.4 起才有
             this.discard();
         }
     }

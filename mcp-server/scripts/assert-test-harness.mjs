@@ -69,7 +69,10 @@ for (const root of roots) {
     if (usesNodeTest) continue; // 官方 runner 自己会 await，不在本闸门范围
 
     harnesses += 1;
-    const harnessDecl = text.slice(0, text.indexOf("function test(") > -1 ? text.indexOf("function test(") + 400 : 600);
+    // 窗口锚点必须与入检面（LOCAL_HARNESS）同源：旧锚点只找字面量 `function test(`，找不到退化为
+    // 文件头 600 字 —— 而入检面明收 `const test = (` 箭头形，箭头 harness 定义体落 600 字之后即整体失明。
+    const declAt = LOCAL_HARNESS.exec(text)?.index ?? 0;
+    const harnessDecl = text.slice(declAt, declAt + 600);
     if (!THENABLE_AWARE.test(harnessDecl)) {
       problems.push({
         file,
@@ -169,8 +172,12 @@ const SELF = fileURLToPath(import.meta.url);
 const TAUTOLOGY = [
   [/assert\.ok\s*\(\s*(?:true|!false)\s*[,)]/, "assert.ok(true)"],
   [/assert\.ok\s*\(\s*\d+(?:\.\d+)?\s*(?:>=|<=|>|<)\s*\d+(?:\.\d+)?\s*[,)]/, "字面量之间的恒真比较"],
-  [/assert\.(?:equal|strictEqual)\s*\(\s*([A-Za-z_$][\w$.]*)\s*,\s*\1\s*[,)]/, "同名自比（x, x）"],
+  [/assert\.(?:equal|strictEqual|deepStrictEqual)\s*\(\s*([A-Za-z_$][\w$.]*)\s*,\s*\1\s*[,)]/, "同名自比（x, x）"],
   [/(?:async\s+)?function\s+test[A-Za-z0-9_]*\s*\([^)]*\)\s*\{\s*\}/, "空测试函数体（无断言）"],
+  // 补腿（R7 §26 P1）：旧四模式抓不住等号两侧**同字面量**（assert.equal(1, 1) / strictEqual("a","a")）
+  // 与 assert.ok(<非零字面量>/<非空串>) —— 0 / "" 是假值，不算恒真。
+  [/assert\.(?:equal|strictEqual|deepStrictEqual)\s*\(\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|\d+(?:\.\d+)?|true|false)\s*,\s*\1\s*[,)]/, "等号两侧同字面量（死断言）"],
+  [/assert\.ok\s*\(\s*(?:[1-9]\d*(?:\.\d+)?|0\.\d*[1-9]\d*|'(?:[^'\\]|\\.)+'|"(?:[^"\\]|\\.)+")\s*[,)]/, "assert.ok(<非零字面量/非空串>)"],
 ];
 let tautologyFiles = 0;
 for (const root of roots) {
@@ -218,7 +225,7 @@ const R5_DENOM = [
 // 形状集在只读探针上量过两件事：① 真分母 7 条正例全抓（含「17 例夹具 + 干净正对照」这种无逐类数字的）；
 // ② 6 条散文零误伤（「采集 0 条」「这条投毒」「只剩 1 条正控」「>1 组即红」「argv 白名单两臂…的正控」）。
 // 量词只认 组 / 例 —— 这是本判据的误伤闸门：`条` 在中文里既是量词又常指「这一条」，按 条 收必假红。
-const R5_FLOOR_FILES = 15; // 口径 = 两 root 顶层 test-*.mjs 文件数；as-of 2026-09-28 09:5x 实测 19；下界，非等式
+const R5_FLOOR_FILES = 15; // 口径 = 两 root 顶层 test-*.mjs 文件数；实测 19；下界，非等式
 const R5_FLOOR_LINES = 1500; // 口径 = 上述文件的注释行数；同次实测 2 010；下界（采集塌 ⇒ 本腿未跑 ⇒ 红）
 
 /** 行首 `//` 与 `/* … *\/` 体算注释；行尾拖在代码后的 `//` 不算（那是代码行的注释尾巴，形状不稳）。 */

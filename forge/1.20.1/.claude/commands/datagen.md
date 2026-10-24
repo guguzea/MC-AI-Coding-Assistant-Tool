@@ -204,18 +204,19 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
 
 // ItemTagsProvider
 public class ModItemTagsProvider extends ItemTagsProvider {
-    // TODO(未核实：blockLookupProvider 未在 forge 1.20.1 语料命中，需 search_forge_docs 复核或反编译)
-    //（该形参名本档语料从未逐字出现；语料里 ItemTagsProvider 只出现在 provider 对照表
-    //  data/forge_1.20.1/forge-docs/1.20.1/processed/datagen_server_tags.md:72 与 `#copy` 用法 :89-99，均无构造签名；
-    //  语料给出的形参名风格是 `registries` / `fileHelper`，见同档 :106、:120）
+    // 1.20.1 实测（构件 javap）：真签名 = ItemTagsProvider(PackOutput,
+    //   CompletableFuture<HolderLookup.Provider>, CompletableFuture<TagsProvider.TagLookup<Block>>,
+    //   String, ExistingFileHelper)——第三参是 TagLookup<Block>（旧文本写成 HolderLookup.Provider 编译不过），
+    //   且没有「三参 + String」的四参重载（旧文本的 super(..., MOD_ID) 无匹配）；形参名 blockLookupProvider 为示例自取。
     public ModItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider,
-            CompletableFuture<HolderLookup.Provider> blockLookupProvider) {
-        super(output, lookupProvider, blockLookupProvider, MOD_ID);
+            CompletableFuture<TagsProvider.TagLookup<Block>> blockLookupProvider,
+            String modId, ExistingFileHelper existingFileHelper) {
+        super(output, lookupProvider, blockLookupProvider, modId, existingFileHelper);
     }
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
-        // TODO(未核实：PIGLIN_LOVED 未在 forge 1.20.1 语料命中，需 search_forge_docs 复核或反编译)
+        // 1.20.1 实测同 javap：ItemTags.PIGLIN_LOVED 在场（原 TODO(未核实) 就此销账）
         tag(ItemTags.PIGLIN_LOVED)
             .add(ModItems.MY_INGOT.get());
     }
@@ -225,14 +226,14 @@ public class ModItemTagsProvider extends ItemTagsProvider {
 ## 进度生成（AdvancementProvider）
 
 ```java
-public class ModAdvancementProvider extends AdvancementProvider {
+public class ModAdvancementProvider extends ForgeAdvancementProvider {
     // 本档语料的进度生成实名形态不是 AdvancementProvider 子类，而是 Forge 的扩展
     // `ForgeAdvancementProvider` + 子 provider 接口 `ForgeAdvancementProvider$AdvancementGenerator`，
     // 入口签名 `generate(HolderLookup.Provider registries, Consumer<Advancement> writer, ExistingFileHelper existingFileHelper)`，
     // 且 `#save` 在该页是三参 `(writer, name, existingFileHelper)`
     //（出处：data/forge_1.20.1/forge-docs/1.20.1/processed/datagen_server_advancements.md:8,20,31,42,61,70）
-    public ModAdvancementProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, registries, List.of(
+    public ModAdvancementProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, ExistingFileHelper existingFileHelper) {
+        super(output, registries, existingFileHelper, List.of(
             // 每一项是一个 Consumer<Consumer<FinishedRecipe>>，通常对应一个 json 文件
             new ModAdvancementSubProvider()
         ));
@@ -240,9 +241,9 @@ public class ModAdvancementProvider extends AdvancementProvider {
 
     // FinishedAdvancement 在 forge 1.20.1 语料零命中；语料里 writer 的元素类型逐字是 `Advancement`
     //（出处：data/forge_1.20.1/forge-docs/1.20.1/processed/datagen_server_advancements.md:33,42）
-    private static class ModAdvancementSubProvider implements Consumer<Consumer<Advancement>> {
+    private static class ModAdvancementSubProvider implements ForgeAdvancementProvider.AdvancementGenerator {
         @Override
-        public void accept(Consumer<Advancement> consumer) {
+        public void generate(HolderLookup.Provider registries, Consumer<Advancement> consumer, ExistingFileHelper existingFileHelper) {
             // 根进度
             Advancement.Builder.advancement()
                 // TODO(未核实：FrameType / TASK 未在 forge 1.20.1 语料命中，需 search_forge_docs 复核或反编译)

@@ -110,6 +110,31 @@ const LEDGER_DIRECTIVE = {
 };
 // B 层：逐树结构类别 raw/proc 篇数、变换类别计数、processed 重名数、该树 <<< 处数
 const LEDGER_TREES = {
+  // ── 2026-10-14 新增：服务端面**签名层**两棵树（Spigot/Bukkit 与 Paper 的 Javadoc）──
+  // 口径说明：这两棵树的 `raw` 是 **`.html`**、`processed` 是 `.md` ⇒ 与「同名孪生」比对**无孪生**，
+  // 因此 twin 类字段全 0、`noTwin` 等于两侧篇数（逐页 1:1，由 `assert-signature-face-integrity` 独立复核）。
+  // `dup: 0` 是**实测**：落盘用「包路径 `/`→`_`」的扁平唯一名（Java 包里有同名类，如 Bukkit 的三个 `Bed`；
+  // 嵌套布局会撞 A2 —— 这一条是门在 2026-10-14 抓出来的，已改布局而非改判据）。
+  "spigot_stable/spigot-javadoc/stable": { raw: 1396, proc: 1396, identical: 0, contentDiff: 1396, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0, dirFenced: 0 },
+  // 2026-10-23：spigot 五个版本档（构件 javap 抽，见 `extract-spigot-api-surface.mjs`）。
+  // raw 是 `raw/<flat>.javap.txt`、processed 是 `<flat>.md` ⇒ 与既有 `spigot_stable` 同形态（**无同名孪生**），
+  // 所以 `noTwin` 等于两侧篇数、`contentDiff` 为 0；逐页 1:1 由 raw↔proc 文件数相等与 meta 计数把着。
+  "spigot_1.12.2/spigot-javadoc/1.12.2": { raw: 779, proc: 779, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 0, noTwin: 779, dup: 0, dir: 0, dirFenced: 0 },
+  "spigot_1.16.5/spigot-javadoc/1.16.5": { raw: 1027, proc: 1027, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 0, noTwin: 1027, dup: 0, dir: 0, dirFenced: 0 },
+  "spigot_1.20.1/spigot-javadoc/1.20.1": { raw: 1186, proc: 1186, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 0, noTwin: 1186, dup: 0, dir: 0, dirFenced: 0 },
+  "spigot_1.21.1/spigot-javadoc/1.21.1": { raw: 1282, proc: 1282, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 0, noTwin: 1282, dup: 0, dir: 0, dirFenced: 0 },
+  "spigot_1.21.4/spigot-javadoc/1.21.4": { raw: 1335, proc: 1335, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 0, noTwin: 1335, dup: 0, dir: 0, dirFenced: 0 },
+  "spigot_1.19.4/spigot-javadoc/1.19.4": { raw: 1173, proc: 1173, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 0, noTwin: 1173, dup: 0, dir: 0, dirFenced: 0 },
+  "spigot_1.20.6/spigot-javadoc/1.20.6": { raw: 1251, proc: 1251, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 0, noTwin: 1251, dup: 0, dir: 0, dirFenced: 0 },
+  "spigot_1.21.8/spigot-javadoc/1.21.8": { raw: 1352, proc: 1352, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 0, noTwin: 1352, dup: 0, dir: 0, dirFenced: 0 },
+  "paper-api_stable/paper-javadoc/stable": { raw: 2116, proc: 2116, identical: 0, contentDiff: 2116, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0, dirFenced: 0 },
+  // 2026-10-23：paper-api 五个历史档（按真 MC 版本分）。`dup: 0` 实测成立 —— 落盘改成扁平唯一名后，
+  // 不同包的同名类不再互相覆盖（首轮按嵌套目录落时 dup=13/38/55/62/65，已定位为生产者 bug 并修）。
+  "paper-api_1.12.2/paper-javadoc/1.12.2": { raw: 877, proc: 877, identical: 0, contentDiff: 877, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0, dirFenced: 0 },
+  "paper-api_1.16.5/paper-javadoc/1.16.5": { raw: 1254, proc: 1254, identical: 0, contentDiff: 1254, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0, dirFenced: 0 },
+  "paper-api_1.20.1/paper-javadoc/1.20.1": { raw: 1496, proc: 1496, identical: 0, contentDiff: 1496, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0, dirFenced: 0 },
+  "paper-api_1.21.1/paper-javadoc/1.21.1": { raw: 1702, proc: 1702, identical: 0, contentDiff: 1702, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0, dirFenced: 0 },
+  "paper-api_1.21.4/paper-javadoc/1.21.4": { raw: 1871, proc: 1871, identical: 0, contentDiff: 1871, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0, dirFenced: 0 },
   "fabric_1.14.4/fabric-wiki/1.14.4": { raw: 7, proc: 7, identical: 0, contentDiff: 7, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0 },
   "fabric_1.16.5/fabric-wiki/1.16.5": { raw: 7, proc: 7, identical: 0, contentDiff: 7, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0 },
   "fabric_1.17.1/fabric-wiki/1.17.1": { raw: 7, proc: 7, identical: 0, contentDiff: 7, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0 },
@@ -164,6 +189,8 @@ const LEDGER_TREES = {
   "neoforge_1.21.5/neoforge-docs/1.21.5": { raw: 72, proc: 72, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 72, noTwin: 0, dup: 0, dir: 0 },
   "neoforge_1.21.8/neoforge-docs/1.21.8": { raw: 73, proc: 73, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 73, noTwin: 0, dup: 0, dir: 0 },
   "neoforge_26.1/neoforge-docs/26.1": { raw: 77, proc: 77, identical: 0, contentDiff: 0, markerOnly: 0, fmOnly: 77, noTwin: 0, dup: 0, dir: 0 },
+  // 2026-10-23：新增 rift 1.13 树（5 页：去掉 26 B 的空壳 wiki_home，避免新增标题桩撞全局预算）。数字取自 RELEDGER 重算。
+  "rift_1.13/rift-docs/1.13": { raw: 5, proc: 5, identical: 0, contentDiff: 5, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0 },
   "rift_1.13.2/rift-docs/1.13.2": { raw: 6, proc: 6, identical: 0, contentDiff: 6, markerOnly: 0, fmOnly: 0, noTwin: 0, dup: 0, dir: 0 },
 };
 // A5 存量债务：按树登记的泛型记号丢失数（今日为空；加工若吃掉签名才登记）
@@ -180,6 +207,20 @@ const DEBT_ANGLE_LOSS = {
   "forge_javadoc/1.7.10": 98,
   "forge_javadoc/1.8.9": 549,
   "forge_javadoc/1.9.4": 698,
+  // 2026-10-14：服务端面**签名层**两棵树（其 raw 是 `.html`）。A5 的 `genericTokens(unesc(raw))` 对 HTML 侧
+  // 会产出**含标记的记号**（实测例 `SimpleRegistry<<span id="type-param-T">`），这类**天然不可能**存活进 Markdown
+  // —— 与上面 6 档 forge_javadoc（98–770 处）**同一性质**，按同一纪律登记为存量债务（存量台账 + 回归即红）。
+  // 已做的**收敛**：补抽「页头类声明 + `type-signature`」后 spigot 68→45、paper 354→293，
+  // 类级泛型已回到正文（实测 `**Interface BanEntry<T>**` / `public interface BanEntry<T>`）。
+  "spigot_stable/spigot-javadoc/stable": 45,
+  "paper-api_stable/paper-javadoc/stable": 293,
+  // 2026-10-23：paper-api 五个历史档，**同一性质**（raw 是 `.html`，`genericTokens(unesc(raw))` 产出带标记的
+  // 记号如 `List<<span class="type-param-T">`，天然存活不进 Markdown）。数字取自本门实扫，逐树精确核。
+  "paper-api_1.12.2/paper-javadoc/1.12.2": 80,
+  "paper-api_1.16.5/paper-javadoc/1.16.5": 103,
+  "paper-api_1.20.1/paper-javadoc/1.20.1": 110,
+  "paper-api_1.21.1/paper-javadoc/1.21.1": 315,
+  "paper-api_1.21.4/paper-javadoc/1.21.4": 343,
 };
 // A4 存量债务：正文里的上游中介名（相对 data 根路径:行号|该处名字）
 //      S7 之后剩下的这些都是「上游正文跨版本残留、本版映射里没有」的 intermediary，逐条点名保留。
@@ -230,7 +271,7 @@ const LEDGER_TOTALS = {
  * 挂一张「允许它不等于上游」的空白票 —— 那才是裁定明令禁止的「整体放松」。
  * 保留的机制才是裁定要的东西：将来真出现取件缺口时，只能走具名条目，不能走旁路。
  *
- * 现盘依据（as-of 2026-09-26 第 50 轮）：`MC_SKILL_CORPUS_RELEDGER=1` 读
+ * 现盘依据（第 50 轮）：`MC_SKILL_CORPUS_RELEDGER=1` 读
  * `LEDGER_TOTALS.directiveSites = 633` 且 `directiveOnDisk = 633` ⇒ 取件缺口 **0** 处，
  * 所以「默认必红」在今天的盘上是**零行为变更**的收紧。
  */
@@ -784,8 +825,40 @@ if (LEDGER_MODE) {
 }
 
 if (failures.length) {
-  for (const f of failures.slice(0, 25)) console.error(`✗ ${f}`);
-  if (failures.length > 25) console.error(`✗ …（另有 ${failures.length - 25} 条，同上）`);
+  /*
+   * 2026-10-24 修既有红：原来只按插入顺序印前 25 条。spigot 三档入库后
+   * 「台账条目已不在实扫结果里」涨到 100+ 条，把**别的类别整类**挤出窗口 ——
+   * 夹具期望的锚点「树 X 不在台账」于是永远印不出来，表现为「门红了但没点名」。
+   * 修法**只动印法不动判据**：按消息归类，每类各印 ≤6 条，并给一行分类汇总。
+   */
+  const FAIL_KINDS = [
+    ["台账条目缺失", /已不在实扫结果里|台账条目 .* 已不在/],
+    ["台账数字漂移", /台账 \d+ ≠ 实扫 \d+|台账 .* ≠ 实扫/],
+    ["树登记关系", /不在台账 ⇒ 新增|在台账里但磁盘没有/],
+    ["未登记残留", /残留出现在未登记档/],
+    ["raw/proc 篇数", /篇 ≠ processed .* 篇/],
+    ["processed 重名", /个重名 basename/],
+    ["中介名外泄", /正文外泄上游中介名/],
+    ["目录层", /0 条目目录|目录名含非 ASCII/],
+    ["内容损坏", /控制字节|U\+FFFD/],
+    ["取件/豁免", /MISSING_BLOB_ALLOWLIST|镜像 blob 不在盘上/],
+    ["采集面", /COLLECTOR_RETURNED_ZERO|没有任何判据吃到输入/],
+  ];
+  const kindOf = (m) => (FAIL_KINDS.find(([, re]) => re.test(m)) || ["其他"])[0];
+  const PER_KIND = 6;
+  const byKind = new Map();
+  for (const f of failures) {
+    const k = kindOf(f);
+    if (!byKind.has(k)) byKind.set(k, []);
+    byKind.get(k).push(f);
+  }
+  for (const [k, list] of byKind) {
+    for (const m of list.slice(0, PER_KIND)) console.error(`✗ ${m}`);
+    if (list.length > PER_KIND) console.error(`✗ …（${k}：另有 ${list.length - PER_KIND} 条同类，同上）`);
+  }
+  if (byKind.size > 1) {
+    console.error(`✗ 分类汇总：${[...byKind].map(([k, l]) => `${k} ${l.length}`).join(" · ")}`);
+  }
   if (LEDGER_MODE) {
     console.error("（台账漂移：跑 `MC_SKILL_CORPUS_RELEDGER=1 node mcp-server/scripts/assert-corpus-faithfulness.mjs` 重算，别手改数字）");
   }

@@ -1,5 +1,5 @@
 {
-  "built_at": "2026-09-27T06:39:02.118Z",
+  "built_at": "2026-10-23T15:59:51.436Z",
   "embedMode": "hybrid",
   "entries": [
     {
@@ -489,10 +489,10 @@
       "path": "liteloader_1.12.2/liteloader-docs/1.12.2/semantic/db.sqlite",
       "chunks": 160,
       "embedded": 130,
-      "built_at": "2026-09-21T03:58:45.046Z",
+      "built_at": "2026-10-22T15:39:25.768Z",
       "model": "Xenova/all-MiniLM-L6-v2",
       "schemaVersion": "1",
-      "sha256": "0cb4330af81edcae3f377468b0cb4ede2814c0da075bf196e25254668fa081cb"
+      "sha256": "8bd8693e9adda249a3f6b1bf005bdd4e2b9c8e8684a86fb2ed474736066de3d0"
     },
     {
       "platform": "liteloader",
@@ -651,64 +651,148 @@
       "sha256": "6494a0378c1bdbbcd7ef232065f1a292728ac38297c47a4d9e56defe4c74dd35"
     },
     {
+      "platform": "paper-api",
+      "version": "1.12.2",
+      "source": "paper-javadoc",
+      "path": "paper-api_1.12.2/paper-javadoc/1.12.2/semantic/db.sqlite",
+      "chunks": 945,
+      "embedded": 359,
+      "built_at": "2026-10-23T09:59:24.572Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "4b84bb2ca89aaea1a2fa00940fcb50ce7439c62b38421d39784aed10904bf212"
+    },
+    {
+      "platform": "paper-api",
+      "version": "1.16.5",
+      "source": "paper-javadoc",
+      "path": "paper-api_1.16.5/paper-javadoc/1.16.5/semantic/db.sqlite",
+      "chunks": 1746,
+      "embedded": 1365,
+      "built_at": "2026-10-23T08:09:06.926Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "12b0d3d2ce3eda4e2f8f1092169915e26bef553ad2955aa84a286a4a23bad8b5"
+    },
+    {
+      "platform": "paper-api",
+      "version": "1.20.1",
+      "source": "paper-javadoc",
+      "path": "paper-api_1.20.1/paper-javadoc/1.20.1/semantic/db.sqlite",
+      "chunks": 2121,
+      "embedded": 1661,
+      "built_at": "2026-10-23T08:13:36.588Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "440ab6309479f6c1684ce7e088f7a99e8908ba8667379d4e017f2d93c460aacd"
+    },
+    {
+      "platform": "paper-api",
+      "version": "1.21.1",
+      "source": "paper-javadoc",
+      "path": "paper-api_1.21.1/paper-javadoc/1.21.1/semantic/db.sqlite",
+      "chunks": 2737,
+      "embedded": 2169,
+      "built_at": "2026-10-23T08:14:44.884Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "bc2debea5a0054182bdae0964e432b0ba755c955da077ed2ba7ab0cfe690d447"
+    },
+    {
+      "platform": "paper-api",
+      "version": "1.21.4",
+      "source": "paper-javadoc",
+      "path": "paper-api_1.21.4/paper-javadoc/1.21.4/semantic/db.sqlite",
+      "chunks": 3111,
+      "embedded": 2471,
+      "built_at": "2026-10-23T08:15:57.037Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "e1eb7708ae6287707dab8cd8c80387b8617c898275bfca319cf3c8295a24dc3e"
+    },
+    {
+      "platform": "paper-api",
+      "version": "stable",
+      "source": "paper-javadoc",
+      "path": "paper-api_stable/paper-javadoc/stable/semantic/db.sqlite",
+      "chunks": 3631,
+      "embedded": 3169,
+      "built_at": "2026-10-15T03:29:29.359Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "9aed191320fe75b351086f8ecceddd286321f67761c377b9e0efe535412e14cb"
+    },
+    {
+      "platform": "paper",
+      "version": "stable",
+      "source": "paper-docs",
+      "path": "paper_stable/paper-docs/stable/semantic/db.sqlite",
+      "chunks": 1155,
+      "embedded": 709,
+      "built_at": "2026-10-15T03:16:19.013Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "b3dee34067ec3b703f8ffe0d1b2914e20db4fea7251d15c728f6e7fc3a157239"
+    },
+    {
       "platform": "quilt",
       "version": "1.18.2",
       "source": "quilt-docs",
       "path": "quilt_1.18.2/quilt-docs/1.18.2/semantic/db.sqlite",
-      "chunks": 297,
-      "embedded": 223,
-      "built_at": "2026-09-21T03:57:18.731Z",
+      "chunks": 298,
+      "embedded": 224,
+      "built_at": "2026-10-21T02:12:21.646Z",
       "model": "Xenova/all-MiniLM-L6-v2",
       "schemaVersion": "1",
-      "sha256": "82ff4623a77841d5140355906747f32d352424f233d94fe5d87c160cf7fab1b6"
+      "sha256": "477f49f72e2ad17fa368878046a711e314980c1ff5d49fb6c61abc8f90406261"
     },
     {
       "platform": "quilt",
       "version": "1.19.4",
       "source": "quilt-docs",
       "path": "quilt_1.19.4/quilt-docs/1.19.4/semantic/db.sqlite",
-      "chunks": 297,
-      "embedded": 225,
-      "built_at": "2026-09-21T03:57:29.496Z",
+      "chunks": 298,
+      "embedded": 226,
+      "built_at": "2026-10-21T02:12:29.543Z",
       "model": "Xenova/all-MiniLM-L6-v2",
       "schemaVersion": "1",
-      "sha256": "76ceabc3de1b00fd0f4052f6c6df54b5837a9f37d3a2cacffcd41b7386901037"
+      "sha256": "03a825bd6612f566056dfa8bc33790f7f3f056596a3413f11725db7918e549e4"
     },
     {
       "platform": "quilt",
       "version": "1.20.1",
       "source": "quilt-docs",
       "path": "quilt_1.20.1/quilt-docs/1.20.1/semantic/db.sqlite",
-      "chunks": 297,
-      "embedded": 225,
-      "built_at": "2026-09-21T03:57:39.573Z",
+      "chunks": 298,
+      "embedded": 226,
+      "built_at": "2026-10-21T02:12:38.364Z",
       "model": "Xenova/all-MiniLM-L6-v2",
       "schemaVersion": "1",
-      "sha256": "b7cd528c54b375f85ffe164de3dbd60276509a1474badb7c5cbc4d5c145e85fe"
+      "sha256": "b74fe4833e4006360ab0bac6682b0415d5b55c8bea4cee299ad73345a43176fb"
     },
     {
       "platform": "quilt",
       "version": "1.20.4",
       "source": "quilt-docs",
       "path": "quilt_1.20.4/quilt-docs/1.20.4/semantic/db.sqlite",
-      "chunks": 297,
-      "embedded": 225,
-      "built_at": "2026-09-21T03:57:51.136Z",
+      "chunks": 298,
+      "embedded": 226,
+      "built_at": "2026-10-21T02:12:47.980Z",
       "model": "Xenova/all-MiniLM-L6-v2",
       "schemaVersion": "1",
-      "sha256": "4c8b5facd58d1dab6d127df9153515041d432967a57d0211906b148962cce994"
+      "sha256": "ea89864f4eb4bff88175778adb2901c8a92131d16ea7ccf110576eca77106f6b"
     },
     {
       "platform": "quilt",
       "version": "1.21.1",
       "source": "quilt-docs",
       "path": "quilt_1.21.1/quilt-docs/1.21.1/semantic/db.sqlite",
-      "chunks": 300,
-      "embedded": 227,
-      "built_at": "2026-09-21T03:58:06.790Z",
+      "chunks": 302,
+      "embedded": 229,
+      "built_at": "2026-10-21T02:11:54.089Z",
       "model": "Xenova/all-MiniLM-L6-v2",
       "schemaVersion": "1",
-      "sha256": "b7e78b5ea621b9a24a3b22f4748cd2bc24538368931fc3034f07234800d7e798"
+      "sha256": "82ff6c25b5f256f865a51ea200588c104ecbbab99385e2081822025eac2aa746"
     },
     {
       "platform": "quilt",
@@ -717,10 +801,10 @@
       "path": "quilt_1.21.11/quilt-docs/1.21.11/semantic/db.sqlite",
       "chunks": 296,
       "embedded": 224,
-      "built_at": "2026-09-21T03:58:19.090Z",
+      "built_at": "2026-10-21T02:12:56.337Z",
       "model": "Xenova/all-MiniLM-L6-v2",
       "schemaVersion": "1",
-      "sha256": "75740031329a19bbf028488ac4144dec0f4690b4412a5894fb6c69b7054cb883"
+      "sha256": "46054ea79aaead5f95c90b12de7d09ab73fb9e4ffc0be5f71d26bf240b33b562"
     },
     {
       "platform": "rift",
@@ -733,6 +817,126 @@
       "model": "Xenova/all-MiniLM-L6-v2",
       "schemaVersion": "1",
       "sha256": "b739a0e871801e4f7c8d09bd4e0be237f81c3d76df819df4aec08cc5e6a21de8"
+    },
+    {
+      "platform": "rift",
+      "version": "1.13",
+      "source": "rift-docs",
+      "path": "rift_1.13/rift-docs/1.13/semantic/db.sqlite",
+      "chunks": 46,
+      "embedded": 29,
+      "built_at": "2026-10-22T16:19:10.781Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "2f1773b71b82ef8e3db12416066832d30fef70432a8a057e428a5a8b0ffb3517"
+    },
+    {
+      "platform": "spigot",
+      "version": "1.12.2",
+      "source": "spigot-javadoc",
+      "path": "spigot_1.12.2/spigot-javadoc/1.12.2/semantic/db.sqlite",
+      "chunks": 967,
+      "embedded": 816,
+      "built_at": "2026-10-23T15:36:44.997Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "5038b6d16c80c45bdc908fd8bfb88a7fe458e7e078fbac1af71c55b294b62a7d"
+    },
+    {
+      "platform": "spigot",
+      "version": "1.16.5",
+      "source": "spigot-javadoc",
+      "path": "spigot_1.16.5/spigot-javadoc/1.16.5/semantic/db.sqlite",
+      "chunks": 1332,
+      "embedded": 1108,
+      "built_at": "2026-10-23T15:40:12.396Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "05931ea0233f8f5d34a21106c83d011e4cf29d8c4b8e49e4fb1c9325f879d7a8"
+    },
+    {
+      "platform": "spigot",
+      "version": "1.19.4",
+      "source": "spigot-javadoc",
+      "path": "spigot_1.19.4/spigot-javadoc/1.19.4/semantic/db.sqlite",
+      "chunks": 1558,
+      "embedded": 1309,
+      "built_at": "2026-10-23T15:57:31.551Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "e524dbd42190a37f9864fadf993014e77a4852f6bdb9b98e1c560061256f154b"
+    },
+    {
+      "platform": "spigot",
+      "version": "1.20.1",
+      "source": "spigot-javadoc",
+      "path": "spigot_1.20.1/spigot-javadoc/1.20.1/semantic/db.sqlite",
+      "chunks": 1576,
+      "embedded": 1320,
+      "built_at": "2026-10-23T15:39:36.533Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "a66904c543b5f0725d64f4e89def363fcbcbaf4d679aa2542854158a2ce2a6ea"
+    },
+    {
+      "platform": "spigot",
+      "version": "1.20.6",
+      "source": "spigot-javadoc",
+      "path": "spigot_1.20.6/spigot-javadoc/1.20.6/semantic/db.sqlite",
+      "chunks": 1982,
+      "embedded": 1713,
+      "built_at": "2026-10-23T15:58:37.807Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "aacc328d98d10d904407bb04daa3f683abb270cc9575ebd6617dcb2fb36100eb"
+    },
+    {
+      "platform": "spigot",
+      "version": "1.21.1",
+      "source": "spigot-javadoc",
+      "path": "spigot_1.21.1/spigot-javadoc/1.21.1/semantic/db.sqlite",
+      "chunks": 2028,
+      "embedded": 1752,
+      "built_at": "2026-10-23T15:38:51.223Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "68b3a853b4652719c13e0a54c492effbbe10c95d33668ab55b353b8c9127bade"
+    },
+    {
+      "platform": "spigot",
+      "version": "1.21.4",
+      "source": "spigot-javadoc",
+      "path": "spigot_1.21.4/spigot-javadoc/1.21.4/semantic/db.sqlite",
+      "chunks": 2194,
+      "embedded": 1888,
+      "built_at": "2026-10-23T15:37:53.520Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "c7c20a7aa1550ea3e9a78825a92b70ecb452a8a38adbb6753a209b55415b6e71"
+    },
+    {
+      "platform": "spigot",
+      "version": "1.21.8",
+      "source": "spigot-javadoc",
+      "path": "spigot_1.21.8/spigot-javadoc/1.21.8/semantic/db.sqlite",
+      "chunks": 2230,
+      "embedded": 1925,
+      "built_at": "2026-10-23T15:59:51.415Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "40c18a69763f48dab39263b1b7ffa531237a0c64fa086251d23ba1735bc71631"
+    },
+    {
+      "platform": "spigot",
+      "version": "stable",
+      "source": "spigot-javadoc",
+      "path": "spigot_stable/spigot-javadoc/stable/semantic/db.sqlite",
+      "chunks": 2195,
+      "embedded": 1789,
+      "built_at": "2026-10-15T03:27:27.356Z",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "schemaVersion": "1",
+      "sha256": "e08eac9eca78278fb42ae5a23acf519535f8f15b9fd500cf150e1dbf06afafdb"
     }
   ]
 }

@@ -5,7 +5,7 @@
  * **1.7.10–1.11.2 一件都没有**。本生成器给出一份**最小、逐版本正确**的桥 mod 源码模板：tick 钩子 + 内嵌 `com.sun.net.httpserver`，
  * 协议与 `playtest_bridge` 一致（`GET /status`、`POST /execute`），⇒ 老平台不必改工具面就能走桥路线。
  *
- * **线协议（逐键对齐 BlackBoxPro，源码级 as-of 2026-09-29；不对齐就等于"工具面零改动"是假的）**：
+ * **线协议（逐键对齐 BlackBoxPro，源码级；不对齐就等于"工具面零改动"是假的）**：
  *   - `GET /status` → `{status,version,platform,httpPort,actions,ready}`；`ready = player!=null && world!=null`
  *     （本模板里 `ready` 由 tick 线程每 tick 刷新、HTTP 线程只读 `volatile` —— HTTP 线程直接碰 `Minecraft` 会崩）。
  *   - `POST /execute` body = `{id,action,params,delay}` →
@@ -29,7 +29,7 @@
  * **刻意不用的东西**：`TickEvent.Phase.END` / `TickEvent.Type.CLIENT` —— 语料里 `TickEvent.Phase`/`Type` 两页**只列 `valueOf`/`values`，不列常量名**，
  * 本仓不背书；而桥是**请求驱动**（HTTP 线程入队、tick 出队），不读 phase 也完全正确。
  *
- * **能力天花板 = 「命令级」（必须对用户写明，别让人误当 driver）**：10 个动作 + `chat_command` 发的是**聊天包**（不是键位输入）
+ * **本桥的能力天花板 = 「命令级」（必须对用户写明，别让人误当 driver —— driver 路线是「玩家级」：真按键原语 forward/jump/sneak/attack/use + 步骤 move/goto/break/gui）**：10 个动作 + `chat_command` 发的是**聊天包**（不是键位输入）
  * ⇒ ① 读数与观察可用（位置/血量/方块/背包/实体列表/当前界面/截图）；② **命令级操控**可用（`/tp` `/setblock` `/give` `/summon` …，受实例 op / 开作弊约束）；
  * ③ **玩家物理路径测不了**（走位 / 跳跃 / 挖掘耗时 / 碰撞——只有真按键才走得到）；④ GUI **点击**不可用（`query_screen` 只能观察界面）。
  * 部分动作**逐档 fail-closed**（1.7.10 聊天、1.9.4–1.12.2 `use_item`、rift 聊天+`use_item`）——见 `README.bridge.md` 的 await 矩阵。
@@ -58,10 +58,11 @@
  *   ② `block_at` **不给注册名**（1.13.2 的方块注册表字段 `Block.REGISTRY` 的 SRG 在本仓 tsrg 里**不存在** ⇒ 无背书）
  *      ⇒ 只给 `Block.getTranslationKey()`（如 `tile.stone`）+ `isAir`。
  *
- * **modloader 1.6.4 = 骨架（协议半边真、MC 半边全 TODO）**：本仓对该档**只有 tick 钩子一处出处**
- * （`ModLoader.setInGameHook(BaseMod, boolean, boolean)`，`modloader/1.6.4/knowledge/common/safe-api.md:29`）；
- * 客户端单例 / 玩家与位置字段 / 发聊天 / 截图 / 读方块**五项一项都没有来源**（无 1.6.4 映射、无上游文档、无工具覆盖，ModLoader 自 1.6.2 停更）。
- * 因此生成的类**能编译能加载**：HTTP 半边 + `setInGameHook` 注册是真的，MC 半边集中在一个 `Mc` 内部类里**逐条 `throw UnsupportedOperationException`**
+ * **modloader 1.6.4 = 骨架（协议半边真、MC 半边全 TODO）**：2026-10-11 构件复核后本仓对该档已实证三类出处
+ * （`ModLoader.setInGameHook` 注册 / `BaseMod.onTickInGame(float, Minecraft)` 回调实名 / `ModLoader.getMinecraftInstance()` 客户端单例；
+ * 官方 zip 1.2.5/1.5.2/1.6.2 逐类 javap，见 `modloader/1.6.4/knowledge/common/safe-api.md`）；
+ * 玩家与位置字段 / 发聊天（语义）/ 截图 / 读方块**四类仍无来源**（无 1.6.4 MCP 映射、无工具覆盖，ModLoader 自 1.6.2 停更）。
+ * 因此生成的类**能编译能加载**：HTTP 半边 + `setInGameHook` 注册 + 回调实名是真的，MC 半边集中在一个 `Mc` 内部类里**逐条 `throw UnsupportedOperationException`**
  * 并点名「未核实」——**fail-closed**：`/status` 可用，`/execute` 一律返回带 `TODO(未核实)` 的 failure。宁可这样，也不拿 1.7.10 记忆填 1.6.4。
  */
 
@@ -78,6 +79,10 @@ export const BRIDGE_MOD_TARGETS: readonly BridgeTarget[] = [
   { platform: "forge", version: "1.10.2" },
   { platform: "forge", version: "1.11.2" },
   { platform: "forge", version: "1.12.2" },
+  // rift 两档**同一份模板**：MC 侧名字都来自 `data/forge_1.13.2/mappings`（MCP 快照 `20180921-1.13`），
+  // Rift 侧 API 同为同一构件的 39 个 listener 接口 ⇒ 1.13 与 1.13.2 共用。1.13 是原生档（件内
+  // `profile.json` 的 `inheritsFrom`=1.13），1.13.2 是社区分支实验档。
+  { platform: "rift", version: "1.13" },
   { platform: "rift", version: "1.13.2" },
   { platform: "modloader", version: "1.6.4" },
 ];
@@ -112,7 +117,7 @@ interface VerFacts {
 /**
  * forge 第二批动作集（`query_inventory_slot` / `query_inventory` / `query_nearby_entities` / `query_chat_history` / `use_item` / `query_screen`）。
  *
- * 逐版本出处（`data/forge_javadoc/<ver>/processed/**` 实页，as-of 2026-10-04 逐页读出）：
+ * 逐版本出处（`data/forge_javadoc/<ver>/processed/**` 实页，逐页读出）：
  *   - `InventoryPlayer#getStackInSlot(int)` / `getSizeInventory()` / `getCurrentItem()` —— **六档同形**；
  *   - `ItemStack#getItem()` / `getUnlocalizedName()` —— 六档同形；**空判定** `s == null`（≤1.10.2）↔ `s.isEmpty()`（1.11.2+）；
  *     **数量** `s.stackSize`（≤1.10.2）↔ `s.getCount()`（1.11.2+）；
@@ -347,7 +352,7 @@ import net.minecraft.client.Minecraft;
  * 协议与 \`playtest_bridge\` 一致：\`GET /status\`、\`POST /execute\`（body = \`{"action":"...","params":{...}}\`）。
  * **线程纪律**：HTTP 线程只入队；所有 Minecraft 调用都在客户端 tick 线程里做（HTTP 线程碰 MC 会崩）。
  * **不读 \`TickEvent.Phase\`**：语料不背书其枚举常量名，且请求驱动不需要（逐 tick 轮询队列即可）。
- * **能力天花板 = 命令级**：本桥发的是**聊天包**、不是键位输入 ⇒ 读数/观察/命令级操控可用（\`/tp\` \`/setblock\` …），
+ * **本桥的能力天花板 = 命令级**：本桥发的是**聊天包**、不是键位输入 ⇒ 读数/观察/命令级操控可用（\`/tp\` \`/setblock\` …），
  * **玩家物理路径（走位/跳跃/挖掘耗时/碰撞）测不了**。要玩家级验证请上用 driver 的档。
  *
  * 逐版本差异（出处见仓库 \`forge/${version}/knowledge/common/verified-api.md\`）：
@@ -643,7 +648,7 @@ function forgeReadme(version: string, modId: string): string {
 
 **隔离**：本模板**不在** \`PLAYTEST_VERIFIED_TIER\` 里、不参与 driver 派发 —— 桥是独立路线。
 
-## ⚠️ 能力天花板 = **命令级**（先读这条，别把它当 driver）
+## ⚠️ 本桥的能力天花板 = **命令级**（先读这条，别把它当 driver —— driver 路线是「玩家级」：走位 / 跳跃 / 挖掘 / GUI 交互都做得到）
 
 **这座桥**不是** driver。它有 10 个动作、发的是**聊天包**（不是键位输入），所以：
 
@@ -730,7 +735,7 @@ mc-skill playtest_bridge --action=await --condition=health_below --params='{"hea
 
 ## 边界（写清不吹）
 
-- **能力天花板 = 「命令级」**（见顶部那条）：10 个动作 + 发聊天包 ⇒ **做不了玩家物理路径**（走位 / 跳跃 / 挖掘耗时 / 碰撞）；\`/tp\` \`/setblock\` 这类**命令级**操控可用，但受实例权限（op / 是否开作弊）约束。
+- **本桥的能力天花板 = 「命令级」**（见顶部那条）：10 个动作 + 发聊天包 ⇒ **做不了玩家物理路径**（走位 / 跳跃 / 挖掘耗时 / 碰撞）；\`/tp\` \`/setblock\` 这类**命令级**操控可用，但受实例权限（op / 是否开作弊）约束。
 - **动作 10 个**，但**逐档可用性不同**（见下表）：不可用的动作**会返回带原因的 \`failure\`**，不是假绿 —— 例如本档的 \`use_item\`。
 - **\`block_at\` 在 1.7.10 不给注册名**（该档语料里取名方法无背书）⇒ 该档只能按**方块类简单名**断言，或只做冒烟级。
 - **\`block_at\` 在 1.8.9 用 \`Block#isAir(IBlockAccess,BlockPos)\`、1.9.4+ 用 \`Block#isAir(IBlockState,IBlockAccess,BlockPos)\`**（1.9.4 多一个参数，模板已逐档分开）。
@@ -865,7 +870,7 @@ import net.minecraft.util.ScreenShotHelper;
  * 最小游玩测试桥（**本档 = rift 1.13.2**；测完必须按 README.bridge.md 撤除，绝不提交）。
  *
  * 协议与 \`playtest_bridge\` 一致：\`GET /status\`、\`POST /execute\`。**HTTP 线程只入队，MC 调用全在 clientTick()（客户端 tick 线程）里做**。
- * **能力天花板 = 命令级**：本桥发的是聊天包、不是键位输入 ⇒ 读数/观察/命令级操控可用，**玩家物理路径（走位/跳跃/挖掘耗时/碰撞）测不了**。
+ * **本桥的能力天花板 = 命令级**：本桥发的是聊天包、不是键位输入 ⇒ 读数/观察/命令级操控可用，**玩家物理路径（走位/跳跃/挖掘耗时/碰撞）测不了**。
  *
  * 逐名出处（1.13.2 MCP 快照 20180921-1.13，见 \`rift/1.13.2/knowledge/common/bridge-api.md\`）：
  *   listener/clientTick 出处 = Rift corpus；MC 侧名字出处 = \`data/forge_1.13.2/mappings/**\` + \`extracted/config/constructors.txt\`。
@@ -1003,7 +1008,7 @@ function riftReadme(modId: string): string {
 
 **隔离**：不在 \`PLAYTEST_VERIFIED_TIER\`、不参与 driver 派发 —— 桥是独立路线。
 
-## ⚠️ 能力天花板 = **命令级**（先读这条，别把它当 driver）
+## ⚠️ 本桥的能力天花板 = **命令级**（先读这条，别把它当 driver —— driver 路线是「玩家级」：走位 / 跳跃 / 挖掘 / GUI 交互都做得到）
 
 只有 **10 个动作**（其中 \`query_chat_history\` 与 \`use_item\` 在本档 **fail-closed**）、发的是**聊天包**（不是键位输入）：
 
@@ -1088,7 +1093,7 @@ curl -s -X POST http://127.0.0.1:38081/execute -d '{"id":"2","action":"chat_comm
 
 ## 边界（写清不吹）
 
-- **能力天花板 = 命令级**（见上）；玩家物理路径测不了。
+- **本桥的能力天花板 = 命令级**（见上）；玩家物理路径测不了。
 - **动作 10 个**，但本档的 \`query_chat_history\` 与 \`use_item\` **fail-closed**（返回带原因的 failure，不是假绿）。
 - **\`getInstance()\` 的 static 性未证**（见上）⇒ 编译报 \`non-static method ... cannot be referenced from a static context\` 时，换该快照的单例访问式。
 - **\`block_at\` 回的是 translation key**，不是注册名。
@@ -1102,10 +1107,11 @@ curl -s -X POST http://127.0.0.1:38081/execute -d '{"id":"2","action":"chat_comm
 /**
  * ModLoader 1.6.4 桥 —— **骨架**。
  *
- * 本仓对该档只有 **tick 钩子**一处出处（\`ModLoader.setInGameHook(BaseMod, boolean, boolean)\`，
- * \`modloader/1.6.4/knowledge/common/safe-api.md:29\`）。桥的其余出处（客户端单例 / 玩家与位置字段 / 发聊天 / 截图 / 读方块 / 背包 / 实体列表 / 右键入口 / 当前界面）
- * **在本仓没有任何来源** —— 该档无映射、无上游文档（Risugami 自 1.6.2（2013）停更）、工具链也不覆盖 1.6.4。
- * ⇒ 生成的类**能编译、能加载**：HTTP 半边 + \`setInGameHook\` 注册是真的，MC 半边集中在内部类 \`Mc\` 里**逐条 throw**并点名「未核实」。
+ * 2026-10-11 构件复核后已取得三类出处（官方 zip \`javap\`，见 \`modloader/1.6.4/knowledge/common/safe-api.md\`）：
+ * tick 注册 \`ModLoader.setInGameHook\`、**回调实名 \`BaseMod.onTickInGame(float, Minecraft)\`**、**客户端单例 \`ModLoader.getMinecraftInstance()\`**。
+ * 桥的其余出处（玩家与位置字段 / 发聊天 / 截图 / 读方块 / 背包 / 实体列表 / 右键入口 / 当前界面）
+ * **在本仓仍无来源** —— 该档无 MCP 映射、工具链也不覆盖 1.6.4。
+ * ⇒ 生成的类**能编译、能加载**：HTTP 半边 + \`setInGameHook\` 注册 + 回调名是真的，MC 半边集中在内部类 \`Mc\` 里**逐条 throw**并点名「未核实」。
  * `/status` 可用；`/execute` 一律返回带 `TODO(未核实)` 的 failure（**fail-closed**，不是假绿）。
  */
 function modloaderJava(modId: string): string {
@@ -1130,9 +1136,12 @@ import com.sun.net.httpserver.HttpServer;
  * **协议半边是真的、能跑**：\`GET /status\` / \`POST /execute\` + 内嵌 \`com.sun.net.httpserver\`（JDK 6+ 自带），
  * 与 \`playtest_bridge\` 逐键一致；\`load()\` 里的 \`ModLoader.setInGameHook(this, true, false)\` 有出处。
  *
- * **MC 半边全是 TODO(未核实)**：1.6.4 的「客户端单例 / 玩家与位置字段 / 发聊天 / 截图 / 读方块」在本仓**没有任何来源** ——
- * 该档无映射（\`data/modloader_1.6.4/\` 只有 house 自撰的 safe-api.md）、无上游文档（Risugami 自 MC 1.6.2（2013）停更）、
- * 工具链也不覆盖 1.6.4。⇒ 这些名字集中在内部类 \`Mc\`，**逐条 throw**，绝不按 1.7.10 / Fabric 记忆猜。
+ * **2026-10-11 构件复核**：回调实名 \`onTickInGame(float, Minecraft)\`（构件实证：ModLoader 调的就是它）
+ * 与客户端单例取法 \`ModLoader.getMinecraftInstance()\` 已按官方 zip（mcarchive 归档 1.2.5/1.5.2/1.6.2）\`javap\` 实证并写死。
+ *
+ * **MC 半边其余全是 TODO(未核实)**：1.6.4 的「玩家与位置字段 / 发聊天 / 截图 / 读方块」在本仓**仍没有来源** ——
+ * 该档无 MCP 映射（\`data/modloader_1.6.4/\` 只有 house 自撰的 safe-api.md）、工具链也不覆盖 1.6.4。
+ * ⇒ 这些名字集中在内部类 \`Mc\`，**逐条 throw**，绝不按 1.7.10 / Fabric 记忆猜。
  * 要真用起来：在**你自己的 MCP 1.6.4 工作区**里核出真名 → 打开 README.bridge.md 的清单逐条替换。
  *
  * 撤除纪律与其它档相同：**测完即删**（本类 + jar + 实例 \`mods/\` 里的副本）。
@@ -1166,11 +1175,13 @@ public class ${cls} extends BaseMod {
     }
 
     /**
-     * ⚠️ TODO(未核实)：**方法名与签名**都要核。safe-api.md 只给了 \`setInGameHook\` 这一行，
-     * **没有给回调方法名** —— 若 ModLoader 用反射调的不是 \`onTick()\`，这个桥永远不会 tick（届时预算耗尽判红，不会假绿）。
-     * 核出真名后把这个方法改名/改签名即可，方法体不用动。
+     * 回调实名与签名（**构件 javap 实证 2026-10-11**）：\`BaseMod#onTickInGame(float, Minecraft) → boolean\`。
+     * 出处 = 官方 zip（mcarchive 归档）1.2.5 / 1.5.2 / 1.6.2 的 \`BaseMod.class\` 逐字；
+     * 1.2.5 / 1.5.2 构件里第二参可读名 = \`net.minecraft.client.Minecraft\`（本工作区类型名若不同，按你的工作区改）。
+     * ⚠️ 返回值语义（返回 false 是否摘钩）**未核实** —— 先恒 true。
      */
-    public void onTick() {
+    @Override
+    public boolean onTickInGame(float partialTicks, Minecraft mc) {
         try {
             ready = Mc.isInWorld();
         } catch (Throwable e) {
@@ -1186,6 +1197,7 @@ public class ${cls} extends BaseMod {
                 t.latch.countDown();
             }
         }
+        return true; // TODO(未核实)：返回值语义；先恒 true
     }
 
     /**
@@ -1196,7 +1208,7 @@ public class ${cls} extends BaseMod {
 
         private static String todo(String what) {
             return "TODO(未核实)：ModLoader 1.6.4 的「" + what + "」在本仓无出处"
-                 + "（modloader/1.6.4/knowledge/common/safe-api.md 只核到 tick 钩子一行；该档无映射、无上游文档、工具链不覆盖）"
+                 + "（safe-api.md 2026-10-11 构件复核只补上了 tick 回调名与客户端单例取法；该档无 MCP 映射、工具链不覆盖）"
                  + " ⇒ 请在自备的 MCP 1.6.4 工作区里核出真名后替换，禁止按 1.7.10 / Fabric 记忆猜。";
         }
 
@@ -1246,37 +1258,36 @@ function modloaderReadme(modId: string): string {
   const cls = `mod_${safe(modId)}_PlaytestBridge`;
   return `# 最小游玩测试桥 · **骨架**（Risugami's ModLoader 1.6.4）
 
-> ⚠️ **先说清楚：这份产物现在不是一座能用的桥。** 它的**协议半边是真的**（HTTP + \`setInGameHook\` 注册），
+> ⚠️ **先说清楚：这份产物现在不是一座能用的桥。** 它的**协议半边是真的**（HTTP + \`setInGameHook\` 注册 + 回调实名），
 > 但 **10 个动作的 MC 侧取值全都是 \`TODO(未核实)\`** —— \`/status\` 能通，\`/execute\` 一律返回带 \`TODO(未核实)\` 的 failure。
 > 动作清单 = \`query_player_state\` / \`chat_command\` / \`screenshot\` / \`block_at\` / \`query_inventory_slot\` / \`query_inventory\` /
 > \`query_nearby_entities\` / \`query_chat_history\` / \`use_item\` / \`query_screen\`（全部走内部类 \`Mc\` 的 \`throw\`）。
-> 这不是偷懒：本仓对 1.6.4 **只有 tick 钩子一处出处**，其余名称**一个来源都没有**，按纪律**不许猜**。
+> 这不是偷懒：本仓对 1.6.4 **无 MCP 映射**（2026-10-11 构件复核已把 tick 回调名与客户端单例取法补上，其余名称仍**没有来源**），按纪律**不许猜**。
 
-## 本仓对该档的完整出处盘点（as-of 2026-10-04）
+## 本仓对该档的完整出处盘点（构件复核后）
 
 | 桥需要什么 | 本档状态 | 出处 |
 |---|---|---|
-| tick 钩子 | ✅ \`ModLoader.setInGameHook(BaseMod, boolean, boolean)\` | \`modloader/1.6.4/knowledge/common/safe-api.md:29\`（+ \`setInGUIHook\` :30） |
-| 回调方法名/签名 | ❌ 未核（表里没有） | — |
-| 客户端单例 | ❌ 无来源 | — |
+| tick 钩子 | ✅ \`ModLoader.setInGameHook(BaseMod, boolean, boolean)\` | \`modloader/1.6.4/knowledge/common/safe-api.md\`（+ \`setInGUIHook\`） |
+| 回调方法名/签名 | ✅ \`BaseMod.onTickInGame(float, Minecraft) → boolean\`（骨架已按此写死） | 官方 zip 1.2.5/1.5.2/1.6.2 \`javap\`（safe-api.md 2026-10-11 行） |
+| 客户端单例 | ✅ \`ModLoader.getMinecraftInstance()\`（名字与返回类型位实证；骨架暂未使用——\`isInWorld\` 仍需世界字段名） | 同上 |
 | 玩家对象 / 位置字段 | ❌ 无来源 | — |
-| 发聊天 / 发命令 | ❌ 无来源 | — |
+| 发聊天 / 发命令 | ⚠️ 名字在（\`ModLoader.clientChat(String)\` / BaseMod 回调同族），语义未核；发命令入口未核 | 同上 |
 | 截图 API | ❌ 无来源 | — |
 | 读方块签名 | ❌ 无来源（表里只有 \`World.getBlockId\` 这个名字，**签名与参数形未核**；且 ModLoader 时代 \`Block\` 无 \`getRegistryName\`） | — |
 | 映射数据 | ❌ \`data/modloader_1.6.4/\` 只有 \`modloader-docs\`（即 house 自撰的 safe-api.md），**无 mappings** | — |
-| 上游文档 | ❌ Risugami 自 **MC 1.6.2（2013）** 停更，官方无稳定落点 | safe-api.md:5 |
+| 上游文档 | ⚠️ Risugami 自 **MC 1.6.2（2013）** 停更；**官方发布物已由 mcarchive 归档取回**（1.2.5 / 1.5.2 / 1.6.2），本机留档 \`F:\\MC_GAME\\_oracle-jars\\modloader\\\` | safe-api.md 2026-10-11 行 |
 | 工具链覆盖 | ❌ \`get_minecraft_source\` 只覆盖 1.14–1.21.11 与 26.1+；\`convert_mapping\` 不覆盖 1.6.4 | — |
 
 ## 怎么把它变成真桥（**在你自己有 MCP 1.6.4 工作区的前提下**）
 
-1. 在你的 MCP 1.6.4 工作区里核出这 5（+1）个名字：
-   - ModLoader in-game hook 的**回调方法名与签名**；
-   - 取客户端单例的式（ModLoader 时代通常是 \`net.minecraft.src.Minecraft\` 的某个静态访问式——**具体写法必须核**）；
+1. 在你的 MCP 1.6.4 工作区里核出这 4（+1）个名字（回调名与单例取法已由构件实证写死，不用再核）：
    - 世界 / 玩家对象字段名，以及位置（3 个 double）、朝向、落地、血量（\`getHealth()\` 之类）的取法；
-   - 发聊天 / 发命令的方法（1.6.4 的实际名字与 1.7.10 的 \`sendChatMessage\` **不保证一致**）；
+   - 发聊天 / 发命令的方法（\`ModLoader.clientChat(String)\` 的名字在，**语义未核**；1.6.4 的实际名字与 1.7.10 的 \`sendChatMessage\` **不保证一致**）；
    - 截图 API（1.6.4 的截图路径与 1.7.10 **不是同一个**）；
-   - 按坐标读方块的签名（\`World.getBlockId(int,int,int)\` 还是别的；参数形要核）。
-2. 把结果填进 \`${cls}.Mc\` 内部类（**只改那一个内部类**），把 \`onTick()\` 改成真实的回调签名。
+   - 按坐标读方块的签名（\`World.getBlockId(int,int,int)\` 还是别的；参数形要核）；
+   - （+1）\`setInGameHook\` 两个 boolean 的语义。
+2. 把结果填进 \`${cls}.Mc\` 内部类（**只改那一个内部类**）；回调已按构件实证写为 \`onTickInGame(float, Minecraft)\`（若你的工作区类型名不同再改）。
 3. 构建（**本档无 Gradle 工程形态**：ModLoader 时代是 MCP + Eclipse，手工 \`javac\` + 打 jar）：
    \`\`\`bat
    javac -encoding UTF-8 -source 1.6 -target 1.6 -cp "<你的 MCP 1.6.4 工作区>\\bin;<ModLoader>.jar" -d out ${cls}.java
@@ -1301,7 +1312,7 @@ POST /execute  → {"id":...,"status":"success"|"failure","message":"...","data"
 ## 边界（写清不吹）
 
 - **本产物 = 骨架**：\`/execute\` 十个动作全部 fail-closed（返回 \`TODO(未核实)\` 的 failure），**不是假绿**。
-- **能力天花板即便填完也是命令级**：桥发聊天包、不是键位输入 ⇒ 玩家物理路径测不了。
+- **本桥的能力天花板即便填完也是命令级**：桥发聊天包、不是键位输入 ⇒ 玩家物理路径测不了。
 - ModLoader 1.6.4 是**手动构建 + 手动安装**时代；**本仓不代跑编译、不代装 jar**（人在环）。
 - 若你不想补这些出处（10 个动作 + \`isInWorld\`）：更划算的替代是**离线解析存档（region/NBT）+ 人工驱动**（见 \`modloader/1.6.4/knowledge/common/safe-api.md\` 的结论段）。
 `;

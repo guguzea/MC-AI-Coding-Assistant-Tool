@@ -40,6 +40,76 @@ Follow each package’s license as published on npm（`@xenova/transformers` 为
 - 含义：类名与方法签名以 Mojang/Forge 游戏内容为事实来源，但**页面排版与 javadoc 注释出自该镜像**；需要官方一手 Javadoc 时请回到 `docs.minecraftforge.net`，本仓库只提供离线检索。
 - License: follow upstream Forge terms for the API content; mirror page chrome follows the mirror's own publication
 
+## Paper（服务端插件）documentation extracts（`data/paper_stable/paper-docs/stable/`）— **正文为 CC BY-SA 4.0**
+
+- Source: **PaperMC 官方开发文档**（`https://docs.papermc.io/`），文档仓 = `https://github.com/papermc/docs`（Starlight/Astro）
+- Fetcher: `mcp-server/scripts/fetch-paper-docs.mjs`（**默认 dry-run**，`--extract` 才落盘）
+- 取数路线（**环境约束，别照抄别的 `fetch-*-docs`**）：本机网络上 `git clone` 会被 **RST** ⇒ 只能走 **codeload tarball** + `tar -xzf`
+- 取数面：`src/content/docs/paper/dev/**` —— 实测 **67 页 / 562 代码围栏行（≈281 块） / 140 个唯一 `jd:paper:` fqcn / 320 个引用点**
+- Per-page provenance：每页 frontmatter 带 `source:`（含仓库相对路径）、`fetchedWith:`、`fetchedAt:`、`license:`
+- **许可（两套，必须分开看）**：
+  - 仓库**代码** = **BSD 2-Clause**（上游 `LICENSE`）
+  - **文档正文** = **Creative Commons Attribution-ShareAlike 4.0 International（CC BY-SA 4.0）**（上游 `LICENSE-docs`）
+- ⚠️ **ShareAlike 义务**：本仓 `data/paper_stable/**`（正文在 `data/paper_stable/paper-docs/stable/`）是对上游正文的**提取/改编**，因此该子树及其衍生文本必须
+  **以 CC BY-SA 4.0 分发，并署名 PaperMC**；**不得**与本项目 `LICENSE`（MIT）或其他 `data/` 子树混为同一许可。
+  单独取用 `data/paper_stable/**` 时必须保留本节的署名与许可声明。
+- 版本口径：Paper 文档**不按 MC 版本分档**（是"当前"文档）⇒ 落 `data/paper_stable/paper-docs/stable/`（**伪版本 `stable`**；目录名须服从
+  `versionDataDir` 的 `<platform>_<ver>/<source>/<ver>` 拼法，先例 = `data/bedrock_stable/bedrock-docs/stable/`）；
+  版本轴另由 Javadoc（`jd.papermc.io/paper/`）承担。
+
+### Spigot / Bukkit 与 Paper API —— **签名面**（Javadoc；平台 id `spigot` 与 `paper-api`，落 `data/spigot_stable/` · `data/paper-api_<ver>/paper-javadoc/<ver>/`）
+
+- 取数器：`mcp-server/scripts/fetch-spigot-javadoc.mjs`（**默认 dry-run**，`--fetch` 才落盘；并发默认 8）
+- 取数面：站点自带的 `type-search-index.js`（机读类清单）+ 各类页的 `member-signature` 块
+- 落点与计数（实测 2026-10-14 / Paper 历史档实测 2026-10-23）：`data/spigot_stable/spigot-javadoc/stable/` = **1396 类**；
+  `data/paper-api_stable/paper-javadoc/stable/` = **2116 类**（as-of `26.3.build.178-stable`）；
+  另有五个**按真 MC 版本**分的 Paper 档（同一站点、同一取数器、`asOfVersion` 各自对钉）：
+  `paper-api_1.21.4` = 1871 类（`1.21.4-R0.1-SNAPSHOT`）· `paper-api_1.21.1` = 1702（`1.21.1-…`）·
+  `paper-api_1.20.1` = 1496（`1.20.1-…`）· `paper-api_1.16.5` = 1254（`1.16.5-…`）· `paper-api_1.12.2` = 877（`1.12.2-…`）。
+  每页 frontmatter 带 `source:`（类页绝对 URL）、`sourceType: javadoc`、`fetchedWith:`、`fetchedAt:`、**`asOfVersion:`**（上游真实版本串）
+- **Spigot 的八个版本档走的是另一条路（构件，不是 javadoc 页）**：`data/spigot_<ver>/spigot-javadoc/<ver>/` 由
+  **`mcp-server/scripts/extract-spigot-api-surface.mjs`** 从 maven 构件 `org.spigotmc:spigot-api:<ver>-R0.1-SNAPSHOT`
+  的 **`javap` 直读**生成（每页 `sourceType: javap` + `jarMd5`；`raw/` 存 `javap` 原文）。八档实测：
+  `1.21.8` 1352 类 / `1.21.4` 1335 / `1.21.1` 1282 / `1.20.6` 1251 / `1.20.1` 1186 / `1.19.4` 1173 / `1.16.5` 1027 / `1.12.2` 779
+  （成员签名 15284 / 15018 / 12784 / 12496 / 9440 / 9311 / 7875 / 6213）。目录名沿用平台的 `spigot-javadoc` 子目录
+  （`PLATFORM_DOC_SUBDIR.spigot`），**不代表它是 javadoc HTML 抽取** —— 来源以 `sourceType` 与 `meta.json` 的
+  `faceKind: signature-face-from-artifact` 为准。
+- **版本口径（2026-10-24 再修正）**：分三块看，别混：
+  - **Spigot 的 javadoc 页**：URL **没有版本轴**（`/javadocs/spigot/1.21.4/` 实测 404；`/javadocs/bukkit/` 与
+    `/javadocs/spigot/` 返回同一份当前文档）⇒ 那一档只能落**伪版本 `stable`**（`data/spigot_stable/spigot-javadoc/stable/`）。
+  - **Spigot 的构件**：maven 上**有版本轴**（`org/spigotmc/spigot-api` 的 `maven-metadata.xml` 实测 **83 个版本**）⇒
+    八个历史档从构件 `javap` 抽（见上一条）。
+  - **Paper 的 javadoc**：URL **有版本轴**（`jd.papermc.io/paper/<ver>/`，实测 26.3 / 1.21.8 / 1.21.4 / 1.21.1 /
+    1.20.1 / 1.19.4 / 1.16.5 / 1.12.2 首页全 200）⇒ 历史档落 `data/paper-api_<ver>/paper-javadoc/<ver>/`，
+    只有"当前文档"那一档保留伪版本 `stable`。
+
+  真实版本串一律留在 `asOfVersion`（javadoc 档取自站点 `index.html` 的 `<title>`，取数器对 `--version` 做**双向对钉**，
+  不一致即拒；构件档取自 maven 的 `<snapshotVersion>` 时间戳串 + `meta.json` 的 `artifact`/`jarMd5`）。
+  复跑：javadoc 伪版本档 `--version <上游真实串> --pseudo-version stable --out data/<face>_stable/<face>-javadoc/stable`；
+  javadoc 真版本档 `--version <ver>-R0.1-SNAPSHOT --pseudo-version <ver> --out data/paper-api_<ver>/paper-javadoc/<ver>`；
+  Spigot 版本档 `node mcp-server/scripts/extract-spigot-api-surface.mjs --version <ver> --write`
+- 许可与边界：
+  - `SpigotMC/Spigot-API` 仓 = **GPL-3.0**（`LICENCE.txt`；仓库 **2021-12-28 已归档**，About 标注 "OUTDATED - SEE hub.spigotmc.org/stash"）
+    ⇒ **本仓不抄其源码**；只把 **API 名字 / 签名**（事实面）当检索对象，与本仓 `loader-api` 同一条线。
+  - **SpigotMC Wiki（`spigotmc.org/wiki/**`）不可入库**：实测**无任何开放许可声明**，页脚仅 `© 2012-2026 SpigotMC Pty. Ltd.`
+    ⇒ 按本仓准入（要求宽松许可）一律不入 `data/`，只能走 `community_knowledge/links/`（仅标题 / 摘要 / 外链）。
+    这也是 **Spigot 面无教程正文、只有签名面**的原因。
+  - `data/paper-api_*/paper-javadoc/**`（含 `stable` 与五个真版本档）同为 Paper 的 API 签名面，跟随上游 Paper/Spigot 条款；
+    **与 `data/paper_stable/paper-docs/`（CC BY-SA 4.0）不是同一许可** —— 2026-10-14 起两棵树分属
+    不同平台 id（`paper-api` vs `paper`）且**不在同一目录**，单独取用时请按子树区分。
+  - **GPL-3.0 构件的派生签名面（2026-10-24 登记）**：`data/spigot_<ver>/spigot-javadoc/<ver>/` 的八个历史档是从
+    **GPL-3.0 的 `spigot-api` 构件**经 `javap` 抽的签名清单（生成器 `extract-spigot-api-surface.mjs`）。
+    边界与上面 LiteLoader 那段同类：
+    - **入库的**：类型名、成员签名（修饰符 / 返回类型 / 名 / 参数类型 / `throws`）、枚举常量名 —— 即「这个名字与这个形状存在」的事实，不含表达。
+    - **不入库的**：构件本身（下载落 `temp/spigot-jars/`，gitignored）、方法体、注释与 javadoc 散文、初始化值、任何实现逻辑。脚本取不到形参名与注解 `default` 值（class 文件无 `MethodParameters`、`javap` 不带 `-v`），每份产物头部已写明这条限制。
+    - **风险状态**：签名集合的版权地位在各法域仍有争议（**不存在**「签名不受版权保护」的定论）；**GPL-3.0 的传染性是否延及「从构件抽出的接口清单」同样没有定论**。本节登记的是**已知并接受的最小化派生**，**不构成再分发授权**，也不改变上游 GPL-3.0 状态；若权利人要求移除，删 `data/spigot_<ver>/` 与生成器脚本即可，不动其它数据面。
+  - **真机探针用的服务端件不入库（2026-10-24 登记）**：Spigot 官方**只发 BuildTools 源码、不发成品 jar**
+    （`hub.spigotmc.org/nexus/.../org/spigotmc/spigot/maven-metadata.xml` 实测 404），所以
+    `mcp-server/scripts/playtest-spigot-server.mjs` 的服务端件取自 **getbukkit 第三方镜像**（`download.getbukkit.org`），
+    落 F 盘沙箱、**不入库、不由本仓背书**；三档件的字节数与上游 `content-length` 逐一核过
+    （1.19.4 = 71,219,629 · 1.20.6 = 76,012,205 · 1.21.8 = 84,523,129）。Paper 侧的探针件来自官方
+    `fill.papermc.io/v3`，sha256 逐字核过，同样不入库。
+
 ## Minecraft Bedrock creator documentation（`data/bedrock_stable/`）
 
 - Source: **Microsoft Learn — Minecraft docs**（`https://learn.microsoft.com/en-us/minecraft/creator/`），由 `mcp-server/scripts/fetch-bedrock-docs.js` 按该站 `toc.json` 页清单抓取
@@ -68,6 +138,28 @@ Follow each package’s license as published on npm（`@xenova/transformers` 为
 - Source: **https://www.liteloader.com/explore/docs/**（MediaWiki，正文经 `_export/raw` 取 wikitext）
 - Fetcher: `mcp-server/scripts/fetch-liteloader-wiki.js`
 - License: follow LiteLoader project terms（该 wiki 的页面授权以其自述为准）
+
+## LiteLoader 1.12.2 源码树（`ll-src/`）
+
+- **Source**：`https://develop.liteloader.com/liteloader/LiteLoader` 的 `1.12.2` 分支；本机工作区的未跟踪树 370 个文件（363 个 `.java` + 资源/元数据），其中 `ll-src/liteloader.properties` 的 `brand=1.12.2-SNAPSHOT-r4CC2BB0-b4-4` 可作为该次取件的版本标识。
+- **Copyright**：文件头逐字为 `Copyright (C) 2012-16 Adam Mummery-Smith` + `All Rights Reserved`（363 个 Java 文件中 327 个带该头；其余文件无独立许可头，按同一项目版权处理）。上游站点页脚亦为 `Copyright © 2014-26 Adam Mummery-Smith` / `All Rights Reserved`。
+- **License / 边界**：上游**没有给出开放许可**，`All Rights Reserved` 不构成再分发授权。该树已从 git 索引移除（`.gitignore` 的 `ll-src/` 排除），工作区里的副本只作**本地对照**（类名/签名核对）；**不得**把它打进 GitHub Release、`data/` zip、npm 包或任何对外分发包，也**不得**把其中的源码复制进 scaffold / 生成器 / 文档正文。本登记只记录来源、版权与边界，**不授予任何权利，也不改变上游的 All Rights Reserved 状态**；若权利人要求移除，应删除工作区副本及依赖它的对照记录。
+- **与既有自述的关系**：`mcp-server/data/loader-api-summaries/1.12.2-liteloader.json` 的 `source` 字段写「许可证禁止把 loader 源码再分发进仓库」——该句描述的是上游条款；本节登记的本地副本是**已知的例外/风险项**，不是许可授权。二者不应被读成「已获许可」。
+- **可核对的派生事实**：`liteloader/1.12.2/knowledge/common/verified-api.md` 里的接口名/签名来自真构件 `liteloader-1.12.2-SNAPSHOT.jar` 的 `javap`；源码树只作交叉对照，不是可分发正文。
+- **派生的签名面（2026-10-22 登记，三档）**：`liteloader/<1.12.2|1.10.2|1.8.9>/knowledge/common/api-surface.md` 是**入库**的签名面，由 `mcp-server/scripts/extract-liteloader-api-surface.mjs` 生成。**主路线是构件 `javap` 直读**（不是源码树推断），源码树只作 1.12.2 的交叉对照。三档的构件与核验值：
+
+  | 档 | 构件 | md5 | 与登记值对钉 | vanilla 类型 | 产物口径 |
+  |---|---|---|---|---|---|
+  | 1.12.2 | `liteloader-1.12.2-SNAPSHOT.jar`（本机 ForgeGradle **deobf 解析件**） | `23fa4a38…` | ❌ 不等于上游发布件 `1420785e…`（deobf 重打包所致） | MCP 可读 | 73 类型 / 249 签名 |
+  | 1.10.2 | `liteloader-1.10.2.jar`（`F:\MC_GAME\_oracle-jars\` 本机留档，亦可自 `dl.liteloader.com` 取回） | `8a7c21f3…` | ✅ 与 `versions.json` 的 RELEASE 记录逐字一致 | **混淆名**（`bcx`/`ey`/…） | 72 类型 / 230 签名 |
+  | 1.8.9 | `liteloader-1.8.9-20160414.153538-10.jar`（同上留档） | `12cbdc8c…` | ✅ 与本档 `verified-api.md` 登记值一致 | MCP 可读 | 70 类型 / 209 签名 |
+
+  它与上文「不得把源码复制进 scaffold / 生成器 / 文档正文」是同一件事的两个面，边界如下：
+  - **入库的**：类型名、成员签名（修饰符 / 返回类型 / 名 / 参数类型 / `throws`）、枚举常量名 —— 即「这个名字与这个形状存在」的事实，不含表达。构件路线**拿不到**形参名与注解 `default` 值（class 文件不带 `MethodParameters`、`javap` 不带 `-v`），这是它相对源码树的唯一信息损失，产物头部已写明。
+  - **不入库的**（脚本内写死，`--selftest` 4 例守着「注释 / 初始化值 / 方法体不得泄漏」）：注释与 javadoc 散文、方法体与 `default` 实现、字段与常量的初始化值、任何实现逻辑、以及**构件与源码树本身**。
+  - **证据等级**：构件路线与 `verified-api.md` 同源同级，但**未经人工逐字复核**；三份产物头部都写明「不得当作可输出给用户的已核实名单」，两处冲突以 `verified-api.md` 为准。1.10.2 的 vanilla 类型名是混淆名，该档只证「类名 / 方法名 / 元数」。
+  - **风险状态**：签名集合的版权地位在各法域仍有争议（**不存在**「签名不受版权保护」的定论）。本节登记的是**已知并接受的最小化派生**，**不构成再分发授权**，也不改变上游 ARR 状态；若权利人要求移除，删这三份 md 与生成器脚本即可，不动其它数据面。
+- **⚠️ 树内含第三方服务凭据（2026-10-21 登记）**：`ll-src/com/mumfrey/liteloader/util/net/PastebinUpload.java:36` 有硬编码的 `PASTEBIN_API_KEY`，`ll-src/com/mumfrey/liteloader/util/net/LiteLoaderLogUpload.java` 同族另有一处。性质判定：① 属**上游源码原样内容**，不是本项目引入的凭据；② 该 dev key 随上游公开源码发布，上游自身未作秘密管理；③ `ll-src/` **已从 git 索引移除**（本节上文），因此该串**不随本仓库分发**。处置：**不修改上游源码**（改了就不再是与上游可对照的副本）、**不复制进任何生成物或文档**、**不实际使用**；若日后需要启用 LiteLoader 内建的日志上传能力，须由使用者自备自己的 key。本节登记即为此项的记录位。
 
 ## Fabric documentation and Wiki extracts
 
@@ -195,10 +287,10 @@ Minecraft is a trademark of Mojang Synergies AB. This project is not affiliated 
 
 | 目录 | tracked 件 / 字节 | 内容 | 生产者与供件路径 | 许可姿态（本仓记录） |
 | --- | --- | --- | --- | --- |
-| `mcp-server/data/loader-api-summaries/` | 56 件 / **83,019,237 B**（旁证 `du -sm` → 80，按块进位，与精确字节不同口径） | 38 件 `<MC版本>-<加载器>.json` 签名摘要（类 36,941 / 方法 165,706 / **字段 0**）+ `index.json` + `README.md`（人工覆盖台账）+ `status.json` + `skipped-ingest.json` + `extracted-classes.json` + 5 份 `*-last.json` 运行快照 + `sidecar-templates/`（8 件 = 7 件 `.sidecar` + 该目录 `README.md`） | `scripts/fetch-loader-api-jars.mjs` 从**已解压 MDK 的 `gradle.properties` / `build.gradle` 读 maven 坐标**下 jar 到 `$MC_SKILL_CACHE/loader-jars`（jar 不入库）→ `scripts/decompile-loader-apis.mjs` 抽摘要写本目录 | 逐档 maven 坐标记在该目录 `README.md` 的覆盖表（例 `net.neoforged:neoforge:20.4.251`、`net.neoforged:forge:1.20.1-47.1.106`）+ 各 JSON 的 `sourceJarSha256` ⇒ **语料逐字**；各加载器自身条款按上面对应平台节处理 |
+| `mcp-server/data/loader-api-summaries/` | 73 件 / **99,512,010 B**（旁证 `du -sm` → 95，按块进位，与精确字节不同口径） | 55 件 `<MC版本>-<加载器>.json` 签名摘要（类 44,567 / 方法 200,450 / **字段 0**）+ `index.json` + `README.md`（人工覆盖台账）+ `status.json` + `skipped-ingest.json` + `extracted-classes.json` + 5 份 `*-last.json` 运行快照 + `sidecar-templates/`（8 件 = 7 件 `.sidecar` + 该目录 `README.md`） | `scripts/fetch-loader-api-jars.mjs` 从**已解压 MDK 的 `gradle.properties` / `build.gradle` 读 maven 坐标**下 jar 到 `$MC_SKILL_CACHE/loader-jars`（jar 不入库）→ `scripts/decompile-loader-apis.mjs` 抽摘要写本目录 | 逐档 maven 坐标记在该目录 `README.md` 的覆盖表（例 `net.neoforged:neoforge:20.4.251`、`net.neoforged:forge:1.20.1-47.1.106`）+ 各 JSON 的 `sourceJarSha256` ⇒ **语料逐字**；各加载器自身条款按上面对应平台节处理 |
 | `mcp-server/data/lib-api-summaries/` | 48 件 JSON / **39,823,211 B**（旁证 `du -sm` → 39） | 库模组（Cloth Config / GeckoLib / Patchouli / CCA / Trinkets / JEI…）的类与包清单：classCount 合计 114,708 / methodCount 545,127 / 版本键 824 | `scripts/build-api-summaries.mjs` 读 `$MC_SKILL_CACHE/decompiled-mods/<modId>/<modVersion>/**/*.java`；库清单 = `mcp-server/src/diagnostics/library-catalog.ts` 的 `LIBRARY_CATALOG`（`modrinthSlug`），版本面由 `scripts/build-lib-manifest.mjs` 打 Modrinth API 得 | 各库自述许可随其发布物；**本仓没有这 48 个库的 license 文本副本**（`git ls-files data mcp-server/data | grep -ci license` → 0）⇒ **外部-only**，逐库回其 GitHub / Modrinth 页查 |
 
-- **供件人 = 维护者侧管道，不是用户上传物**：`loader-api-summaries` 的 38 件里 **31 件 `source: "official"`**，7 件非 official（4 件 `qsl-github-java`、1 件 `official-raw`（rift）、1 件 `1.12.2-liteloader`、1 件 `1.6.4-modloader`）。其中 `1.12.2-liteloader.json` 的 `source` 字段本身就是一句许可说明（原文：**「GitLab 1.12.2 已打开接口（许可证禁止把 loader 源码再分发进仓库）」** ⇒ 该档摘要 classCount 只有 6，不是 jar 全量摘要）；`1.6.4-modloader.json` 写 `safe-api.md (MCP named / public ModLoader API)`（2 类）。
+- **供件人 = 维护者侧管道，不是用户上传物**：`loader-api-summaries` 的 55 件槽摘要里 **48 件 `source: "official"`**，7 件非 official（4 件 `qsl-github-java`、1 件 `official-raw`（rift）、1 件 `1.12.2-liteloader`、1 件 `1.6.4-modloader`）。其中 `1.12.2-liteloader.json` 的 `source` 字段本身就是一句许可说明（原文：**「GitLab 1.12.2 已打开接口（许可证禁止把 loader 源码再分发进仓库）」** ⇒ 该档摘要 classCount 只有 6，不是 jar 全量摘要；该句与 `ll-src/` 本地副本的关系见上文「LiteLoader 1.12.2 源码树」节，不要把副本读成许可授权）；`1.6.4-modloader.json` 写 `safe-api.md (MCP named / public ModLoader API)`（2 类）。
 - 用户自备 jar 那条腿**不进仓库**：`ingest_loader_api` 的摘要只写 `$MC_SKILL_CACHE/loader-api-summaries/` overlay。该目录 `sidecar-templates/README.md` 明写「官方**不会**下载这些 jar（许可 / 无 Gradle 坐标）……摘要只写 overlay，**禁止**提交进仓库 `data/`」；`mcp-server/test-core.mjs` 的 hygiene 腿把「`source: user_jar` 落进官方目录」判红（判据清单见该目录 `README.md` §失败不落盘）。
 - 摘要能力边界（影响署名判断）：**`fields` 恒为 0**（本轮 38 件实测合计 0）⇒ 这两族答不了静态字段名（如 `ForgeRegistries.BLOCKS` 一类），字段名仍须按根 `AGENTS.md` 的四档出处落笔。
 

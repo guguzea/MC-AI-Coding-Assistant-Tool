@@ -1,0 +1,23 @@
+---
+title: "co.aikar.util.MRUMapCache"
+package: "co.aikar.util"
+source: https://jd.papermc.io/paper/1.12.2/co/aikar/util/MRUMapCache.html
+sourceType: javadoc
+fetchedWith: fetch-spigot-javadoc.mjs@1
+fetchedAt: 2026-10-23T09:54:19.288Z
+asOfVersion: "1.12.2-R0.1-SNAPSHOT"
+---
+
+- `void clear()`
+- `boolean containsKey(Object key)`
+- `boolean containsValue(Object value)`
+- `Set<Map.Entry<K,V>> entrySet()`
+- `V get(Object key)`
+- `boolean isEmpty()`
+- `Set<K> keySet()`
+- `static <K,V> Map<K,V> of(Map<K,V> map)`
+- `V put(K key, V value)`
+- `void putAll(Map<? extends K,? extends V> m)`
+- `V remove(Object key)`
+- `int size()`
+- `Collection<V> values()`

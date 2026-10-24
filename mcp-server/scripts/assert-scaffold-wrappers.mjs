@@ -74,6 +74,8 @@ for (const plat of PLATFORMS) {
 }
 
 const jarsOnDisk = [];
+/** 各 gradle 档的 `gradlew`（相对 ROOT），供执行位检查一次性查 git 索引 */
+const gradlewRels = [];
 for (const dir of packDirs) {
   const metaPath = path.join(dir, 'pack.meta.json');
   if (!existsSync(metaPath)) continue;
@@ -93,6 +95,7 @@ for (const dir of packDirs) {
     if (!existsSync(abs)) { failures.push(`${scRel}: missing ${f}`); continue; }
     if (statSync(abs).size === 0) failures.push(`${scRel}: ${f} is empty`);
   }
+  if (existsSync(path.join(sc, 'gradlew'))) gradlewRels.push(`${scRel}/gradlew`);
 
   const propsV = propsVersion(sc);
   const declared = meta.scaffold.gradle;
@@ -131,6 +134,39 @@ if (jarsOnDisk.length) {
   } catch (e) {
     if (String(e.message).includes('not a git repository')) {
       infos.push('git 不可用（fixture 树）→ 跳过 VCS 状态两项检查');
+    } else {
+      throw e;
+    }
+  }
+}
+
+// ── 执行位（A8）：`gradlew` 必须以便携的 100755 记录在案 ──────────────────────────
+//
+// 本仓 `core.fileMode=false` ⇒ 44 个 gradlew 长期是 100644：Linux/macOS clone 后 `./gradlew`
+// 直接 Permission denied，而 Windows 侧因 fileMode=false 看不出差异（真缺陷，不是平台口味）。
+// 这条只查**索引/提交树里的模式位**（`git ls-files -s`），不查磁盘属性（Windows 上不可靠）。
+if (gradlewRels.length) {
+  try {
+    const out = execFileSync('git', ['-C', ROOT, 'ls-files', '-s', '--', ...gradlewRels],
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const modeOf = new Map();
+    for (const l of out.split('\n')) {
+      const m = l.match(/^(\d{6}) \w+ \d+\t(.*)$/);
+      if (m) modeOf.set(m[2].replace(/\\/g, '/'), m[1]);
+    }
+    for (const rel of gradlewRels) {
+      const mode = modeOf.get(rel);
+      if (mode === undefined) failures.push(`${rel}: not tracked by git (a clone would lack it)`);
+      else if (mode !== '100755') {
+        failures.push(
+          `${rel}: git 模式 ${mode}，应为 100755（Linux/macOS clone 后 ./gradlew 会 Permission denied；` +
+            `修：git update-index --chmod=+x -- <path>，再提交）`,
+        );
+      }
+    }
+  } catch (e) {
+    if (String(e.message).includes('not a git repository')) {
+      infos.push('git 不可用（fixture 树）→ 跳过 gradlew 执行位检查');
     } else {
       throw e;
     }
@@ -223,6 +259,20 @@ if (process.env.MC_SKILL_WRAPPER_UPSTREAM === '1') {
 if (process.env.SCAFFOLD_WRAPPER_GATE_INFO === '1' || process.env.MC_SKILL_WRAPPER_UPSTREAM === '1') {
   infos.push(`checked ${gradlePacks} gradle-mode packs / ${jarsOnDisk.length} wrapper jars`);
   for (const i of infos) console.log(`  info: ${i}`);
+}
+
+// 扫描面地板（2026-10-21，审查 F-6）：本门此前**没有**「扫到了东西」的自证 —— packDirs 为空
+// 或一个 gradle 档都没扫到时，它会照常打印 ok。这与本仓地板惯例相悖（如 test-scripts.mjs 的
+// FLOOR_REAL_RUN/FLOOR_SELFTEST），也与「门报的 0 不等于真的没问题」同一条教训 ⇒ 直接判红。
+// 地板取 30（实测 43 档），只挡「扫描面塌缩」，不挡正常的档位增减。
+const FLOOR_GRADLE_PACKS = 30;
+if (packDirs.length === 0 || gradlePacks < FLOOR_GRADLE_PACKS) {
+  console.error(
+    `assert-scaffold-wrappers: 扫描面塌缩 —— packDirs=${packDirs.length} gradle-mode packs=${gradlePacks}` +
+      `（地板 ${FLOOR_GRADLE_PACKS}）⇒ 本门这一轮**没有验证任何东西**，判红而不是 ok。` +
+      ` 先确认 ROOT/PLATFORMS 解析正确、pack.meta.json 的 scaffold.mode 没被改掉。`,
+  );
+  process.exit(1);
 }
 
 if (failures.length) {

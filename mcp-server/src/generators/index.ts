@@ -391,6 +391,8 @@ function forgeSimpleChannelMcpSkeleton(
   mcVersion: string,
 ): GeneratorResult {
   const body = `// Forge ${mcVersion} — SimpleChannel（MCP 名：PacketBuffer；注册放 FMLCommonSetupEvent）
+// 单个 public 顶层类：SimpleChannel 句柄（INSTANCE / register / sendToServer）与消息类合并在本文件，
+// 文件名等于 public 类型名 ⇒ 照 suggestedPath 落盘即可编译（旧骨架在一个文件里放了两个 public 顶层类）。
 package com.example.${mod}.network;
 
 import java.util.function.Supplier;
@@ -400,7 +402,7 @@ import net.minecraftforge.fml.network.NetworkEvent;
 import net.minecraftforge.fml.network.NetworkRegistry;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
 
-public class NetworkHandler {
+public class ${pascal}Packet {
     private static final String PROTOCOL_VERSION = "1";
     public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("${mod}", "main"),
@@ -409,7 +411,15 @@ public class NetworkHandler {
             PROTOCOL_VERSION::equals);
     private static int id = 0;
 
-    // 在 FMLCommonSetupEvent 里调用 register()
+    private final String message;
+
+    public ${pascal}Packet(String message) { this.message = message; }
+
+    public ${pascal}Packet(PacketBuffer buf) {
+        this(buf.readUtf());
+    }
+
+    // 在 FMLCommonSetupEvent 里调用 ${pascal}Packet.register()
     public static void register() {
         INSTANCE.registerMessage(
                 id++,
@@ -421,16 +431,6 @@ public class NetworkHandler {
 
     public static void sendToServer(${pascal}Packet msg) {
         INSTANCE.sendToServer(msg);
-    }
-}
-
-public class ${pascal}Packet {
-    private final String message;
-
-    public ${pascal}Packet(String message) { this.message = message; }
-
-    public ${pascal}Packet(PacketBuffer buf) {
-        this(buf.readUtf());
     }
 
     public void encode(PacketBuffer buf) {
@@ -462,6 +462,8 @@ function forgeSimpleChannelOfficialSkeleton(
   mcVersion: string,
 ): GeneratorResult {
   const body = `// Forge ${mcVersion} — SimpleChannel（官方映射：FriendlyByteBuf；注册放 FMLCommonSetupEvent）
+// 单个 public 顶层类：SimpleChannel 句柄（INSTANCE / register / sendToServer）与消息类合并在本文件，
+// 文件名等于 public 类型名 ⇒ 照 suggestedPath 落盘即可编译（旧骨架在一个文件里放了两个 public 顶层类）。
 package com.example.${mod}.network;
 
 import java.util.function.Supplier;
@@ -471,7 +473,7 @@ import net.minecraftforge.fml.network.NetworkEvent;
 import net.minecraftforge.fml.network.NetworkRegistry;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
 
-public class NetworkHandler {
+public class ${pascal}Packet {
     private static final String PROTOCOL_VERSION = "1";
     public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(
             new ResourceLocation("${mod}", "main"),
@@ -480,7 +482,15 @@ public class NetworkHandler {
             PROTOCOL_VERSION::equals);
     private static int id = 0;
 
-    // 在 FMLCommonSetupEvent 里调用 register()
+    private final String message;
+
+    public ${pascal}Packet(String message) { this.message = message; }
+
+    public ${pascal}Packet(FriendlyByteBuf buf) {
+        this(buf.readUtf());
+    }
+
+    // 在 FMLCommonSetupEvent 里调用 ${pascal}Packet.register()
     public static void register() {
         INSTANCE.registerMessage(
                 id++,
@@ -492,16 +502,6 @@ public class NetworkHandler {
 
     public static void sendToServer(${pascal}Packet msg) {
         INSTANCE.sendToServer(msg);
-    }
-}
-
-public class ${pascal}Packet {
-    private final String message;
-
-    public ${pascal}Packet(String message) { this.message = message; }
-
-    public ${pascal}Packet(FriendlyByteBuf buf) {
-        this(buf.readUtf());
     }
 
     public void toBytes(FriendlyByteBuf buf) {
@@ -1060,6 +1060,12 @@ export function generateCapability(
   if (!version?.trim()) {
     return { code: null, errors: ["version is required。" + noNativeGeneratorError("search_*_docs", "规则 05 / mc-capability Skill")] };
   }
+  // P2-4：与 generate_model/_lang/_config/_worldgen/_entity_renderer 同口径的上界哨兵 ——
+  // 26.99.9 / 1.99.9 这类编造版本不得回 ok:true + 骨架（isNeoForgeAttachmentVersion 的 /^26\.\d/ 会放行任意 26.x）。
+  const eraErrCap = eraUpperBoundError(version);
+  if (eraErrCap) {
+    return { code: null, errors: [eraErrCap + noNativeGeneratorError("search_*_docs", "规则 05 / mc-capability Skill")] };
+  }
   const p = platform.trim().toLowerCase();
   if (p === "fabric" || p === "quilt") {
     return {
@@ -1564,7 +1570,7 @@ public class ${pascal}Renderer extends EntityRenderer<${pascal}> {
   };
 }
 
-/** N6：1.x 代上限哨兵（as-of 2026-09-19 本仓只核到 1.21.11 的 datapack feature 格式；上游出新代时改这里并附依据）。 */
+/** N6：1.x 代上限哨兵（本仓只核到 1.21.11 的 datapack feature 格式；上游出新代时改这里并附依据）。*/
 const WORLDGEN_MAX_MINOR_1X = 21;
 
 export function generateWorldgen(
@@ -1621,7 +1627,7 @@ export function generateWorldgen(
       return {
         code: null,
         errors: [
-          `generate_worldgen 未跟进 1.${minor}.x（本仓 as-of 2026-09-19 只核到 1.${WORLDGEN_MAX_MINOR_1X}.x 的 datapack feature 格式）—— 禁止默默生成；` +
+          `generate_worldgen 未跟进 1.${minor}.x（本仓只核到 1.${WORLDGEN_MAX_MINOR_1X}.x 的 datapack feature 格式）—— 禁止默默生成；` +
             `先按 search_*_docs 核该代格式，再抬 WORLDGEN_MAX_MINOR_1X。` +
             noNativeGeneratorError("search_*_docs", "规则 07 / mc-worldgen Skill"),
         ],
@@ -1639,7 +1645,7 @@ export function generateWorldgen(
     // N6 同形（2026-09-22 S9/T3）：26.x 侧此前**只有**上面那条形状门，没有 1.x 那样的**上界哨兵**
     // ⇒ 实测 `generate_worldgen --platform=neoforge --version=26.99.9` 一路吐完整 files + exit 0，
     // 而 `1.99.9` 被 WORLDGEN_MAX_MINOR_1X 正确拒绝。补同款 era 哨兵；数值复用
-    // generators/common.js 的 MC_MAX_MINOR_26X（与 eraUpperBoundError 同源，本仓 as-of 2026-09-21
+    // generators/common.js 的 MC_MAX_MINOR_26X（与 eraUpperBoundError 同源，本仓
     // 只核到 26.1.x），不再新增第二份硬编码常量。上游出新代时抬那个常量并附依据。
     const mm26 = ver.match(/^26\.(\d+)/);
     const minor26 = mm26 ? Number(mm26[1]) : 0;
@@ -1647,7 +1653,7 @@ export function generateWorldgen(
       return {
         code: null,
         errors: [
-          `generate_worldgen 未跟进 26.${minor26}.x（本仓 as-of 2026-09-21 只核到 26.${MC_MAX_MINOR_26X}.x 的 datapack feature 格式）—— 禁止默默生成；` +
+          `generate_worldgen 未跟进 26.${minor26}.x（本仓只核到 26.${MC_MAX_MINOR_26X}.x 的 datapack feature 格式）—— 禁止默默生成；` +
             `先按 search_*_docs 核该代格式，再抬 MC_MAX_MINOR_26X。` +
             noNativeGeneratorError("search_*_docs", "规则 07 / mc-worldgen Skill"),
         ],

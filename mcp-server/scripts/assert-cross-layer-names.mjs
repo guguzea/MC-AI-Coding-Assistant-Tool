@@ -70,7 +70,7 @@ const MIRROR = /[\\/](\.claude|\.continue|\.trae|\.opencode|\.agents|\.zcode|\.p
 const NOUN_LINE = /Minecraft\s+(Wiki|EULA)/;
 /**
  * 逐文件豁免台账（解旗不是免责：要加条目必须先给出「该 token 在此文件里确为另一层/第三方」的证据）。
- * as-of 2026-09-25 首测为空（8 件首测冲突全按内容修正，基线 0）。
+ * 首测为空（8 件首测冲突全按内容修正，基线 0）。
  */
 const ALLOW = [
   // 2026-09-25：Forge 自有 datagen 类，**跨代同名**（Forge 类不随 MC 重映射改名）⇒ 1.16.5 tsrg 快照里
@@ -89,7 +89,7 @@ const ALLOW = [
  *   · D 腿 = 「MCP 档（≤1.16.5 / 老平台）出现同代 mojmap 名」。它**天然夹带合法的跨版本对照**
  *     （`knowledge/version-changes/**`、`knowledge/porting/**` 会点名别档的类；`Resource`/`Pack`/`Recipe`/
  *     `Player`/`Context` 这类词又是通用英文）⇒ 先按实测登记基线、只做**棘轮**（新增即红），
- *     存量按 §6.8 的法子逐条人核后再降。as-of 2026-09-25 首测见 BASELINE_D。
+ *     存量按 §6.8 的法子逐条人核后再降。首测见 BASELINE_D。
  */
 const BASELINE = 110; // A/B 存量沿革：首测 130（13:34）→ 135（pairs 判集微移）→ 125（B 真欠账 10 行修复）→ **110（2026-09-26 三钉，A=87 + B=23）**：
 // ① B 真欠账再修 15 行（KeyBinding 术语散用改词：rules/09 ×4、AGENTS.md ×5、CLAUDE.md ×5、knowledge/antipatterns/events.md ×5
@@ -110,7 +110,7 @@ const BASELINE_C = 0; // 首测 33 ⇒ 同日清零（2026-09-25 第二遍）：
 // 全是 `TickEvent.Phase.START/END` 的**嵌套枚举成员访问**，不是类引用 ⇒ 走**门侧判据**修正（大写限定豁免，
 // 见 flagsFor 头注），**不改文本**——`Phase` 是 Forge 事件 API 实名；撞名来源 = tsrg 顶层
 // `net/minecraft/entity/boss/dragon/phase/Phase`（1.17+ 该 vanilla 类叫 `EnderDragonPhase`，五版 client.txt 逐字可核）。
-const BASELINE_D = 97; // as-of 2026-09-25 首测 109（腿 D：MCP 档出现同代 mojmap 名；`version-changes/**`/
+const BASELINE_D = 97; // 首测 109（腿 D：MCP 档出现同代 mojmap 名；`version-changes/**`/
 // `porting/**` 的**合法跨版本对照**与通用英文词（`Resource`/`Pack`/`Recipe`/`Player`/`Context`）是主要噪声）。
 // 同日随大写限定判据修正**降钉 109→97**：−12 条全是点号限定成员访问（与 C 腿 15 条 `Phase` 同一豁免，
 // 复测读数 97 见本文件实跑行）。
@@ -460,7 +460,7 @@ function judge(root, pairs) {
   };
   const conflicts = [];
   const legCounts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
-  const judged = { files: 0, withCode: 0, noPairs: 0, noMemberTablesLicense: 0, noMemberTablesData: 0 };
+  const judged = { files: 0, withCode: 0, noPairs: 0, noMemberTablesLicense: 0, noMemberTablesData: 0, noClientTxt: 0, noEraSrc: 0 };
   const memberSetCache = new Map();
   for (const rel of collect(root)) {
     const [pf, ver] = rel.split("/");
@@ -491,6 +491,11 @@ function judge(root, pairs) {
       eraMojmapOnly: layer === "mcp" ? era : null,
       ownMcp: layer === "mcp" ? (ownCache.has(ver) ? ownCache.get(ver) : (ownCache.set(ver, ownMcpClasses(root, ver) ?? mcpTop), ownCache.get(ver))) : null,
     };
+    // 记账「判无可判」与「真有零冲突」不可混读：client.txt 按许可不入库（.gitignore 排除）
+    // ⇒ 干净 clone / CI 里腿 C（本档 mojmap 集合）与腿 D（同代 mojmap 集合）整族空转、rc 照绿。
+    // A/B 有 PAIRS_MISSING 门 + 入库派生表双保，C/D 此前无任何对应防线 —— 这里补计数，供 --require-pairs 判红。
+    if (layer === "mojmap" && !sets.mojmapOwn) judged.noClientTxt += 1;
+    if (layer === "mcp" && (!sets.eraMojmapOnly || sets.eraMojmapOnly.size === 0)) judged.noEraSrc += 1;
     for (const f of flagsFor({ layer, code, sets })) {
       if (allowed(rel, f.tok)) continue;
       legCounts[f.leg[0]] += 1;
@@ -704,12 +709,23 @@ for (const w of res.memberUntracked ?? []) {
   console.log(`  ⚠️ 纳管表未 git add（clean clone 断链，L10 口径）：${w.rel} :: ${w.files.join(", ")}`);
 }
 const { judged, sets, legCounts } = res;
+// --require-pairs 扩成「源不齐即响亮红」：C/D 腿的对照源（client.txt，按许可不入库）缺位时，
+// 基线 C/D 读数不构成任何检验，静默放行 = 本门立项主因（跨层名互串）无人执法。
+// 判定为**开关门控**（默认不开）：干净 clone 天然无 client.txt，无条件红会误伤 CI。
+if (REQUIRE_PAIRS && (judged.noClientTxt > 0 || judged.noEraSrc > 0)) {
+  console.error(
+    "assert-cross-layer-names: CLIENT_TXT_MISSING —— --require-pairs 开启，但腿 C/D 的对照源不在：" +
+      `腿 C 静默 ${judged.noClientTxt} 件 · 腿 D 源缺 ${judged.noEraSrc} 件。`,
+  );
+  process.exit(1);
+}
 const ab = legCounts.A + legCounts.B;
 const brief = () =>
   `判 ${judged.withCode} 件含代码 / 扫 ${judged.files} 件；腿计数 A=${legCounts.A} B=${legCounts.B} C=${legCounts.C} D=${legCounts.D} E=${legCounts.E}；` +
   `基线${STRICT ? "（--strict 已归零）" : ""} A/B=${STRICT ? 0 : BASELINE} C=${STRICT ? 0 : BASELINE_C} D=${STRICT ? 0 : BASELINE_D} E=${STRICT ? 0 : BASELINE_E}；` +
   `集合：pairs 档 ${sets.pairsVersions} / 顶层 MCP 名 ${sets.mcpTop} / 同代 mojmap 名 ${sets.era}；无对照产物 ${judged.noPairs} 件 · ` +
-  `无成员名表：许可 ${judged.noMemberTablesLicense}（合法跳过）· 数据洞 ${judged.noMemberTablesData}（计 rc）`;
+  `无成员名表：许可 ${judged.noMemberTablesLicense}（合法跳过）· 数据洞 ${judged.noMemberTablesData}（计 rc）；` +
+  `无对照源：腿 C（本档 client.txt 缺）${judged.noClientTxt} 件 · 腿 D（同代 client.txt 缺）${judged.noEraSrc} 件`;
 if (DUMP) {
   console.log(`  cross-layer dump：冲突 ${res.conflicts.length} 件（${brief()}）`);
   for (const c of res.conflicts) console.log(`  CROSS ${c.rel} :: ${c.tok} (${c.leg})`);

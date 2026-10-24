@@ -60,14 +60,18 @@ SOUNDS.register(modEventBus);
 用于自定义方块被破坏/放置/踩踏时的音效：
 
 ```java
+// 本档构件核实（javap @ forge-1.14.4-28.2.26_mapped_snapshot_20190719-1.14.3）：
+//   net.minecraft.block.SoundType(float, float, SoundEvent×5)  ← 5 个 SoundEvent 实参，无 Holder
+//   net.minecraft.util.SoundEvents.BLOCK_STONE_BREAK/STEP/PLACE/HIT/FALL 均为 public static final SoundEvent
+// 注意：本档声音常量类叫 SoundEvents；没有 net.minecraft.sounds.Sounds 这个类，也没有 .get()。
 public static final SoundType MY_BLOCK_SOUNDS = new SoundType(
     1.0f,   // volume
     1.0f,   // pitch
-    Sounds.MY_BREAK.get(),    // breakSound
-    Sounds.MY_STEP.get(),     // stepSound
-    Sounds.MY_PLACE.get(),    // placeSound
-    Sounds.MY_HIT.get(),      // hitSound
-    Sounds.MY_FALL.get()      // fallSound
+    SoundEvents.BLOCK_STONE_BREAK,   // breakSound
+    SoundEvents.BLOCK_STONE_STEP,    // stepSound
+    SoundEvents.BLOCK_STONE_PLACE,   // placeSound
+    SoundEvents.BLOCK_STONE_HIT,     // hitSound
+    SoundEvents.BLOCK_STONE_FALL     // fallSound
 );
 
 // 使用
@@ -82,7 +86,7 @@ Block.Properties.create(Material.ROCK)
 ```java
 // 服务端调用：播放给附近所有玩家（不含 player 参数传入者）
 world.playSound(
-    player,                          // PlayerEntity（可传 null 使所有人都听到；144 snapshot 类名，javap 实证 2026-10-05）
+    player,                          // PlayerEntity（可传 null 使所有人都听到；144 snapshot 类名，javap 实证）
     x, y, z,                         // 坐标
     ModSounds.MY_SOUND.get(),         // SoundEvent
     SoundCategory.BLOCKS,             // 类别（控制音量滑条）

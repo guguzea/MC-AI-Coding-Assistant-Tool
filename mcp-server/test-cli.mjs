@@ -626,9 +626,22 @@ function perFileSplitForms(docs) {
 }
 
 {
-  const r = run(["diagnose_gradle", "--buildGradle", "plugins { id 'net.minecraftforge.gradle' }\n", "--fail-on-error"]);
+  // 本臂要求夹具**真的产生 errors[]**，否则 `errors.length > 0` 的条件永不成立 ⇒ 空转假绿。
+  // 旧夹具（`plugins { id 'net.minecraftforge.gradle' }` 单行）实测 errors=[]：判档落 unknown，
+  // 只出 warning。改用「有 minecraft_version 但 build.gradle 缺 Forge 依赖/插件」＝必出两条 error。
+  const r = run([
+    "diagnose_gradle",
+    "--buildGradle",
+    "plugins { id 'java' }\n",
+    "--gradleProperties",
+    "minecraft_version=1.20.1\nforge_version=47.2.0\n",
+    "--fail-on-error",
+  ]);
   const j = parseJson(r, "gradle-fail-on-error");
-  if (Array.isArray(j.result?.errors) && j.result.errors.length > 0 && r.status !== 1) {
+  if (!Array.isArray(j.result?.errors) || j.result.errors.length === 0) {
+    throw new Error(`夹具前提不成立：本臂要求 errors[] 非空，实际 ${JSON.stringify(j.result?.errors)}`);
+  }
+  if (r.status !== 1) {
     throw new Error(`--fail-on-error should lift errors[] to exit 1, got ${r.status}: ${JSON.stringify(j.result.errors)}`);
   }
   console.log("diagnose_gradle --fail-on-error: ok");
@@ -712,6 +725,35 @@ function perFileSplitForms(docs) {
   }
   if (!String(j.error).includes("参数校验失败")) throw new Error(`散文串不得被机读位挤掉: ${j.error}`);
   console.log(`schema 拒绝 → fieldErrors ${j.fieldErrors.length} 条（含 enumValues）+ 散文串照旧`);
+}
+
+// B 方案（2026-10-22）：generate_datagen 的 mapping=yarn 必须从 CLI 面透传到生成器；
+// 缺证档必须 fail-closed（不进 dist 的兜底分支、不吞掉拒因）。
+{
+  const okArgs = [
+    "generate_datagen",
+    "--platform=fabric",
+    "--version=1.21.11",
+    "--providerType=recipe",
+    "--modId=demo",
+    "--targetName=x",
+    "--mapping=yarn",
+  ];
+  const r = run(okArgs);
+  const j = parseJson(r, "yarn-datagen-cli");
+  const okCode = j.result?.code ?? j.code;
+  if (r.status !== 0) throw new Error(`mapping=yarn 应 exit 0，实得 ${r.status}: ${JSON.stringify(j).slice(0, 300)}`);
+  if (!String(okCode || "").includes("getRecipeGenerator")) {
+    throw new Error(`mapping=yarn 未透传到生成器: ${JSON.stringify(j).slice(0, 300)}`);
+  }
+  const miss = run([...okArgs.slice(0, 2), "--version=1.16.5", ...okArgs.slice(3)]);
+  const jm = parseJson(miss, "yarn-datagen-cli-miss");
+  const missCode = jm.result?.code ?? jm.code;
+  const missErrors = jm.result?.errors ?? jm.errors;
+  if (missCode !== null || !Array.isArray(missErrors) || !missErrors.some((e) => /Yarn/.test(e))) {
+    throw new Error(`1.16.5 + mapping=yarn 必须 fail-closed 并点明 Yarn: ${JSON.stringify(jm).slice(0, 300)}`);
+  }
+  console.log("generate_datagen --mapping=yarn（成功档 + 缺证档）→ ok");
 }
 
 {

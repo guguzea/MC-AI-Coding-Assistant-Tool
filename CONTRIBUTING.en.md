@@ -4,6 +4,8 @@
 
 Thanks for wanting to contribute to **MC AI Coding Assistant Tool**. This file explains how to extend rules, data, the MCP Server, and the CLI.
 
+> Before writing or editing any doc meant to be read by agents (root `AGENTS.md`, platform rule trees, Skill sources, workflow template bodies and `mcskill://` payloads, `CORPUS_PROVENANCE.md`, community notes), read [`WRITING-FOR-AGENTS.md`](./WRITING-FOR-AGENTS.md) — it covers *how to write it and where to put it*; this file covers data-chain and verification rules, and wins on conflicts (together with the root `AGENTS.md`; see the division-of-scope lines at the top of that file).
+
 ---
 
 ## Module overview
@@ -20,7 +22,7 @@ Thanks for wanting to contribute to **MC AI Coding Assistant Tool**. This file e
 | Community practice knowledge | `community_knowledge/` | ongoing | publishing / crashes / soft dependencies |
 | MCP Server | `mcp-server/` | whatever `list-tools` / the actual registration says | new tools, scripts, tests |
 | Offline data | `data/` | 8 platforms, many versions (the surface is whatever `ls data/` says) | fetching, indexing, auditing |
-| Root docs | `README.md` / `AUTO_SETUP.md` / `AGENTS.md` / `CONTRIBUTING.md` | ongoing | fixes and sync |
+| Root docs | `README.md` / `AUTO_SETUP.md` / `AGENTS.md` / `CONTRIBUTING.md` / `WRITING-FOR-AGENTS.md` | ongoing | fixes and sync |
 
 Which platform has which versions, and which one is the main push, is **decided by the "Platforms" table in the root `README.md`** — this section does not repeat it. Verify with `ls -d <platform>/*/` and `ls -d data/*/`.
 
@@ -43,7 +45,7 @@ platform/version/
 │   ├── skills/
 │   └── agents/
 ├── .claude/ / .continue/ / .trae/
-├── .opencode/ / .agents/ / .zcode/ / .pi/   # OpenCode / Codex / ZCode / Pi (supported on representative versions)
+├── .opencode/ / .agents/ / .zcode/ / .pi/   # OpenCode / Codex / ZCode / Pi (supported on representative versions; DSH shares .agents/ with Codex)
 ├── scaffold/                # optional: Gradle skeleton
 ├── code-patterns/           # optional
 └── knowledge/               # antipatterns / common / porting / version-changes
@@ -86,6 +88,8 @@ Each version's `sync-skills.ps1` is a thin wrapper over `scripts/sync-skills.ps1
 
 ## Extending existing rules
 
+For writing rules and placement, see the repo-root `WRITING-FOR-AGENTS.md` (load tiers, completion criteria, pointer sentences, provenance, sync and gate chain). This section gives the shape template only.
+
 Every `.mdc` should contain:
 
 1. **Constraints**
@@ -112,6 +116,8 @@ Anti-patterns go in `knowledge/antipatterns/` or `09-anti-patterns.mdc`; each en
 ---
 
 ## Adding a new Skill
+
+Before writing a Skill body, read the repo-root `WRITING-FOR-AGENTS.md` (it covers the `mappings:` key, mirrors and gate-chain requirements).
 
 Directory: `platform/version/.cursor/skills/<skill-name>/`
 
@@ -181,7 +187,7 @@ The table is examples, not the full set; **whether a script exists is decided by
 - **Do not** assume `mcp-server/data/` is the runtime path; MCP reads the repo-root `data/` that `MC_SKILL_DATA` points at
 - The ignore rules for large `*.jar` / `*.zip` files are in the root `.gitignore`; the full pack ships as a Release artifact with `SHA256SUMS` + `data-manifest.json`
 - When redistributing `data/`, ship [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) alongside it
-- **When adding a new top-level directory / top-level module**: the "managed surfaces" list in the delivery report is the **hand-written list** inside the root `AGENTS.md` §delivery report (currently the 8 platform trees + `data/` / `knowledge/` / `community_knowledge/` / `mcp-server/` / `scripts/` / `agent-tools/` / `openspec/` / `ralphy-spec/` + the root `*.md` files). **A new directory must be added to that list when it lands** (that list is the authority; this section does not restate it), otherwise the round that touches it gets judged as the main-report form and loses the ledger and gate-verification reporting of the maintenance form. How to check: compare `Get-ChildItem -Directory` at the repo root against that list item by item.
+- **When adding a new top-level directory / top-level module**: the "managed surfaces" list in the delivery report is the **hand-written list** inside `REPORT-FORMAT.md` §先判档 (moved out of the root `AGENTS.md` §delivery report on 2026-10-11; the `AGENTS.md` side now carries only the three human-facing items; currently the 8 platform trees + `data/` / `knowledge/` / `community_knowledge/` / `doc/` / `mcp-server/` / `scripts/` / `agent-tools/` / `openspec/` / `ralphy-spec/` + the root `*.md` files). **A new directory must be added to that list when it lands** (that list is the authority; this section does not restate it), otherwise the round that touches it gets judged as the main-report form and loses the ledger and gate-verification reporting of the maintenance form. How to check: compare `Get-ChildItem -Directory` at the repo root against that list item by item.
 
 ---
 
@@ -223,13 +229,15 @@ Both of these lines in processed text are **transclusion markers**, not executab
 
 ### Counting rules for the library data chain (two denominators, A and B — never mix them)
 
-- **Counting rule A (`verifiedApi` keys)**: the denominator is the sum of the top-level `"<gameVersion>/<loader>"` keys of each entry's `verifiedApi` in `mcp-server/src/diagnostics/library-catalog.ts`, **measured as 2632** (re-run 2026-09-24); the re-check command is `grep -cE '"[0-9][^"]*/[a-z]+": \{' mcp-server/src/diagnostics/library-catalog.ts`. The same number is pinned as `LEDGER.verifiedApiKeys` in `mcp-server/scripts/assert-lib-ownership.mjs`, and that gate goes red if the disk and the pin disagree. The historical hardcoded values 1880 / 1836 / 1830 are all expired; this rule is authoritative.
-- **Counting rule B (the library API summary side)**: the denominator is the file count of `mcp-server/data/lib-api-summaries/*.json` plus the total of their `versions` group keys, **measured as 48 files / 824 groups** (re-run 2026-09-24); the re-check command is `node -e "const fs=require('fs'),p='mcp-server/data/lib-api-summaries';const f=fs.readdirSync(p).filter(x=>x.endsWith('.json'));console.log(f.length,f.reduce((a,x)=>a+Object.keys(JSON.parse(fs.readFileSync(p+'/'+x,'utf8')).versions||{}).length,0))"`.
+- **Counting rule A (`verifiedApi` keys)**: the denominator is the sum of the top-level `"<gameVersion>/<loader>"` keys of each entry's `verifiedApi` in `mcp-server/src/diagnostics/library-catalog.ts`, **measured as 2632**; the re-check command is `grep -cE '"[0-9][^"]*/[a-z]+": \{' mcp-server/src/diagnostics/library-catalog.ts`. The same number is pinned as `LEDGER.verifiedApiKeys` in `mcp-server/scripts/assert-lib-ownership.mjs`, and that gate goes red if the disk and the pin disagree. The historical hardcoded values 1880 / 1836 / 1830 are all expired; this rule is authoritative.
+- **Counting rule B (the library API summary side)**: the denominator is the file count of `mcp-server/data/lib-api-summaries/*.json` plus the total of their `versions` group keys, **measured as 48 files / 824 groups**; the re-check command is `node -e "const fs=require('fs'),p='mcp-server/data/lib-api-summaries';const f=fs.readdirSync(p).filter(x=>x.endsWith('.json'));console.log(f.length,f.reduce((a,x)=>a+Object.keys(JSON.parse(fs.readFileSync(p+'/'+x,'utf8')).versions||{}).length,0))"`.
 - **A and B are two different denominators** (2632 ≠ 824); substituting one for the other or mixing them is forbidden. The "7.5 Library mod knowledge system" section of the root `README.md` still shows both figures in place, but **the rule and the re-compute discipline are defined by this section**.
 
 ### Ledger, waivers, and debt
 
 - **Numbers may only be recomputed by the gates themselves**: G3 `MC_SKILL_CORPUS_RELEDGER=1` and G4 `MC_SKILL_INDEX_RELEDGER=1` dump and write back; the LEDGER constants for G1/G2 take the measured value printed on the gate's success line. **Docs do not restate counts that will rot**, only the rules.
+- **One history, one home for ledgers and implementation status**: record-type content lives only at its single home (batch implementation history / corpus provenance / night-batch receipts / the debt ledger each have theirs); other faces — including the human-read README family — keep pointer sentences only. Home table and moving procedure: [`WRITING-FOR-AGENTS.md`](./WRITING-FOR-AGENTS.md) §6.
+- **Tool error-code ledger** (measured failures + full coverage list + the `PLAYTEST_VERIFIED_TIER` count snapshot) lives in [`doc/tool-error-codes.md`](./doc/tool-error-codes.md) (merged out of the README family / `mcp-server/README.md` on 2026-10-11); both READMEs keep a single row in their end-of-file pointer table.
 - **Anything new outside the ledger is red; a ledger entry that stops reproducing is also red** (drain check — G1/G3/G4 all implement bidirectional reconciliation). Debt lists are **emptied, not deleted**: leaving an empty array is zero tolerance, and a recurrence then rings loudly.
 - Gates **never delete files**. Leftovers under `data/` (`db.sqlite.old` / `tmp-*`) are only pinned into `DEBT_RESIDUE` and reported on a delete list; deleting belongs to the data owner.
 - Every gate clause must **be able to go red from a named poisoning** (the poisons are registered one by one inside `mcp-server/test-scripts.mjs`).
@@ -348,7 +356,7 @@ cd mcp-server
 npm ci
 npm run build
 npm run build:yarn-sqlite
-set MC_SKILL_DATA=<repo>/data
+export MC_SKILL_DATA=<repo>/data
 npm test
 npm run audit:data
 npm run smoke:release   # optional
@@ -372,18 +380,118 @@ docs(fabric/1.21.1): 补充 mixin 反模式
 
 ---
 
+## Maintenance night-batch protocol (tier 1)
+
+This section confines "unattended batch maintenance" to a revocable, sampleable shape: **one task sheet = one authorization**, changes land only on a dedicated local maintenance branch, never pushed, never merged to main, and a human reviews them the next morning before deciding their fate. The carve-out to the commit prohibition lives in the root [`AGENTS.md`](./AGENTS.md) "人在环例外：维护面夜批（阶 1）"; this section is the protocol only — one-off decisions do not belong here.
+
+### Origin and positioning
+
+- Method source: poteto's (Lauren Tan) live stream on agent automation workflows (Bilibili repost `BV1q9He6SEyX`, 66m46s; the local full transcript and frame samples are scratch — not committed, path not fixed; the repost is **second-hand**, not the original upload), plus the relay and gating shape of Matt Pocock's sandcastle (shallow-cloned and read directly, scratch).
+- Positioning: the **smallest usable rung** of the trust ladder, not an unattended pipeline. The trade-off order is "let the environment (gates + narrow admission + sampling) carry the risk first, then talk about automation", not the other way round.
+
+### Tier definition (only tier 1 is enabled)
+
+| Tier | Shape | Status |
+| --- | --- | --- |
+| 0 | Interactive maintenance: a human nod at every step (the current normal) | current |
+| 1 | **Night batch**: dedicated local branch + one commit per piece + morning sampling (this section) | **enabled by this protocol** |
+| 2 | Auto-merge to main when all gates are green | **not enabled**; entry condition = several consecutive tier-1 batches with zero reverts, ruled in a later batch |
+| 3 | Full auto-development (dark-factory shape) | **not planned**: this repo lacks the verification quality and revert economics for it |
+
+### Admission (narrow) and reverse list
+
+Only three change surfaces are admitted:
+
+1. repairs and builds of gates / fixtures / scripts (test files included);
+2. root docs and discipline wording;
+3. mcp-server internal docs and ledgers.
+
+**Reverse list (never through night batches)**: deletions; release artifacts (jars / uploads / version bumps); platform rule trees and the `data/**` corpus; API facts and version verdicts (names, signatures, constants, mappings); dependency and scaffold pins; CI and secrets; **`mcp-server/src/**` (product code goes through the interactive path)**.
+
+**One-way doors must convert**: every morning revert (see "Morning sampling protocol") must on the spot produce a new gate or a narrowed admission clause, written into the next task sheet — a revert is never wasted; the same failure class must not recur.
+
+### Single-batch workflow
+
+1. **Opening gate (fail-closed)**: a non-empty `git status --porcelain` means no start (someone else's half-done tree is their scene, not dirty data). Branch `maint/night-batch-<date>` is cut from the main HEAD; record the cut sha + timestamp (the entry anchor).
+2. Per piece: declare (piece id / admission class / change surface / green-evidence command) → execute → run the piece's green evidence and step 8 (`cd mcp-server && node test-scripts.mjs`) → **one commit per piece** (the message carries the piece id and admission class) → write one receipt line.
+3. Stop on out-of-admission: if execution reveals the piece exceeds its declared admission, stop immediately, record it as "not done · out of admission" in the receipt, and do not push through.
+4. **Closing anchor check and receipt commit**: verify main HEAD == the branch cut point (with timestamp); displacement means the batch is **re-anchored and re-cut** from the new HEAD, same rule as the root `AGENTS.md` "entry pin / exit lease". Then append this batch's receipt to `NIGHT_BATCH.md` and add the batch-level "receipt commit" on the maintenance branch.
+
+### Night-batch receipt format
+
+**Fixed home**: `NIGHT_BATCH.md` at the repo root (rolling append, newest first). At the end of a batch, append its receipt there and add a **batch-level "receipt commit"** on the maintenance branch (independent of "one commit per piece"); it lands on main with the acceptance merge, so any collaborator sees the queue state after cloning.
+
+Receipt header (one line per batch):
+
+```
+batch <id> | branch maint/night-batch-<date> | base <cut sha> | main-head-at-close <sha> (==base ?) | <timestamp> | pieces n/m done
+```
+
+Per piece, one line:
+
+```
+<piece id> | admission: <one of the three classes> | commit <sha> | evidence: <command> => exit <code>, key figures <...> | not done: <none/reason> | sampling point: <the one place a human should look>
+```
+
+### Buffer-queue discipline
+
+- **The receipt is the queue's only carrier**: no separate ledger, no scattered temp files.
+- An unfinished piece goes into the receipt's "not done" column with a reason and does not enter the next batch's queue; to carry it over it must pass admission again.
+- Restock from: the previous receipt + a same-day pass over the "不做/未跑" field of `mcp-server/CHANGELOG.md`, filtered by admission.
+
+### Morning sampling protocol
+
+Sampling is **sampling**, not re-reading every piece: look at the receipt's "sampling point" column and the actual output of the green-evidence command.
+
+Three questions:
+
+1. Do I accept these changes (is the direction right)?
+2. Is the green evidence real (do the command, exit code, and key figures line up)?
+3. Should this debt be paid now (is it worth it)?
+
+Four choices (per piece):
+
+- **Accept and merge**: land it under the normal commit discipline;
+- **Revert the piece**: drop that commit and record why;
+- **Add a gate**: turn the failure shape the piece exposed into a gate that can go red (preferred — the converted form of a revert);
+- **Narrow admission**: remove the piece's class from admission, or add a condition.
+
+The verdict is expressed by the merge action (**accept = merge; revert = drop that piece's commit**); verdicts requiring conversion or narrowing go into the next task sheet per "One-way doors must convert".
+
+### Task-sheet template (to initiate)
+
+```
+[Night-batch task sheet · <date>]
+Authorization: this batch may run the following pieces on the dedicated local
+  branch maint/night-batch-<date>; one commit per piece; never push, never
+  merge to main, never touch deletions or release artifacts.
+Queue:
+  piece <id>: <one-line goal>
+    admission: <gates/fixtures/scripts | root docs | mcp-server internal docs> (stop if out)
+    change surface: <expected file list>
+    green evidence: <command + expected exit code / key figures>
+Receipt: fixed home NIGHT_BATCH.md (rolling, in-repo), format per "Night-batch receipt format" in this file
+Hard boundaries: as in "Single-batch workflow"; opening gate = clean work tree.
+```
+
+### Hard boundaries
+
+Never push, never merge to main, never touch deletions or release artifacts, never accept the EULA on the user's behalf, never touch a real game instance; one batch's authorization is valid only for that batch's task sheet.
+
+---
+
 ## Unscheduled list 
 
 This table registers leftover items that are **found, recorded, not owed to anyone, but still waiting for a decision or a slot** — it is **not a TODO list**:
 
-- The `现状` column only answers "what was measured this round (denominator + rule + as-of)"; when something cannot be measured it says `未复核` outright — it is **not** a claim that the item is fixed, and it is **not** an assertion that "upstream / this repo has none".
+- The `现状` column only answers "what was measured this round (denominator + rule)"; when something cannot be measured it says `未复核` outright — it is **not** a claim that the item is fixed, and it is **not** an assertion that "upstream / this repo has none".
 - The `需要谁拍板` column names the owner: rows marked 「用户」 must not be done by the maintenance side; rows marked 「排期」 have **no gate protecting them** until someone writes a criterion, so the next person will redo the work anyway.
 - Division of labour with the ledger: `temp/ralph-20260922/PLAN-STATE-r2.md` (per-round R rows) records "what happened"; this table records "who still owes a decision". Ledger history rows are never revised, so this table is the **only current reading** of the state.
-- The relationship with `openspec/` is named in one line in the Chinese table: the `openspec/changes|specs|archive` directories **exist on disk**, while the root `.gitignore:76` says `openspec/` ⇒ zero files in that tree are under management, yet the root `AGENTS.md:410` lists `openspec/**` as a managed surface; that mismatch is one of the registered items.
+- The relationship with `openspec/` is named in one line in the Chinese table: the `openspec/changes|specs|archive` directories **exist on disk**, while the root `.gitignore:76` says `openspec/` ⇒ zero files in that tree are under management, yet `REPORT-FORMAT.md:19` lists `openspec/**` as a managed surface; that mismatch is one of the registered items.
 
-**Rules for new entries**: keep incrementing `L<n>`, one entry per line, and `现状` must carry a denominator + rule + as-of, or say `未复核` explicitly. **Never** hand over the previous round's status verbatim — that is what lets "a wrong premise survive many rounds" (see `temp/ralph-20260922/round-22-final-sweep.md` §6, item 1).
+**Rules for new entries**: keep incrementing `L<n>`, one entry per line, and `现状` must carry a denominator + rule, or say `未复核` explicitly. **Never** hand over the previous round's status verbatim — that is what lets "a wrong premise survive many rounds" (see `temp/ralph-20260922/round-22-final-sweep.md` §6, item 1).
 
-> **This table is deliberately not duplicated here.** Its 124 rows are ~297 KB in the Chinese file, and their shape is adjudicated by `mcp-server/scripts/assert-backlog-table-shape.mjs` against `CONTRIBUTING.md`. A second English copy of 297 KB would be guaranteed to drift, and would not be checked by any gate.
+> **This table is deliberately not duplicated here.** Its 124 rows are ~484 KB in the Chinese file, and their shape is adjudicated by `mcp-server/scripts/assert-backlog-table-shape.mjs` against `CONTRIBUTING.md`. A second English copy of 484 KB would be guaranteed to drift, and would not be checked by any gate.
 > ⇒ **Read the rows in [`CONTRIBUTING_LIST.md` §未排期清单](./CONTRIBUTING_LIST.md)**. That section is the single current source; this one states only the semantics and the entry rules.
 
 ---

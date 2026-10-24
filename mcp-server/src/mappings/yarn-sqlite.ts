@@ -1242,6 +1242,7 @@ export function convertYarnMember(
   from: MappingLayer,
   to: MappingLayer,
   memberName: string,
+  prefer?: MappingDbPreference | null,
 ): {
   found: boolean;
   converted: string | null;
@@ -1252,7 +1253,7 @@ export function convertYarnMember(
   /** L77 ①：classes.official 同条件真池条数 */
   candidatesTotal?: number;
 } {
-  const dbPath = resolveMappingDbPath(version);
+  const dbPath = resolveMappingDbPath(version, prefer);
   if (!dbPath) {
     return {
       found: false,
@@ -1266,7 +1267,7 @@ export function convertYarnMember(
   }
 
   if (from === "mojang" || from === "obfuscated") {
-    const db = getYarnDb(version);
+    const db = getYarnDb(version, prefer);
     if (db) {
       const officialHits = db
         .prepare("SELECT named, intermediary, official FROM classes WHERE official = ? ORDER BY named LIMIT 2")
@@ -1290,7 +1291,7 @@ export function convertYarnMember(
   }
 
   // A4d：同上——Linkie 扩展名已 early-return，此处必在支持面。
-  const row = lookupYarnClass(version, memberName, (from === "parchment" ? "mcp" : from) as LookupLayer);
+  const row = lookupYarnClass(version, memberName, (from === "parchment" ? "mcp" : from) as LookupLayer, prefer);
   if (!row) {
     return {
       found: false,
@@ -1308,7 +1309,7 @@ export function convertYarnMember(
   // yarn-tiny 库的 named 列是 Yarn 名：跨层到 mcp/parchment 若返回 yarn 名即假成功，拒绝。
   // F131：from 侧同理——lookupYarnClass 对 mcp/parchment 输入会回落到 named 列，
   // 命中即把 Yarn 名当 MCP/Parchment 名用，故两侧一律拒绝（成员级 MCP 走 CSV/searge，不经此路）。
-  const era = getMappingEra(version);
+  const era = getMappingEra(version, prefer);
   const mcpLayerSide = to === "mcp" || to === "parchment" ? "to" : from === "mcp" || from === "parchment" ? "from" : null;
   if (era === "yarn-tiny" && mcpLayerSide) {
     const layer = mcpLayerSide === "to" ? to : from;
@@ -1379,12 +1380,14 @@ export function lookupByObfuscated(
   token: string,
   kind: "method" | "field",
 ): LookupByObfuscatedResult {
-  const era = getMappingEra(version);
-  const isSrg = kind === "method" ? /^func_\d+_[a-zA-Z]+$/.test(token) : /^field_\d+_[a-zA-Z]+$/.test(token);
+  const isSrg = kind === "method" ? /^(?:func|m)_\d+_[a-zA-Z0-9]*_?$/.test(token) : /^(?:field|f)_\d+_[a-zA-Z0-9]*_?$/.test(token);
+  // SRG token 来自 Forge 库 ⇒ era 也按 forge 判：1.16.5–1.20.4 同时有 fabric 与 forge 库，
+  // 不传 prefer 会取到 fabric 的 yarn-tiny 标签，与本函数下面的 forge 反查结果自相矛盾。
+  const era = getMappingEra(version, isSrg ? "forge" : null);
 
   // SRG → Forge CSV searge 表全局反查
   if (isSrg) {
-    const csvDb = getCsvDb(version);
+    const csvDb = getCsvDb(version, "forge");
     if (csvDb) {
       const table = kind === "method" ? "searge_methods" : "searge_fields";
       try {

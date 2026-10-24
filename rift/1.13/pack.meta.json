@@ -1,0 +1,47 @@
+{
+  "status": "ready",
+  "pack-status": "ready",
+  "platform": "rift",
+  "minecraftVersion": "1.13",
+  "scaffold": {
+    "mode": "reference",
+    "gradle": "4.9",
+    "provenance": {
+      "text": "house",
+      "build": "2026-10-23 真构建：JDK 8（Temurin 8u504，G 盘授权根）+ Gradle 4.9 + DimensionalDevelopment FG fork 70d441a286 → `gradle build` **BUILD SUCCESSFUL in 1m 32s**（15 actionable tasks 全 executed，含 accessTransform / sourceMainJava / retromapReplacedMain / sourceJar / build）。首跑自动下 MC 1.13 与 lwjgl 3.1.6 等（launchermeta.mojang.com / piston-data / libraries.minecraft.net 实际都可达；此前判「不可达」是根路径 404 的误读）。"
+    },
+    "buildVerified": true,
+    "runtimeProbe": {
+      "verified": true,
+      "at": "2026-10-23",
+      "note": "**两个环境结论相反**，别只看一个就下判断",
+      "envA_realClient": {
+        "what": "真实 1.13 client jar（**notch 名**）+ launchwrapper 手拼启动 → **listener 被回调**",
+        "evidence": "run.log: `Loaded mod 'qaprobe'` → `[QA] registerBlocks` → `[QA] afterVanillaBootstrap`",
+        "crashPoint": "之后崩在 `lwjgl.dll`（缺 natives），在 listener 之后",
+        "location": "F:/mc-skill-playtest/rift-1.13/run.log（维护机路径不入库）"
+      },
+      "envB_gradleRunClient": {
+        "what": "Gradle `runClient`（**deobf dev 环境，MCP 名**）→ 客户端起得来，但 **listener 不派发**",
+        "evidence": "`Loaded mod 'qaprobe'` 在；`[QA]` **0 命中**；8 条 `InvalidMixinException: Super class 'MixinEnumConnectionState' ... was not found in the hierarchy of target class 'net/minecraft/network/EnumConnectionState$2'`；客户端本体正常（LWJGL 3.1.6 / textures-atlas 1024x512 / OpenAL / Narrator 全绿）",
+        "rootCause": "Rift 的 hook mixin target 是 **notch 短名**（bcj/cfl/…），FG 的 runClient 跑在 **deobf（MCP 名）** 环境 ⇒ target 挂不上。**这是环境问题，不是版本问题**",
+        "location": "G:/mc-skill-playtest/rift-1.13-gradle/run.log"
+      },
+      "notCovered": [
+        "进世界 / 主菜单交互（env A 崩在 natives；env B 进了主菜单但 listener 不派发）",
+        "ClientTickable#clientTick 的每 tick 回调（两个环境都未到 tick）",
+        "1.13.2 的对照复跑（该档既有记录：21 个 hook mixin target not found）"
+      ]
+    },
+    "gaps": [
+      "**用 Gradle runClient 验证 Rift 会得到假否定**：dev 环境是 deobf 的，而 Rift 的 mixin 目标是 notch 名。要验 listener 必须用真实 client jar（notch 名），见 runtimeProbe.envA。",
+      "MC 侧（net.minecraft.*）名字**本档不提供**：1.13 的映射面与 1.13.2 不同，桥所用 43 个名字是按 forge 1.13.2 件核的，不能下移到 1.13。见 knowledge/common/bridge-api.md。",
+      "libs/ 需用户自备非 dev jar（rift-1.0.4-106.jar，140 331 B / sha256 D6A60EBC…）：jar 不入库。",
+      "mappings 用 snapshot_20180921：上游只发 -1.13 后缀，本档直接命中；1.13.2 档才需要手工丢 zip。",
+      "真机探针只证明「listener 会被调用」，不覆盖任何具体 listener 的业务语义。"
+    ]
+  },
+  "siblings": {
+    "1.13.2": "社区分支实验档（件同为 1.13 件，跨版本不保证）"
+  }
+}

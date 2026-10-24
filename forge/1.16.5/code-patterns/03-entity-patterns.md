@@ -18,7 +18,7 @@ public static final RegistryObject<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPE
 // 实体类
 public class MyEntity extends CreatureEntity {
     private static final DataParameter<Integer> DATA_HEALTH =
-        EntityDataManager.defineId(MyEntity.class, DataSerializers.VARINT); // ❌ createKey = MCP 层名（official: defineId，2026-10-05 构件实证）
+        EntityDataManager.defineId(MyEntity.class, DataSerializers.VARINT); // ❌ createKey = MCP 层名（official: defineId，构件实证）
 
     protected MyEntity(EntityType<? extends MyEntity> type, World world) {
         super(type, world);
@@ -41,7 +41,7 @@ public class MyEntity extends CreatureEntity {
     }
 
     @Override
-    protected void defineSynchedData() { // ❌ registerData = MCP 层名（official: Entity#defineSynchedData，2026-10-05 构件实证）
+    protected void defineSynchedData() { // ❌ registerData = MCP 层名（official: Entity#defineSynchedData，构件实证）
         super.defineSynchedData();
         this.entityData.register(DATA_HEALTH, this.getMaxHealth());
     }
@@ -61,7 +61,7 @@ public class MyProjectile extends ProjectileEntity {
     @Override
     protected void onHit(RayTraceResult result) { // ❌ onImpact = MCP 层名（official: ProjectileEntity#onHit，abstract，无 super 可调）
         if (!this.level.isClientSide) {
-            // official 构件实证（javap @1.16.5 official，2026-10-05）：World#globalLevelEvent(int, BlockPos, int) /
+            // official 构件实证（javap @1.16.5 official）：World#globalLevelEvent(int, BlockPos, int) /
             // Entity#blockPosition() / Block.getId(BlockState) / defaultBlockState()；❌ playEvent/getPosition/getStateId/getDefaultState/world 均为 MCP 名
             this.level.globalLevelEvent(2001, this.blockPosition(), Block.getId(Blocks.AIR.defaultBlockState()));
             this.remove();
@@ -81,10 +81,10 @@ public class ClientSetup {
     }
 }
 
-public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityModel<MyEntity>> {
+public class MyEntityRenderer extends LivingRenderer<MyEntity, MyEntityModel<MyEntity>> {
     public MyEntityRenderer(EntityRendererManager manager) {
         super(manager, new MyEntityModel<>(), 0.5f);
-        this.addLayer(new HumanoidArmorLayer<>(this,
+        this.addLayer(new BipedArmorLayer<>(this,
             new MyEntityModel<>(0.5f),
             new MyEntityModel<>(1.0f)));
     }
@@ -103,14 +103,16 @@ public static final DeferredRegister<Attribute> ATTRIBUTES =
     DeferredRegister.create(ForgeRegistries.ATTRIBUTES, MOD_ID);
 
 public static final RegistryObject<Attribute> EXTRA_HEALTH = ATTRIBUTES.register("extra_health",
-    () -> (new RangedAttribute("attribute.modid.extra_health", 0.0, 0.0, 1000.0)).setShouldWatch(true)
+    () -> new RangedAttribute("attribute.modid.extra_health", 0.0, 0.0, 1000.0)   // 1.16.5 实测：无 setShouldWatch/setSyncable
 );
 
 // 在 mod 构造函数中
 ATTRIBUTES.register(modEventBus);
 
 // 实体中应用
-this.getAttribute(EXTRA_HEALTH.get()).ifPresent(attr ->
-    this.getAttributeManager().registerAttribute(attr)
-);
+// 实体中注册：1.16.5 实测（构件 javap）—— createAttributes() 返回 AttributeModifierMap.MutableAttribute；
+//   不存在 getAttributeManager()/registerAttribute()
+public static AttributeModifierMap.MutableAttribute createAttributes() {
+    return MonsterEntity.createMonsterAttributes().add(EXTRA_HEALTH.get());
+}
 ```

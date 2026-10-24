@@ -3,10 +3,12 @@
 ## 核心概念
 
 ### DeferredRegister
-: NeoForge 1.18+ 推荐的注册方式。延迟注册到 `RegistryEvent`，避免在 mod 构造函数执行前引用未注册的内容。
+: NeoForge 1.18+ 推荐的注册方式。延迟注册到 `RegisterEvent`（注册表创建用 `NewRegistryEvent`），避免在 mod 构造函数执行前引用未注册的内容。
+  （`RegistryEvent` 是 **Forge** 的类名，NeoForge 构件里查无 —— 见本目录 `porting/01-api-cross-loader.md`。）
 
-### RegistryObject / DeferredHolder
+### DeferredHolder
 : 持有注册表条目的懒引用。`.get()` 在注册完成后才返回实际对象，可在 lambda 内部安全使用。
+  （NeoForge 真名是 `DeferredHolder`；`RegistryObject` 是 **Forge** 侧的名字，NeoForge 构件里查无。）
 
 ### Mixin
 : SpongePowered Mixin 框架，通过字节码注入修改 Minecraft / NeoForge 类的行为。需在 `neoforge.mods.toml` 中声明。
@@ -44,11 +46,11 @@
 : NeoForge 官方 Gradle 插件之一，插件 id `net.neoforged.moddev`，DSL 入口 `neoForge { version = project.neo_version }` + `parchment { }` + `runs { }`。本仓 9 份 `neoforge/<ver>/scaffold/build.gradle` 用它（`1.20.4` 钉 `2.0.143`，其余 8 份钉 `2.0.144`）。
 
 ### NeoGradle
-: 官方 Mod Generator 对同版另提供的另一套插件，插件 id `net.neoforged.gradle.userdev`（maven.neoforged.net 最新 `7.1.38`，2026-09-11 实测）。DSL 与 MDG 不同名，两套不能同工程混上。
+: 官方 Mod Generator 对同版另提供的另一套插件，插件 id `net.neoforged.gradle.userdev`（maven.neoforged.net 最新 `7.1.38`，实测）。DSL 与 MDG 不同名，两套不能同工程混上。
 : 注意：裸 `net.neoforged.gradle` 是 **旧 Forge 时代**的 NeoGradle，插件门户上最新只到 `6.0.21`；`net.minecraftforge.gradle` 则是 ForgeGradle，只属于 Forge 档。
 
 ### Foojay Toolchains
-: Gradle 插件，通过 `org.gradle.toolchains.foojay-resolver-convention` 自动下载正确的 Java JDK。本仓 8 份 `neoforge/<ver>/scaffold/settings.gradle` 钉 `1.0.0`（`26.1` 档 scaffold 只有 `README.md` / `build.gradle` / `src`，没有 settings.gradle）。
+: Gradle 插件，通过 `org.gradle.toolchains.foojay-resolver-convention` 自动下载正确的 Java JDK。本仓 9 份 `neoforge/<ver>/scaffold/settings.gradle` 均钉 `1.0.0`。
 
 ### userdev
 : NeoGradle 的特殊分类器 artifact，包含开发环境所需的 MCP 配置和反编译工具。
@@ -63,8 +65,9 @@
 ### FMLClientSetupEvent
 : 客户端专用初始化，在客户端物理端启动时触发。
 
-### AttachCapabilitiesEvent
-: 在实体 / 方块实体上附加 Capability Provider 的事件。
+### RegisterCapabilitiesEvent
+: 注册能力（Capability）的入口。NeoForge 的能力面在 `net.neoforged.neoforge.capabilities` 下。
+  （`AttachCapabilitiesEvent` 是 **Forge** 的类名，NeoForge 构件里查无 —— 见本目录 `porting/01-api-cross-loader.md`。）
 
 ### RegisterEvent
 : 每个注册表触发一次的通知事件。`DeferredRegister` 内部封装了对 `RegisterEvent` 的订阅。
