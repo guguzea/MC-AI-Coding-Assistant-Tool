@@ -18,7 +18,7 @@ npm install mc-ai-coding-assistant-tool --data
 
 ### 包里有什么、什么要走 Release
 
-npm 包约 **11.5 MB**（解压 149 MB），内容分两类：
+npm 包约 **12 MB**（解压约 **157 MB**），内容分两类：
 
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
@@ -40,9 +40,13 @@ npm 包约 **11.5 MB**（解压 149 MB），内容分两类：
 ### 安装后校验
 
 ```bash
-npx mc-skill --version
-npx mc-skill diagnose_data_paths   # 列出各平台数据目录状态
+./node_modules/.bin/mc-skill --version
+./node_modules/.bin/mc-skill diagnose_data_paths   # 列出各平台数据目录状态
 ```
+
+> 为什么不用 `npx mc-skill`：npm 包名是 `mc-ai-coding-assistant-tool`，`mc-skill` 只是它声明的 bin 名
+> （`package.json` 的 `bin` 字段），仓库里没有同名包 —— `npx mc-skill` 会去 registry 找而落空。
+> 克隆形态见下一节。
 
 ### 仓库检出形态（与 npm 形态不同）
 
@@ -145,7 +149,7 @@ VS Code 项目级配置顶层键是 `servers`（不是 `mcpServers`）。Continu
 | `MC_SKILL_UPDATE_REMOTE` | 强制 git remote 名；空则扫描匹配 URL | `origin` |
 | `MC_SKILL_UPDATE_CACHE_TTL_SEC` | `get_server_status` updateHint 缓存 TTL | `3600` |
 | `MC_SKILL_CACHE` | 反编译/MDK/loader-jar 缓存根。MCP（`resolveCacheRoot`）与脚本都读此变量。不设则分家：MCP 默认 APPDATA/`~/.config/mc-skill-cache`，脚本默认 `os.tmpdir()/mc-skill-cache`。请设成同一路径。 | `%APPDATA%/mc-skill-cache` |
-| `MC_SKILL_SKIP_DOWNLOAD` | `1` 时反编译工具跳过一切下载并诚实失败。**须显式设成逐字 `1`** 才生效（实现 = `src/decompile/java/java-process.ts:168` 的 `=== "1"` 严格比较；不设、或设 `true`/`yes` 一律不生效）。**供 CI/离线环境显式设置；本仓 `.github/workflows/*` 目前未设**（实测 `grep -rn MC_SKILL_SKIP_DOWNLOAD .github` = 0 命中）⇒ 属用户 CI 面，见仓库根 `CONTRIBUTING_LIST.md` 未排期清单 `L23` | 未设（默认按需下载） |
+| `MC_SKILL_SKIP_DOWNLOAD` | `1` 时反编译工具跳过一切下载并诚实失败。**须显式设成逐字 `1`** 才生效（实现 = `src/decompile/java/java-process.ts:168` 的 `=== "1"` 严格比较；不设、或设 `true`/`yes` 一律不生效）。**供 CI/离线环境显式设置；本仓 `.github/workflows/` 四支工作流均已设该变量**（`mcp-server-ci.yml` / `release-mcp-server.yml` / `opencode.yml` / `wrapper-upstream-check.yml`，job 级 env `MC_SKILL_SKIP_DOWNLOAD: "1"`）。覆盖范围只有 `get_minecraft_source` / `decompile_mod_jar`；`download_official_mdk` 不读它 | 未设（默认按需下载） |
 | `MC_SKILL_UPDATE_DOWNLOAD_TIMEOUT_MS` | data zip 下载超时 | `600000` |
 | `MC_SKILL_GITHUB_TIMEOUT_MS` | Release API 超时 | `25000` |
 | `MC_SKILL_GITHUB_API_BASE` | GitHub API 根（可改镜像） | `https://api.github.com` |
@@ -188,7 +192,7 @@ npx @modelcontextprotocol/inspector node dist/index.js
 | 游玩自测 | `generate_playtest_driver`（三种 `driverMode`；默认 `external_bridge` 骨架 —— 目标落在 `BRIDGE_MOD_TARGETS`（`forge 1.7.10–1.12.2` + `rift 1.13.2` + `modloader 1.6.4`）时**附赠自建最小桥模板** `playtest/bridge/**`，线协议逐键对齐 BlackBoxPro，**动作 10 个**（覆盖 `playtest_bridge await` 全部 5 个 condition）；**rift = 真模板（逐名有 1.13.2 MCP 快照出处）；modloader 1.6.4 = 骨架（仅 `setInGameHook` 有出处，`Mc` 内部类 10 动作 + `isInWorld` 全 `TODO(未核实)` + fail-closed）**；**不可用动作按档 fail-closed**（1.7.10 聊天、1.9.4–1.12.2 `use_item`、rift 聊天+`use_item`）；`platform` 枚举现与 `PLAYTEST_PLATFORMS` 同集 = forge/neoforge/fabric/quilt/liteloader/rift/modloader）、`inspect_playtest_evidence`（三态证据）、`playtest_bridge`（`127.0.0.1:38081`，`status`/`execute`/`await`，超时映射 `PLAYTEST_TIMEOUT`）、`playtest_intent`（意图邮箱 `read`/`write`；写侧六段校验与 `nextSteps` 回灌） |
 | Forge 文档 | `list_forge_versions`、`search_forge_docs`、`get_forge_doc_*` |
 | Fabric 文档 | `list_fabric_versions`、`search_fabric_docs`、`get_fabric_doc_*` |
-| NeoForge 文档 | `list_neoforge_versions`、`search_neoforge_docs`、`get_neoforge_doc_*`（默认 **26.1**；请求 26.2 可 fallback 到 26.1，不克隆假树；`1.20.1` 可回退 Forge） |
+| NeoForge 文档 | `list_neoforge_versions`、`search_neoforge_docs`、`get_neoforge_doc_*`（默认 **26.1**；请求 26.2 / 26.3 会回落并有 warning，不克隆假树；这两版的规则树在 `neoforge/26.2` / `neoforge/26.3`，走 `activate_platform_pack`；`1.20.1` 可回退 Forge） |
 | 跨平台文档 | `list_doc_versions`、`search_docs`、`get_doc_*` |
 | 社区 | `list_community_sources`、`search_community_docs`、`get_community_doc_*`（索引实测 110 条（authored 95/links 11/permitted 4，带 generatedAt）；含 48 篇 `lib-*` 库集成短文；规则见仓库根 `community_knowledge/AGENT_USAGE.md`） |
 | 移植 / 数据 | `analyze_porting_path`、`port_project`、`diagnose_data_paths` |
@@ -412,7 +416,7 @@ Forge 官方文档：先 `list_forge_versions`，再 `search_forge_docs --versio
 - **用户 ingest**：只写 `$MC_SKILL_CACHE/loader-api-summaries/`，**不入库、不共享给他人**。
 - **查询顺序**：官方先，本地 overlay 后，同 key 本地覆盖官方。
 - LiteLoader / Rift / ModLoader **不是内置全集**；未 ingest 时 `PLATFORM_SKIPPED`。Bedrock 与 Forge 1.7.10–1.11.2 无 Java ingest。空 sidecar 模板见 `mcp-server/data/loader-api-summaries/sidecar-templates/`。手摘极小摘要（如 `1.12.2-liteloader` 6 类、`1.13.2-rift` 8 类、`1.6.4-modloader` 2 类）**不是**完整 loader javadoc。
-- **Fabric loader 摘要**：以 `search_loader_api mode=list` 为准。`1.14.4` / `1.16.5` / `1.17.1` / `1.18.2` / `1.19.4` / `1.20.1` / `1.20.4` / `1.21.1` / `1.21.3` / `1.21.4` / `1.21.8` / `1.21.10` / `1.21.11` / `26.1.2` 均已入库。`skipped-ingest.json` 的 `mavenNotIndexed` 现为空；不要再把这些档写成 `LOADER_API_NOT_INDEXED`。
+- **Fabric loader 摘要**：以 `search_loader_api mode=list` 为准。`1.14.4` / `1.16.5` / `1.17.1` / `1.18.2` / `1.19.4` / `1.20.1` / `1.20.4` / `1.21.1` / `1.21.3` / `1.21.4` / `1.21.8` / `1.21.10` / `1.21.11` / `26.1.2` / `26.2`（仅 fabric-api）均已入库。`skipped-ingest.json` 的 `mavenNotIndexed` 现为空；不要再把这些档写成 `LOADER_API_NOT_INDEXED`。
 - **静态字段名不在摘要能力范围内**：`query_loader_api` / `search_loader_api` 的摘要只收**类 + 方法签名**，`fields` 恒为 0。实测 `mcp-server/data/loader-api-summaries/1.18.2-forge.json`（node 直接读该 json 累加）：`classCount` 988（`classes` 实数 988）、methods 4950、**fields 0**、`fqcnIndex` 617 条，且 `ForgeRegistries` 在 `classes` 与 `fqcnIndex` 里**都没有条目**——所以加载器/模组 API 的**字段名**（例：`ForgeRegistries.ENTITIES` vs `ENTITY_TYPES`）即便类已入库也核不到。字段名按**四档出处**落笔，四档不得混称（口径真值 = 根 `AGENTS.md`「工具边界」里那条「静态字段名不在 `query_loader_api` 能力内」，两处必须同步改）：**① 语料逐字**（本仓 `data/**` 上游正文可复核）——**仍然只有** `BLOCKS` / `ITEMS`（`data/forge_1.18.2/forge-docs/1.18.2/processed/concepts_registries.md:24,96`、1.19.4 同名页 `:24,106`）；**①b 官方构件逐字**（新增档；自备 jar 可复核、构件不入库）：1.18.2 的 `ENTITIES` / `BLOCK_ENTITIES` / `SOUND_EVENTS` / `PARTICLE_TYPES` / `CONTAINERS` / `PAINTING_TYPES` / `FLUIDS` 由官方 1.18.2-40.1.80 源码（157 行）＋ 1.18.2-40.3.12 universal jar `javap -p`（41 行 / 注册表字段 32 个）两 build 两机制互证；**② 处方-only**（只有本档 rules/skills 自撰、无外部出处）：forge/1.18.2 面**现已清空**；**③ 外部-only**（仓内不可复核）：`ENTITY_TYPES`@1.19.4 —— **1.19.4 侧字段名与 1.20.x 的 `MENU_TYPES` 本次未取证，禁止拿 ①b 外推**；**④ 证伪（不是未核实）**：`FLUIDTYPES` 与 `FLUID_TYPES`@1.18.2 —— 1.18.2 没有流体类型注册表，流体走 `FLUIDS`（`FluidType` + `FLUID_TYPES` 自 1.19 才有），修法是删/改表行、**不是**改名成 `FLUID_TYPES`。复核入口两条（需自备 jar + JDK 17+，只读不写库）：`unzip -p <forge-1.18.2-40.1.80-sources.jar> net/minecraftforge/registries/ForgeRegistries.java` ＋ `javap -p -classpath <forge-1.18.2-40.3.12-universal.jar> net.minecraftforge.registries.ForgeRegistries`。⚠️ **禁止把本仓规则行当外部出处（那是循环引证）**：`forge/1.18.2/.cursor/rules/01-registry.mdc:27`、`forge/1.19.4/.cursor/rules/01-registry.mdc:27` 属**处方实况**（也正是裁定自己改过的行），只说明「现状长什么样」。四档都给不出的名字留 `// TODO(未核实)`，禁止凭训练记忆补。
 
 - **库模组构件快照 `mcp-server/data/lib-manifests/all.json`（边界口径）**：本节此前只覆盖 `loader-api-summaries`，**构件快照没有任何边界说明**，本条补上。

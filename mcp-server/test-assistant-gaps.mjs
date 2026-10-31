@@ -1642,11 +1642,20 @@ description: |
   const fabTrees = treeVersions("fabric");
   const fabCorpus = corpusVersions("fabric");
   assert.equal(Number(fabRuleN), fabTrees.length, `fabric 规则树档数自称 ${fabRuleN}，磁盘 ${fabTrees.length}`);
-  assert.deepEqual(fabCited, fabTrees, "fabric 建档面点名的版本集 ≠ 磁盘规则树集");
-  assert.deepEqual(fabCorpus, fabTrees, "fabric 建档面称「三者完全一致」，磁盘上语料集已不等于规则树集");
+  assert.deepEqual(fabCited, fabTrees, "fabric 建档面「规则树 N 档」那行点名的版本集 ≠ 磁盘规则树集（语料专有档不要混进这行）");
+  // 2026-10-31：fabric/26.2 规则树补齐后，语料集与规则树集重新相等 —— 白名单清空。
+  // 判据保留（差额必须精确等于白名单 + 禁止反向缺料）：再出现半档时必须显式登记，不许静默。
+  const FABRIC_CORPUS_ONLY = [];
+  const fabCorpusOnly = fabCorpus.filter((v) => !fabTrees.includes(v));
+  assert.deepEqual(
+    fabCorpusOnly,
+    FABRIC_CORPUS_ONLY,
+    `fabric 语料集比规则树集多出的档必须恰好是 ${FABRIC_CORPUS_ONLY.join(",")}（实际：${fabCorpusOnly.join(",") || "无"}）`,
+  );
+  assert.deepEqual(fabTrees.filter((v) => !fabCorpus.includes(v)), [], "fabric 有规则树却缺语料");
   const { listFabricVersions, searchFabricDocs } = await import("./dist/docs-platform/fabric/index.js");
   const fabTool = JSON.parse((await listFabricVersions()).content[0].text);
-  assert.deepEqual([...fabTool.versions].sort(), fabTrees, "list_fabric_versions 与磁盘规则树不同步（登记面写的「三者一致」是假话）");
+  assert.deepEqual([...fabTool.versions].sort(), fabCorpus, "list_fabric_versions 必须等于**语料集**（含只有语料、无规则树的 26.2），不是规则树集");
   for (const v of fabTrees) {
     assert.equal(dirCount(join(repo, "fabric", v, ".cursor", "rules")), Number(fabRuleFiles), `fabric/${v} 规则条数不是建档面写的 ${fabRuleFiles}`);
   }

@@ -30,6 +30,37 @@ Knowledge bases and anti-patterns normally live in `knowledge/` under **each pla
 
 ---
 
+## Contributor licence terms
+
+This repository is **not MIT**, and **not open source**: code is distributed under the **PolyForm Noncommercial 1.0.0 plus the repository author's addendum** in [`LICENSE`](./LICENSE) (non-commercial, mandatory attribution, derivatives must stay under the same terms). That carries a requirement MIT does not have: **contributors need to grant an explicit licence**, otherwise the copyright in what you submit stays with you and this repository cannot fold it into the same licence.
+# Of course, you can also apply to become a maintainer, and you can submit your application in the discussion.
+To keep the deal even, this section also spells out **what you get**.
+
+### What you get
+
+1. **You keep your copyright.** What you submit stays yours. Everything below is a **licence**, never an assignment.
+2. **You get credited.** The Maintainer **commits** to listing you in the "Contributors" section of [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md), recording what you contributed. This is a promise, not a "we'll see" — if it is forgotten, that is the Maintainer's mistake, and you may open an issue to have it fixed.
+3. **Your own copy stays free.** The Maintainer grants you a **perpetual, worldwide, royalty-free, irrevocable** licence to use **the part you contributed** for any purpose, in any project, under any licence (commercial and closed-source included), with no attribution required and no further permission needed.
+
+### What you give
+
+When you submit a pull request, a patch, or any other code or text that lands in this repository (a "Contribution"), you agree to the following:
+
+1. **Copyright licence.** You grant the Maintainer a **perpetual, worldwide, royalty-free, irrevocable, non-exclusive** copyright licence to use, reproduce, modify, adapt and distribute your Contribution **within this repository**. Outward distribution stays governed by `LICENSE` (non-commercial, attribution, derivatives under the same terms).
+2. **Room to relicense.** If the Maintainer later changes this repository's licence, the licence above lets your Contribution be distributed under the new one — **but the new licence may not be stricter on others than the one in force when you submitted**. This clause only clears the way for an equal or more permissive change; it never locks your Contribution into stricter terms.
+3. **Patent licence.** You grant the Maintainer and the users of this repository a **perpetual, worldwide, royalty-free, irrevocable** patent licence covering the claims you are able to license in your Contribution. If you later bring a patent infringement claim against this repository, that licence terminates immediately.
+4. **You warrant** that the Contribution is **your original work**, or that you hold sufficient rights to license it as set out above; that it contains no third-party code, text or assets you have no right to license; and that if it does contain third-party material, you have **named the source and its licence** in the pull request and that licence permits distribution within this repository.
+5. **No warranty.** Your Contribution is provided "as is", without warranties or conditions of any kind, express or implied.
+
+### How it works in practice
+
+- **No CLA to sign, no signature.** Submitting is the act of acceptance (the usual inbound = outbound approach).
+- **Bug reports and suggestions are unaffected.** Error logs, a one-off snippet, and design discussion in an issue do not trigger the grant above; only content that **actually lands in the repository** counts as a Contribution.
+- **Raise concerns first.** If the organisation you represent imposes extra requirements (a CLA, a patent pool, export controls), **say so in an issue before submitting** and the Maintainer will decide whether to accept.
+- **Disagree? Then don't send code.** If you do not accept the terms above, please do not submit content — questions, bug reports and suggestions are still very welcome.
+
+---
+
 ## Adding a new platform or version
 
 ### Step 1: copy the directory template

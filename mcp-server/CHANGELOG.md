@@ -1,6 +1,54 @@
 # mcp-server changelog
 
+## Unreleased · R2 审计修复补丁（2026-10-31）
+
+### forge/1.16.5 实体示例：改完类名仍编译不过（真构件 `javac` 定位，已修）
+
+`04-entity.mdc` 上一轮把 `Mob`→`MobEntity` 改对了，但**整段仍编译不过**。用 `G:\graalvm-jdk-21` + `F:\MOD_TEST\caches\forge_gradle\` 的 mapped 构件逐条真编，定位到 4 处：
+
+- **`extends MobEntity` 不够** —— `MeleeAttackGoal` / `WaterAvoidingRandomWalkingGoal` 的构造器形参是 `CreatureEntity`（`javap` 实证），`MobEntity` 传不进去，编译期报「不兼容的类型: MyEntity 无法转换为 CreatureEntity」。改 `extends CreatureEntity`。
+- **`FloatGoal` / `LookAtPlayerGoal` / `RandomLookAroundGoal` 在 1.16.5 不存在** —— 真名分别是 `SwimGoal` / `LookAtGoal` / `LookRandomlyGoal`（1.16.5 goal 包 71 个类全量比对）。这三个名是 **1.17+** 的写法；`FloatGoal` 在 1.17.1–1.20.4 五档都真实存在，**只有 1.16.5 要改**（那 5 档 `code-patterns/03` 保持不动）。
+- **`stepHeight` 在 1.16.5 不存在** —— 真名 `maxUpStep`（1.17+ 才叫 `stepHeight`）。
+- **`DataSerializers.VARINT` / `entityData.register` 不存在** —— 1.16.5 只有 `INT`，注册方法是 `entityData.define(...)`（`javap` 实证：`EntityDataManager.define(DataParameter<T>, T)`，无 `register` 重载）。同一对错误在 **`rules/08-client-server.mdc:152,156`** 也各出现一次（SynchedEntityData 示例），一并改掉。
+
+改动落 `forge/1.16.5/.cursor/{rules/04-entity.mdc,rules/08-client-server.mdc,skills/mc-entity/SKILL.md}` + `code-patterns/03-entity-patterns.md`，再 `sync-skills.ps1 -TargetDir forge/1.16.5` 刷 7 面镜像（6 面 sha256 与源稿一致，`.pi` 为格式差异、内容已同步）。**验收**：`04-entity.mdc` 与 `mc-entity/SKILL.md` 的围栏**真编 EXIT=0**；`code-patterns/03` 的实体类段真编 EXIT=0。
+
+### paper 适用性：两类假否定（生成器 + 门同时修）
+
+- **枚举常量假否定**：`paper-api_1.12.2` 的 `EventPriority` / `PermissionDefault` 页**上游 javadoc 不列枚举常量**（只有 `getSlot`/`valueOf`/`values`），生成器据此判 `LOWEST`/`TRUE`「成员名不在本版」。同页在 1.16.5+ 都列 ⇒ 这是**语料面边界**不是成员被删。新增 `isEnumConstantPointer()`：源行是枚举常量形态 ∧ 目标页整页无任何 `public static final` 行 ⇒ 记 `member-unresolved`（原 token 落 `note` 留痕），不进「不得照用」表。
+- **范围描述指针误当成员指针**：`<file>.md:<n>` 后紧跟「之后 / 以上 / 起 / 往后」等范围词时，抽同行末尾标识符只会得到无关名字。新增判据 → `memberUnresolved`。
+- **门补真伪判据（⑩a）**：`assert-server-rules-integrity.mjs` 原判据 ⑩ 只做「重算 == json」自洽对拍，**同一份错误逻辑重算两次当然一致** ⇒ 假否定恒绿。新增：每条 `no-member` 回本版页面**按 token 搜一次**，搜到即判红。投毒自证：手工把一条 `ok` 改成 `no-member` ⇒ 门正确报「假否定（应记 ok）」并 exit 1。
+
+结果：1.12.2 的 `memberMissing` 3 → **1**（剩 `setDamageType` 是**真缺失**：26.3 有、1.12.2 无）；5 档字面 `null` 全 0；`assert-server-rules-integrity` plain + `--selftest`（15/15 畸变必红、7 例干净必绿）全绿。
+
 ## Unreleased（2026-09 全仓库审查修复轮；工作树，未发版）
+
+- **测试链自退化修护（2026-10-30，R2 审计 WP9 收口）** —— 全属「测试自己烂掉但没人发现」类，产品行为未变。
+  - **`test-cli.mjs` 的 nullish 陷阱**：`jm.result?.code ?? jm.code` 把生成器**显式**返回的 `code: null` 当 nullish 落到信封上不存在的 `jm.code` ⇒ `undefined !== null` 恒真，「1.16.5 + mapping=yarn 必须 fail-closed」这条断言从写下起就必然抛。改成 `jm.result ? jm.result.code : jm.code`（显式 null 与「没有 code 键」必须分开判）。
+  - **`test-cli.mjs` 三条陈旧断言（依次暴露：前一条的 throw 把后一条藏住）**：① `mcp-server/README.md` 的「安装后校验」用 `npx mc-skill …` —— npm 包名是 `mc-ai-coding-assistant-tool`，`mc-skill` 只是 `bin` 名，克隆上 `npx` 会去 registry 找。改 `./node_modules/.bin/mc-skill …` 并补一句为什么不写 `npx`。② 同文件 `node dist/cli.js` 行数钉值 15 与实况 16 不符 —— 2026-10-21 的 dsh 示例（`--hosts=dsh`）把它推到 16，钉值没跟上；按实况重钉，注释写明现算口径（total 16 / 行首 15）。③ `--json` 措辞门原先要求**根 `AGENTS.md`** 也带三句关键说法，而该文件在 2026-10-24 的重构里已把 CLI `--json` 说明整段搬走（现 0 处提及 `--json`）⇒ 判据退化成「要求一份不讨论该旗标的文档也带这三句」。改成：三句关键措辞只要求 `--help` 与 `mcp-server/README.md`（真正定义该旗标的两处），**反向声明**（「`--json` 切换／改成文本输出」）仍扫全部 5 份用户面文档，覆盖面不减。
+  - **`registerTool` 描述 ↔ CLI 静态表漂移 5 处**：related 工具那轮只改了 `tool-registry.ts` 的 `indexToolSchemas`（CLI 静态表）一侧，补 `{ok,platform,id,version,results[]}` 合同，**同一文件里的 `registerTool` 调用点（`:836` / `:969` / `:1080`）与 `getForgeDocRelatedSchema` 的 schema 描述没跟** ⇒ 漂移腿必红。补齐这三处 + forge schema 描述，并顺手修掉两处**先于本轮就存在**的漂移（`get_workflow_template` 静态表缺「，不要先调工作流。」、`mc_skill_update` 缺 data 侧 dryRun 的注意段）。
+  - **`loader-api` 的平台枚举放错层（本轮自引入、门链抓到）**：枚举被塞进内部读路径 `candidateKeys()`（`store.findSummary()` 用它拼键），于是**已合法 ingest 的任意平台摘要读不出来** —— `findSummary("probe","9.9.9")` 返 null，`test-loader-api` 报 `undefined !== 'AAA'`。枚举只属于**用户输入边界**（`candidateKeysSafe`，query / ingest 用），内部读路径改回「字符白名单 + 拼键」。同批把 `test-decompile` 的 `error === "DOWNLOAD_DISABLED"` 断言改成按归一后的 `error.code` 取码（兼容字符串形态）。
+  - **`assert-fabric-transcludes` 的孤儿扫描跳过构建输出**：`.gradle/` / `build/` 是 `.gitignore:2` 忽略的本机构建残渣，13 档共 102 条孤儿全落在 `reference/**/.gradle/**`，把「盘上每件文件都要在 provenance 里」这条判据顶成开发机恒红，也把真信号埋掉。改成只跳过这两个目录并打印跳过数，其余孤儿照旧判红。
+  - **根 `AGENTS.md` 的 fabric 建档面补回「每档 11 条」与 14 个档位名单**：2026-10-24 的重构把那条 bullet 压成散文时丢了这两项，`test-assistant-gaps` 的 A-43（登记面 ↔ 磁盘逐档对拍）从那时起就红；因为「档数」还在，肉眼看不出少了东西。
+
+- **失败信道 + related 形状统一（2026-10-30，R2 审计修复）**
+  - **`isToolFailure` 增读 `action.code` / 顶层 `code` / 字符串 `error`**：此前只认 `error.code`（对象），而 `decompile_mod_jar` / `get_minecraft_source` / `convert_mapping` / `search_mod_code` 等只用 `found:false + action.code` 报错 ⇒ CLI 仍 `exit 0`。新块只在 `found===false && ok!==true` 时判，两支 OR。豁免表：action 侧 6 码（`PLATFORM_SKIPPED` / `LOADER_API_NOT_INDEXED` / `FALLBACK_IDENTITY` / `AMBIGUOUS` / `CSV_NO_OWNER` / `PICK_PLATFORM`），顶层侧 3 码（另有 `INDEXED_WITHOUT_BODY`）。顶层 `code` 加 `^[A-Z][A-Z0-9_]*$` 形状守卫（`generate_model` 的 `code` 是生成的源码字符串）。**不改任何生产码**：`VERSION_REQUIRED` / `WRONG_TOOL` / `PICK_PLATFORM` 的既有 `ok:true` 与 `status:"skipped"` 约定由 `test-cli-failure-channel.mjs` 运行时锁定。
+  - **`mod-decompile.ts` 12 处 `error:"CODE"` 改 `error:{code,message?}`**（`ModDecompileResult.error` 类型同步）；`localize/jar.ts` 的 5 个内部解析哨兵保持字符串（不进入顶层返回）。
+  - **`query_loader_api` 补平台枚举**：`platform=bogus` 原先拼出 `1.20.1-bogus` 无命中 ⇒ `LOADER_API_NOT_INDEXED` + exit 0（把输入写错伪装成「本档没摘要」）。`candidateKeysSafe` 现只认 8 个平台，未知平台 `INVALID_INPUT`。
+  - **四个 related 工具统一为对象**：`get_forge_doc_related` / `get_fabric_doc_related` / `get_neoforge_doc_related` / `get_doc_related` 成功恒返回 `{ok,platform,id,version,results[]}`（`results` 恒为数组；fabric 保留 `source`；quilt 回退把 `sourcePlatform`/`warning` hoist 到顶层）。**破坏性变更**：按裸数组解析的消费者需改读 `.results`（仓内 test-core / limit-monotony 已同步）。
+  - **新增测试**：`test-cli-failure-channel.mjs`（红 9 / 绿 12，逐条真跑 CLI）、`test-path-guards.mjs`（5 族）；`assert-playtest-intent-gate` 矩阵 15 例。`test-core` 的工具表锚点同步 AGENTS.md 现标题（`## MCP Server / CLI 工具`）。
+
+- **门与数据链补强（2026-10-30，R2 审计 WP8）**
+  - **`assert-rules-match-tool` / `assert-scaffold-selfcheck` 补 `--selftest` 并接进 `SELFTEST_GATES`**：此前只有真跑腿，假根投毒钩子（`MC_SKILL_*_TEST_ROOT`）没人为它写夹具 ⇒ 判据被改软时主流程照常绿。现各带内存夹具（rules-match 1 正控 + 4 投毒；selfcheck 1 正控 + 5 投毒，A1–A5 各一记），spawn 自己跑假根、断言「红在预期原因上」。
+  - **新增 `assert-scaffold-pin-claims.mjs`**（同时进 `REAL_RUN_GATES` 与 `SELFTEST_GATES`）：版本档自述的钉值声明（`forge_version=` / `loader_version=` / `loom_version=` …）必须等于本档 `scaffold/gradle.properties` 实钉值；只扫档内自述面、只咬肯定句（反例/引用/历史行按 `NOT_A_CLAIM` 跳过）。立门即抓到两处真漂移：`forge/1.13.2` `25.0.219→25.0.223`、`forge/1.14.4` `28.2.0→28.2.26`（两条 `loader_version` 键原本在 MDK 里不存在，改回 `loader_version_range`）。
+  - **`assert-pack-meta-coverage` 加计数声明复核**：`gaps.*` 里的「processed N 篇」「全文实扫 = N 篇」按盘上递归计数复算（现 59 档 / 10 条声明全中；突变一条即红）。
+  - **`assert-skill-mappings-key` 扩面到 `knowledge/libs/<组>/<库>/SKILL.md`**：库 Skill 源稿此前完全不过本门。`hint` 入册为合法值（17 件跨平台 Skill 的刻意声明），自检反例换 `bogus`；同时给 12 件无键库 Skill 补 `mappings: hint`、7 件散文值改成 `hint（…）` 体例（信息不丢）。
+  - **`assert-doc-absence-claims` 加「显式路径不存在」通用腿**：正文点名仓内路径并说它不存在而盘上在 ⇒ 红；精度靠否定词与 token 紧邻（放宽版本在真树上 100/101 是假阳性），裸目录名（`data/` / `assets/`）按歧义表不判。带 4 记新自检臂（含 `data/` 歧义对照）。
+  - **两道 playtest 编译腿共用 `scripts/_lib/find-javac.mjs`**（JAVA_HOME → PATH → 已知安装根；JDK 8 的 `1.8.0_x` 主版本解析修正）。`--require` 首次有消费者：`.github/workflows/release-mcp-server.yml` 新增「Playtest compile legs」步骤，资产在则强口径、不在则打 `::warning::` 落发布日志。
+  - **`assert-parser-availability` A4 判据放宽成「字符串码或 `{code}` 对象都收」**（WP1 的失败信道归一让旧判据红在干净根上）。
+  - **台账重钉**：`assert-scaffold-rules-conflict` 的 `crossLines 455→459 / banned 67→69 / fabric/1.14.4 1→3`（WP5 把 `AbstractBlock.Settings.create` / `Block.Properties.create` 具名进 ❌ 块）与 `verdictSkipped 2354→2350`，`scaffold-banned-symbols.json` 已按门重生成（18 档 / 69 符号）。
+  - **`test-scripts.mjs` 两处自退化修复**：门链四数普查的引用判据从裸子串改词边界（`assert-a.mjs` 不再被 `assert-a.mjs.bak` 认成「已引用」）；§#22 的绝对墙钟 `ms < 2000` 改成相对同机空 node 启动的预算（WP8 加腿后实测 380–406ms，12.7× 基线）。
+
 
 - **服务端面补 13 棵版本档 + 两个真机探针（2026-10-23/24，接「Paper/Spigot 能不能加热门版本」与「做 paper 那样的真机探针」）** —— 数字全部本轮实扫，不引旧账。
 

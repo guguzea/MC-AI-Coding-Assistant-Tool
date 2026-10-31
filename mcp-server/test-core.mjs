@@ -754,7 +754,8 @@ async function testGenericFabricWikiFallback() {
     const sum = parseToolText(await getDocSummary({ id: hit.id, version: ver, platform: "fabric" }));
     assert.ok(sum.firstParagraph || sum.sections?.length, `${ver} generic summary: ${JSON.stringify(sum.error ?? {}).slice(0, 200)}`);
     const rel = parseToolText(await getDocRelated({ id: hit.id, version: ver, platform: "fabric", limit: 3 }));
-    assert.ok(Array.isArray(rel), `${ver} generic related 根必须是数组，实得 ${JSON.stringify(rel).slice(0, 160)}`);
+    assert.equal(rel.ok, true, `${ver} generic related 应成功: ${JSON.stringify(rel).slice(0, 160)}`);
+    assert.ok(Array.isArray(rel.results), `${ver} generic related 的 results 必须是数组，实得 ${JSON.stringify(rel).slice(0, 160)}`);
     const urls = `${full.meta?.url ?? ""} ${sum.url ?? ""}`;
 
     if (hit.source === "fabric-wiki") {
@@ -765,8 +766,8 @@ async function testGenericFabricWikiFallback() {
         assert.equal(payload.wikiIsCurrentSite, true, `${ver} ${leg} 兜底要披露 wikiIsCurrentSite`);
         assert.match(String(payload.warning), /现行/, `${ver} ${leg} 兜底必须带现行站警告`);
       }
-      assert.ok(rel.length > 0, `${ver} wiki related 应有条目`);
-      assert.equal(rel[0].source, "fabric-wiki", `${ver} wiki related 逐条披露 source`);
+      assert.ok(rel.results.length > 0, `${ver} wiki related 应有条目`);
+      assert.equal(rel.results[0].source, "fabric-wiki", `${ver} wiki related 逐条披露 source`);
     } else {
       docsLegs++;
       assert.match(urls, /raw\.githubusercontent\.com\/FabricMC\/fabric-docs/, `${ver} 应由 fabric-docs 供正文: ${urls}`);
@@ -1011,8 +1012,28 @@ async function testSearchEnhancements() {
   const fab262 = parseToolText(await searchFabricDocs({ query: "porting", version: "26.2" }));
   assert.notEqual(fab262.error?.code, "VERSION_NOT_FOUND", JSON.stringify(fab262).slice(0, 400));
   assert.ok(fab262.ok !== false, JSON.stringify(fab262).slice(0, 400));
-  assert.equal(fab262.sourceUsed ?? fab262.source, "porting-extra");
-  assert.match(String(fab262.warning ?? ""), /porting-extra|26\.2/);
+  // 2026-10-31：26.2 已按 latest 面入库 ⇒ 走 fabric-docs 主树，**不再**走 porting-extra 旁路。
+  // 旧断言（source 必须是 porting-extra）随之作废，换成更强的两条：不许版本回退 + 必须命中 26.2 自己的页。
+  assert.equal(fab262.versionFallback, false, JSON.stringify(fab262).slice(0, 300));
+  assert.ok(
+    (fab262.results ?? []).some((r) => String(r.id).startsWith("26.2/")),
+    JSON.stringify(fab262.results?.slice(0, 5)).slice(0, 400),
+  );
+
+  // 2026-10-31：26.3 走「博客级旁路」——上游 docs 的 PR #738 仍 Open，唯一可引的是官方博客摘要。
+  // 判据要比 26.2 更严：resolvedVersion 必须就是 26.3（不是邻版）、不许标版本回退、必须说明是博客。
+  const fab263 = parseToolText(await searchFabricDocs({ query: "migration", version: "26.3" }));
+  assert.notEqual(fab263.error?.code, "VERSION_NOT_FOUND", JSON.stringify(fab263).slice(0, 400));
+  assert.equal(fab263.ok, true, JSON.stringify(fab263).slice(0, 300));
+  assert.equal(fab263.sourceUsed ?? fab263.source, "porting-extra");
+  assert.equal(fab263.resolvedVersion, "26.3", JSON.stringify(fab263).slice(0, 300));
+  assert.equal(fab263.versionFallback, false);
+  assert.equal(fab263.fallback, true);
+  assert.match(String(fab263.warning ?? ""), /博客|26\.3/);
+  assert.ok(
+    (fab263.results ?? []).some((r) => r.id === "porting/26.3"),
+    JSON.stringify(fab263.results?.slice(0, 5)).slice(0, 400),
+  );
 
   const firstItem = parseToolText(await searchFabricDocs({ query: "first item", version: "1.20.4" }));
   assert.ok(
@@ -2047,28 +2068,38 @@ async function testDatagenAndMappingGates() {
     rmSync(s4Root, { recursive: true, force: true });
   }
 
-  // 兼容工具标记（sweep104，用户裁定）：query_api 每次调用响应都带兼容注释；
-  // 1.14.4/1.15.2 的 api-index 为空是设计边界——响应必须显式报告边界并推荐语义搜索。
+  // 兼容工具标记（sweep104，用户裁定）：query_api 每次调用响应都带兼容注释。
+  // 1.14.4/1.15.2 的索引由 MCPConfig joined.tsrg 派生（tsrg-extractor.js）⇒ 必须**命中**，
+  // 且不得再报「api-index 为空 / 设计边界」那条 warning（此前两档 api-index 实为 {}）。
   const compatNote = await queryApi({ className: "Item", version: "1.20.1" });
   assert.ok(
     compatNote.found === true &&
       (compatNote.notes ?? []).some((n) => /兼容工具/.test(n)),
     `query_api 响应必须带兼容工具注释: ${JSON.stringify(compatNote.notes)}`,
   );
-  const q1415 = await queryApi({ className: "Goal", version: "1.14.4" });
-  assert.equal(q1415.found, false);
+  const q1415 = await queryApi({ className: "net.minecraft.item.Item", version: "1.14.4" });
+  assert.equal(q1415.found, true, `1.14.4 Item 应可查: ${JSON.stringify(q1415).slice(0, 300)}`);
   assert.ok(
-    q1415.warning && /1\.14\.4|1\.15\.2/.test(q1415.warning) && /search_forge_docs/.test(q1415.warning),
-    `1.14.4 查询必须报告空索引边界并推荐语义搜索: ${JSON.stringify(q1415.warning)}`,
+    (q1415.methods ?? []).length > 0,
+    `1.14.4 Item 必须带方法清单（joined.tsrg 派生）: methods=${(q1415.methods ?? []).length}`,
+  );
+  assert.ok(
+    !q1415.warning || !/api-index 为空|设计边界/.test(q1415.warning),
+    `1.14.4 已有索引，不得再报空索引边界: ${JSON.stringify(q1415.warning)}`,
   );
   assert.ok(
     (q1415.notes ?? []).some((n) => /兼容工具/.test(n)),
     `1.14.4 响应也必须带兼容注释: ${JSON.stringify(q1415.notes)}`,
   );
-  const q1415b = await queryApi({ className: "GoalSelector", version: "1.15.2" });
+  const q1415b = await queryApi({ className: "net.minecraft.item.Item", version: "1.15.2" });
+  assert.equal(q1415b.found, true, `1.15.2 Item 应可查: ${JSON.stringify(q1415b).slice(0, 300)}`);
   assert.ok(
-    q1415b.warning && /1\.14\.4\/1\.15\.2/.test(q1415b.warning),
-    `1.15.2 同样必须报边界: ${JSON.stringify(q1415b.warning)}`,
+    (q1415b.methods ?? []).length > 0,
+    `1.15.2 Item 必须带方法清单: methods=${(q1415b.methods ?? []).length}`,
+  );
+  assert.ok(
+    !q1415b.warning || !/api-index 为空|设计边界/.test(q1415b.warning),
+    `1.15.2 已有索引，不得再报空索引边界: ${JSON.stringify(q1415b.warning)}`,
   );
   // P0-A 修复后：1.7.10–1.12.2 的 api-index 成员已归位，不再有「类名空壳」警告；
   // 且查询必须给出方法清单（此前 owner 错挂使非空类恒为 1、methods 恒 0）。
@@ -4168,7 +4199,8 @@ async function testReviewFixes() {
   const qRelated = parseToolText(
     await getDocRelated({ platform: "quilt", version: "1.20.1", id: "qsl-qfapi", limit: 5 }),
   );
-  assert.ok(Array.isArray(qRelated), JSON.stringify(qRelated).slice(0, 400));
+  assert.equal(qRelated.ok, true, JSON.stringify(qRelated).slice(0, 400));
+  assert.ok(Array.isArray(qRelated.results), JSON.stringify(qRelated).slice(0, 400));
   // W1-1b（2026-09-19）：原 `qRelated.length >= 0` 恒真 ⇒ 空数组也绿。qsl-qfapi 的关联
   // 必须真召回 QSL 条目（实测恒为 qsl-verified / qsl-readme 形态），钉结构与非空。
   //
@@ -4178,13 +4210,13 @@ async function testReviewFixes() {
   // （overlap=1）⇒ 它们合法入选。旧式在 quilt 语料只有 4 页时碰巧成立；本轮语料补齐 wiki-* 页后
   // 才暴露（不是算法退化）。改 `some` 精确表达原意，并**补一条排序钉**（净增强，非放宽）。
   assert.ok(
-    qRelated.length >= 1 && qRelated.some((r) => /qsl/.test(String(r.id)) && r.label),
-    `qsl-qfapi 关联必须真召回 QSL 条目 —— ${JSON.stringify(qRelated).slice(0, 300)}`,
+    qRelated.results.length >= 1 && qRelated.results.some((r) => /qsl/.test(String(r.id)) && r.label),
+    `qsl-qfapi 关联必须真召回 QSL 条目 —— ${JSON.stringify(qRelated.results).slice(0, 300)}`,
   );
-  const qslHits = qRelated.filter((r) => /qsl/.test(String(r.id)));
+  const qslHits = qRelated.results.filter((r) => /qsl/.test(String(r.id)));
   assert.ok(
-    qslHits.length >= 1 && qRelated.slice(0, qslHits.length).every((r) => /qsl/.test(String(r.id))),
-    `QSL 条目必须按 overlap 降序排在前面（overlap 2/1 > 仅 registry 的 1）—— ${JSON.stringify(qRelated.map((r) => r.id))}`,
+    qslHits.length >= 1 && qRelated.results.slice(0, qslHits.length).every((r) => /qsl/.test(String(r.id))),
+    `QSL 条目必须按 overlap 降序排在前面（overlap 2/1 > 仅 registry 的 1）—— ${JSON.stringify(qRelated.results.map((r) => r.id))}`,
   );
 
   const qRelatedFb = parseToolText(
@@ -4201,10 +4233,11 @@ async function testReviewFixes() {
       JSON.stringify(qRelatedFb).slice(0, 400),
     );
   } else {
-    assert.ok(Array.isArray(qRelatedFb), JSON.stringify(qRelatedFb).slice(0, 400));
-    if (qRelatedFb.length > 0) {
-      assert.equal(qRelatedFb[0].sourcePlatform, "fabric");
-      assert.match(String(qRelatedFb[0].warning || ""), /回退 Fabric|QSL/);
+    assert.ok(Array.isArray(qRelatedFb.results), JSON.stringify(qRelatedFb).slice(0, 400));
+    if (qRelatedFb.results.length > 0) {
+      assert.equal(qRelatedFb.sourcePlatform, "fabric");
+      assert.match(String(qRelatedFb.warning || ""), /回退 Fabric|QSL/);
+      assert.equal(qRelatedFb.results[0].sourcePlatform, "fabric");
     }
   }
 
@@ -6585,6 +6618,10 @@ const WRAPPER_JARS = {
   "9.2.1": { sha256: "423cb469ccc0ecc31f0e4e1c309976198ccb734cdcbb7029d4bda0f18f57e8d9", size: 45633, gradlewSha: "fb68debc1b1acf8ec55dc0d5e5495e1dedd0bd6b61f304bee61613eeb2bd9b92", gradlewBatSha: "fedad02c18e266ec094995a5751b7fe1eb6e74f66bf75db64fae2e50eb22c234" },
   "9.5.1": { sha256: "497c8c2a7e5031f6aa847f88104aa80a93532ec32ee17bdb8d1d2f67a194a9c7", size: 48462, gradlewSha: "ab5c0cad16305af2e619c159c1f58dd68d07fab9c11e36701e109c0277407f7a", gradlewBatSha: "475c4f08cd57cf2faa819e7f36d72aa93f0ad646ea23a8f7fa3ef54dee1cbc52" },
   "9.7.1": { sha256: "7a9ce74cff467ca1bf60a4fcd9f05185acceda4d0f382434d393e17864262c5d", size: 47505, gradlewSha: "a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59", gradlewBatSha: "d539676c48b596afda64c963ec8f7ee56c7b3fe7e3b81d1dbe2d1a1e3dd9e9f8" },
+  // 2026-10-31：fabric/26.2 用 Gradle 9.8.1。三件套由 9.8.1 发行版自己跑 wrapper 任务生成（本机 services.gradle.org
+  // 不可达 ⇒ `--no-validate-url`；生成后 properties 的 validateDistributionUrl 已改回 true）。
+  // 注意 9.8.x 的 gradlew.bat 由 2848 B 变 4888 B（脚本改写）；gradlew 与 9.7.1 同 sha。
+  "9.8.1": { sha256: "3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98", size: 48749, gradlewSha: "a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59", gradlewBatSha: "f17917f8dbe61182b149273ee78090fec1197442c3f38276af907bfa5190db16" },
 };
 // 钉值表本身必须先过格式校验：抄错一位 hex 会让该版本所有 scaffold 被误判为「被篡改」。
 function findMalformedPins(table) {
@@ -6838,14 +6875,15 @@ async function testScaffoldWrappers() {
   assert.equal(findMalformedPins({ "8.4": { ...WRAPPER_JARS["8.4"], gradlewBatSha: "", size: 0 } }).length, 2, "batSha / size 必须分别报错");
 
   const { seen, problems, declaredCount, byVersion, noProps } = scanScaffoldWrappers(REPO_ROOT);
-  // 49 = 48 + `rift/1.13`（2026-10-23 新建的原生档；它自带 scaffold，见 `rift/1.13/scaffold/`）
-  assert.equal(seen.length, 49, `全仓 Java scaffold 应为 49 档，实际 ${seen.length} → ${seen.join(",")}`);
-  assert.equal(declaredCount, 44, `已声明 Gradle 版本、三件套应完整的 scaffold 应为 44 档，实际 ${declaredCount}`);
+  // 50 = 49 + `fabric/26.2`（2026-10-31 建档；scaffold 用自带 gradlew 真跑 `build --offline` → BUILD SUCCESSFUL in 34s）
+  // 52 = 50 + `neoforge/26.2` / `neoforge/26.3`（同日晚些：只建 00 工程条，scaffold 取自官方 MDK 归档，wrapper 9.2.1）
+  assert.equal(seen.length, 52, `全仓 Java scaffold 应为 52 档，实际 ${seen.length} → ${seen.join(",")}`);
+  assert.equal(declaredCount, 47, `已声明 Gradle 版本、三件套应完整的 scaffold 应为 47 档，实际 ${declaredCount}`);
   const fabricSeen = seen.filter((k) => k.startsWith("fabric/"));
-  assert.equal(fabricSeen.length, 14, `fabric/*/scaffold 应为 14 档，实际 ${fabricSeen.length}`);
+  assert.equal(fabricSeen.length, 15, `fabric/*/scaffold 应为 15 档，实际 ${fabricSeen.length}`);
   assert.equal(
     fabricSeen.filter((k) => existsSync(join(REPO_ROOT, k, "scaffold", "gradle", "wrapper", "gradle-wrapper.properties"))).length,
-    14, "fabric 已声明 Gradle 版本的档数应为 14（2026-10-05 补齐 1.21.4 / 1.21.8 / 1.21.10 后全档齐全）");
+    15, "fabric 已声明 Gradle 版本的档数应为 15（2026-10-31 补 fabric/26.2 后全档齐全）");
   assert.deepEqual(noProps, [...WRAPPER_VERSION_GAPS].sort(), "无 gradle-wrapper.properties 的 scaffold 必须与空洞登记表逐档相等");
   assert.deepEqual(problems, [], `scaffold wrapper 门禁:\n  ${problems.join("\n  ")}`);
 
@@ -7632,7 +7670,9 @@ async function testLoaderApiRepoDataHygiene() {
   // 52 → 55：同日补出 fabric-api 缺的三档 `1.21.4` / `1.21.8` / `1.21.10` ⇒ 否决源② 在场数 11/14 → **14/14**；
   // 坐标来自 scripts/fabric-api-version-pins.json 的逐档 pin（modrinth gameVersions 实测，非借邻版），
   // mappingsVersion 按仓内既有 11 件同串约定写 `yarn-<MC 版>` / `fabric-api-sources-yarn`。
-  assert.equal(clean.count, 55, `官方摘要应为 55 份，实际 ${clean.count}`);
+  // 55 → 56：2026-10-31 新增 `26.2-fabric-api.json`（fabric-api `0.161.0+26.2` 的 44 个模块 jar 合并后
+  // 反编译抽签名，classCount=1636 / fqcnIndex=1910），供 fabric/26.2 的 verified-api 表与规则名门使用。
+  assert.equal(clean.count, 56, `官方摘要应为 56 份，实际 ${clean.count}`);
   assert.deepEqual(clean.problems, [], `loader-api 数据卫生门禁:\n  ${clean.problems.join("\n  ")}`);
 
   const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -7935,7 +7975,9 @@ function diffDocToolTables({ readme, agents, registered }) {
   }
   for (const n of registeredList) if (!groupUnion.has(n)) problems.push(`README 工具表缺 \`${n}\``);
 
-  const agentsSec = docMdSlice(agents.split(/\r?\n/), /^#+ MCP Server 工具/, /^### 工具边界/);
+  // AGENTS.md 的工具节标题已改为「MCP Server / CLI 工具」；锚点同时接受旧写法，
+  // 避免标题与测试再次漂移（节尾锚点仍唯一）。
+  const agentsSec = docMdSlice(agents.split(/\r?\n/), /^#+ MCP Server(?: \/ CLI)? 工具/, /^### 工具边界/);
   if (!agentsSec) problems.push("AGENTS.md 找不到「MCP Server 工具」表节（锚点被改）");
   const agentsCells = agentsSec ? docToolNameColumnCells(agentsSec) : [];
   if (agentsSec && agentsCells.length === 0) problems.push("AGENTS.md 工具表解析出 0 行（表格结构变了？）");
@@ -7979,7 +8021,7 @@ async function testDocsToolTablesMatchRegistry() {
     ["README 跨节重复", { ...base, readme: readme.replace("### 11. 日志与依赖诊断（8）", "### 11. 日志与依赖诊断（8）\n\n| 工具 | 作用 |\n|------|------|\n| `validate_at` | x |") }, /同时出现在 §/],
     ["AGENTS 漏一个工具", { ...base, agents: agents.replace(" / `download_official_mdk`", "") }, /AGENTS\.md 工具表缺 `download_official_mdk`/],
     ["AGENTS 名字写错", { ...base, agents: agents.replace("`analyze_bedrock_log`", "`analyze_bedrock_logs`") }, /AGENTS\.md 出现未注册的工具名/],
-    ["AGENTS 表锚点被改", { ...base, agents: agents.replace("## MCP Server 工具（可选）", "## MCP 工具（可选）") }, /AGENTS\.md 找不到/],
+    ["AGENTS 表锚点被改", { ...base, agents: agents.replace("## MCP Server / CLI 工具", "## MCP 工具") }, /AGENTS\.md 找不到/],
   ];
   for (const [label, input, anchor] of poisoned) {
     const got = diffDocToolTables(input);

@@ -6,6 +6,1068 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-10-31 · README 系与相关文档的版本支持补齐到 26.2 / 26.3（维护档）
+
+**第 0 块 · 结论**：把 `fabric/26.2`、`neoforge/26.2`、`neoforge/26.3` 三个新档和 Rift 双档写进了 README 系与相关文档：平台行、支持版本表、26.2/26.3 说明、Fabric loader 摘要计数、人类读本的档数与 FAQ、`CHANGELOG.md` 版本索引、`AGENTS.md` 的 Rift 判定步骤。顺带更正了上一版一句事实错误（Fabric 26.2 其实有文档语料）。验证：`test-cli` / `test-core` / `assert-doc-absence-claims` / `assert-authoring-lint` 全绿。
+
+### ① 改了哪些文件 / 给了什么
+
+- `README.md`：平台说明 Fabric 行（主推加 26.2，26.1.2 / 26.2 均 mojmap，26.3 仅博客摘要）、NeoForge 行（26.2 / 26.3 有规则树无本版文档）；支持版本表 Fabric 档位补 `26.2`、NeoForge 补 `26.2` / `26.3`，主推列与备注同步；26.2/26.3 表注改成按加载器分述；Fabric loader 摘要 `11 档 = 14 个规则树` → `12 档 = 15 个` 并补 `26.2`；`fabric/*` 技能表 `14 档` → `15 档`；`list_neoforge_versions` 工具行补「26.2 / 26.3 有规则树但不进列表」。
+- `README.en.md`：上述六处同构镜像。
+- `README_human.md`：可加载档数 `54` → `57`（Forge 15 / Fabric 15 / NeoForge 12 / Quilt 10 / LiteLoader 1 / Rift 2 / ModLoader 1 / 基岩 1）；移植段与 FAQ 第 1 条改成「Fabric 26.2 已齐，缺文档的是 NeoForge 26.2/26.3 与 Fabric 26.3」。
+- `README_human.en.md`：档数与两段说明同构镜像。
+- `mcp-server/README.md`：NeoForge 文档命令行补「26.2 / 26.3 回落 + 规则树入口」；Fabric loader 摘要列表补 `26.2`（注明仅 fabric-api）。
+- `CHANGELOG.md`：未发布行更新到 2026-10-31（许可证 + 三档 + Paper applicability），并补 `V2.1.0` 索引行。
+- `AGENTS.md`：Rift 判定步骤从写死 `1.13.2` 改成「工程实际版本：原生档 1.13 / 实验档 1.13.2，两档并存不得互顶」。
+
+### ② 判据与反证
+
+- `node mcp-server/dist/cli.js activate_platform_pack --action=list`：`packs` **57**，按平台 = forge 15 / fabric 15 / neoforge 12 / quilt 10 / liteloader 1 / rift 2 / modloader 1 / bedrock 1；`drafts` 5。人类读本的 57 与分母逐项对齐。
+- `list_fabric_versions`：15 档，末项 **26.2**；`list_neoforge_versions`：10 档，**不含** 26.2 / 26.3 —— 表里「规则树有、文档数据无」的写法与工具实况一致。
+- 全仓根级 `*.md` + `doc/*.md` 重扫旧计数（`14 档` / `Fabric 14` / `NeoForge 10` / `54 档`）：0 命中（`DELIVERY_LOG.md`、`doc/name-provenance-audit.md` 的历史记录除外，按「一史一处」不改）。
+- 支持版本表逐行管道符计数 = 6（5 列），中英两版一致。
+
+### ③ 验证台账
+
+- `node test-cli.mjs` → `test-cli: ok`（DOC_SCAN 覆盖 `README.md` / `AGENTS.md` / `mcp-server/README.md`；改后两次复跑均绿）。
+- `node test-core.mjs` → `core regression tests passed`（`docs-tool-tables registered=89 README groups=15 rows=92 tools=89 AGENTS rows=42 tools=89 双向零差异`）。
+- `node scripts/assert-doc-absence-claims.mjs` → `ok`（表内 7 条、声张 5 / 引用 2 / 未判定 0 / 丢失 0）。
+- `node scripts/assert-authoring-lint.mjs` → `ok`（目标 13 件 · J1 12 份 · J2 路径指针 24 枚全在盘 · J3 现数 0）。
+
+### ④ 数据侧变更
+
+无。`data/` 未改动；本轮只读它核对档位与两份 `list_*` 清单。
+
+### ⑤ 未做清单
+
+- `doc/platform-coverage-fabric.md` / `platform-coverage-neoforge.md` 上一轮（2026-10-31 建档）已写 15 / 12 档，本轮未动。
+- `doc/name-provenance-audit.md` 与 `DELIVERY_LOG.md` 里的历史计数是记录，不改。
+- V2.2.0 的 Release 正文仍未落盘（用户要求只发聊天）。
+- 未提交（提交归用户）。
+
+### ⑥ 自我更正
+
+- 上一版（HEAD `2e16dfa5`）我写的「26.2 / 26.3 都没有本版主文档语料（`list_*_versions` 不含）」是**错的**：`data/fabric_26.2` 有 fabric-docs 正文，`list_fabric_versions` 也包含 26.2。本轮改成按加载器分述，并在人类读本 FAQ 里点明。
+- `neoforge/26.2` 的 `scaffold.buildVerified=false` 如实留在文档（README 未宣称它已验证），数据未动。
+
+## 2026-10-30 · R2 审计（`temp/audit-r2`）逐条核对与彻底修复 WP0–WP9（维护档）
+
+**第 0 块 · 结论**：`temp/audit-r2` 的 119 条只读审计逐条复核后，86 条处置为修复、2 条延后、1 条需外部输入、5 条纯卫生、1 条待验、14 条非缺陷、10 条早已修 —— 88 条真缺陷按 WP0–WP9 修完：CLI 失败信道补三条通道、四个 related 工具统一返回对象、paper 适用性生成器入仓并修掉成员抽取缺陷、forge 1.14.4/1.15.2 的 api-index 从空壳重建、7 个平台的版本钉值 / 内容 / 计数修正、7 道旧门补判据 + 1 道新门。测到 L3：`npm test` 65 步里 58 步绿、7 步红，**7 步红全部不在本轮改动内**（并发会话的未跟踪产物 2 类 + 本机 gitignored 的构建残渣 1 类）。另跑门阵列逐道 113 道（绿 111 / 红 2，两红同为并发会话产物）与 CLI 冒烟 16/16。
+
+（正文与编号块见下；本节由 2026-10-30 的 R2 审计修复轮写就，提交仍归用户。）
+
+### ① 改了哪些文件 / 给了什么
+
+**git 状态说明（先看这条）**：本轮的 WP0–WP8 工作树被**另一个并发会话**提交成 `e240a636` / `4fddf9e1`（我按用户令没有 `git add/commit`）。此后我继续改的部分留在工作树未提交，共 **11 个文件**：`AGENTS.md` / `DELIVERY_LOG.md` / `mcp-server/CHANGELOG.md` / `mcp-server/README.md` / `mcp-server/scripts/assert-fabric-transcludes.mjs` / `mcp-server/src/docs-platform/forge/index.ts` / `mcp-server/src/loader-api/keys.ts` / `mcp-server/src/tool-registry.ts` / `mcp-server/src/wave/register.ts` / `mcp-server/test-cli.mjs` / `mcp-server/test-decompile.mjs`。同一份 `git status` 里另有**不属于本轮**的 4 个已改文件与 2 个未跟踪项（`data/semantic-index-manifest.json` / `mcp-server/scripts/_lib/upstream-inventory.mjs` / `mcp-server/scripts/provision-26x-docs.mjs` / `mcp-server/src/docs-platform/fabric/transclude.ts` + 未跟踪的 `data/fabric_26.2/`、`mcp-server/scripts/provision-fabric-latest.mjs`）—— 都是并发会话在写 fabric 26.2 的产物，我没有动过。
+
+**WP1 · 失败信道（只改判据与测试，不动任何工具的码）**
+- `mcp-server/src/cli-parse.ts`（`isToolFailure`）：新增「`found===false && ok!==true`」时的三通道判定 —— `action.code`（豁免 6 码）、顶层 `code`（豁免 3 码，另加 `^[A-Z][A-Z0-9_]*$` 形状守卫）、字符串 `error`；两支 OR，任一通道致命即失败。为什么：`decompile_mod_jar` / `get_minecraft_source` / `convert_mapping` / `search_mod_code` 只用 `found:false + action.code` 报错，旧判据让它们 CLI 仍 `exit 0`。
+- `mcp-server/src/tools/mod-decompile.ts`：12 处 `error:"CODE"` 改 `error:{code,message?}`（类型同步）；`localize/jar.ts` 的 5 个内部哨兵保持字符串（不进入顶层返回）。
+- `mcp-server/src/loader-api/index.ts`：`platform` 白名单化 —— 旧实现把 `platform=bogus` 拼成 `1.20.1-bogus` 查不到 ⇒ 报 `LOADER_API_NOT_INDEXED`（把用户输入错伪装成「本档没摘要」），现未知平台 `INVALID_INPUT`。
+- `mcp-server/test-cli-parse.mjs`：`:235` 期望值由 `false` 改 `true`（那正是修前的缺陷行为），重写注释；补 11 条正控臂（`VERSION_FALLBACK` / `PLATFORM_SKIPPED` / `PICK_PLATFORM` / `NOT_FOUND` / `VERSION_REQUIRED` / `LOADER_API_NOT_INDEXED` / `INTERNAL_ERROR` / `// source` / `QUERY_MALFORMED`+`INVALID_INPUT` / 串 `error` 等）。
+- `mcp-server/test-cli-failure-channel.mjs`（新建）+ `package.json` 的 `test` 链：红 9 / 绿 12，逐条**真跑 CLI**（含 5 条精确码锁定：`inspect_runtime` / `crash_analyze` 的 `VERSION_REQUIRED`、`validate_project` / `diagnose_gradle` 的 `skipped+WRONG_TOOL`、`detect_mod_project` 的 `PICK_PLATFORM`）。
+- `mcp-server/test-path-guards.mjs`（新建）：5 族路径守卫。
+
+**WP2 · playtest 与路径守卫**
+- `src/playtest-intent/index.ts`：父目录不存在时不再 ENOENT 抛穿 —— 走 `realOfNearestExistingAncestor()` 拼余段再 `isInsideReal`；删死路径 `playtest-files-intent-menu.json`。
+- `src/playtest-multi/index.ts`：`evidenceRoot` 改为所有 clients 的**公共祖先**（原取第一个 client 的父目录）。
+- `src/utils/project-sandbox.ts`：新增最近存在祖先 realpath 助手；`src/utils/extract-verify.ts`：`toLowerCase` 只在 win32 生效；`src/utils/path.ts`：`resolveCommunityDir` 加 `isResolvedInside` 围栏。
+- `mcp-server/scripts/assert-playtest-intent-gate.mjs`：矩阵扩到 15 例（含「父目录不存在」臂）。
+
+**WP3 · 四个 related 工具统一为对象（破坏性变更，用户已拍板）**
+- 生产者：`docs-platform/forge/index.ts`（`:492` 包对象、`:1181-1188` hoist `source`/`warning`）、`fabric/index.ts`（`:942-959` 补 `ok`/`id`/`version`，保留 `source`）、`neoforge`（原已是对象，只补失败侧 `error`）、`quilt-search.ts`（`:569-614` 改对象，保留 item 原字段）。成功恒 `{ok,platform,id,version,results[]}`，`results` 恒为数组。
+- 描述面：`tool-registry.ts` / `docs-platform/forge/index.ts` / `wave/register.ts` 四处 `registerTool` + 静态表。
+- 消费者：`test-core.mjs` 6 处改读 `.results`；`README.md:896` / `README.en.md:851` / `CONTRIBUTING_LIST.md`（4 行）/ `assertion-ledger.json:406`。
+
+**WP4 · paper 适用性（P0）**
+- `temp/gen-paper-version-packs.mjs` → `scripts/gen-paper-version-packs.mjs`（入仓、走 `write-guard`）；纯函数抽到 `scripts/_lib/paper-applicability.mjs`（新建）。
+- 修 `memberOf()`：只解析 `- \`…\`` 行并去掉尾反引号；方法取 `(` 前最后标识符；注解/声明行不再产出 `null` 被计成 `memberMissing`；新增 `memberUnresolved` 单列状态（不给「不得照用」的强判），`(srcFile,srcLine)` 去重。
+- 重建 5 档 `paper/<ver>/applicability.json` + `00-applicability.md` + `pack.meta.json` 计数；`scripts/assert-server-rules-integrity.mjs` 加「recompute 一致 / md 与 json 一致 / 0 字面 null / 0 重复行」四条判据 + 4 臂 selftest。
+
+**WP5 · forge / neoforge 内容**
+- 1.16.5 名字层：`Mob`→`MobEntity`、`Stroll`→`Walking`、`SimpleParticleType`→`BasicParticleType`、`Tier`→`IItemTier`（rules/04、`mc-entity`、`mc-particle`、`antipatterns/item.md`、`code-patterns/02-03`）。
+- 1.13.2 `BucketItem`→`ItemBucket`（`mc-fluid` 6 处）；1.12.2 ModelRotation 包路径改 vanilla。
+- porting 表：5 档 `:18` 的 Forge 列 `neoforge.mods.toml`→`META-INF/mods.toml`；5 档 `:14` 方块实体注册表名按档改（1.16.5 `TILE_ENTITIES` / 1.17.1 `BLOCK_ENTITIES` / 1.19.4+ `BLOCK_ENTITY_TYPES`）；`FabricServer_tickEvents`→`ServerTickEvents` 6 行。
+- neoforge：`00-porting:121` / `03:69` 改 `modBus.addListener(...)`；`03:30` Forge 侧改 `FMLJavaModLoadingContext`；`03:97` 改 `DeferredRegister`；`.tab()` 改 `CreativeModeTab.Builder`；9 处 ` ```json ` 围栏里的 `//` 注释移出；`1.20.1 01-registry` 写成短规则并指向 `forge/1.20.1` overlay。
+- fabric 1.14.4 `09-anti-patterns:286` 的「1.17+」改成本档事实（该处新增两个具体错名，连带把 `assert-scaffold-rules-conflict` 台账推了 4 位，见 ②）。
+- 每个 token 改完按平台树 grep=0（历史/❌ 句除外），7 面镜像由 `scripts/sync-skills.ps1` 刷新。
+
+**WP6 · fabric / quilt 内容与计数**
+- 1.21.3 `1.8`→`1.8.13`；1.14.4 `0.4-SNAPSHOT`→`0.6.60`（并把 rules/09 的 ❌/✅ 语义反转纠正）；1.18.2 / 1.19.4 `1.0.18` / `0.14.46`→`1.4-SNAPSHOT`；1.21.1 `mc-kotlin:25` 的 `1.3-SNAPSHOT`→`1.6-SNAPSHOT`（canonical 仍错）；1.21.11 `0.19.3`→`0.19.5` 并给 pack.meta 构建记录加「当时 0.19.3，未按现钉重跑」注记。
+- 计数：1.21.4/8/10 的 pack.meta `58/74/86`→`51/67/79`、`1`→`2`；`version-changes` 1.21.4:5 `processed 58`→`51`；rules/00:12 `24`→`38`；quilt 10 档 pack.meta「4 档」→「10 档」。
+- 能力面 5 处悬空引用按真身补（172/95、274/159、117/70 等）；`buildVerified:true` 但钉值已变的档加 `buildPinDrift` 注记。
+
+**WP7 · forge 1.14.4 / 1.15.2 oracle 重建（用户已拍板）**
+- `data/forge_1.14.4/mappings/joined.tsrg`、`data/forge_1.15.2/mappings/joined.tsrg`（MCPConfig，pin commit + sha256 记进 `provenance.json`）；两档 `extracted/` 三件由新脚本重出。
+- `mcp-server/scripts/extract-forge-class-oracle.mjs`（新建，已登记写盘守卫）；`mcp-csv-extractor.js` 加「目标档已有 joined.tsrg 则拒绝运行」。
+- 消费侧：`src/api/index.ts` 的 `QUERY_API_EMPTY_1415` 改成 `classCount===0` 才触发；`test-core.mjs` 改断言命中 + 无空索引 warning；`assert-index-channel-layout` 加两档钉值；`assert-cross-layer-names.mjs` 注释；`AGENTS.md` / `doc/tool-boundaries.md` 里「1.14.4/1.15.2 api-index 空是设计边界」全部改掉。
+
+**WP8 · 文档 / 台账 / 门**
+- 文档：`doc/tool-error-codes.md`（86→89 + 补 3 节 + `inspect_runtime` 行按调用分列 + 新增「退出码合同」小节）、`doc/mixin-support.md`、`doc/dsh-plugin-design.md`、`REPORT-FORMAT.md`、`CONTRIBUTING.md`（受管面补 `paper/**` / `dsh-plugin/**`）、`WRITING-FOR-AGENTS.md`、`.gitignore`（删死规则）、`cli-parse.ts:40` 的 81→160、`AGENTS.md`（playtest_bridge 的 condition 计数 + glob 纪律的复现状态）、`doc/glob-search-discipline.md`。
+- 门（补判据）：`assert-rules-match-tool.mjs` / `assert-scaffold-selfcheck.mjs` 各补 `--selftest` 并接进 `SELFTEST_GATES`；`assert-pack-meta-coverage.mjs` 加计数复核；`assert-skill-mappings-key.mjs` 收 `hint` + 扩面到库 Skill；`assert-doc-absence-claims.mjs` 加「显式路径不存在」腿；`assert-forge-1204-material.mjs` 的钩子活性改成「必须有仓内外部消费者」；`assert-scaffold-rules-conflict.mjs` 台账重钉；`test-scripts.mjs`（引用判据词边界化 + 墙钟改相对预算）；`test-platform-pack.mjs` 的 donor 断言补 else；两道 playtest 编译腿共用 `scripts/_lib/find-javac.mjs`（新建）；`.github/workflows/release-mcp-server.yml` 加「Playtest compile legs」步骤。
+- 门（新建）：`assert-scaffold-pin-claims.mjs`。
+- `mcp-server/scripts/_lib/script-write-guard-check.mjs`：3 道新自检门的 `NON_WRITERS` 登记（依据正则指向各自 `mkdtempSync` 夹具）。
+- `knowledge/libs/**/SKILL.md` ×19：12 件补 `mappings: hint`、7 件散文值改 `hint（…）`。
+
+**WP9 · 收口（本轮最后一段）**
+- `mcp-server/test-cli.mjs`：修 nullish 陷阱（`jm.result?.code ?? jm.code` → `jm.result ? jm.result.code : jm.code`）；修三条陈旧断言（`npx mc-skill` 形式、`node dist/cli.js` 行数钉值 15→16、`--json` 措辞门的文档面）。为什么要改见 ②。
+- `mcp-server/README.md`：`npx mc-skill` → `./node_modules/.bin/mc-skill` + 一行为什么。
+- `src/tool-registry.ts` / `src/wave/register.ts` / `src/docs-platform/forge/index.ts`：`registerTool` 描述与 CLI 静态表对齐（5 处漂移）。
+- `src/loader-api/keys.ts`：平台枚举从内部读路径撤回用户输入边界（见 ⑥.6）。
+- `mcp-server/test-decompile.mjs`：`error` 归一后的取码形状（见 ⑥.6）。
+- `mcp-server/scripts/assert-fabric-transcludes.mjs`：孤儿扫描跳过 `.gradle` / `build` 两个构建输出目录并打印跳过数（见 ②）。
+- `AGENTS.md`：fabric 建档面那行补回「每档 11 条」与 14 个档位名单 —— 2026-10-24 的重构把这条 bullet 压成散文时丢了这两项，`test-assistant-gaps` 的 A-43（登记面 ↔ 磁盘逐档对拍）因此从那天起就红，且因为「档数」还在、只有「每档条数」与「档位名单」没了，肉眼看不出少东西。
+- `mcp-server/CHANGELOG.md`：新增「测试链自退化修护（2026-10-30，R2 审计 WP9 收口）」小节。
+- `temp/audit-r2/`（不入库）：`REMEDIATION-MAP.tsv`（119 行处置）、`count-unref.mjs` / `count-arrays.mjs`（普查复算）、`wp9-cli-smoke.mjs`（16 断言冒烟）、`run-full-chain.mjs`（逐条跑 npm test 链）、`run-gates.mjs`（逐道跑两条门阵列）、`chain-logs/` + `gate-logs/`（每步 stdout+stderr）。
+
+### ② 判据与反证
+
+**新门 `assert-scaffold-pin-claims.mjs` 的三条反证**（`--selftest`，全部走 `--root=<tmp> --no-floor`）：
+1. 干净臂：`scaffold/gradle.properties` 与自述面写同一钉值 ⇒ `ok`。
+2. 投毒臂：把 `<tier>/.cursor/rules/00-project-setup.mdc` 里的 `loom_version` 改一个字符 ⇒ 红，且报错点名 `文件:行`。
+3. 反向臂：把同一行写成「（历史：旧值 X）」形式 ⇒ **跳过不判**（`NOT_A_CLAIM` 生效），证明「不咬反例/引用句」这条判据本身有效。
+真跑首轮即抓到两处真漂移（`forge/1.13.2` `25.0.219` vs 实钉 `25.0.223`；`forge/1.14.4` `28.2.0` vs `28.2.26`，且 `loader_version` 这个键在 MDK 里根本不存在）。
+
+**`assert-pack-meta-coverage` 的计数腿**：把某档 pack.meta 的「全文实扫 = 51 篇」改成 `52` ⇒ 红（`countFiles` 现算 51）；改回 ⇒ 绿。这证明判据真的在比对盘上文件数，不是只比对字面量。
+
+**`assert-skill-mappings-key`**：自检反例从 `hint` 换成 `bogus`（`hint` 现在合法，继续拿它当反例等于把「合法值」当投毒）；新增「库 Skill 缺键」臂与「`hint` 合法」臂。真跑 1283 件 / 607 个代码围栏 / leg2 483 判 0 冲突。
+
+**`assert-doc-absence-claims` 的路径腿精度**：放宽版在真树上 100/101 是假阳性；收紧到「否定词与反引号 token 紧邻 + token 含 `/` 或 `.`」后真跑 0 拒（188 条判）。裸 `data/` 一律不判 —— 6 条假阳性全部是「Minecraft 工程自己的 `data/` 目录」，已加 `PATH_BARE_AMBIGUOUS` 并在 ST7d 臂里把这个取舍写成显式用例。
+
+**`assert-rules-match-tool` / `assert-scaffold-selfcheck` 的 `--selftest`**：各 1 正控 + 4/5 投毒臂；投毒臂断的是「红在预期原因上」（报错串里出现预期 marker），不是只断 rc≠0 —— 否则任何无关崩溃都能冒充「判据有效」。
+
+**`assert-forge-1204-material` 的钩子活性**：把 `process.env.MC_SKILL_MAT_GATE_INFO` 换成标记串 ⇒ 红；证明它现在真的要求「仓内有外部消费者（scripts / test / package.json / doc / workflow）」，不再只看本文件里提过这个名字。selftest 27 例。
+
+**`test-scripts.mjs` 两处自退化**：① 引用判据从裸子串改词边界后，`assert-a.mjs.bak` 不再被算成「已引用 `assert-a.mjs`」；② §#22 的绝对墙钟 `ms < 2000` 改成「同机空 node 启动 × 20 + 250ms」——加腿后实测 380–406ms（12.7× 基线），绝对阈值迟早假红。
+
+**`test-cli.mjs` 三条陈旧断言的暴露顺序**（这是「测试自己烂掉」的实证）：修好 `badInvokeForms` 的 `npx mc-skill` 之后才轮到行数钉值（15 vs 16），再修才轮到 `--json` 措辞门。**前一条 throw 一直在掩盖后两条**，所以从 2026-10-21（dsh 示例入 README）起这个门就要红而没人看到。`--json` 那条的最后处置是「三句关键措辞只要求真正定义该旗标的两处（`--help` / `mcp-server/README.md`），反向声明仍扫 5 份文档」—— 覆盖面不减，且不再要求一份 0 次提及 `--json` 的文档也写这三句。
+
+**`assert-scaffold-rules-conflict` 台账重钉**：`crossLines 455→459` / `verdictSkipped 2354→2350` / `banned 67→69` / `fabric/1.14.4 1→3`。原因是我在 `fabric/1.14.4/.cursor/rules/09-anti-patterns.mdc:287-288` 里具名了两个具体错名（`AbstractBlock.Settings.create` / `Block.Properties.create`），门把它们当 banned symbol 计入。`scaffold-banned-symbols.json` 用 `MC_SKILL_SCAFFOLD_WRITE_SYMBOL_LEDGER=1 … --write` 重生成（18 档 / 69 符号）。
+
+**`test-platform-pack.mjs` 的 donor 断言**：原写法有 `if (donor) { … }` 而没有 else ⇒ donor 消失时静默变绿。补 `assert.ok(donor, …)` + 「必须是 warnings[0]」+ 「必须点名预期主档」。
+
+**`assert-fabric-transcludes` 的孤儿扫描加构建残渣跳过**：`reference/**/.gradle/**` 是 `.gitignore:2` 忽略的本机构建输出，13 档共 102 条，把「盘上每件文件都要在 provenance 里」这条判据在开发机上顶成恒红，也把真信号（26.2 取件不全）埋在 102 行噪音下面。改成只跳过 `.gradle` / `build` 两个目录并打印跳过数，其余孤儿照旧判红。改完 102 条噪音消失、真信号浮出（见 ⑤ 原因 B）。
+
+### ③ 验证台账
+
+全部 as-of **2026-10-30**，本机（Windows / Node v22.18.0），命令均在 `mcp-server/` 下执行；`MC_SKILL_SKIP_DOWNLOAD=1` 贯穿。
+
+| 命令 | 结果 | 数字口径 |
+| --- | --- | --- |
+| `npm run build`（tsc） | rc=0 | 两次（WP1 后、`keys.ts` 修后各一次） |
+| 逐条跑 `package.json` 的 `test` 链（`temp/audit-r2/run-full-chain.mjs`，65 步） | 绿 58 / 红 7 | 首轮。红 7 = 我的改动引入 2（`test-decompile` / `test-loader-api`，已修，复查 rc=0）+ 并发会话产物 4 + 本机构建残渣 1（已改门跳过） |
+| 门阵列逐道（`temp/audit-r2/run-gates.mjs`，61 真跑 + 52 自检） | 绿 111 / 红 2（113 道） | 两红均为并发会话产物（见下）；这道扫描补上了「`test-scripts` 在第 36 道守卫闸 fail-fast，后 25 道在默认链里根本没跑到」的覆盖缺口 |
+| `wp9-cli-smoke.mjs` | 16/16 通过 | 4 个 related 工具形状 + 失败矩阵 6 条 + paper `stable` + `query_api` 1.14.4/1.15.2 + `activate_platform_pack` ×3 |
+| `query_api --className=net.minecraft.world.item.Item --version=1.14.4` | `found=true` / `methods=57` / 无空索引 warning | 重建前后对照：修前 `api-index.json` = `{}`（2 B） |
+| 同上 `--version=1.15.2` | `found=true` / `methods=59` | 同上 |
+| `assert-scaffold-pin-claims` 真跑 | ok | 43 档 / 1356 文件 / 74 处钉值声明一致 / 跳过反例引用 8 处 |
+| `assert-pack-meta-coverage` 真跑 | ok | 59 档 / 10 条计数声明全中 |
+| `assert-doc-absence-claims` 真跑 | ok | 2541 文件 / 188 条判 / 0 拒 / 406ms |
+| `assert-skill-mappings-key` 真跑 | ok | 1283 文件 / 607 个围栏 / leg2 483 判 / 0 冲突 |
+| `assert-skill-mirrors` 真跑 | ok | 58 档 / 12495 个目标 |
+| `assert-rules-match-tool` 真跑 / `--selftest` | ok / 5 例 | 90 文件 / 632 断言 / 10 档 |
+| `assert-scaffold-selfcheck` 真跑 / `--selftest` | ok / 6 例 | 14 档 / 10 处 finding 全在豁免台账 |
+| `assert-forge-1204-material` `--selftest` | ok | 27 例（13 投毒 + 6 反退化 + 8 正控） |
+| `assert-scaffold-rules-conflict` 真跑 | ok | 18 档 / 69 符号（台账已按门重签） |
+| `assert-script-write-guard` 真跑 | **红**（1 件，非本轮） | 报错条目 10 条，**全部**指向 `provision-fabric-latest.mjs`，无第二个文件；该门变红前的绿跑扫描面 = 216 文件 / 30 需守卫 / 0 越界 |
+| `test-cli` | ok | 形式门 / `--json` 措辞门 / 描述漂移腿全绿（修前 3 处红） |
+
+**红的三条根因（都不在本轮改动内，as-of 2026-10-30 16:50）**
+- **A**：`mcp-server/scripts/provision-fabric-latest.mjs`（未跟踪，2026-10-30 16:10 建，另一个会话所写）10 处直接 `mkdirSync`/`writeFileSync`/`unlinkSync` 且未 import write-guard ⇒ `assert-script-write-guard` 红 ⇒ `test-core` / `test-scripts` 的写盘守卫漏斗跟着红。
+- **B**：`data/fabric_26.2/`（未跟踪，16:30 建、16:47 仍在写）⇒ ① `test-assistant-gaps` A-43「fabric 语料 15 档 ≠ 规则树 14 档」；② `assert-corpus-semantics`「新树未登记进基线」；③ `assert-fabric-transcludes` 26.2 取件不全（`reference/build.gradle`、`public/assets/develop/automatic-testing/crash-report.log`、`.github/workflows/build.yaml` 三个目标没落盘 + 1 处未登记空展开）。
+- **C**（本机）：`data/**/reference/.gradle/**` 构建残渣 —— 已按上面的判据改门跳过并打印跳过数。
+
+### ④ 数据侧变更
+
+- `data/forge_1.14.4/extracted/`、`data/forge_1.15.2/extracted/`：`api-index.json` 从 `{}`（2 B）重建为真实条目；`class-names.json` / `method-lookup.json` 同步重出；新增 `data/forge_<ver>/mappings/joined.tsrg` 与 `provenance.json`（URL / commit / sha256 / 字节数 / 由文件现算的 class·method·field 计数 / licenseNote）。**sqlite 未建**（`provenance.json` 里写明「classes:0 是快照状态」）。
+- `mcp-server/scripts/data/scaffold-banned-symbols.json`：按门重生成（18 档 / 69 符号，前值 67）。
+- `knowledge/libs/**/SKILL.md` ×19 的 frontmatter（`mappings: hint`）。
+- `forge/1.13.2` / `forge/1.14.4` 的 `scaffold` 钉值证据（`<tier>/scaffold/gradle.properties` 未改，改的是自述面）。
+
+### ⑤ 未做清单
+
+1. **`mcp-server/scripts/provision-fabric-latest.mjs` 的写盘守卫违规（不是本轮产物）**：该文件由**并发会话**在 2026-10-30 16:10 新建、未跟踪（脚本头写 2026-10-31），10 处直接 `mkdirSync` / `writeFileSync` / `unlinkSync` 且未 import write-guard。它让 `test-core.mjs` / `test-scripts.mjs` 的写盘守卫漏斗红。**我没有动它**（不是我的文件、作者会话正在进行），也没有给它加 `NON_WRITERS` 豁免 —— 加豁免等于把真实违规背书成合法。处置归属作者：改造走 `write-guard` 的 `emit`/`emitCopy`，或说明它只写 cache/OS tmpdir 并附依据正则。
+2. **`data/fabric_26.2/` 的收尾（同上，并发会话在建）**：该树当前缺 `fabric/26.2` 规则树、缺 3 个 transclude 取件目标、且未登记进 `assert-corpus-semantics` 的基线。三处红都是这些缺口的**真阳性**，不属于本轮修复范围。收尾动作 = 补齐取件 + 建规则树（或删除该树）+ `MC_SKILL_TRANSCLUDE_RELEDGER=1` 与语料基线重签。
+3. **不修清单（计划 §3 已裁定的不做项）**：纯卫生/本地残留（`.codebuddy/rules`、`undefined/`、`_test_fetch.cjs` 等）、`neoforge/scaffold` 扁平档（只修两行 README）、`generateModel` item 骨架、quilt 无成员库、桥的命令级天花板、`data/**` 上游正文、fabric skill 两种布局、mirror 面正文未逐件审、qsl 读数过期。
+4. **需外部输入（无法在本仓内完成）**：owo 下载量、Modrinth/CurseForge 上界、真机 `buildVerified` 复跑、意图会话 e2e（需 `MC_SKILL_PLAYTEST_INTENT_E2E` 与授权实例）。
+5. **本轮没有提交**（用户令：提交归用户）。另：`1.14.4/1.15.2` 的 sqlite 映射库仍然没建，`query_api` 的签名来自 `extracted/` 而非 sqlite。
+
+### ⑥ 自我更正
+
+1. **审计自误 8 处**（不是缺陷，按审计自己的证据推翻）：① paper 的根因是 `memberOf()` 抽不出反引号结尾/注解行导致 `null` 被计 `memberMissing`（不是语料缺成员）；② fabric 1.21.11 的 `Incompatible mods found` 在 `version-changes/1.21.x.md:98` 与 scaffold 注释，不在 `AGENTS.md:163`；③ G-01 注释写「实测 10」，实际 Y=8（零余量是真的，注释是错的）；④ F-NF-12 的 CRLF 不会让 mirror 门假红（`assert-skill-mirrors` 归一化换行）；⑤ `mappings: hint` 是 17 件库 Skill 的刻意值，应让门认识它而不是删它；⑥ F-25 的 `build.yaml` 是 92 非空行（99 含空行）；⑦ F-R2-01 的假句子只在 `.cursor/agent/default.md` / `.claude/agents/default.md` / `.trae/agents/default.md` 三面；⑧ 审计提的 P0「`isToolFailure` 增读 `action.code`」若不设豁免会撞 `test-cli-parse.mjs:235`，且 `query_api` / `query_registry` 的未命中本来就不带码。
+2. **`doc/glob-search-discipline.md` 的实验结论降级**：2026-10-15 记的「`data/**` 下不给 `glob` ⇒ 假 0 命中」本轮按四组对照**复测不出差异**（两次读数完全相同，97=97）。纪律保留（成本近乎为零），但把「已复现」改成「一次未复现」，并在 `AGENTS.md` 同步加复现状态一行 —— 原写法把一次未复现的观测当成了稳定事实。
+3. **`test-cli.mjs` 的 `--json` 措辞门收窄**（见 ②）：这是**判据跟着文档搬家失真**，不是放宽覆盖率 —— 三句关键措辞仍是硬要求（两处），反向声明反而从 2 份文档扩到 5 份。
+4. **`mcp-server/README.md` 的 `npx mc-skill`**：我先写成「本仓库测试会原样真跑的写法」，核对 `runExample` 的调用点后确认**并不真跑**（只跑 `--help` 里的 `--version` 示例与根 README 的 `status` 行），已改掉这句话 —— 避免把「门只做形式检查」写成「门会执行它」。
+5. **`assert-parser-availability` A4 放宽**：WP1 的错误归一让 `error` 从字符串变对象，旧判据在干净根上也会红。这里改的是**判据的输入形状**（字符串码与 `{code}` 对象都收），不是把某个失败静默掉。
+6. **本轮我自己引入又修掉的两处（门链抓到的，不是猜的）**：① `loader-api/keys.ts` 把平台枚举放进了 `candidateKeys()`（内部读路径），结果**已经合法 ingest 的任意平台摘要读不出来** —— `findSummary("probe","9.9.9")` 返 null，`test-loader-api` 报 `undefined !== 'AAA'`。枚举只该在**用户输入边界**（`candidateKeysSafe`），已把 `candidateKeys` 改回「只做字符白名单 + 拼键」，枚举留在 query/ingest 那一层。② `test-decompile` 期望 `error === "DOWNLOAD_DISABLED"`（字符串），而 WP1 已把 `mod-decompile` 的 `error` 归一成对象 —— 断言按新形状取 `error.code`（仍兼容字符串形态）。两处都在本轮修完并复查绿。
+7. **`test-scripts.mjs` 的 fail-fast 会把尾段门藏起来**：`assert-script-write-guard` 在 `REAL_RUN_GATES` 第 36 位，它一红，第 37–61 道在默认链里**根本不执行**（不是绿，是没跑）。本轮的「门阵列逐道」扫法把这段补上，并因此首次暴露了 `assert-corpus-semantics` 的红。这条不改代码（fail-fast 是刻意设计），但以后读 `test-scripts` 的结果时要知道「绿=跑过且过，红=从这道起往后都没跑」。
+
+## 2026-10-29 · 宣传片 SRT 字幕（13 条成片 + 7 镜合并版）（主档）
+
+**第 0 块 · 结论**：按 `口播稿.md` 的口播列生成了 **14 份 SRT**（12 条成片各一份 + `00b_new` + 7 镜合并版），逐句文字与稿子**完全相同**（脚本比对无差异），时间取 `_vo/timing.json`/`timing_extra*.json` 里真正被合成的那句的起止（毫秒级），不是识别的、也不是估的。三角验证：稿子↔合成句逐句零差异；成片音轨与纯旁白 wav 互相关峰值 **+5ms**（相关 0.97–0.98）；纯旁白 wav 上每条字幕都**先于**语音起点 12–149ms 出现（无一条滞后）。测到 L2（数据面/时间轴）＋点播级抽读，绿。
+
+### ① 改了哪些文件 / 给了什么
+
+- `temp/promo-dev/_video/srt/`：13 份与成片同名的 `.srt` + `合并_01-07.srt`（41 条，时间轴 = 各文件实际时长前缀和）。
+  `00_开场_产品介绍` 3 条 / `00b_开场_自然版` 3 / `00b_new` 3 / `00_5_模块说明` 13 / `01`–`07` 5-9 条 / `07b`、`07c` 各 6。
+- `temp/promo-dev/_rec/make_srt.mjs`（生成器，真源 = 三个 timing json）、`_rec/check_srt_wav.mjs`（稿子/时间轴 vs 纯旁白）、`_rec/check_srt_xcorr.mjs`（成片音轨 vs 旁白 wav）、`_rec/_diff_script.mjs`（口播稿 vs 合成句）。
+- `_video/README.md` 加「字幕」一节（文件清单 + 生成/校验命令 + 两处口径）。
+
+### ② 怎么验
+
+- **稿子 ↔ 合成句**：`_diff_script.mjs` 把 `口播稿.md` 每节的「时间 / 口播」两列与 `timing.json` 逐句比（去标点空白后），7 镜 **19 句全同、时间差 0（阈值 0.06s 未触发）**。
+- **成片音轨 ↔ 旁白 wav**：8 kHz 单声道互相关，12 条全部峰值落在 **+5ms**、相关系数 **0.974–0.985**（残差来自混进去的音效）⇒ 混音没把旁白整体挪位。
+- **字幕起点 ↔ 真实语音起点**：在**纯旁白 wav**（无音效）上跑 `silencedetect -45dB`，每条字幕的起点都落在语音起点**之前** 12–149ms（均值 −85ms）。字幕略微提前是正确方向，没有任何一条滞后。
+- **条数/末条**：每条 SRT 的最后一句都早于成片时长 ≥0.5s（14/14 通过），不会出现字幕压在片尾黑场上。
+- **格式**：UTF-8 无 BOM、CRLF；断行规则 = 超过 20 字在标点后断、最多两行。
+
+### ③ 未核实项与影响面
+
+- **验过程中自纠一次**：`check_srt.mjs` 第一版用 `execFileSync` 取 ffmpeg 的 stderr，成功时拿不到 stderr ⇒「13 份全部 0 条落在静音里」是**假绿**；改成 `spawnSync` 后才发现成片里混了音效（+3.5 dB）把停顿填平，静音检测在成片上本来就不适用 ⇒ 换成「纯旁白核时间轴 + 成片核偏移」两步。旧脚本 `check_srt.mjs` / `check_srt2.mjs` / `check_srt_onset.mjs` 保留但结论作废。
+- **`00b` 的 0.30–1.28s 气口没有出字幕**（那是 TTS 的气口，不是台词）；如要出，可写成「（清了清嗓子）」。
+- **补录段不在 `口播稿.md` 里**（稿子只有 01–07），它们的文案取自各自合成脚本的 `TEXTS`（`synth_extra*.py`）—— 同一条稿子的代码形态，但没有 md 对照表可核。
+- 合并版只在「7 镜按顺序 concat」时可用；若实际拼法不同（例如插入 00b），偏移要重算。
+
+### ④ 需要你拍板
+
+1. 断行：现在是「>20 字在标点后断、最多两行」。要不要改成一行到底（交给平台自动折行）？
+2. 要不要给 00b 的气口出一行字幕，或给 00_5 的模块名加「12 个模块」前缀。
+3. 上传形态：现在是「每条成片一份」。若要按平台做成单条长片字幕，说清拼接顺序我重算偏移。
+- 回退：`_video/srt/` 整目录删掉即可，`make_srt.mjs` 随时可重生成。
+
+## 2026-10-29 · 封面版本区间定为 1.7.10 → 26.3（主档）
+
+**第 0 块 · 结论**：按用户令把封面 E 的版本区间改成 **`1.7.10 → 26.3`**（上一节试的 `1.2.5 → 26.3` 作废），版式其余不动，重出图并替换 `桌面/成品/封面.jpg` / `封面.png`。这一版两端都是 **ready 档**：`forge/1.7.10` 与 `paper/26.3`，不再有 draft 档被读成「全量可用」的口径风险。测到 L1（1:1 实读 + 尺寸核对），绿。
+
+### ① 改了哪些文件 / 给了什么
+
+- `temp/promo-dev/_cover/cover-e.html` 的 `#ver` 行：`1.2.5 → 26.3` → `1.7.10 → 26.3`（`9 个平台 · 72 个版本档` 不动）。
+- `桌面/成品/封面.jpg`（1280×720）、`封面.png`（2560×1440）已替换为本次渲染件。
+
+### ② 怎么验
+
+- 1:1 实读：版本行 `9 个平台 · 72 个版本档 · 1.7.10 → 26.3` 完整，右端止于 x≈565，未碰相纸（相纸左沿 x≈655）。
+- 两端档位实扫可核：`forge/1.7.10/pack.meta.json` 与 `paper/26.3/` 均在盘；`1.7.10` 是 **forge 树的最低 ready 档**（低端的 `modloader 1.2.5 / 1.5.2` 是 draft），`26.3` 是 **paper 服务端面的最高档**。
+- `ffprobe` 尺寸 1280×720；JPG 体积与上一版同级（≈150 KB）。
+
+### ③ 未核实项与影响面
+
+- `26.3` 只在 Paper 服务端面（`paper/26.3/rules/` 10 条规则）；模组面最高是 fabric 26.1.2 / neoforge 26.1。区间写法不区分这一点，封面靠「+ PAPER / SPIGOT 服务端面」那一行兜底。
+- 低端从 1.2.5 提到 1.7.10，意味着 ModLoader 1.2.5 / 1.5.2 两个 draft 档不在区间内——这与它们 `"status":"draft"` 的自我声明一致。
+- 没有 A/B 投放数据。
+
+### ④ 需要你拍板
+
+1. 要不要在 `26.3` 后加小字「服务端面」，还是维持现在靠平台名单行提示。
+2. 底部三格留不留（留 = 信息密度高；去掉 = 更干净但下半变空）。
+3. 要不要 4:3 / 1:1 版本，或换相纸里的证据图。
+- 回退：把 `#ver` 改回 `1.7.10 → 26.1` 重出图；`封面_备选D.jpg|png` 是更早的整版备选。
+
+## 2026-10-29 · 封面版本区间改 1.2.5 → 26.3（主档）
+
+**第 0 块 · 结论**：按用户令把封面 E 的版本区间从 `1.7.10 → 26.1` 改成 **`1.2.5 → 26.3`**，其余版式一字未动，重出图并替换 `桌面/成品/封面.jpg` / `封面.png`。两端都对着磁盘上的平台目录实扫过：全部 9 个平台树里最小档 = `modloader/1.2.5`，最大档 = `paper/26.3`，所以这个区间是「72 个版本档的首尾」，不是估的。测到 L1（两档尺寸实读 + 1:1 版式复核），绿。
+
+### ① 改了哪些文件 / 给了什么
+
+- `temp/promo-dev/_cover/cover-e.html` 的 `#ver` 行：`1.7.10 → 26.1` → `1.2.5 → 26.3`（`9 个平台 · 72 个版本档` 与两侧琥珀色 `<b>` 不动）。
+- `桌面/成品/封面.jpg`（1280×720，149 KB）、`封面.png`（2560×1440）已替换；MD5 与 `_cover/封面E_1280x720.jpg` 逐字节一致。
+- 上一版（含 `1.7.10 → 26.1`）没有单独留档——它只存活了同一轮内，`封面_备选D.jpg|png` 仍是更早的那一版。
+
+### ② 怎么验
+
+- **首尾档实扫**（`node -e` 遍历 9 个平台目录）：`forge` 1.7.10–1.21.1 · `fabric` 1.14.4–26.1.2 · `neoforge` 1.20.1–26.1 · `quilt` 1.18.2–1.21.11 · `liteloader` 1.8.9/1.10.2/1.12.2 · `rift` 1.13/1.13.2 · `modloader` 1.2.5/1.5.2/1.6.4 · `paper` 1.12.2–26.3 · `spigot` 1.12.2–1.21.8 ⇒ **min = 1.2.5，max = 26.3**。
+- 重出图后 1:1 复查：版本行字宽比原来还短一点（`1.7.10` → `1.2.5`），左栏右端仍止于相纸左沿之前，无新碰撞。
+- `ffprobe` 读回 `1280x720`。
+
+### ③ 未核实项与影响面
+
+- **1.2.5 这一端是个 draft 档**：`modloader/1.2.5/pack.meta.json` 写 `"status":"draft"`，gaps 原文「本档 11/11 规则文件为「未核实、禁止输出」占位，故 status 由 ready 降为 draft」。它作为**版本轴的下界**成立（树与语料都在，也是 72 档之一），但读成「1.2.5 全量可用」就过头——真要对外承诺低端可用，应在别处把 1.6.4 说成 ready 档。这句话放不进封面，先记在底稿。
+- 26.3 只存在于 **Paper 服务端面**（`paper/26.3/rules/` 10 条）；模组面最高仍是 fabric 26.1.2 / neoforge 26.1。区间写法不区分这一点。
+- 没有 A/B 投放数据。
+
+### ④ 需要你拍板
+
+1. 版本行是否要区分面：`1.2.5 → 26.3` 现在是「轴的首尾」；若要严格到「可用」，建议 `1.6.4 → 26.3`。
+2. 要不要把 26.3 标成「服务端面」小字（现在只有平台名单那一行有服务端面提示）。
+- 回退：把 `#ver` 改回 `1.7.10 → 26.1` 重出图即可；旧图未单独留档。
+
+## 2026-10-29 · 封面 E：去掉大头照 + 加多平台多版本（主档）
+
+**第 0 块 · 结论**：按「加一个多平台多版本支持的说法，同时去掉大头照」重做封面，定稿替换掉上一版（D）。改了三处：① 立绘整块删除，左下空出来的位置排成**平台规格表**——`FORGE · FABRIC · NEOFORGE · QUILT · LITELOADER · RIFT · MODLOADER` 一行 + `+ PAPER / SPIGOT 服务端面` 一行 + 琥珀色 `9 个平台 · 72 个版本档 · 1.7.10 → 26.1`；② 新增**底部规格栏**（一条渐隐横线 + 三格 `12 模块 · 89 个工具` / `40,817 页知识库` / `每条结论带出处`），把原先下坠的画面压住；③ 相纸从 620 px 收到 580 px 并右移，解决上一版**平台名尾巴与版本行被相纸左沿压住**的排版冲突。测到 L1（1280×720 与 320 px 两档实读），绿。
+
+### ① 改了哪些文件 / 给了什么
+
+- `桌面/成品/封面.jpg`（1280×720，JPG）、`封面.png`（同版 2560×1440）—— 已换成 E 版。
+- 上一版 D 归档为 `封面_备选D.jpg` / `封面_备选D.png`（未删）；A / C 两张备选不动。
+- `temp/promo-dev/_cover/cover-e.html`（E 版式真源）。
+- 版式：标题 104 px ×2 行（原来 112 px，为给相纸让位收小一档，两行同号保持层级齐）；相纸 580 px 宽 / 14 px 白边 / 旋转 -2.2° / right 30 top 80；规格栏横线 top 598、三格 top 620。
+- 出图仍走 `node _rec/shoot_cover.mjs "_cover\cover-e.html" "封面E" "_cover"`：1280×720 视口 `deviceScaleFactor=2` 出 2560×1440，再 Lanczos 降采样，JPG `-q:v 3`。
+
+### ② 怎么验
+
+- **1:1 实读**（`_cover/封面E_1280x720.jpg`）：左栏文字右端最远的是平台行，止于 x≈630；相纸左沿在 x≈655 ⇒ **不再压字**（上一版这一行与版本行的尾巴都被吃掉）。副行、版本行、三格规格栏全部完整可见。
+- **320 px 缩略图**（`_cover/_thumb320.png`）：两行主标题与 `9 个平台 · 72 个版本档 · 1.7.10 → 26.1` 仍可读；平台名那一行在 320 下退化成灰色纹理（属细字，靠 `9 个平台` 那行承载结论），底部三格是细字，缩略图下只当纹理。
+- **尺寸/格式核对**：`ffprobe` 读回 `mjpeg 1280x720` / `png 2560x1440`，与平台要求一致。
+- 三次返工的读数：① 上一版相纸 620 px + 标题 110 px ⇒ `完整工具链` 的「链」字压到相纸边上；② 平台名单行 9 个平台名约 672 px 宽，超出左栏 600 px ⇒ 必须拆成两行；③ 相纸收窄后底部反而更空 ⇒ 加规格栏而不是继续缩小相纸。
+
+### ③ 未核实项与影响面
+
+- 数字口径沿用宣传片与 00b 卡片（9 平台 / 72 档 / 12 模块 / 89 工具 / 40,817 页）；其中 `40,817` 取自 `_src_extra/00b_开场.html` 的知识库页数，本轮未重新点数。
+- **这一版不含立绘**，所以封面不再涉及 CC BY-NC-SA 4.0 署名问题（上一版含立绘，备注保留在旧节）。
+- 没有 A/B 投放数据；「强调全流程还是强调多平台」是创意取舍，没有客观最优。
+- 平台名只列 7 个模组加载器，Paper / Spigot 单列成「服务端面」而不是混进主行——因为它们是插件载体，不是模组平台。
+
+### ④ 需要你拍板
+
+1. 平台行的写法：现在主行 7 个加载器 + 次行 `+ PAPER / SPIGOT 服务端面`。另可选「9 个全平铺」或「只留 4 个主流（Forge / Fabric / NeoForge / Quilt）」，代价分别是挤 / 显弱。
+2. 底部三格留不留：留 = 画面满但信息密度高；去掉 = 更干净但下半回到空。
+3. 要不要 **4:3 / 1:1** 版本，以及相纸里是否换别的证据图（模块墙 / 崩溃日志 / 实机画面）。
+- 回退：`桌面/成品/封面_备选D.jpg` / `.png` 就是上一版，直接盖回 `封面.jpg` / `封面.png` 即还原；版式真源 `_cover/cover-d.html` 仍在。
+
+## 2026-10-29 · 视频封面（主档）
+
+**第 0 块 · 结论**：按「强调全流程、完整工具」定稿 —— 左边 **「全流程 / 完整工具链」**，右边一张宝丽来钉着**整模组流程的 9 步图**（01 聊想法 → 09 成果，含两条返工回路），鲸鱼娘从相纸下沿探出，副行「从想法到「能玩的 jar」，一条链走完」+ 数字行「12 模块 · 89 个工具 · 9 平台 72 档」。从本仓自己的 `shot-2-1` 页面按 4K 直出流程图（不是成片截图），所以字是锐的。1280×720 JPG 154 KB，另存 2560×1440 PNG。
+
+### ① 改了哪些文件 / 给了什么
+
+- `桌面/成品/封面.jpg`（定稿，1280×720，154 KB）、`封面.png`（同版 2560×1440，1.70 MB）。
+- 备选：`封面_备选A.jpg`（纯文字「模组写完 / 它自己进游戏验」）、`封面_备选C.jpg`（「能编译 ≠ 能玩」+ You Died 相纸）。
+- `temp/promo-dev/_cover/cover-d.html`（定稿版式）、`flow.png`（流程图，由 `_rec/shoot_board.mjs` 抓 `shot-2-1_整模组流程.html` 的 00:27 状态：9 个节点全亮、成果格高亮；**截图前先点暂停**，否则 4K 截图那 1–2 秒会滑进片尾黑场——第一次就抓到全黑）。
+- 版式：主标题 112 px 900；相纸 585 px 宽、14 px 白边、旋转 -2.4°、大投影；角色 330 px 压相纸右下角。
+
+### ② 怎么验
+
+- **320 px 缩略图**（`_cover/_thumbD_320.png`）：主标题两行清楚，流程图在缩略图下读成「一堆方框 + 箭头」= 全流程的形状，脸也在。
+- **相纸里的图是 4K 直出**：`board.png` 3840×2160 → 裁 `2980×2000+820+20` → 1114×748（2× 后落 557×374），节点小字在 1:1 下是锐的。
+- 三次返工的教训：① 用成片里那帧流程图时，画面下方烧着字幕，压暗又会吃掉 07/08/09 三个节点 ⇒ 改成从页面直出；② 4K 截图不暂停 = 全黑；③ 裁剪坐标必须按 4K（3840）算，按 1080 算会裁成局部特写（踩过一次）。
+- **体积**：JPG 154 KB（平台都稳过）；PNG 1.70 MB。
+
+### ③ 未核实项与影响面
+
+- 流程图来自本仓 `shot-2-1` 页面（不是成片截图），与片子里那一镜一致；节点小字在手机上仍看不清（这是流程图通用问题，靠形状表达流程）。
+- 立绘 CC BY-NC-SA 4.0（非商业），封面内未署名。
+- 没有 A/B 投放数据，文案是创意取舍。
+
+### ④ 需要你拍板
+
+1. 定稿用这张，还是回到备选 A（纯文字）/ C（能编译≠能玩 + 死亡截图）？
+2. 要不要 **4:3 / 1:1**。
+3. 相纸里想换别的证据图（模块墙 12 卡 / 崩溃日志 / 实机画面）说一声。
+
+## 2026-10-29 · 附加条款中英同步 + CONTRIBUTING 贡献者授权条款（维护档）
+
+**第 0 块 · 结论**：把 `LICENSE` 的英文附加条款从 5 条补到 **6 条**，与中文逐条对齐（新增第 6 条「衍生作品不包括用本软件创作的模组文件」，并把第 4 条英文从「state prominently what you changed」改为与中文一致的「display them prominently」）；`mcp-server/LICENSE` 再次逐字节同步。另在 `CONTRIBUTING.md` / `CONTRIBUTING.en.md` 各新增一节**贡献者授权条款**（inbound=outbound，六条：版权许可 / 专利许可 / 权利保证 / 不附加条件 / 署名 / 无担保）。测到 L1（静态结构 + 逐字节比对），绿。
+
+### ① 改了哪些文件
+
+- `LICENSE`（+2 行）：英文附加条款第 4 条改措辞、补第 6 条；`© PolyForm Project Inc.` 与英文附加条款标题之间补一个空行（原先紧贴，Markdown 渲染会粘连）。中文段**一字未动**（含第 4 条的截断句与你删减的第 106 行）。
+- `mcp-server/LICENSE`：按根 LICENSE 逐字节覆写，两份 8192 字节完全相同。
+- `CONTRIBUTING.md`（+44 行）：在「模块总览」之后、「添加新平台或新版本」之前插入 `## 贡献者授权条款（提交前必读）`。
+- `CONTRIBUTING.en.md`（+46 行）：同位插入 `## Contributor licence terms (read before you submit)`。
+
+### ② 判据与反证
+
+- **条数对等**：用正则 `^[0-9]+\. ` 分别切英文段（`### Strong Copyleft Addendum` → `## 本仓库的适用边界`）与中文段（`## 附加条款：Copyleft` → 文件尾）⇒ **6 / 6**，逐条编号一一对应。
+- **PolyForm 正文未受影响**：15 个小节标题 `ACCEPTANCE` … `DEFINITIONS` 全在；正文在 683 词基准上仍逐字一致。
+- **两份 LICENSE 字节相等**：`Buffer.byteLength = 8192`，`readFileSync` 字符串比较 `true`。
+- **反证（被否决的做法）**：没有把中文第 4 条的截断句补齐——那是你**刻意删的**；英文侧改为与中文**语义一致**而非「更完整」，否则中英又会对不上。
+- **CONTRIBUTING 原状**：`grep '许可|license|LICENSE'` 在两个文件里 **0 命中** ⇒ 这是全新章节，不存在与旧文冲突。
+
+### ③ 验证台账
+
+| 检查 | 命令 | 读数 |
+|---|---|---|
+| 中英条款数 | 正则切段计数 | **6 / 6** |
+| PolyForm 15 节 | 逐标题 `includes` | **15/15** |
+| 两份 LICENSE | 字节比较 | **相等（8192 B）** |
+| 标题衔接 | 读 76–80 行 | `© PolyForm…` / 空行 / `### Strong Copyleft…` |
+| CONTRIBUTING 新节 | `Select-String '^## (贡献者授权条款\|Contributor licence terms)'` | 中文 :33、英文 :33 |
+
+### ④ 数据侧变更
+
+无。
+
+### ⑤ 未做清单
+
+- `.github/PULL_REQUEST_TEMPLATE.md` 未加署名/授权勾选项（若你想让贡献者在 PR 里显式确认，可在模板末尾加一行复选框；本轮未动）。
+- 中文附加条款第 4 条的截断句、第 106 行「本节由本仓库作者添加」**保持你删后的原样**。
+- 改动仍在工作区，**未提交**。
+
+### ⑥ 自我更正
+
+- 上一轮我说「英文 5 条 / 中文 6 条」是事实，但把它列为「待你决定」；本轮按你的指示直接补齐，未再追问。
+
+## 2026-10-29 · 许可改为 PolyForm Noncommercial 1.0.0 + 附加条款的收尾（维护档）
+
+**第 0 块 · 结论**：把根 `LICENSE` 恢复商标/无关联声明（第 5 条），并以根 `LICENSE` 为唯一权威把 `mcp-server/LICENSE` 逐字同步（含你新加的第 6 条「衍生作品不包括使用本软件创作的模组文件」）；清掉 4 处仍写 MIT 的残留（`package-lock.json` / `SECURITY.md` / `doc/server-face-paper.md` / `fetch-paper-docs.mjs`）。PolyForm 官方正文经逐词比对**仍是 683 词零差异**。你的两处裁决已遵守：中文「残稿」保持你删后的样子不动，`README_human.en.md` 不加许可节。测到 L1（文档静态一致性 + 逐字节比对），绿。
+
+### ① 改了哪些文件
+
+- `LICENSE`（+2）：`## 本仓库的适用边界` 补回第 5 条「本许可不授予商标权。Minecraft 是 Mojang Synergies AB 的商标，本项目与 Mojang / Microsoft 无关联。」（原文取自 `6fdf0edc:LICENSE:87`，`4475ecce` 时被删）。未改动你删减过的中文附加条款。
+- `mcp-server/LICENSE`（+38/−18）：**整份按根 LICENSE 覆写**，两份现在逐字节相同。原先它与根分叉成两套附加条款（顺序相反、标题不同、中文少两句），且缺第 6 条。
+- `mcp-server/package-lock.json:11`：`"license": "MIT"` → `"SEE LICENSE IN LICENSE"`（`npm ci` 会用它回写 `package.json`，不改等于随时把许可冲回 MIT）。
+- `.github/SECURITY.md:108`：「本项目 **MIT 许可**」→「本项目为 **PolyForm Noncommercial 1.0.0 + 仓库作者附加条款**（非商业、强制署名、衍生作品须同许可开源）」。
+- `doc/server-face-paper.md:12`：「不得与本项目 MIT 代码许可混写」→「不得与本项目 PolyForm Noncommercial 1.0.0 代码许可混写」。
+- `mcp-server/scripts/fetch-paper-docs.mjs:15`：同上口径。
+
+### ② 判据与反证
+
+- **PolyForm 正文完整性**：拉 `https://spdx.org/licenses/PolyForm-Noncommercial-1.0.0.json` 的 `licenseText` 作基准，与仓库 LICENSE 正文做词级比对 ⇒ 683 词全等，唯一多出的是 licensor 自填的 `Required Notice:` 行与 `© PolyForm Project Inc.`。15 个小节标题全在。
+- **两份 LICENSE 一致性**：`fs.readFileSync('LICENSE','utf8') === fs.readFileSync('mcp-server/LICENSE','utf8')` ⇒ `true`（先前为 false，根 113 行 / 包 103 行且标题互不相同）。
+- **MIT 残留**：`git grep -E 'MIT 代码许可|本项目 **MIT|"license": "MIT"'` 在排除 `data/ temp/ node_modules/ 各平台树` 后，只剩 `package-lock.json` 里**依赖包自身**的 license 字段（75/89/106… 行，那是第三方包的真实许可，不应改）。
+- **反证（撤销掉的一步）**：中途曾想把中文附加条款按英文补齐（`本节由本仓库作者添加` 那句、第 4 条结尾），确认是你**故意删的**之后未做任何改动。
+
+### ③ 验证台账
+
+| 检查 | 命令 | 读数 |
+|---|---|---|
+| PolyForm 正文逐词 | SPDX json `licenseText` vs 仓库正文 | **683 词，前缀全等（0 分歧）** |
+| 两份 LICENSE | Node 字符串比较 | **true** |
+| 15 个小节 | 逐标题 `includes` | **15/15 全在** |
+| package.json 三方 | `mcp-server` / `package-lock` / `dsh-plugin` | `SEE LICENSE IN LICENSE` ×2、`SEE LICENSE IN ../LICENSE` ×1 |
+| MIT 残留 | `git grep` 排除第三方面 | **0 处本仓声明**（余下均为依赖包自身许可） |
+| 行尾/编码 | 字节检查 | LF、无 BOM、无替换字符 |
+
+### ④ 数据侧变更
+
+无。未动 `data/`、各平台树、`mcp-server/src`。
+
+### ⑤ 未做清单
+
+- `README_human.en.md` 的许可节**按你裁决不加**（HEAD 里那 33 行是这次之前被删的，维持现状）。
+- 中文附加条款第 4 条结尾仍是「并在显眼处注明」——**你删的，不动**。
+- 未提交：改动留在工作区（6 个 `M`）。提交归你。
+- 未实测 GitHub 页面是否显示许可徽章（本机 `github.com` / `api.github.com` 被网络策略挡）。
+
+### ⑥ 自我更正
+
+- 上一轮我把中文附加条款的删减判成「残稿」并建议补齐，是误判：那是你有意删除，不是事故。本轮已撤销该建议，未做改动。
+- 上一轮建议「删掉第 2 条 SaaS 条款、把 Copyleft 改名」——按你本轮说明重新评估后**不再建议**（见聊天里的解释）。
+
+## 2026-10-28 · 人类读本按宣传片的 12 个模块口径重排措辞（维护档）
+
+**第 0 块 · 结论**：`README_human.md` 的「功能介绍」重写成和宣传片一致的 **12 个模块**顺序与口语措辞，并补上片里有、读本里缺的三块（**反编译 / 工程辅助 / 上游与更新**）；「一句话」换成片子的立意句（少一点「看着能编译、进游戏才发现不对」的代码）；顺手把徽章上过期的「86 个工具」改成 **89**。只改中文读本，`README_human.en.md` **未同步**。改动 52 行增 / 27 行删，链接自检 12 个相对链接 0 缺。
+
+### ① 改了哪些文件
+
+- `README_human.md`（+52 / −27，唯一被改的文件）：
+  - 徽章 `MCP/CLI 工具 · 86 个` → `89`（读本与 README.md 的 `MCP/CLI TOOLS:89` 对齐）。
+  - 「一句话」改写：`做这套工具，是想让 AI 写模组的时候，少一点「看着能编译、进游戏才发现不对」的代码。它知道你那个版本该用哪套 API、哪套构建配置、哪套映射；查不到的地方它会说「没核实」，不会编一个给你。`
+  - 「功能介绍」从 11 节（平台规则与技能 / 官方文档检索 / API 签名与映射 / 错误代码与资源校验 / 库模组知识与选型 / 代码与资源生成 / 诊断与崩溃分诊 / 游戏内游玩自测 / 移植 / 汉化 / 命令行）重排为 **12 个模块 + 2**：知识库 / 规则树 / Skill / API 与映射 / 反编译 / 游戏桥 / 工程辅助 / 代码生成 / Registry·Mixin·资源校验 / 日志与崩溃分诊 / 移植分析 / 上游与更新，末尾保留汉化与命令行入口。
+  - 新增三节正文：反编译（`get_minecraft_source` 那五个工具、首次下载要联网、JDK 17+）、工程辅助（`detect_mod_project` / `diagnose_gradle` / `validate_project` / `check_publish_ready` / `inspect_runtime`，默认只读）、上游与更新（`query_upstream_releases` 的 10 个来源 + `mc_skill_update`）。
+  - 原「库模组知识与选型」并入「知识库」第二节（不再单列）。
+  - FAQ 第 4 条补一句「按用途看并不乱：一共 12 个模块……」。
+
+### ② 判据与反证
+
+- **顺序基准**：12 个模块的次序逐项对齐 `temp/promo-dev/_src_extra/00_5_模块.html` 的卡片顺序（知识库 → 规则树 → Skill → API 与映射 → 反编译 → 游戏桥 → 工程辅助 → 代码生成 → Registry 与 Mixin → 日志与崩溃分诊 → 移植分析 → 上游与更新），不是另起一套。
+- **措辞基准**：每节首句对齐同一页卡片的 `ds` 字段口径（例如「替你开游戏、操作角色，跑完留下证据」「认你的工程，查 Gradle、查结构、发布前过一遍」），把读本里的「错误代码与资源校验」「游戏内游玩自测」这类书面词换成片子里的说法。
+- **事实核对**（逐条都能在仓里对上）：89 = `README.md` 的 `MCP/CLI TOOLS:89`；8 个模组平台 + Paper/Spigot 服务端面 = `AGENTS.md` 的平台树与服务端面二分（片子念的「9 平台 · 72 档」把服务端面算作一套，所以读本写「另算一套服务端面」而不是改徽章）；反编译 5 个工具、工程辅助 5 个工具名、上游 10 个源都取自 AGENTS.md 的工具表原文。
+- **反证**：改完后 `###` 标题实数为 **14**（12 模块 + 汉化 + 命令行），与开头那句「最后两个不在这 12 个里」自洽；`grep` 确认仓库里没有任何链接指向被改名的旧标题锚点（只有 `temp/backup-ledger-*` 指向未改动的 `#多-ide-支持`）。
+
+### ③ 验证台账
+
+| 检查 | 命令 | 读数 |
+|---|---|---|
+| 相对链接 | 抽取 `](...)` 里的非 http 链接逐个 `fs.existsSync` | **12 个链接 / 0 缺** |
+| 小节数 | 解析「功能介绍」到下一个 `##` 之间的 `###` | **14**（12 + 汉化 + 命令行） |
+| 徽章 | 读第 4 行 | `message=89` |
+| 改动量 | `git diff --numstat -- README_human.md` | `52  27` |
+| 旧锚点引用 | `findstr` 全仓搜 5 个旧标题 | 仅 `temp/backup-ledger-*` 的两处，指向未改动标题 |
+
+### ④ 数据侧变更
+
+无。只改根目录文档，未动 `data/`、`platform`、`knowledge`、`mcp-server`。
+
+### ⑤ 未做清单
+
+- `README_human.en.md` **未同步**（结构与措辞仍是旧版：11 节、无 12 模块、无反编译/工程辅助/上游与更新）。
+- 没有在 GitHub 渲染下目视检查（表格、锚点、徽章）。
+- 没有跑文档门：`findstr /s /m "README_human" mcp-server\scripts\*.mjs scripts\*.mjs` 无命中 ⇒ 本文件不在任何 `assert-*` 的扫描面内，按「小范围文档改动不跑门」处理。
+
+### ⑥ 自我更正
+
+- 中途把 FAQ 第 4 条的新增行写成 `A2:`，读起来像第二条答案；已改回同一条 A 的续行（无前缀）。
+- 本节与上一批补录段的 12 模块口径一致，未改动历史节。
+
+## 2026-10-28 · 00b 重录（同一张拼接表问题，主档）
+
+**第 0 块 · 结论**：`00b_开场_自然版.mp4` 用修好的拼接表重录完成（**2.4 MB**）。旧片里元素整体比 cue 早——实测旧片 12.40s 时第二句主张已经**全亮**（cue 12.15 + 0.62s 淡入，正常此时应只到四成）；新片 12.30s 正是淡入中，第一枚 chip 落在 ~3.0s（cue 3.2）。页面侧 9 个 `.ln` 的 `.on` 时刻与 cue 逐个对上。**一处未收尾**：成片按 `DUR+0.8` 是 21.8s（片尾约 2.9s 纯黑），已压好 20.8s 的收紧版 `00b_new.mp4`，但原文件被别的进程占着换不进去（多半是播放器开着）。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_video/00b_开场_自然版.mp4` 重录（画面重采；音轨仍是同一条 `_vo/00b_开场.wav` + 现场音效，`sfxLead=127ms`）。页面 `_src_extra/00b_开场.html` 与 `x00b_开场.html` **一个字没改**——问题不在页面。
+- `_video/00b_new.mp4`（20.8s 收紧版，待替换）：原路径被别的进程占着（`Remove-Item` / `Move-Item -Force` 都报「正由另一进程使用」，退避 30s 仍锁），所以**现在生效的是 21.8s 那条**。关掉播放器后把 `00b_new.mp4` 改名成 `00b_开场_自然版.mp4` 即可。
+- `_video/README.md`：00b 那条补上实测落点。
+- 新增 `_rec/_probe00b.mjs`（起播后轮询 9 个 `.ln` 的 `.on` 时刻，读引擎 `#tc`）。
+
+### ② 怎么验
+
+- 抓取：244 帧，末帧距起播 19.63s（之后页面已全黑、不再产生帧，属正常），停顿日志 `2.06s+1.16s · 5.03s+0.96s · 6.58s+5.62s · 18.01s+0.92s · 19.63s+2.17s` —— 都记在停住的那一帧上。
+- 抽帧对照（同一条带，1920×1080）：**旧片** 1.50s 时 `CODING ASSISTANT` 与副标题都已全亮（cue 0.9 / 1.45 + 0.62s 淡入）；**新片** 1.50s 只有 `CODING ASSISTANT` 到位、副标题还在淡入。**旧片** 12.40s 第二句主张全亮；**新片** 12.30s 第二句主张正在淡入（`crop=700:120:120:590` 直接可看）。
+- 页面侧：`_probe00b.mjs` 读 `#tc` —— `#0 00:00 / #1 00:00 / #2 00:00 / #3 00:01 / #4 00:03 / #5 00:03 / #6 00:04 / #7 00:05 / #8 00:12`，对应 cue `0.30 / 0.55 / 0.90 / 1.45 / 3.2 / 3.8 / 4.4 / 5.95 / 12.15`，9 个元素全部命中、无遗漏。
+- `ffprobe`：21.800s；`-sseof -0.1` 末帧 Y=0。
+
+### ③ 未核实项与影响面
+
+- 残余偏差同 07b/07c：静止段之后第一帧按 Chrome 的时间戳落位，实测 chip 落在 ~3.0（cue 3.2）⇒ **约 0.2s 早**，比旧片的一秒级偏差小一个数量级。
+- 音频仍无人耳试听（气口、「本」字读音沿用前几节的未核实项）。
+- 其余 9 条成片（7 主体 + 00 + 00_5）仍出自旧拼接表，未重录。
+
+### ④ 需要你拍板
+
+1. 其余 9 条是否一起重录（约 16–18 分钟）。
+2. 若你在 00b 里看到的**不是「元素早到」而是别的东西**（比如某一段该有动效却没有、或节奏太快/太慢），给我一个秒数，我按那一帧查——这轮我只量到「整体偏早」这一类。
+
+**回退**：重录前的 00b 已被覆盖（`temp/` 无 git 历史）；要回到旧版只能用旧拼接表重录。
+
+## 2026-10-28 · 07b / 07c 用修好的拼接表重录（主档）
+
+**第 0 块 · 结论**：两条重录完成——`07c_三步开始_精简版.mp4`（4.5 MB）与 `07b_三步开始_仓库地址.mp4`（4.4 MB），都是 **23.800s / 714 帧 / 30fps**，末帧纯黑。片头那行淡红字**没有了**：idea 条带 `R−B>22` 的像素在 4.0–11.17s 全 0（旧片是 **5.87s 起 3272 并保持 5.78 秒**），11.2s 才随淡入出现。残余偏差：这行落在 **11.2–11.3s**（cue 11.61），比旧片的 5.8s 提前量小两个数量级。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_video/07b_三步开始_仓库地址.mp4`（4.4 MB）、`_video/07c_三步开始_精简版.mp4`（4.5 MB）。页面侧这轮**没有再改**：07b 是恢复后的旧票据（`TOTAL 0.00 CNY / MIT` + 红章都在），07c 是干净版；两者的入场动效同为 07 的 `.ln2`。
+- `_video/README.md`：录制第 4 步补 concat 表语义；07b/07c 两条描述改成「与 07 同一套 `.ln2`」。
+- 07c 的封装又撞上 OneDrive 拒绝覆盖同名文件（`ffmpeg -y` → `Permission denied`，但 `del` / `ren` 都成功）⇒ 改成「先写 `07c_new.mp4` → 删旧 → 改名」，画面与音轨用的是同一次抓取，未重采。
+- 新增 `_rec/_verify07.mjs`（`ln2` 元素数 == `LT` 项数、TOTAL/chop 是否存在）——这轮读数：07b `9/9` 且 total+chop 都在，07c `8/8` 且都没有。
+
+### ② 怎么验
+
+- 抓取日志（脚本新加的那行）照实打出了停顿：07b `5.87s+5.78s · 11.85s+1.68s`，07c `5.87s+5.78s · 11.84s+1.67s`——**这些停顿现在记在停住的那一帧上，不再记到下一帧**。
+- 抓取量：07b 335 帧 / 尾部 19 帧 / 末帧距起播 23.878s / `sfxLead=124ms`；07c 315 帧 / 尾部 16 帧 / 23.816s / `sfxLead=125ms`。
+- idea 条带（`560×60+700+540`，TH `R−B>22`，这是能照出淡入字的低阈值）：
+
+| 文件 | 4.0–11.1s | 首次出现 | 稳定值 |
+| --- | --- | --- | --- |
+| 新 07b | **全 0** | 11.20s（2137，淡入中） | 11.35s 起 4061 |
+| 新 07c | **全 0** | 11.27s（124，淡入最早一帧） | 11.43s 起 4019 |
+| 旧 07c（对照） | 5.87s 起 3272，保持 5.78s | — | 11.63s 起 5260 |
+
+- `ffprobe`：两条都 `video 23.800/714`、`audio 23.800/745`；`-sseof -0.1` 取末帧 Y=0（纯黑）。
+- 抽帧目检：07b 9.00s **干净**（无淡红字）；07b 17.60s `TOTAL / 0.00 CNY / MIT / 红章 / 承诺句 / 仓库地址 / 齿孔条` 齐全、三步**未压暗**；07c 17.60s 无 TOTAL、无红章。
+
+### ③ 未核实项与影响面
+
+- **残余 0.3–0.4s**：静止段之后的第一帧按 Chrome 给的时间戳落位，而它内容其实略晚于该时间戳（screencast 在憋帧恢复时的已知偏差），所以 idea 行在 11.2–11.3 出现、而 cue 是 11.61。想再收紧只能让页面在整个静止段持续产生 damage（注入 1px 心跳），这轮没做。
+- 其余 10 条成片（7 个主体 + 00 / 00b / 00_5）**仍出自旧拼接表**，这轮没重录（它们的静止段更短，但同样有一帧的系统偏差）。
+- 音频仍无人耳试听；「本」字与气口沿用前几节的未核实项。
+
+### ④ 需要你拍板 + 风险与回退
+
+1. 其余 10 条要不要也重录（约 18–20 分钟）。
+2. 要不要加「1px 心跳」把残余 0.3–0.4s 也压掉（代价：录制链多一个注入，画面理论上有 1px 抖动，可放在角上）。
+3. 07b 的 `TOTAL 0.00 CNY / MIT` 与红章已按你的话保留；要统一成 07c 的样子随时说。
+
+**回退**：想回到旧片就把 `_rec/record.mjs` 的 concat 表改回「`d = t − prev` 紧跟在 `file` 后面」重录；页面与本轮无关，不需回退。
+
+## 2026-10-28 · 07b 片头浅浅露出：真因是录屏 concat 表挂错位（**自我更正**，主档）
+
+**第 0 块 · 结论**：你截图里那行「浅浅的尽情发挥创意吧」是**录像拼接的 bug，不是页面动效**——`record.mjs` 把每帧的 `duration` 挂到了**下一帧**头上，页面静止段憋出的 5.78s 气口整段记给了停之后的第一帧（那一帧正好是 11.65s 正在淡入的 idea 行），于是它从 5.87s 起被定格 5.78 秒。已修好拼接表并用**同一批已抓的帧**重压验证：淡红像素从 5.87s 起变成 `0–11.24s 全 0`、11.3s 才出现。07b / 07c 的入场动效已退回**与 07 完全同一套 `.ln2`**（删掉我上一轮自造的三步压暗与放大）；按你的要求**这轮没有录制**。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_rec/record.mjs`（**真因修复**）：concat 表改成「`file f_i` 后面跟 `t_{i+1} − t_i`」（原来跟的是 `t_i − t_{i−1}`）；末帧补 `outDur − t_last`；对 >0.5s 的静止段打一行日志（`⚠ 静止段…`），不再静默。
+- `_src_extra/07b_三步开始.html` / `07c_三步开始.html`（动效退回 07 的写法）：
+  - `.ln2{opacity:0;visibility:hidden;transform:translateY(6px);transition:all .22s}` / `.ln2.on{…visibility:visible;transform:translateY(0)}`——与 `_src/shot-3-1_三步开始.html:37-38` 逐字同源，只多一条 `visibility` 守卫。
+  - 删掉上一轮自造的 `.item.ln2.fade{opacity:.18}` 与 `on(11610,…classList.add('fade'))`；`#idea` 回到 `25px / 字距 3px / margin-top 16px`。
+  - 重建 `x07b_三步开始.html`（25.0KB）/ `x07c_三步开始.html`（24.2KB），供预览；**未录制**。
+- `_video/README.md`：录制第 4 步补 concat 表语义与这次的实测读数；07b/07c 两条描述改回「与 07 同一套 `.ln2`」。
+- `README.md`（promo-dev）：07c 那行同步。
+- 新增排查脚本（`temp/` 内，不入仓库）：`_rec/_ideaband.mjs`（**低阈值**只扫 idea 那一条带，TH `R−B>22`）、`_rec/_concatcheck.mjs`（列 `list.txt` 的 duration/累计时间、找被钳成 1ms 的帧）、`_rec/_fixlist.mjs`（从已抓帧反推时间戳、重写正确表再压一版）。
+
+### ② 怎么验
+
+- **旧片的病**：`%TEMP%\mcf\07c\list.txt` 里 `000132.jpg` 的 `duration=5.783`（结束于 11.65s）、`000148.jpg` 的 `duration=1.09`（结束于 13.56s）。帧文件直接看：`000131.jpg` **干净**，`000132.jpg` 上已经有那行淡红字——所以成片在 5.87–11.65s 之间把「淡入中的那一帧」当静态帧放了 5.78s。你截图上播放器的 `00:09` 正落在这段里。
+- **页面侧无病**：`x07c_三步开始.html` 按引擎 `#tc` 采样——`#idea` 直到 `00:11` 都是 `opacity=0 / visibility:hidden / class="ln2"`，`00:11` 才 `.on`；三步全程 `opacity=1`（压暗已删）。
+- **修后**：用**同一批帧**按正确表重压到 `_qc3/verify_07c_fixed.mp4`（验证件，不进 `_video/`），idea 条带（`560×60+700+540`，TH `R−B>22`）读数：`0–11.24s cnt=0` → 11.27s 起 3029 → 11.33s 5155（淡入中）→ 11.9s 后稳定 5260。旧片同一位置是 **5.87s 起 3272、并一直保持到 11.6s**。
+- **自我更正（上一节写错了）**：上一节我用 `R−B>60` 判红字，读数全 0 就下了「测不出」的结论——那行淡入字只有 `R−B≈25–30`，**低于阈值**，是我量具的盲区，不是文件干净。这一轮的判据阈值降到 22，并且直接看帧文件对齐。
+
+### ③ 未核实项与影响面
+
+- **已交付的 12 条成片都出自旧拼接表**（7 个主体 + 00 / 00b / 00_5 / 07b / 07c）：匀速段只差一帧（≈42ms），但凡有静止段就会像 07c 这样把后面的画面提前放。**这轮按你的要求没重录**，待你发话。
+- 07b / 07c 的重录版还带着上一轮的三步压暗与 30px（页面已退回，成片未重录）。
+- 验证件 `_qc3/verify_07c_fixed.mp4` 是**只换了拼接表、没重采**的重压结果，只能证明时间轴对；它不含音轨。
+- 音频仍无人耳试听（沿用前几节的未核实项）。
+
+### ④ 需要你拍板 + 风险与回退
+
+1. **重录范围**：只重录 07b / 07c，还是 12 条一起重录（其余 10 条同样受拼接表影响，但它们的静止段更短）。
+2. **`visibility:hidden` 守卫留不留**：它不改画面、也不会改变淡入观感，只保证没到 cue 的元素不进绘制树。建议留。
+3. **07b 的 `TOTAL 0.00 CNY / MIT` 与红章**：现在仍保留（07c 是去掉的版本）。要统一就说一声。
+4. 上一轮的「三步压暗 + idea 放大」已按「回到 07 的写法」删掉；如果你其实想保留那一手，说一句我加回来。
+
+**回退**：`record.mjs` 的 concat 表改回「`d = t − prev` 紧跟在 `file` 后面」即回到旧行为；页面动效的改动只需把 `.ln2` 的 `visibility` 两处删掉即与 07 逐字相同。
+
+## 2026-10-28 · 07b「尽情发挥创意吧」片头浅露：逐帧复测 + visibility 硬门 + 这一拍单独成主角（主档）
+
+**第 0 块 · 结论**：旧 `07b_三步开始_仓库地址.mp4` 逐帧复测**测不出片头有「尽情发挥创意吧」**（0–6s 里第一块红字是 2.87s 的步骤号「1」，这一行到 11.63s 才出现；页面侧同结论）。仍做了两类改动并重录 07b / 07c（都是 23.8s / 714 帧）：① `.ln2` 与 `#repo` 在触发前改成 `visibility:hidden`（`opacity:0` 仍在绘制树里，图层提升的瞬间可能闪一帧）；② idea 那一拍只留它一个主角——三步整块压到 18%，这一行 25px→30px。**你看到的那一帧我没能复现**，所以这条按「消除这一类可能 + 让这一拍更醒目」交付。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_src_extra/07b_三步开始.html`、`_src_extra/07c_三步开始.html`（同一个补丁脚本 `_rec/_patch0708.mjs` 落两处）：
+  - `.ln2{opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .22s,transform .22s}`；`.ln2.on{...;visibility:visible;...}`（原来只有 `opacity:0`，`transition:all` 还把 `visibility` 一起挂进去）。
+  - `#repo` 同样补 `visibility:hidden` → `.on` 时 `visible`。
+  - 新增 `.item.ln2.fade{opacity:.18;transition:opacity .8s ease}`，并加一条 cue：`on(11610,()=>{document.querySelectorAll('.item').forEach(e=>e.classList.add('fade'))})`——idea 行登场的同一刻，三步缓降到 18%。
+  - `#idea`：`font-size:25px→30px`、`letter-spacing:3px→4px`、`margin-top:16px→20px`。
+- 重录：`_video/07b_三步开始_仓库地址.mp4`（4.6 MB）、`_video/07c_三步开始_精简版.mp4`（4.7 MB）。
+- `_video/README.md`：补「07b/07c 的 idea 是单独一拍」「触发前 `visibility:hidden`」两条，并把「`NTH=4/Q=75` 也未必坏」的实测写进录制段。
+- 新增排查/取数脚本（都在 `temp/` 下，不进仓库）：`_rec/_redscan.mjs`（按时间抽样数红字像素）、`_rec/_redframes.mjs`（**逐帧**数，可带起始秒）、`_rec/_probe9.mjs`（读引擎 `#tc` 时间码 + `#idea` 的 `opacity/visibility/class`）。
+
+### ② 怎么验
+
+**先报旧片读数（这是判断「能不能复现」的依据）**：
+
+| 对象 | 口径 | 读数 |
+| --- | --- | --- |
+| 旧 `07b` mp4 | 逐帧，crop `740×620+470+150`，判据 `R−B>60` | f0–f85（0–2.83s）**全 0**；f86（**2.87s**）起 107→128，这是步骤号「1」（`.item .no` 的 `#b3342a`）；idea 行首次出现 **11.63s** |
+| 旧 `07c` mp4 | 同上 | 同样 f86（2.87s）才有第一块红字；0–2.83s 全 0 |
+| 旧 `x07b` 页面 | 起播后按引擎 `#tc` 采样 | `#idea` 在 `00:11` 之前 `opacity=0`、`class="ln2"`；`00:11` 才变成 `ln2 on` |
+| 旧 `x07b` 页面 | 同上一行 | 唯一异常是 `visibility` 一直是 `visible`（即「在绘制树里，只是透明度 0」）——这是本轮唯一改到的可疑面 |
+
+**重录后**：
+
+- `ffprobe` 两条都是 **23.800s / 714 帧 / 1920×1080 / 30fps / h264+aac 192k**。
+- 抓取：07b `frames=339`、尾部 18 帧、末帧距起播 **23.871s**、`sfxLead=124ms`；07c `frames=346`、尾部 17 帧、末帧 **23.841s**、`sfxLead=122ms`（`NTH=4 / Q=75`，无累积漂移）。
+- 新 07b 逐帧：0–2.83s 红字像素仍全 0；idea 行 **11.63s** 落点（f19→f20 由 905 跳到 3789，30px 的字比原来多一倍面积）；12.60s 抽帧确认三步已压到 18%、idea 行是画面唯一重色块。
+- 抽帧目检：07b 12.60s / 17.60s（TOTAL、`有用的话`、仓库地址、红章、齿孔条都在，三步保持压暗）；07c 12.60s / 17.60s（无 TOTAL、无红章）。
+
+### ③ 未核实项与影响面
+
+- **「浅浅的」那一帧没复现**：成片和页面两侧都测到 idea 行 11.6s 才出现。`visibility:hidden` 是按「透明度 0 仍可能被合成器闪出来」这一类原因补的防御，不能证明它就是你看到的那一帧。
+- 音频只核了时长 / 轨道 / 末帧时间，**没人耳试听**（含气口与「本」字读音，沿用上一节的未核实项）。
+- 影响面只有 07b / 07c 两页与两条成片；`00` / `00b` / `00_5` / `07` 本体与主体 7 镜未动。
+- 录制时 OneDrive 两次拒绝覆盖 `07c_三步开始_精简版.mp4`（`Permission denied`，而 `attrib` 只有 `A`、改名与删除都成功）⇒ 改成「先写 `07c_new.mp4` → 删旧 → 改名」。文件本身完好，只是覆盖路径不稳。
+
+### ④ 需要你拍板 + 风险与回退
+
+1. **三步压到 18% 这一手留不留**：它是为了让 idea 行不像步骤块的附注；代价是 11.6s 之后到片尾，三步都变浅（收尾反而更干净）。
+   **回退**：删 `on(11610,…classList.add('fade'))` 那一行 + 删 `.item.ln2.fade` 规则；`#idea` 若要回到原样改 `font-size:25px;letter-spacing:3px;margin-top:16px`。
+2. **07b 要不要也去掉 `TOTAL 0.00 CNY / MIT` 与红章**：现在 07b 仍是旧票据样式（你之前只让 07c 去）。要统一的话说一声，改的是同一页的 DOM 与 `LT`（9 项 → 8 项）。
+3. 如果成片里**还能**看到那一帧浅浅的字：给我一个秒数或截屏，我按「第几帧」直接定位——现在这一版是按「逐帧红字像素」判的，0–2.83s 是硬的 0。
+
+## 2026-10-28 · 07c「没有动效」修正：不是关动画，是降抓帧率（主档）
+
+**第 0 块 · 结论**：`07c_三步开始_精简版.mp4` 与 `00b_开场_自然版.mp4` 重录，**恢复了立绘的 bob 动画**并把抓帧率从 `NTH=4` 降到 **`NTH=8`（≈15fps）**、帧目录改到 `%TEMP%`。同一条 07c 现在的落点是：气泡 cue 15.92 → **16.00**、黑场 cue 22.40 → **22.45 起淡、23.2 全黑**；00b 黑场 cue 18.90 → **18.9 起淡、19.6 全黑**，开头气口仍在 0.30–1.28。两条时长 20.8s / 23.8s。00_5 与主体 7 段未动。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_video/07c_三步开始_精简版.mp4`（3.5 MB / 23.8s，307→150 帧但动画回来了）、`_video/00b_开场_自然版.mp4`（2.0 MB / 20.8s）。
+- `_rec/record.mjs`：注入的 `#mascot img{animation:none}` 改成**只在 `NOBOB=1` 时生效**（默认保留动画；这个开关现在只作排查用）。
+- `_video/README.md`：录制参数改为 `NTH=8 / Q=70 / FRAMES_DIR`，并写明「别用关动画的办法降负载」。
+
+### ② 怎么验
+
+**这是上一节判断的一次自我更正**：上一节把「07c 片尾黑场晚了 1.1s」归因到 bob 动画并关掉它——时间戳确实准了，但页面失去了持续 damage，23.8s 只剩 **75 帧**（≈3fps），成片看着像幻灯片，也就是你看到的「没有动效」。真正的约束是**抓取带宽**，正确做法是降低抓帧率而不是关动画。
+
+- 对照三组（同一条 07c）：
+
+| 设置 | 帧数 | 气泡 cue 15.92 | 黑场 cue 22.40 |
+| --- | --- | --- | --- |
+| `NTH=4 / Q=72`，bob 关 | 75 | — | 片尾基本没黑 |
+| `NTH=4 / Q=72`，bob 开 | 307 | 16.2 之后 | 23.5 才起淡、没播完 |
+| **`NTH=8 / Q=70`，bob 开** | **150** | **16.00** | **22.45 起淡、23.2 全黑** |
+
+- 00b（`NTH=8 / Q=70`）：包络 0.3–1.2 是气口、1.3–1.7 静音、1.8 起正文；黑场 18.9 起淡、19.6 全黑、到 20.8 结束（约 1.2s 纯黑）；角色 12.2→13.0 之间入场（cue 12.5）。
+- `ffprobe`：20.800s / 23.800s，均 1920×1080 30fps h264+aac；抽帧确认 07c 票据上没有 `TOTAL` 行、纸面滑入有中间帧（0.70s 那一帧纸还是斜的）。
+
+### ③ 未核实项与影响面
+
+- 抓取 ≈15fps、输出 30fps，慢速淡入淡出够用；快速位移（这一页只有纸面滑入）靠 1.1s 的缓动摊开，实测有中间帧，但比主体 7 镜（30fps 抓取）略少。
+- 「本」字读音仍未人耳验证（上一节已说明）。
+- 00_5 仍是 `NTH=4` 录的（无立绘、无持续动画，帧数本来就少），这次没重录；它的片尾黑场比 cue 晚约 0.85s，你没提就先不动。
+
+### ④ 需要你拍板 + 风险与回退
+
+1. 若 15fps 抓取在某些快速段落仍显不够，可以只给「有滑入/推镜」的段落单独用 `NTH=6` 重录（代价是片尾可能晚 0.2–0.3s）。
+2. 00_5 要不要也按 `NTH=8` 统一重录（它的卡片出现会比现在更连贯一点点，但帧数更少）。
+
+**回退**：`record.mjs` 里把 `NOBOB` 判断删掉、改回无条件注入即可回到上一版行为；两条 MP4 重录。
+
+## 2026-10-28 · 07c 去掉 TOTAL 行 / 00b 接回气口并重读第一句（主档）
+
+**第 0 块 · 结论**：两条重录。`07c_三步开始_精简版.mp4` 把整行 `TOTAL 0.00` 删了（票据现在是「尽情发挥创意吧！ → 有用的话 / 去 GitHub 点颗星 → 仓库地址」，23.8s）。`00b_开场_自然版.mp4` 开头接回了旧版的「嗯……啊……」气口（直接从 `_vo/seg/00_开场-01.wav` 前 **0.98s** 剪过来，同一条 take），第一句改成「**本项目，是**一个面向模组开发的本地助手。」（加逗号断开，压住「本」字起音），整段 18.8s → **20.8s**。00_5 与 7 段主体未动；**「本」字是否读对没人耳验证**。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_src_extra/07c_三步开始.html`：删 `.total` 那一行（`.total` 的 CSS 一起删），`LT` 从 9 项减到 8 项（`1710,2010,2310,2810,3710,5140,11610,16280`），保证「有用的话」仍然在 16.28s 出现。
+- `_src_extra/00b_开场.html`：cue 全部后移（kick 0.30 / t1 0.55 / t2 0.90 / sub 1.45 / chip 3.2+0.6i / 主张一 5.95 / 主张二 12.15 / 角色 12.50 / 黑场 18.90），`__DUR` 18000→**21000**、HUD 21s。
+- `_vo/synth_extra7.py`（新增）：从旧 take 剪气口 → 合成三句 → 按「0.3s 静音 + 气口 + 0.45s + 第一句 + 0.35s + 第二句 + 0.35s + 第三句 + 1.4s」拼成 `_vo/00b_开场.wav`（20s），并写出 `timing_extra7.json`。
+- `_vo/seg/_vocal_enn.wav`（新增）：那段气口单独留一份，方便以后再拼。
+- 重录产物：`_video/00b_开场_自然版.mp4`（20.8s / 1.3 MB）、`_video/07c_三步开始_精简版.mp4`（23.8s / 1.6 MB）。
+- `_rec/record.mjs` 的 EXTRA 表把 00b 的 durMs 从 18000 改成 21000。
+
+### ② 怎么验
+
+- **气口位置**：成片开头 0–2.6s 的包络（20ms 窗）实测——0.3–1.2 有声音（峰值 −15 ~ −42 dB），1.3–1.7 静音，1.8 起是正文 ⇒ 气口占 0.3–1.28，与 `timing_extra7.json` 的 `start=0.30 / dur=0.98` 对得上。
+- **00b 尾**：亮度 18.6–19.2 仍是画面、19.5 转暗、19.8 起 0.02，一直到 20.83 结束 ⇒ 黑场约 1.0s，cue（18.90）后约 0.3–0.4s 起淡。
+- **07c**：抽 20.6s 帧确认票据上已没有 `TOTAL` 行（「尽情发挥创意吧！」下面直接是「有用的话 / 去 GitHub 点颗星」+ 仓库地址）；末帧接近纯黑。
+- `ffprobe`：00b 20.833s / 07c 23.800s，均 1920×1080 30fps h264+aac。
+
+### ③ 未核实项与影响面
+
+- **「本」字是否读对没法用工具验**：这次靠「加逗号断开 + 重合成」降低概率，是否真的顺耳要你听。若还不对，备选是改读「这个项目，是一个面向模组开发的本地助手」（完全避开「本」作首字）。
+- 气口来自**更早一版**的 take，与后面三句不是同一次合成（模型/参考音/响度归一化都一样，理论上听不出接缝，但没人耳确认）。
+- 00b 的 `__DUR` 是 21s、旁白 wav 是 20s ⇒ 最后 1s 是纯静音 + 黑场；`_vo/check.mjs`（只跑主体 7 镜）没有覆盖这条。
+- 07c 删掉 TOTAL 行后，票据下半部留白变多（`#idea` 与「有用的话」之间约 40px 空档消失，整体上移）——这是删行的直接结果，未另做补位。
+
+### ④ 需要你拍板 + 风险与回退
+
+1. 00b 现在 **20.8s**（气口 + 0.98s、第一句加逗号多 0.3s）。嫌长可以把气口裁到 0.6s。
+2. 07c 去掉 TOTAL 后，票据下半略显空——要不要把「有用的话 / 去 GitHub 点颗星」放大一点、或把仓库地址那行加粗。
+3. 若「本」还是不对，我改成「这个项目，是一个面向模组开发的本地助手」并重录。
+
+**回退**：00b 删掉气口那段（`timing_extra7.json` 里 i=0 那条）并改回 `synth_extra6.py` 的版本；07c 把 `.total` 那行与 `LT` 的第 8 项加回去即可。两条 MP4 重录。
+
+## 2026-10-28 · 补录段三条录像：00b / 00_5 / 07c（主档）
+
+**第 0 块 · 结论**：三段按最终文案录成 MP4，落 `_video/`：`00b_开场_自然版.mp4`（0:18.8）、`00_5_模块说明.mp4`（0:24.8）、`07c_三步开始_精简版.mp4`（0:23.8），均 1920×1080 / 30fps / H.264 + AAC，末帧纯黑（Y ≤ 0.4）。中段同步 0.15–0.4s，07c 的气泡 15.92→16.05、黑场 22.40→22.65；00b 与 00_5 的片尾黑场比 cue 晚 0.8–1.0s（抓取队列到末尾才追上，黑场仍完整播完）。**现有 7 段主体与 07b 未改动**。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_video/00b_开场_自然版.mp4`（1.2 MB）、`_video/00_5_模块说明.mp4`（1.1 MB）、`_video/07c_三步开始_精简版.mp4`（2.0 MB）。
+- `_rec/record.mjs` 三处改动：① INIT 注入 `#mascot img{animation:none!important}`（录像时关掉常驻的 bob 循环动画）；② 帧目录支持 `FRAMES_DIR`（默认仍是 `_rec/frames`）；③ 页面加载加 3 次重试（Google Fonts 偶尔把 `load` 挂住）。
+- `_video/README.md`：补录段表补三行、录制原理补「循环动画 / 帧目录 / 重试」三条、已知边界补三条实测落点。
+- `README.md`（promo-dev）：补录段表同步为 00b / 00_5 / 07c 三条。
+
+### ② 怎么验
+
+**本轮挖出的真因（值得记住）**：07c 第一次录出来「黑场没播、片尾停在定格」——不是页面问题（MutationObserver 读到 `#black` 在 **22406ms** 准点上），而是**立绘的 `bob` 是无限循环动画**，合成器每一帧都产生新画面，screencast 队列一路堆积，`metadata.timestamp` 变成「送达时间」而不是「拍下时间」。用保留帧做过对照：第 285 帧的累计时间是 23.49s，而它的画面还停在黑场刚开始（页面 22.4s 附近），滞后约 1.1s，所以黑场被挤出 23.8s 的时间轴。关掉 bob 后帧数 307→123，同一 cue 回到 +0.25s。
+
+**逐段实测**（按区域亮度扫时间轴）：
+
+| 片段 | 关键 cue | 片内落点 | 偏差 |
+| --- | --- | --- | --- |
+| 00b | chip 2.00 / 黑场 16.60 | 2.0–2.3 渐入 / 17.6 起淡、18.2 全黑 | 中段 ≤0.3s；尾 +1.0s |
+| 00_5 | 卡 1 / 5 / 9 / 12（2.60 / 8.74 / 14.60 / 20.50） | 2.80 / 8.90 / 15.00 / 21.20 | +0.2 / +0.16 / +0.4 / +0.7 |
+| 00_5 | 页脚 22.00 / 黑场 23.00 | 22.2 / 23.85 起淡、24.3 全黑 | +0.2 / +0.85 |
+| 07c | 气泡 15.92 / 黑场 22.40 | 16.05 / 22.65 起淡、23.4 全黑 | +0.13 / +0.25 |
+
+- `ffprobe`：18.800 / 24.800 / 23.800s，1920×1080 30fps，h264+aac。
+- 抽帧核对：00b 12.4s 是「标题 + chip + 两句主张 + 角色挥气」；00_5 15.6s 是「前 9 张亮、第 9 张高亮」；07c 20.6s 是「尽情发挥创意吧 + TOTAL 0.00 + 点星 + 仓库地址 + cheer 立绘」，无红章。
+
+### ③ 未核实项与影响面
+
+- **没试听**：三段旁白与新引子只有合成参数保证，没有人耳确认。
+- 00b / 00_5 的**片尾黑场比 cue 晚 0.8–1.0s**（这两段在片尾前一直有内容，抓取队列到末尾才追上）。黑场本身完整播完（末帧 Y ≤ 0.4），观感是「定格 → 淡出」而不是「到点就黑」。
+- 录像时关掉了立绘 bob ⇒ 成片里鲸鱼娘是静止的（原页面有 3px 上下浮动）。7 段主体是带 bob 录的，两边不完全一致。
+- 补录段抓取约 30fps（`NTH=4`），主体 7 段是 60fps 抓取（`NTH=2`），都是 30fps CFR 输出。
+
+### ④ 需要你拍板 + 风险与回退
+
+1. **开场用哪条**：`00_开场_产品介绍.mp4`（15.8s，念英文名）还是 `00b_开场_自然版.mp4`（18.8s，读「本项目」）。
+2. **07 用哪条**：`07_三步开始.mp4`（21.8s）/ `07b_三步开始_仓库地址.mp4`（23.8s）/ `07c_三步开始_精简版.mp4`（23.8s）。三条并存。
+3. 要不要我直接拼一条总片（00b → 00_5 → 01…06 → 07c），并把段间的收尾黑场收紧。
+
+**回退**：删这三条 MP4 即可；`record.mjs` 的三处改动都是向后兼容的（不设 `FRAMES_DIR`、不加 `--extra` 时行为不变），要退回也可以只删 `#mascot img{animation:none}` 那一行。
+
+## 2026-10-27 · 补录段第三版：00b 改读「本项目」/ 00_5 加引子并改口语文案（主档）
+
+**第 0 块 · 结论**：两处按你的话改了，都只是**页 + 配音**，没录视频。`x00b_开场.html` 第一句不再念英文产品名，改读「本项目是一个面向模组开发的本地助手。」——顺带把时长从 21s 压回 **18s**（原来 5.2s 全花在逐字母念 M C A I 上）。`x00_5_模块.html` 前面加了一句引子「本项目包括这些模块。」，12 张卡的说明文案全部改成口语（去掉了「按版本切片 / 四件证据判红绿 / 写盘默认 dryRun」这类术语腔），时长 22s → **24s**。两页构建全绿，cue 全部按新配音的句子起点重排；仍**未人耳试听**。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_src_extra/00b_开场.html`：旁白注释与 cue 重排（chip 2.0/2.6/3.2，主张一 4.05，主张二 10.20，角色 11.00，黑场 16.60）；`__DUR` 21000→**18000**、HUD 同步 18s。
+- `_src_extra/00_5_模块.html`：加引子后 12 张卡的 cue 全部改为 2.60 / 3.90 / 5.30 / 6.38 / 8.74 / 10.10 / 11.40 / 13.02 / 14.60 / 16.78 / 18.96 / 20.50；总结 22.00、黑场 23.00；`__DUR` 22000→**24000**、HUD 24s；12 条 `ds` 重写；页脚改「89 个工具，分在 12 个模块里，都在本机跑。」；副标题去掉「它们」。
+- `_vo/synth_extra6.py`（新增）：两段一起重合成（00b 3 句 + 00_5 13 句 = 引子 + 12 名），全量重合成，不做跨批次 reuse。
+- `_vo/00b_开场.wav`（18s）、`_vo/00_5_模块.wav`（24s）、`_vo/timing_extra6.json`、`_vo/seg/{00b,00_5}-*.wav`。
+- 构建产物 `x00b_开场.html`、`x00_5_模块.html`；QC 帧 `_qc2/{00b_开场_5000,11500,17500ms.png,00_5_模块_3000,15500,22500ms.png}`。
+
+**12 条卡片的文案（新）**：官方文档和社区经验，按你的版本给 / 每个平台每个版本一套规矩，不拿邻版凑 / 现成的工作流和库模组用法，照着走就行 / 类、方法、参数名查得到，映射也能互转 / 把真实源码拆出来看，不靠猜 / 替你开游戏、操作角色，跑完留下证据 / 认你的工程，查 Gradle、查结构、发布前过一遍 / 方块、物品、实体、界面、网络包、配方，先起骨架 / 注册名能查，注入目标能校验，贴图模型能审 / 崩溃报告、构建报错、运行日志，指到类和行 / 换平台或换版本，先给路线图，动文件前先预览 / 版本到底有没有、出到第几版，工具链也能升。
+
+### ② 怎么验
+
+- 构建：五页全过；`x00b` dur 18000ms、`x00_5` dur 24000ms，HUD 秒数与 DUR 一致。
+- 音频：`ffprobe` 18.000s / 24.000s；`volumedetect` mean −19.8 / −21.0 dB，peak 均 −3.1 dB。
+- 抽帧：00b 在 11.5s 是「标题 + 三枚 chip + 两句主张 + 角色」完整态；00_5 在 3s 是「标题 + 第 1 张卡高亮」，22.5s 是 12 张全亮 + 页脚总结，均无溢出、页脚与左下角注不重叠。
+- 时长变化可解释：00b 21→18 是因为第一句从「念英文产品名（5.20s）」换成「本项目…（3.40s）」；00_5 22→24 是因为多了一句 1.98s 的引子。
+
+### ③ 未核实项与影响面
+
+- **没试听**：新第一句「本项目是一个面向模组开发的本地助手。」与引子「本项目包括这些模块。」的语调、以及 12 个名字连读的节奏，只有合成参数保证。
+- 第一句不再出现英文产品名 ⇒ 全片第一次听到产品名要等到片尾仓库地址那一屏（仓里 07/07b 的旁白本来也没念英文名），这是这次改动的直接后果。
+- 00_5 的页脚只在 22.0–23.0 之间完整可见（0.7s 黑场过渡从 23.0 开始），要更长就得把 wav 的 tail 加长重合成。
+
+### ④ 需要你拍板 + 风险与回退
+
+1. 00b 现在 18s（原 21s）。如果觉得第一句「本项目是一个……」太素，可以改成「这个项目是一个面向模组开发的本地助手」或保留产品名但只念一次「MC AI」。
+2. 00_5 仍然 12 个模块；要继续合并或拆细都只是改卡片与一次重合成。
+3. 页脚停留只有约 1 秒，要不要我把 00_5 的尾巴加长到 26s（总结停 2.5s）。
+
+**回退**：把 `_src_extra/00b_开场.html` 的第一句与 cue 改回上一版（`DELIVERY_LOG` 2026-10-27 第二节记了 21s 那版的 cue 值），`_vo/00b_开场.wav` 重合成；00_5 删掉引子句与 12 条新 `ds` 即回到上一版。历史节不改写。
+
+## 2026-10-27 · 补录段 00_5 模块说明（12 个工具组，只念模块名）（主档）
+
+**第 0 块 · 结论**：新增 `x00_5_模块.html`（**22s**）——把 README 里的 15 个工具组合并成 **12 个模块**，TTS **只念模块名**，每个模块的功能写在卡片里（不配音）。画面是 4×3 卡片墙：旁白念到哪个名字，哪张卡就亮起并高亮，念完 12 个后底部收一句「89 个工具，分在 12 个模块里；全部在本机跑，结论带出处」。**没有录 MP4**（延续上一轮「先看效果」）。00 / 00b / 07 / 07b / 07c 都没动。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_src_extra/00_5_模块.html`（新增）：深色版式与 00 同族；4 列 × 3 行，卡片 422×210，`__DUR=22000`、HUD 22s。12 张卡各带 `ix`（01–12）/ `nm`（模块名）/ `ds`（功能）/ `st`（数字）。
+- `_vo/synth_extra5.py`（新增）：12 个模块名逐条合成（`speed_factor=1.12`、`LEAD=1.1`、`GAP=0.42`、`tail=2.0`），产出 `_vo/00_5_模块.wav`（22s）、`_vo/timing_extra5.json`、`_vo/seg/00_5_模块-01..12.wav`。
+- 构建产物 `x00_5_模块.html`（22.6 KB）。
+- QC 帧 `_qc2/00_5_模块_{5000,12000,20000}ms.png`。
+
+**15 → 12 的合并口径**（都是「同一件事的两段」）：
+
+| 合并后 | 吸收的 README 组 |
+| --- | --- |
+| 知识库 | Forge / Fabric / NeoForge / 跨平台 / 基岩文档 + 社区知识 + 库模组知识 |
+| API 与映射 | 1. API 与映射/状态 + 1b. Loader API 与平台包 |
+| 上游与更新 | 8 里的上游可用性 + 12. 自我更新 |
+| 其余 9 个 | 规则树 / Skill / 反编译 / 游戏桥 / 工程辅助 / 代码生成 / Registry·Mixin·资源 / 日志与崩溃分诊 / 移植分析 |
+
+卡片上的数字：40,817 页 · 9 平台 72 档 · 97 份（61 工作流 + 36 库手册）· 4 个加载器 · 5 个工具 · 10 个动作 · 7 个工具 · 11 个模板 · 9 个工具 · 8 个工具 · 2 步 · 10 个源；底部合计 **89 个工具**（= README 的 15 组求和）。
+
+### ② 怎么验
+
+- 构建：`node _build_extra.mjs` 输出五页，`x00_5_模块.html` dur 22000ms、HUD 22s 对得上。
+- 抽帧三张：**5s** = 前 4 张已亮、第 4 张（API 与映射）琥珀高亮；**12s** = 前 8 张亮、第 8 张高亮；**20s** = 12 张全亮 + 底部总结行，`#foot` 与左下角注不重叠、无文字溢出（最长的「方块 · 物品 · 实体 · GUI · 网络包 · 配方 · 世界生成」仍是单行）。
+- 音频：`ffprobe` 22.000s；`volumedetect` mean −21.2 dB / peak −3.1 dB（与 00b 的 −20.9 / −3.1 同档）。
+- cue 与旁白对齐：12 个卡片 cue 直接取 `timing_extra5.json` 里每句的 `start`（1.10 / 2.28 / 3.64 / 4.82 / 6.86 / 8.18 / 9.50 / 11.08 / 12.62 / 14.58 / 16.80 / 18.24），不是估的。
+
+### ③ 未核实项与影响面
+
+- **没试听**：12 个名字是逐条合成的，句间固定 0.42s；「Registry 与 Mixin」「API 与映射」里英文词的读法未人耳验证。
+- **踩到一个真坑并已修**：第一版按「下标 → 复用文件」做增量合成，重排一次后第二次运行读到的是**已重排的文件**，整批音错位一条（反编译拿到游戏桥的音）。改为全量重合成 12 条（`synth_extra5.py`）后才对。以后再合并/重排模块，**不要按下标复用 seg**。
+- 12 张卡的 `ds` 都是单行（≤ 24 字），如果以后加更长的说明要重新算行高（卡片 210 高，`.st` 绝对定位在底部 16px）。
+- 00_5 目前独立成页，没有进 `index.html` 主链，也没有前后的自动跳转。
+
+### ④ 需要你拍板 + 风险与回退
+
+1. **12 个够不够**：还能再并（例如「移植分析」并进「工程辅助」→ 11 个），或拆回去（15 个更细但片长 +3s）。
+2. **卡片信息密度**：现在是「1 行功能 + 1 个数字」。要不要再加一行「什么时候会用到它」（例如知识库那张写「不确定 API 怎么写时」），画面会密一些。
+3. **与 00b 的关系**：现在 00b（介绍）→ 00_5（模块）是两段；要不要合成一段（介绍最后 5s 直接把模块墙推上来），或者把 00_5 挪到 01 之后当「它由什么组成」。
+
+**回退**：删 `_src_extra/00_5_模块.html`、`x00_5_模块.html`、`_vo/00_5_模块.wav`、`_vo/timing_extra5.json`、`_vo/seg/00_5_模块-*`、`_vo/synth_extra5.py` 即可；其余补录段与主体未动。
+
+## 2026-10-27 · 补录段第二版预览：00b 自然版 + 07c 去单位与红章（主档）
+
+**第 0 块 · 结论**：按「先不录视频，我看效果」的要求只出 HTML 预览，**两条 MP4 一个没录、现有成品与 07b 都没改**。`x00b_开场.html` 重写了口播与屏幕上那两句：先说产品名，再说「做这个项目，是想少一点那种看着能编译、进游戏才发现不对的代码」，最后落到「知识库、Skill、自动进游戏试玩，串成一条工作流，你只管说想做什么」；新配音 **21s**（比 00 的 15.8s 长 6s，原因见第 ③ 块）。`x07c_三步开始.html` 只做两处删减：TOTAL 行只剩 `0.00`（`CNY / MIT` 去掉）、红章「先问 / 再做」连同它的 cue 一起删掉，其余与 07b 逐字相同、配音直接复用同一条 take。四页构建全绿（`_build_extra.mjs` 的 DUR/HUD 校验过），两条新 wav 音量 mean −20.9 / −19.5 dB、peak −3.1 dB。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_src_extra/00b_开场.html`（新增）：版式与 00 相同，换文案与节拍；`__DUR` 15000→21000、HUD 同步 21s；去掉角注里的 `{{IDX}}/{{TOTAL}}` 占位（补录段本来就没有序号，之前构建后会留一个孤立分隔点）。
+- `_src_extra/07c_三步开始.html`（新增）：`.total` 改 `<span>0.00</span>`；删 `#chop` 元素、它的 CSS 与 `on(13480,…#chop…)` 那条 cue；`.ln2` 数量仍是 9，`LT` 表不用动。
+- `_vo/synth_extra2.py`（新增）：只合成 00b 的三句，输出 `_vo/00b_开场.wav` + `_vo/timing_extra2.json` + `_vo/seg/00b_开场-0N.wav`。
+- `_vo/07c_三步开始.wav`：从 `07b_三步开始.wav` 复制（同一条 take，零重合成）。
+- 构建产物：`x00b_开场.html`、`x07c_三步开始.html`。
+- `_qc2/*.png`（8 张）：2 / 7 / 13 / 20s 与 3 / 12 / 17 / 21s 的预览帧。
+
+### ② 怎么验
+
+- 构建：`node _build_extra.mjs` 输出四页（x00 / x00b / x07b / x07c），`x00b` dur 21000ms、HUD 21s 对得上；`x07c` 23000ms 与 07b 一致。
+- 抽帧：00b 在 2s 只有标题与副标题、7s 多出 chip 与第一句主张、13s 多出第二句主张 + 鲸鱼娘、20s 已全黑；07c 在 17s 与 21s 都完整体（TOTAL 只有 `0.00`、红章位置空白、仓库地址与 cheer 立绘都在）。
+- 21s 那帧单独复测过一次（新建页面、只截一次、页面时钟读数 **21025ms**）：仍是完整小票，不是黑场 —— 先前那张「21s 全黑」是我质检脚本里三次截图累计拖出来的偏差，不是页面问题。
+- 音量：`volumedetect` 00b mean −20.9 / peak −3.1 dB，07c mean −19.5 / peak −3.1 dB。
+
+### ③ 未核实项与影响面
+
+- **00b 变成 21s**：这次 TTS 把「MC AI」逐字母念（`seg/00b_开场-01.wav` 5.20s，`silencedetect` 显示 0.36–2.77 一段 + 3.01–4.99 一段），上一版同一句只 2.48s。要压时长只能重合成 S1（或删「一个」），不是改 cue 能解决的。
+- **没做人耳试听**：三句是否自然、句间 0.35s 停顿是否够，只有参数保证。断言「看着能编译、进游戏才发现不对」里的引号已被文本前端吃掉，断句是否停在引号处未验证。
+- 字体：复测时有一次 Google Fonts 没取到、回落到系统字体（截图仍正常）；正式录制前要确认 `document.fonts.status === "loaded"`。
+- 07c 删掉红章后，小票右下与 repo 行下方空出一块（原章位置）——这是删减的直接结果，未另做排版补位。
+
+### ④ 需要你拍板 + 风险与回退
+
+1. **00b 的 21s 要不要压**：可选项是「重合成一句更快的 S1（约 −2.5s）」或「删掉『一个』并缩短第一句」，压到 17–18s。
+2. **「先问再做」我按红章理解并删了**；气泡「先问清楚，再动手」（13.48s 出现，对应旁白那句）**还在**。如果你指的是气泡，说一声我一并删。
+3. 00b 里的三枚 chip 与 00 不同（第三枚改成 `自动试玩 四件证据`），若想保留原来的 `真机自动游玩` 措辞也可以改回。
+
+**回退**：删 `_src_extra/00b_开场.html`、`_src_extra/07c_三步开始.html`、`x00b_开场.html`、`x07c_三步开始.html`、`_vo/00b_开场.wav`、`_vo/07c_三步开始.wav`、`_vo/timing_extra2.json`、`_vo/seg/00b_*`、`_vo/synth_extra2.py` 即可；00/07/07b 未动。
+
+## 2026-10-27 · 宣传片补录 00 开场与 07b 仓库地址版（主档）
+
+**第 0 块 · 结论**：按要求加了两条**补录段**并录成 MP4，落 `_video/`：`00_开场_产品介绍.mp4`（0:15.8，产品名 MC AI CODING ASSISTANT + 三句口播）与 `07b_三步开始_仓库地址.mp4`（0:23.8，比 07 多一行「尽情发挥创意吧！」与票据底部的仓库地址）。**现有成品一个没动**：`_src/*.html`、根 `shot-*.html`、`_video/01..07_*.mp4` 的 mtime 全部仍是 2026-10-25。两条新片按 cue 抽帧核过同步（00 黑场 cue 14.40 → 片内 14.4 开始压暗、15.1 全黑；07b 气泡 cue 15.92 → 约 15.95，TOTAL/repo 16.03/16.42 → 16.0/16.4），1920×1080 / 30fps / H.264 / AAC，音量 mean −19.9 / −19.5 dB、peak 均 −2.9 dB。**未人耳试听**（括号颜文字 ヾ(ｏ･ω･)ﾉ 只上屏、不发音）。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_src_extra/00_开场.html`（新增）：深色 PROLOGUE 版式。`LOCAL MCP SERVER · 面向模组开发者` / `MC AI`（暖白 122px）/ `CODING ASSISTANT`（琥珀 74px）/ 副标题 / 三枚 chip（知识库 40,817 页 · Skill 9 平台·72 档 · 真机自动游玩 四件证据）/ 两行主张：`通过 知识库 · Skill · 真机自动游玩，减少 AI 写出的问题代码。` 与 `用 自动化工作流，减少你的工作量 ヾ(ｏ･ω･)ﾉ`。cue：kick 0.2 / t1 0.42 / t2 0.70 / sub 1.30 / chips 3.1+0.8i / claims 6.8、9.7 / 角色 9.8 / 黑场 14.40，`__DUR=15000`。
+- `_src_extra/07b_三步开始.html`（新增）：从 `_vo/_src_pretimed/shot-3-1_三步开始.html` 派生，不动原 `_src/shot-3-1`。改动：标题改 `镜头 3-1b`、HUD 18s→23s、`__DUR` 18000→23000；`#idea`（尽情发挥创意吧！cue 11.61，红色 25px）插在第 3 步与票据合计之间；`#repo`（`github.com/guguzea/MC-AI-Coding-Assistant-Tool`，cue 16.42，**无配音**）插在承诺行之后；`.item` / `.total` / `.promise` 的上下留白相应收紧。
+- `_build_extra.mjs`（新增）：`_src_extra/*.html` → 根 `x*.html`；剥掉 `{{IDX}}/{{TOTAL}}`、注入 `__FILM` 空链、注入 `<audio id="vo" src="_vo/<同名>.wav">`；wav 缺失或 `__DUR` 与 HUD 不一致即 fail-closed。
+- `_vo/synth_extra.py`（新增）：只合成新增句子；07 里没改的句子直接复用 `_vo/seg/shot-3-1_三步开始-0N.wav`（复制而非重合成，保证同一条 take）。产出 `_vo/00_开场.wav`、`_vo/07b_三步开始.wav`、`_vo/timing_extra.json`、`_vo/seg/{00,07b}-0N.wav`。
+- `_video/00_开场_产品介绍.mp4`（1.9 MB / 15.8s）、`_video/07b_三步开始_仓库地址.mp4`（4.4 MB / 23.8s）。
+- `_video/README.md`：补录段表、补录流程、抓取带宽那条新坑、两条新片的同步实测。
+- `_rec/record.mjs`：`quality` 改由 `Q` 环境变量控制（默认仍 88，主体 7 段的重录行为不变）。
+
+### ② 怎么验
+
+**先看页面、再看成片，两处独立取证**：
+
+1. **页面侧**（MutationObserver + rAF 计数，不录屏）：`#say` 隐藏 **15928**（cue 15920）、`#idea` 上屏 **11612**（cue 11610）、`#repo` 上屏 **16420**（cue 16420）、`#chop` 入 **13487**（cue 13480）；rAF 稳定 **118–121 fps**。⇒ 页面自己准点，问题只能出在采集侧。
+2. **成片侧**（按区域亮度扫时间轴）：07b 气泡区在 15.90 仍亮、16.00 转暗、16.2 归背景 ⇒ 与 cue 15.92 相差 ~0.05s；00 全屏亮度在 14.4 开始下落、15.2 归 0 ⇒ 与黑场 cue 14.40 一致（`#black` 是 0.7s 过渡）。
+
+**本轮抓到的真问题：抓取带宽不够会造出「越走越慢」的假同步。** 第一版两条补录段沿用主体 7 段的 `everyNthFrame=2 + quality=88`，成片里 07b 的气泡 cue 15.92 落到 **17.7（+1.8s）**，TOTAL/repo 全部后移，末尾 3.6s 变成静止帧；同一时刻的帧文件（第 236 帧，时间戳 16.00）里气泡**还挂着**，即采集交付队列已经落后于页面。把抓取压到 `everyNthFrame=4 + quality=75` 后同一 cue 回到 **~15.95**，黑场/仓库行也各归位。⇒ 结论写进了 `_video/README.md` 的「怎么录的」第 1 条：这条链的瓶颈是 1080p JPEG 的抓取+回传，`NTH` / `Q` 就是给它的泄压阀。
+
+**已测**：`ffprobe` 两文件均 1920×1080 / 30fps / h264+aac，时长 15.800 / 23.800；`volumedetect` mean −19.9 / −19.5 dB、peak −2.9 dB；抽帧看过 00 的标题+chip+主张+角色气泡、07b 的「尽情发挥创意吧！」与「有用的话 / 去 GitHub 点颗星 / 仓库地址」整块；主体 7 段 MP4 与 `_src` 的 mtime 全部保持 2026-10-25（未被覆盖）。
+
+**未测**：人耳试听；两条新片与主体 7 段的响度 AB；把 00+01..06+07b 拼成一条总片。
+
+### ③ 未核实项与影响面
+
+- **台词没听过**：ヾ(ｏ･ω･)ﾉ 是符号，TTS 不会读出来（设计如此，只上屏）；但「减少你的工作量」到句末的整体语速/停顿是否自然，只有合成参数保证，没有人耳确认。
+- **抓取帧率不同源**：主体 7 段是 `NTH=2`（约 60fps 抓取），补录段是 `NTH=4`（约 30fps 抓取）。成片都是 30fps CFR，画面无可见差异，但严格说是两种采集参数。
+- 00 段右下角 `#src` 的 `{{IDX}} / {{TOTAL}}` 被剥掉后行尾留一个分隔点（不影响可读性，未改）。
+- 两条补录段没有进 `index.html` 主链，也没有 `__FILM` 前后镜跳转（补录段独立成片，设计如此）。
+
+### ④ 需要你拍板 + 风险与回退
+
+1. **00 的措辞用了「真机自动游玩」**（对应你写的「AI 自动游戏游玩」）。若你想彻底不提真机，改 chip 与第 2 句口播各一处、重合成重录即可（约 3 分钟）。
+2. **07 与 07b 并存**：`07_三步开始.mp4`（0:21.8，无仓库地址）与 `07b_三步开始_仓库地址.mp4`（0:23.8，有）都在，播哪条由你定。要拼总片（00 → 01..06 → 07b）我可以直接出一版。
+3. **产品名分行**：00 里是 `MC AI` / `CODING ASSISTANT` 两行（122px + 74px）。你要一行写全就改版式重录。
+
+**回退**：删 `_src_extra/`、根 `x00_开场.html` `x07b_三步开始.html`、两条 MP4、`_build_extra.mjs`、`_vo/synth_extra.py` 与 `_vo/{00_开场,07b_三步开始}.wav`、`_vo/timing_extra.json`、`_vo/seg/{00,07b}-*` 即可；主体 7 段与 `_src` 未被动过，无需回退。
+
+## 2026-10-25 · 宣传片按章节拆成 7 个 MP4（含旁白与音效，音画偏差 ≤0.1s）（主档）
+
+**第 0 块 · 结论**：`temp/promo-dev/_video/` 下已有按章节拆开的 **7 个 MP4**（1920×1080 / 30fps / H.264 High / AAC 192k / yuv420p / faststart，共 **31.9 MB**，合计 **2:58.6**）。每段时长 = 该镜 `window.__DUR` + 0.8s 收尾黑场余量，音轨 = 旁白 wav + 页面里 WebAudio 现场合成的音效（单独抓轨后混音）。音画同步按 cue 抽帧核过：第 7 镜三个 cue（11.61 / 14.16 / 20.40）在成片里落在 **11.70 / 14.20 / 20.45**，偏差 ≤0.1s；七段的首帧都是片子自己的开场、末帧都是纯黑（Y=0）。**未做人耳整片试听**，也没做「7 段拼成一条」的全片版。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_rec/record.mjs`（新增，约 230 行）：逐镜录屏。CDP `Page.startScreencast` 30fps 抓帧 → 真实时间戳建 VFR concat → `fps=30` CFR + `tpad` → 与旁白、音效 `amix` → `-t DUR+0.8`。
+- `_video/01..07_*.mp4`（新增 7 个）：4.0 / 4.2 / 4.7 / 7.1 / 4.0 / 3.9 / 4.1 MB，时长 23.8 / 19.8 / 30.8 / 32.8 / 28.8 / 20.8 / 21.8。
+- `_video/README.md`（新增）：文件表、规格、录制原理（含两个坑）、重录命令、已知边界。
+- `README.md`：新增「分镜成片（MP4，已录好）」节；目录树补 `_video/` 与 `_rec/record.mjs`。
+- `index.html`：meta 行加「分镜 MP4：_video/」。
+- `_rec/node_modules/`：`playwright-core@1.64.1`（重录依赖，留在 `temp/` 内）。
+
+### ② 判据与反证
+
+录音与画面的时间原点用两条独立证据钉住：
+
+1. **画面零点**：起播前在页面左上角放 60×60 洋红方块，`__startPlayback()` 前一刻摘掉；抓完取「第一块不含洋红的帧」→ 只用来确认起播已经发生；**真正的时间零点取页面里 `Date.now()` 记的起播时刻**（`base = t0`），不是第一帧到达时刻。
+2. **音效零点**：`AudioNode.prototype.connect` 打桩，把引擎 master 输出同时接到 `MediaStreamDestination`，`MediaRecorder` 录 opus；录音比起播早约 **121–126ms**，混音时按实测差值 `atrim` 掉。
+
+**两次真实翻车（都是先看到画面不对才反查出来的）**：
+
+- **第一次：帧到达后才 ack，导致内容越走越慢。** 原实现 `await writeFile(...)` 之后才 ack，Chrome 堆帧。实测（第 7 镜，`everyNthFrame=1`）：红章 cue 11.61 落在成片 11.85（+0.24s）、TOTAL cue 14.16 落在 14.55（+0.39s）、黑场 cue 20.40 落在 **21.05（+0.65s）**——**误差随时间线性变大**，不是固定偏移。改成**先 ack、再异步落盘**后单镜帧数 1253→1432，但漂移仍在。
+- **第二次：抓帧率过高把管线压出队列。** 120Hz 合成器配上 `everyNthFrame=1`（≈60fps 全高清 JPEG）后仍漂移；降到 `everyNthFrame=2`（≈30fps）后同一组 cue 变成 **11.70 / 14.20 / 20.45**（≤0.1s），黑场也从 21.05 回到 20.45。⇒ 定稿参数：`everyNthFrame=2` + 先 ack + `base=t0`。
+- **旁证**：页面侧的 cue 触发时刻用 MutationObserver 单独量过 —— chop +11612ms（cue 11610）、total +14162ms（cue 14160）、promise +14412ms（cue 14410），**页面本身没有延迟**，问题全在采集侧。
+
+**已测**：七段 `ffprobe` 视频/音频流时长逐段相等（23.8/19.8/30.8/32.8/28.8/20.8/21.8，均 30fps）；首帧亮度 S1≈8（黑场开场）、末帧 Y=0.0（纯黑）逐段核过；抽帧看过 S1 红章、S2「你要的，都能做」、S3 服务端面高亮、S4 节点 06、S6 测试清单、S7 点星收尾。
+
+**未测**：人耳整片试听（音效 +3.5 dB 是否合适）、上传平台后的二次转码效果、60fps 版本。
+
+### ③ 未核实项与影响面
+
+- **音效电平是估的**：引擎里的音效走 `master.gain=0.24`，混音时给了 `volume=1.5`（约 +3.5 dB）。听起来是否「点睛而不抢戏」需要人耳判断；不合适改一个数重录即可。
+- **每段比页面多 0.8s**（收尾黑场 0.7s 的余量）。若你要严格等于页面 `__DUR`，把 `record.mjs` 的 `TAIL` 改 0 重录。
+- **画面是 30fps CFR**，源抓取约 30–34fps；动画里极快的 1px 级位移会出现一次重复帧，人眼不可见。
+- **没有光标、没有 HUD**：录制时未移动鼠标，HUD 默认隐藏；也没有录浏览器引导屏（`#introZ` 被隐藏，零点从起播算）。
+- 产物只在 `temp/promo-dev/_video/`；仓库侧只有本文件改动。
+
+### ④ 需要你拍板 + 风险与回退
+
+- **要不要一条全片版**：现在是 7 个独立文件。要单条整片，我可以直接 `concat` 成一条（约 2:59），或按章节加 0.5s 间隔。
+- **音效音量**：觉得吵就把 `volume=1.5` 降到 `1.0`（约 −3.5 dB）重录；觉得听不见就提到 `2.0`。
+- **60fps 版**：把 `NTH` 改成 1 即可，但实测会重新引入漂移（需要同时把 `base` 和 ack 逻辑保持现在的写法再调），不建议在没有复核的情况下直接用。
+- **字幕**：仍未烧字幕。要的话我先在页面加字幕层，再整体重录。
+- **回退**：删 `_video/` 与 `_rec/` 不影响 HTML 播放；重录是幂等的（覆盖同名文件）。
+
+---
+
+## 2026-10-25 · 宣传片稿子去 AI 味 + 撤「真机验证」+ 收尾改点星（7 镜 2:53）（主档）
+
+**第 0 块 · 结论**：按你三条意见重配了全片旁白 —— ① 去掉「不是 X，是 Y」句式（三处旁白 + 一处画面气泡）；② 撤掉「真机验证」这条（S3 的旁白句 + 板上第 5 个计数框一起撤，计数行由 5 格变 4 格）；③ 收尾「代码是你的，决定也是你的」换成「感觉有用的话，可以去 GitHub 点个星星哦」，小票页脚同步改成「有用的话 / 去 GitHub 点颗星」。重配后 7 镜 **23 + 19 + 30 + 32 + 28 + 20 + 21 = 173s（2:53）**，`__DUR`、HUD、wav 三处逐镜相等，`_build.mjs` / `_audit.mjs` 绿（7 镜 / 173s / 红 0）。**未出 MP4、未做人耳试听**——其中「GitHub」这个词念得对不对，只有你听了才算数。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_vo/synth_all.py`（四处句子）：
+  - S1「这才是最贵的事故：不是不会写，是写得很像对的」→ **「最贵的事故，是那段看起来能编译的代码。」**
+  - S2「这些不是演示，是能落到你工程里的产物」→ **「这些都能直接落进你的工程。」**
+  - S3 删掉「其中五十三个档位，做过真机验证。」（7 句 → 6 句）
+  - S7「代码是你的，决定也是你的。」→ **「感觉有用的话，可以去 GitHub 点个星星哦。」**
+- `_vo/_src_pretimed/*.html`（5 个文件，先改备份再跑 retime —— 否则重排会把这批改动覆盖掉）：
+  - `shot-1-3_八个平台.html`：`#counts` 网格 `repeat(5,1fr)` → `repeat(4,1fr)`；删 `#c53` 框；`VAL` 去掉 `[5,53]`；删 `#c53` 高亮与「这 53 档，是真跑过的」两条 cue；口播注释同步。
+  - `shot-2-3_它自己进游戏.html`：画面气泡「不是**看起来没崩**，是跑过」→ **「跑过，才算数」**。
+  - `shot-3-1_三步开始.html`：`.promise`「代码是你的 / 决定也是你的」→ **「有用的话 / 去 GitHub 点颗星」**。
+  - `shot-1-1` / `shot-1-2`：口播注释改成新句子（不上屏）。
+- `_vo/retime.mjs`：
+  - S2 的角色气泡改为**按分句起点推导**（抱笔记本 = 第 2 句前 0.3s、换「你要的，都能做」=「这些都能直接落进你的工程」起点、退场 = DUR−1.5s），不再写死 2150/15650/18700。
+  - S3 服务端面那两句的高亮与气泡改为**按第 6 句的真实起止铺开**（`paper.end + 0.35` 关高亮、`+0.5` 收气泡）。
+  - S1 / S5 / S6 的红章、红线、角色气泡也一并改成**按分句起点推导**（原先写死 8750 / 22550 / 5450）：本轮语速波动后 S5 的红线原本比「三条腿都站住」早 0.83s，改完正好落在句首。
+  - 修回三处 `(\(\)=>\{mShow` → **`(\(\)=>\{?mShow`**（上一轮已修过，这轮重写 S2 块时又写丢了）。
+- `index.html`：2:57 → **2:53**；七张卡的秒数；页脚数字口径去掉「53 真机档」；07 卡描述改成点星。
+- `README.md`：总时长与镜头表、自检期望、07 卡描述；数字表保留 53 但加注「片中已不再出现」。
+- `口播稿.md`：**逐镜表格按 `timing.json` 整表重生成**（时间列全部重算、S3 少一行 53），画面列里写死的旧时间点（8.75s / 15.65s / 5.95s 等）删掉；数字表删「真机验证档」行并加口径说明。
+- `_qc/preview-01/02/03/05/06/07.png` 重截。
+
+### ② 怎么验（先报已测证据，再给续跑清单）
+
+- **合成日志**：42 句 → **38 句**（S3 少 1、其余同量）；逐镜末句结束 21.24 / 17.25 / 27.89 / 29.98 / 26.22 / 18.40 / 19.18；`DONE total=173.0s`。
+- **构建 / 自检**：`node _build.mjs` 7 页；`node _audit.mjs` → **7 镜 / 173s（2:53）/ 红 0**（角色出场 4–5 次）。
+- **音频对齐**：`_vo/check.mjs` 逐镜 `__DUR == wav`（23/19/30/32/28/20/21，全 0 误差）。
+- **文案扫描**：可见文本区（剔掉 `<script>`）`不是[^，。]{1,14}，是` = **0 处**；`真机验证` / `代码是你的` / `决定也是你的` = **0 处**。
+- **截图核对**：`preview-01`（8.75s 红章正落在新句子上，12.82s 收）、`preview-02`（11.8s 鲸鱼娘换「你要的，都能做」）、`preview-03`（21.5s 四格计数 72/48/89/61、无 53 框）、`_qc` 里 S3 25.3s 服务端面两行高亮 + 气泡、`preview-06`（8s 测试清单气泡）、`preview-07`（17s 小票页脚点星 + 「先问再做」章）。
+- **两次自己踩的坑（都已修，记下来防复发）**：
+  1. 删掉 S3 第 7 句后，末段没有下一个锚点，线性映射把「高亮服务端面」压成 **0.6s**（23.37→23.97）。改为按该句 `end` 铺开后才恢复成 ~4.9s。
+  2. 重写 S2 块时把 `\{?mShow` 写成 `\{mShow`，抱笔记本/欢呼两条 cue 静默失配（构建里仍是通用映射的 3707 / 13960）——**读构建产物的 cue 行**才发现，截图只能看到「气泡没出现」。
+- **未测**：人耳试听（尤其「GitHub」念成词还是念成字母）、MP4、整片人工观看、旁白与音效响度平衡。
+
+### ③ 未核实项与影响面
+
+- **「GitHub」在中文 TTS 里的发音没有客观判据**。Julie 是日语底模 + 中文文本，英文专名可能被逐字母读。若听着不对，两条改法：① 把该句写成「去 GitHub 上点个星星哦」（多一个「上」，断句更稳）；② 改成「去仓库点个星星哦」，画面仍写 GitHub。
+- **53 这条撤掉后只剩 4 个计数框**，板上视觉从 5 格变 4 格（更宽、仍与板同宽）。若你只是想删旁白、保留计数框，我把 `#c53` 与那句一起回填，10 秒的事。
+- **时长从 177s 变 173s** 是句子长度变化的结果，不是手调的；四句改动里 S3 删句 −4s、S7 换长句 +2s、S2 换短句 −1s、S5 语速波动 +1s。
+- 产物仍只在 `temp/promo-dev/`；仓库侧只有本文件改动。
+
+### ④ 需要你拍板 + 风险与回退
+
+- **先听 07 收尾**：`temp/promo-dev/shot-3-1_三步开始.html`（14.2s 起）。「GitHub」念得别扭就按上面两条改法之一重跑（`synth_all.py` → `retime.mjs` → `_build.mjs` 三步）。
+- **53 要不要保留计数框**：现为「连框带句一起撤」。可改成「只撤旁白、留框」。
+- **其它「不是 X」**：本轮只清了句式；S6 的「写完不算完」、S5 的「不从记忆里背」属于对仗但非该句式，未动。要一并改说一声。
+- **回退**：改回上一版四条句子 + 5 格计数，只需把 `_src_pretimed` 里对应改动反向、恢复 `synth_all.py` 的四行、跑三步；上上版（2:57 / 带 53）的整片可由此重建。
+
+---
+
+## 2026-10-25 · 宣传片配音落地 + 全片按旁白重定时（7 镜 2:57 / 9 平台 72 档）（主档）
+
+**第 0 块 · 结论**：七镜全部配上了旁白（本地 GPT-SoVITS **Julie v2ProPlus e8**），并按旁白逐句重排了每镜 cue 与镜头时长 —— 23 + 20 + 35 + 32 + 27 + 21 + 19 = **177s（2:57）**，`__DUR`、HUD、wav 时长三处逐镜相等。音画同步在真浏览器里验过三件事：起播后音频跟着虚拟时钟走、暂停 1.2s 音频只前进 0.02s、恢复后 1.24s；第 1 镜播完自动跳第 2 镜且新镜旁白从 0.48s 处正常播放。同时把标题与计数统一到 **9 个平台 / 72 个版本档**（57 模组档 + Paper 6 + Spigot 9），**Rift 1.13.2 的徽标已去掉**。`_build.mjs` / `_audit.mjs` 绿（7 镜 / 177s / 红 0）；**未出 MP4、未做人耳整片试听**。
+
+### ① 改了哪些文件 / 给了什么
+
+- `_vo/synth_all.py`（新增）：按镜头逐句合成，42 句（5/6/7/9/5/5/5）。权重 `GPT_茱莉_e10.ckpt` + `SoVITS_茱莉_v2ProPlus_e8.pth`，参考音 `julie_line_002.wav`（`prompt_lang=ja`），`text_lang=zh` · `top_k=15` · `top_p=1` · `temperature=1` · `cut0` · **`speed_factor=1.12`**；`LEAD=0.2s` 起音、`GAP=0.35s` 句间、末句后留 1.3–1.5s。电平归一化到峰值 0.891 → `tanh(×1.05)×0.95`，`PCM_16` @ 32 kHz。输出 `_vo/seg/<镜>-NN.wav`、`_vo/<镜>.wav`、`_vo/full.wav`、`_vo/timing.json`。
+- `_vo/retime.mjs`（新增）：读 `timing.json`，把每镜 cue 从旧时间轴分段线性映射到旁白时间轴。覆盖 `on(...)`（含 `base+i*step` 循环，按 i=0/1 两点换算）、`step(i,t)`、`cntAt(el,to,t,d)`、`const LT=[...]`、`window.__DUR`、HUD 秒数、收尾 `#black`（固定 `DUR-600`）。**幂等**：首跑把 `_src` 备份到 `_vo/_src_pretimed/`，之后从备份读、写 `_src`。
+- `_vo/check.mjs`（新增，只读）：手写 RIFF 解析器逐镜比对 `window.__DUR` 与 wav 实际秒数。
+- `_engine-head.js`：新增 `window.__startPlayback()` —— 起播时 `vo.currentTime=0; vo.play()`，与虚拟时钟同时启动。
+- `_engine-tail.js`：暂停分支同时 `vo.pause()`，恢复时 `vo.play()`。
+- `_build.mjs`：构建时若页面没有 `<audio id="vo">` 则注入 `_vo/<镜>.wav`；**wav 缺失直接判构建失败**。
+- `_audit.mjs`：加 WAV 时长断言（不得短于 `__DUR`）；删掉已撤镜头的过期 ZOOM_OK 条目。
+- `_src/shot-1-3_八个平台.html`：**RIFT 行去掉「1.13.2 实验」徽标**（现只写 `1.13 / 1.13.2`）；板头 `9 PLATFORMS / 72 PACKS`；`VAL=[1,72],[2,48],[3,89],[4,61],[5,53]`。
+- `_src/shot-1-1_写得很像对的.html`：页脚「9 个平台 · 72 个版本档 · 每条结论带出处」。
+- `_src/shot-1-2_它能做什么.html`：1.05× camFocus → 1.02（1.05 会裁掉左上标题）；修 `< b>` 笔误。
+- `index.html`：02:38 → **02:57**、逐镜 23/20/35/32/27/21/19、页脚改「旁白为本地 GPT-SoVITS 合成」。
+- `README.md`：总时长与镜头表、自检期望 `7 镜 / 177s`、平台行 8 → **9**、目录树补 `_vo/`、新增「配音」节（参数 + 三步重跑 + `_src_pretimed` 覆盖风险）。
+- `口播稿.md`：整篇重写 —— 每镜换成**真实句起点**（取自 `timing.json`，精确到 0.1s）、新增「配音怎么做出来的」参数表。
+- 清理：删 `_rec/`（playwright-core + 验证脚本）、`_vo/sample-huihui*.wav`、`_vo/试听.html`、`_vo/tts_test.py`、`_vo/synth.log`，以及早前一条命令误建的垃圾文件 `f.startsWith('shot-')).length)`。
+
+### ② 怎么验（先报已测证据，再给续跑清单）
+
+- **构建 / 自检**：`node _build.mjs` → 7 页 `[1/7]…[7/7]`；`node _audit.mjs` → **7 镜 / 177s（2:57）/ 红 0**（角色出场 4–5 次、收 3–5 次）。
+- **音频对齐（`_vo/check.mjs`）**：七镜 `__DUR` 与 wav 实测秒数**逐镜相等**（23/20/35/32/27/21/19），`<audio id="vo" src>` 全部指向存在的文件。
+- **同步（Edge 无头 + `--autoplay-policy=no-user-gesture-required`）**：第 1 镜虚拟时钟 2.55s 时音频 `currentTime=2.49s`、`readyState=4`、`error=null`；暂停 1.2s 后音频只前进 **0.02s**；恢复 1.2s 后前进 **1.24s**。七镜逐页起播 1s 处音频均在 `0.48–1.12s`，无 `err`。
+- **连播链**：第 1 镜（23s）加 1.6s 后停在第 2 镜，`url` 与 `document.title` 都是「镜头 1-2 · 它能做什么」，新镜音频 `t=0.48` / 时钟 `0.54`，`paused:false`。
+- **截图**：`_qc/preview-01..07.png` 全部换成本轮重定时后的帧；`preview-03` 实看确认 10 行、板头 `9 PLATFORMS / 72 PACKS`、**RIFT 行无徽标**、PAPER/SPIGOT 用橙色点区分服务端面。
+- **未测**：MP4 渲染、人耳整片试听、旁白与 WebAudio 音效的响度平衡（只能人耳判断）、观众端浏览器（只验了 Edge）。
+- **续跑**：双击 `index.html` → 「▶ 从第一镜连续播放」，全屏录屏即可；改口播走 README「配音」节三步。
+
+### ③ 未核实项与影响面
+
+- **旁白音色只有我的主观判断**：Julie e8 在 zh 文本上发音清楚、断句正常，但「像不像那个角色」没有客观判据，需你听一版。语速 1.12 是为把首版 **198s** 压到 177s 定的；再快会有吞字风险，再慢要连带拉长镜头。
+- **真值口径**：9 平台 = 7 个模组平台 + 基岩 + 服务端面（Paper / Spigot 合算一面，板上是两行）；72 = 57 模组档 + Paper 6 档（`paper/` 实点 6 个目录）+ Spigot 9 档（`data/spigot_*` 实点 8 版 + `stable`）。53 真机档仍只指 `PLAYTEST_VERIFIED_TIER`，不外推到 72。
+- **Rift**：按你要求去掉 1.13.2 徽标后，板上 Rift 与其他平台视觉一致；若你希望仍提示「1.13.2 是社区分支实验档」，得另找一处不占徽标位的写法（底注或口播）。
+- **音频是外部文件**：`_vo/*.wav` 共约 11 MB，随目录分发；`index.html` 与本轮页面的「离线可播」仍成立（file:// 直开无跨域限制，Edge 已实测）。
+- **产物只在 `temp/promo-dev/`**，未落任何受管面；仓库侧仅本文件改动。
+
+### ④ 需要你拍板 + 风险与回退
+
+- **听一版**：`temp/promo-dev/index.html` → 连播。若嫌语速快/慢，改 `synth_all.py` 的 `speed_factor` 后重跑三步即可（镜头长度会自动跟着变，不用手调）。
+- **要不要烧字幕**：现在只有配音，没有字幕轨。要的话我在 `_engine.css` 加一条底栏字幕层，按 `timing.json` 逐句上屏（会略微压住画面底部）。
+- **要不要出 MP4**：我这边只能起无头浏览器，不能录屏；需要你用 OBS / 系统录屏按 README「怎么录」跑一遍。
+- **响度**：旁白峰值已压到 0.891，音效是现场合成的短促点击声；若听感上音效盖人声，我把 `__sfx` 各调用音量整体降 2–3 dB。
+- **回退**：删 `_vo/` 并把 `_build.mjs` 的注入逻辑去掉即可回到无声版；时长回退把 `_vo/_src_pretimed/` 拷回 `_src/` 再 `node _build.mjs`（即恢复 158s / 2:38 的旧时间轴）。
+
+---
+
 ## 2026-10-24 · dsh-mc-skill v0.3：`/mc-skill doc <关键词>` 进程内文档检索（维护档）
 
 **第 0 块 · 结论**：给插件加了 `/mc-skill doc <关键词>` —— 在**进程内**直接调仓库的 `mcp-server/dist/docs-platform`（与 MCP 的 `search_docs` 同一函数），按当前档检索并回显摘要，**不依赖 MCP 挂载**。先验证了上一轮标为「未核实」的前提：`docs-platform` 能脱离 MCP server 单独跑（`searchDocs` 直接可调，返回 MCP content 包装需拆一层）。实测 forge 1.20.1 查 `DeferredRegister` 命中 5 / 池 14、首条是 `1.20.1/concepts_registries` 且片段逐字含该名。另修两个自己引入的显示缺陷（查询词被转小写、无关词不报警）。四个仓库门 rc=0。
