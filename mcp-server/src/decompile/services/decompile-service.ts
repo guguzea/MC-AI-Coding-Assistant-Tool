@@ -35,7 +35,7 @@ export interface MinecraftSourceArgs {
   className: string;
   mapping?: "yarn" | "mojmap" | "auto";
   /** [start, end]（1-based 闭区间）行区间，默认整文件前 120 行 */
-  lines?: [number, number];
+  lines?: number[];
   force?: boolean;
 }
 
@@ -72,7 +72,7 @@ export function classToRelPath(className: string): { ok: boolean; relPath?: stri
   return { ok: true, relPath };
 }
 
-function readSnippet(file: string, lines?: [number, number]): { totalLines: number; snippet: SourceSnippetLine[]; error?: string } {
+function readSnippet(file: string, lines?: number[]): { totalLines: number; snippet: SourceSnippetLine[]; error?: string } {
   const text = readFileSync(file, "utf8");
   const all = text.split(/\r?\n/);
   const total = all.length;

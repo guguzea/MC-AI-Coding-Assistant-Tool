@@ -367,6 +367,16 @@ import {
   assert.equal(tup.type, "array");
   assert.equal(tup.minItems, 2);
   assert.equal(tup.maxItems, 2);
+
+  const fixedArr = zodToJsonSchema(z.array(z.number().int()).length(3));
+  assert.equal(fixedArr.type, "array");
+  assert.deepEqual(fixedArr.items, { type: "number" });
+  assert.equal(fixedArr.minItems, 3);
+  assert.equal(fixedArr.maxItems, 3);
+
+  const boundedArr = zodToJsonSchema(z.array(z.string()).min(1).max(4));
+  assert.equal(boundedArr.minItems, 1);
+  assert.equal(boundedArr.maxItems, 4);
 }
 
 {
@@ -680,6 +690,45 @@ import {
     }
   }
   assert.deepEqual(collided, [], "--stdin-json 与某工具字段同名 → 必须走 FIELD_OWNED_GLOBALS 声明并复检");
+}
+
+// ── CLI schema 转换与数值数组 coerce 门（防止 z.tuple / tuple items 回归）──────
+{
+  const { listAllToolSchemas } = await import("./dist/tool-registry.js");
+  const all = listAllToolSchemas();
+  const byName = new Map(all.map((t) => [t.name, t.inputSchema]));
+  const manSchema = byName.get("generate_addon_manifest");
+  const srcSchema = byName.get("get_minecraft_source");
+  assert.ok(manSchema, "generate_addon_manifest schema must exist");
+  assert.ok(srcSchema, "get_minecraft_source schema must exist");
+
+  const manFlags = coerceFlags({ packName: "Demo", packType: "data", minEngineVersion: "1, 21, 0" }, manSchema, {});
+  assert.deepEqual(manFlags.minEngineVersion, [1, 21, 0]);
+  const srcFlags = coerceFlags({ className: "Item", lines: "10, 50" }, srcSchema, {});
+  assert.deepEqual(srcFlags.lines, [10, 50]);
+
+  const badNodes = [];
+  const checkCliNode = (name, node, path) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      node.forEach((x, i) => checkCliNode(name, x, `${path}[${i}]`));
+      return;
+    }
+    if (node.type === "array" && (!node.items || typeof node.items !== "object" || Array.isArray(node.items))) {
+      badNodes.push(`${name}@${path}: array items must be object, got ${JSON.stringify(node.items)}`);
+    }
+    if ("type" in node && typeof node.type !== "string") {
+      badNodes.push(`${name}@${path}: type must be string, got ${JSON.stringify(node.type)}`);
+    }
+    for (const [k, v] of Object.entries(node)) {
+      if (k === "description" || k === "enum" || k === "required") continue;
+      if (v && typeof v === "object") checkCliNode(name, v, `${path}.${k}`);
+    }
+  };
+  for (const t of all) {
+    checkCliNode(t.name, zodToJsonSchema(t.inputSchema), "root");
+  }
+  assert.deepEqual(badNodes, [], `CLI zodToJsonSchema violations:\n${badNodes.join("\n")}`);
 }
 
 console.log("test-cli-parse: ok");
