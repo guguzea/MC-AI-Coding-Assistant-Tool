@@ -329,9 +329,14 @@ export function tupleItemType(schema: z.ZodTypeAny | undefined, key: string): st
   const prop = shape?.[key];
   if (!prop) return undefined;
   const inner = unwrapZod(prop);
-  if (!(inner instanceof z.ZodTuple)) return undefined;
-  const items = (inner._def as { items?: z.ZodTypeAny[] }).items ?? [];
-  const first = items[0] ? unwrapZod(items[0]) : undefined;
+  let first: z.ZodTypeAny | undefined;
+  if (inner instanceof z.ZodTuple) {
+    const items = (inner._def as { items?: z.ZodTypeAny[] }).items ?? [];
+    first = items[0] ? unwrapZod(items[0]) : undefined;
+  } else if (inner instanceof z.ZodArray) {
+    const elem = (inner._def as { type?: z.ZodTypeAny }).type;
+    first = elem ? unwrapZod(elem) : undefined;
+  }
   if (first instanceof z.ZodNumber || first instanceof z.ZodBigInt) return "number";
   return undefined;
 }
@@ -737,6 +742,9 @@ export function zodToJsonSchema(schema: z.ZodTypeAny): Record<string, unknown> {
     schema?: z.ZodTypeAny;
     type?: z.ZodTypeAny;
     items?: z.ZodTypeAny[];
+    minLength?: { value: number } | null;
+    maxLength?: { value: number } | null;
+    exactLength?: { value: number } | null;
     values?: readonly string[] | Record<string, string>;
     options?: z.ZodTypeAny[];
     value?: unknown;
@@ -766,6 +774,13 @@ export function zodToJsonSchema(schema: z.ZodTypeAny): Record<string, unknown> {
     out = { type: "array", items, minItems: items.length, maxItems: items.length };
   } else if (schema instanceof z.ZodArray) {
     out = { type: "array", items: zodToJsonSchema(def.type!) };
+    if (def.exactLength) {
+      out.minItems = def.exactLength.value;
+      out.maxItems = def.exactLength.value;
+    } else {
+      if (def.minLength) out.minItems = def.minLength.value;
+      if (def.maxLength) out.maxItems = def.maxLength.value;
+    }
   } else if (schema instanceof z.ZodObject) {
     const shape = (schema as { shape: Record<string, z.ZodTypeAny> }).shape;
     const props: Record<string, unknown> = {};

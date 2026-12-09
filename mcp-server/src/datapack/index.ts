@@ -16,7 +16,7 @@ export interface ValidateDatapackInput {
    * 是**资源包**表，切勿直接拿来校验数据包，否则会成片误报。
    * 若将来要加版本比对，必须先取得已核实的数据包 pack_format 表再补。
    */
-  packFormat?: number | [number, number];
+  packFormat?: number | number[];
 }
 
 export interface ValidateDatapackResult {

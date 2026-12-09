@@ -808,7 +808,8 @@ export const generateAddonManifestSchema = z.object({
   description: z.string().optional(),
   packType: z.enum(["resources", "data", "both", "script"]).describe("resources=RP data=BP both=各一份 script=BP+script 模块"),
   minEngineVersion: z
-    .tuple([z.number().int(), z.number().int(), z.number().int()])
+    .array(z.number().int())
+    .length(3)
     .optional()
     .describe("必须长度为 3 的整数数组；默认 [1, 26, 44]"),
   beta: z.boolean().optional().describe("仅当用户明确要 pack 侧 @minecraft/server 的 version: \"beta\"（须在世界打开 Beta APIs）时为 true。不是 @minecraft/server-beta 包名。"),

@@ -440,6 +440,81 @@ async function runTests() {
   for (const waveD of ["validate_at", "validate_aw"]) {
     assert.ok(toolNames.includes(waveD), `tools/list missing ${waveD}`);
   }
+  // ── 回归门：DeepSeek / OpenAI 函数调用 JSON Schema 合规（禁止 tuple items:[...]、type 数组与空 {}）
+  {
+    const toolsList = listResp.result?.tools ?? [];
+    const schemaErrors = [];
+    const checkSchemaNode = (toolName, node, path) => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) {
+        node.forEach((item, i) => checkSchemaNode(toolName, item, `${path}[${i}]`));
+        return;
+      }
+      if ("prefixItems" in node) {
+        schemaErrors.push(`${toolName}@${path}: forbidden prefixItems`);
+      }
+      if (node.type === "array") {
+        if (!node.items || typeof node.items !== "object" || Array.isArray(node.items)) {
+          schemaErrors.push(`${toolName}@${path}: array items must be a single schema object, got ${JSON.stringify(node.items)}`);
+        }
+      }
+      if ("type" in node && typeof node.type !== "string") {
+        schemaErrors.push(`${toolName}@${path}: type must be string, got ${JSON.stringify(node.type)}`);
+      }
+      if (
+        "additionalProperties" in node &&
+        typeof node.additionalProperties === "object" &&
+        node.additionalProperties !== null &&
+        Object.keys(node.additionalProperties).length === 0
+      ) {
+        schemaErrors.push(`${toolName}@${path}: additionalProperties must not be empty {}`);
+      }
+      for (const badKey of ["$ref", "$defs", "oneOf", "not"]) {
+        if (badKey in node) schemaErrors.push(`${toolName}@${path}: unsupported keyword ${badKey}`);
+      }
+      for (const [k, v] of Object.entries(node)) {
+        if (k === "description" || k === "enum" || k === "required" || k === "$schema") continue;
+        if (v && typeof v === "object") checkSchemaNode(toolName, v, `${path}.${k}`);
+      }
+    };
+    for (const t of toolsList) {
+      if (!t.inputSchema || t.inputSchema.type !== "object") {
+        schemaErrors.push(`${t.name}: root inputSchema.type must be "object"`);
+      }
+      checkSchemaNode(t.name, t.inputSchema, "inputSchema");
+    }
+    assert.deepEqual(schemaErrors, [], `DeepSeek/OpenAI tool schema violations:\n${schemaErrors.join("\n")}`);
+
+    const byName = new Map(toolsList.map((t) => [t.name, t]));
+    const mev = byName.get("generate_addon_manifest")?.inputSchema?.properties?.minEngineVersion;
+    assert.deepEqual(mev?.items, { type: "integer" }, `minEngineVersion.items must be {type:"integer"}: ${JSON.stringify(mev)}`);
+    assert.equal(mev?.minItems, 3);
+    assert.equal(mev?.maxItems, 3);
+
+    const pf = byName.get("validate_datapack_json")?.inputSchema?.properties?.packFormat;
+    assert.deepEqual(pf?.anyOf?.[1]?.items, { type: "number" }, `packFormat tuple items must be object: ${JSON.stringify(pf)}`);
+
+    const lines = byName.get("get_minecraft_source")?.inputSchema?.properties?.lines;
+    assert.deepEqual(lines?.items, { type: "number" }, `lines.items must be {type:"number"}: ${JSON.stringify(lines)}`);
+    assert.equal(lines?.minItems, 2);
+    assert.equal(lines?.maxItems, 2);
+
+    const rManOk = await callTool("generate_addon_manifest", {
+      packName: "SchemaProbe",
+      packType: "data",
+      minEngineVersion: [1, 21, 0],
+    });
+    const cManOk = JSON.parse(rManOk.result.content[0].text);
+    assert.equal(cManOk.ok, true);
+    assert.deepEqual(cManOk.files["BP/manifest.json"].header.min_engine_version, [1, 21, 0]);
+
+    const rManBad = await callTool("generate_addon_manifest", {
+      packName: "SchemaProbe",
+      packType: "data",
+      minEngineVersion: [1, 21],
+    });
+    assert.ok(rManBad.error || rManBad.result?.isError, `length!=3 minEngineVersion must be rejected: ${JSON.stringify(rManBad)}`);
+  }
   console.log(`  tools=${toolNames.length}`);
   console.log();
 

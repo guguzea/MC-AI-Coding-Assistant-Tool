@@ -524,6 +524,7 @@ function humanTypeLabel(node: Record<string, unknown>): string {
     if (node.type === "array") {
       const items = node.items as Record<string, unknown> | unknown[] | undefined;
       if (Array.isArray(items)) return "tuple";
+      if (typeof node.minItems === "number" && node.minItems === node.maxItems) return "tuple";
       return items ? `${humanTypeLabel(items)}[]` : "any[]";
     }
     return node.type;

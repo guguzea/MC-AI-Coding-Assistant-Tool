@@ -115,7 +115,7 @@ export const validateDatapackJsonSchema = z.object({
   kind: z.enum(["recipe", "loot_table", "advancement", "tag"]),
   version: z.string().optional().describe("MC 版本，强烈建议传入精确版本，禁止默认 1.20.1"),
   packFormat: z
-    .union([z.number(), z.tuple([z.number(), z.number()])])
+    .union([z.number(), z.array(z.number()).length(2)])
     .optional()
     .describe("可选 pack.mcmeta pack_format（正整数或 1.21.9+ [主,次] 数组）"),
 });
@@ -260,14 +260,15 @@ export const playtestBridgeSchema = z.object({
   command: z
     .object({
       action: z.string().describe("桥动作名（如 query_player_state / screenshot / chat_command）"),
-      params: z.record(z.unknown()).optional(),
+      // 用 passthrough 空对象替代 z.record(z.unknown())，避免 zod-to-json-schema 发出无 type 的 additionalProperties: {}
+      params: z.object({}).passthrough().optional(),
       delay: z.number().int().nonnegative().optional().describe("桥侧延迟（ticks）"),
     })
     .optional(),
   condition: z
     .enum(["ready", "inventory_contains", "health_below", "health_above", "entity_nearby", "chat_message_matches"])
     .optional(),
-  params: z.record(z.unknown()).optional().describe("await 条件参数（itemId/slot/health/type/radius/pattern/count）"),
+  params: z.object({}).passthrough().optional().describe("await 条件参数（itemId/slot/health/type/radius/pattern/count）"),
   timeoutMs: z.number().int().positive().optional().describe("await 超时，默认 30000，硬顶 120000"),
   pollIntervalMs: z.number().int().positive().optional().describe("轮询间隔，默认 250ms"),
   evidenceDir: z.string().optional().describe("calls.jsonl 落点（须在授权根内；不在根内则忽略）"),
@@ -297,7 +298,8 @@ export const playtestIntentSchema = z.object({
   menuPath: z.string().optional().describe("意图菜单路径；缺省按 <evidenceDir>/intent-menu.json → <evidenceDir>/../playtest/intent-menu.json 顺序找"),
   intent: z.string().optional().describe("write：意图名（必须出现在菜单 intents[] 里；禁列 kill/tnt/fill 直接拒）"),
   params: z
-    .union([z.record(z.union([z.string(), z.number(), z.boolean()])), z.string()])
+    // .finite() 使 zod-to-json-schema 走 anyOf 而不是 type: ["string","number","boolean"] 数组形式，兼容严格校验的 LLM API
+    .union([z.record(z.union([z.string(), z.number().finite(), z.boolean()])), z.string()])
     .optional()
     .describe("write：意图参数（扁平键值；CLI 可传 JSON 字符串。只许该意图在菜单里声明的参数名，未知键拒写）"),
   overwrite: z.boolean().optional().describe("write：邮箱里已有未消费的 intent.json 时是否覆盖（默认 false = 拒写）"),
@@ -505,7 +507,8 @@ export const getMinecraftSourceSchema = z.object({
     .optional()
     .describe("默认 auto：1.14–1.21.11 → yarn；26.1+ → mojmap（免 remap）"),
   lines: z
-    .tuple([z.number(), z.number()])
+    .array(z.number())
+    .length(2)
     .optional()
     .describe("[start, end] 1-based 行区间，默认前 120 行"),
   force: z.boolean().optional().describe("true 时忽略缓存重新反编译"),
