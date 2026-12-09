@@ -3,10 +3,14 @@ package com.bandd.playtest.test;
 import com.bandd.playtest.core.MiningTracker;
 import com.bandd.playtest.core.PlaytestCore;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,10 +34,10 @@ import java.util.stream.Stream;
  *       验回执里的 windowFocused + mayTakeEffect（失焦时必须 false，不再假装已按下）。</li>
  * </ul>
  *
- * <p>跑法（**显式绝对目录，禁用 os.tmpdir()**）：
+ * <p>跑法（默认自动探测仓内单源 {@code mcp-server/playtest-mod/adapters} 与系统临时目录；也可用 {@code -Dbandd.test.dir} / {@code -Dbandd.mod.root} 显式指定）：
  * <pre>
- *   java -Dbandd.test.dir=D:/mc-skill-temp/t20/testwork -Dbandd.mod.root="F:\B AND D MOD\mod" \
- *        -cp out com.bandd.playtest.test.T20CorrectnessTest
+ *   java -cp out com.bandd.playtest.test.T20CorrectnessTest
+ *   java -Dbandd.test.dir=... -Dbandd.mod.root=mcp-server/playtest-mod/adapters -cp out com.bandd.playtest.test.T20CorrectnessTest
  * </pre>
  *
  * <p>与既有十套**分开报数**：本类只加新判据，既有断言一条不动。
@@ -44,8 +48,7 @@ public final class T20CorrectnessTest {
     private static Path base;
 
     public static void main(String[] args) throws Exception {
-        String dir = System.getProperty("bandd.test.dir", "D:/mc-skill-temp/t20/testwork");
-        base = Paths.get(dir, "t20-" + System.nanoTime());
+        base = resolveTestWorkDir("t20").resolve("t20-" + System.nanoTime());
         Files.createDirectories(base);
         sectionMiningTracker();
         sectionMineReceipt();
@@ -357,25 +360,15 @@ public final class T20CorrectnessTest {
     };
 
     private static void sectionAdapterSourceGate() {
-        String rootProp = System.getProperty("bandd.mod.root", "F:\\B AND D MOD\\mod");
-        Path root = Paths.get(rootProp);
+        Path root = resolveModRoot();
         if (!Files.isDirectory(root)) {
-            check("①-D0 给了 -Dbandd.mod.root 且目录存在（当前 " + rootProp + "）", false);
+            check("①-D0 能定位到适配层根目录（当前 " + root + "；可通过 -Dbandd.mod.root=<dir> 指定）", false);
             return;
         }
-        // 只遍历每个档的 <port>/src（**不跟** .gradle / build / run —— 那几棵树下有几十万文件）
-        List<Path> adapters = new ArrayList<Path>();
-        try (Stream<Path> top = Files.list(root)) {
-            List<Path> ports = new ArrayList<Path>();
-            top.forEach(ports::add);
-            for (Path port : ports) {
-                Path src = port.resolve("src");
-                if (!Files.isDirectory(src)) continue;
-                try (Stream<Path> s = Files.walk(src)) {
-                    s.filter(p -> p.getFileName().toString().endsWith("Adapter.java"))
-                     .forEach(adapters::add);
-                }
-            }
+        // 双布局兼容：存在 <port>/src 时遍历 <port>/src，否则直接遍历 <port>（排除 .gradle / build / run）
+        List<Path> adapters;
+        try {
+            adapters = collectAdapterFiles(root);
         } catch (Exception e) {
             check("①-D0b 能遍历适配层源码（" + e + "）", false);
             return;
@@ -413,12 +406,131 @@ public final class T20CorrectnessTest {
         check("①-D3 至少两个在编档（neoforge-1.20.1 / fabric-1.21.11）已接 MiningTracker（实际 "
                         + withTracker + " 个）", withTracker >= 2);
 
-        Path nf = root.resolve("neoforge-1.20.1/src/main/java/com/bandd/playtest/neoforge1201/NeoForgeAdapter.java");
-        Path fb = root.resolve("fabric-1.21.11/src/main/java/com/bandd/playtest/fabric1211/FabricAdapter.java");
+        Path nf = findAdapter(root, "neoforge-1.20.1", "NeoForgeAdapter.java");
+        Path fb = findAdapter(root, "fabric-1.21.11", "FabricAdapter.java");
         check("①-D4 neoforge-1.20.1 适配层：用 beginTick + noteContinueReturned（不看返回值）",
-                containsAll(nf, "beginTick", "noteContinueReturned", "mineStatus()", "windowFocused()"));
+                nf != null && containsAll(nf, "beginTick", "noteContinueReturned", "mineStatus()", "windowFocused()"));
         check("①-D5 fabric-1.21.11 适配层：同款语义（beginTick + noteContinueReturned + 进度自报 + 聚焦自报）",
-                containsAll(fb, "beginTick", "noteContinueReturned", "mineStatus()", "windowFocused()"));
+                fb != null && containsAll(fb, "beginTick", "noteContinueReturned", "mineStatus()", "windowFocused()"));
+    }
+
+    private static Path resolveTestWorkDir(String subName) {
+        String explicit = System.getProperty("bandd.test.dir");
+        if (explicit != null && !explicit.trim().isEmpty()) {
+            return Paths.get(explicit.trim());
+        }
+        String tmp = System.getProperty("java.io.tmpdir");
+        if (tmp != null && !tmp.trim().isEmpty()) {
+            return Paths.get(tmp.trim(), "bandd-playtest-tests", subName);
+        }
+        return Paths.get("bandd-playtest-tests", subName);
+    }
+
+    private static Path resolveModRoot() {
+        String explicit = System.getProperty("bandd.mod.root");
+        if (explicit != null && !explicit.trim().isEmpty()) {
+            return Paths.get(explicit.trim());
+        }
+        Path cwd = Paths.get("").toAbsolutePath().normalize();
+        Path cur = cwd;
+        for (int depth = 0; depth < 6 && cur != null; depth++) {
+            Path p1 = cur.resolve("mcp-server").resolve("playtest-mod").resolve("adapters");
+            if (isValidModRoot(p1)) return p1;
+            Path p2 = cur.resolve("playtest-mod").resolve("adapters");
+            if (isValidModRoot(p2)) return p2;
+            Path p3 = cur.resolve("adapters");
+            if (isValidModRoot(p3)) return p3;
+            cur = cur.getParent();
+        }
+        Path legacy = Paths.get("F:\\B AND D MOD\\mod");
+        if (Files.isDirectory(legacy)) return legacy;
+        return cwd.resolve("mcp-server").resolve("playtest-mod").resolve("adapters");
+    }
+
+    private static boolean isValidModRoot(Path dir) {
+        if (!Files.isDirectory(dir)) return false;
+        return Files.isRegularFile(dir.resolve("manifest.json"))
+                || Files.isDirectory(dir.resolve("neoforge-1.20.1"));
+    }
+
+    private static boolean isExcludedDirName(String name) {
+        return ".gradle".equals(name) || "build".equals(name) || "run".equals(name);
+    }
+
+    private static List<Path> collectAdapterFiles(Path root) throws IOException {
+        List<Path> adapters = new ArrayList<Path>();
+        try (Stream<Path> top = Files.list(root)) {
+            List<Path> ports = new ArrayList<Path>();
+            top.forEach(ports::add);
+            for (Path port : ports) {
+                if (!Files.isDirectory(port)) continue;
+                Path dirName = port.getFileName();
+                if (dirName != null && isExcludedDirName(dirName.toString())) continue;
+                Path src = port.resolve("src");
+                Path scanRoot = Files.isDirectory(src) ? src : port;
+                walkAdapterFiles(scanRoot, adapters);
+            }
+        }
+        return adapters;
+    }
+
+    private static void walkAdapterFiles(final Path scanRoot, final List<Path> out) throws IOException {
+        Files.walkFileTree(scanRoot, new SimpleFileVisitor<Path>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                if (!dir.equals(scanRoot)) {
+                    Path fn = dir.getFileName();
+                    if (fn != null && isExcludedDirName(fn.toString())) {
+                        return FileVisitResult.SKIP_SUBTREE;
+                    }
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                Path fn = file.getFileName();
+                if (fn != null && fn.toString().endsWith("Adapter.java")) {
+                    out.add(file);
+                }
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    private static Path findAdapter(Path modRoot, String versionDir, final String fileName) {
+        Path port = modRoot.resolve(versionDir);
+        if (!Files.isDirectory(port)) return null;
+        Path src = port.resolve("src");
+        final Path scanRoot = Files.isDirectory(src) ? src : port;
+        final Path[] found = new Path[1];
+        try {
+            Files.walkFileTree(scanRoot, new SimpleFileVisitor<Path>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                    if (!dir.equals(scanRoot)) {
+                        Path fn = dir.getFileName();
+                        if (fn != null && isExcludedDirName(fn.toString())) {
+                            return FileVisitResult.SKIP_SUBTREE;
+                        }
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                    Path fn = file.getFileName();
+                    if (fn != null && fn.toString().equals(fileName)) {
+                        found[0] = file;
+                        return FileVisitResult.TERMINATE;
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+            return found[0];
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static boolean containsAll(Path p, String... needles) {

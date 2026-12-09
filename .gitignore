@@ -28,6 +28,7 @@ mcp-server/dist/
 release/
 *.tsbuildinfo
 *.log
+!data/**/public/**/*.log
 npm-debug.log*
 
 # Local-only audit / scratch artefacts

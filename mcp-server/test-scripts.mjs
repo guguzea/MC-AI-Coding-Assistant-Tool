@@ -279,9 +279,52 @@ assert.equal(readPreviousVersions(new URL("../data/__no_such_manifest__.json", i
 // 于「引号之前累计字节数的奇偶」（"同" 炸、"同步" 不炸），文本层检查原理上看不见它。
 // 同理，neoforge 根档守卫只有实际执行 sync 才验得出来。所以本块跑真 gate、投真毒。
 const { spawnSync } = await import("node:child_process");
-const { mkdirSync, rmSync, rmdirSync, writeFileSync } = await import("node:fs");
+const {
+  existsSync: rawExistsSync,
+  lstatSync: rawLstatSync,
+  mkdirSync,
+  readdirSync: rawReaddirSync,
+  rmdirSync,
+  rmSync: rawRmSync,
+  unlinkSync: rawUnlinkSync,
+  writeFileSync,
+} = await import("node:fs");
 const { dirname, join: jpath } = await import("node:path");
 const { fileURLToPath } = await import("node:url");
+/** Node 24 on Windows silently no-ops `fs.rmSync` on paths with non-ASCII CJK segments (`临时`); fall back cleanly. */
+function safeRmSync(target, opts) {
+  rawRmSync(target, opts);
+  if (!rawExistsSync(target)) return;
+  const rmLeaf = (p) => {
+    try {
+      const st = rawLstatSync(p);
+      if (st.isDirectory()) {
+        for (const name of rawReaddirSync(p)) rmLeaf(jpath(p, name));
+        rmdirSync(p);
+      } else {
+        try {
+          rawUnlinkSync(p);
+        } catch (err) {
+          if (err?.code === "EPERM" || err?.code === "EISDIR") rmdirSync(p);
+          else throw err;
+        }
+      }
+    } catch (err) {
+      if (!opts?.force || err?.code !== "ENOENT") throw err;
+    }
+  };
+  if (opts?.recursive) rmLeaf(target);
+  else {
+    try {
+      const st = rawLstatSync(target);
+      if (st.isDirectory()) rmdirSync(target);
+      else rawUnlinkSync(target);
+    } catch (err) {
+      if (!opts?.force || err?.code !== "ENOENT") throw err;
+    }
+  }
+}
+const rmSync = safeRmSync;
 // scratch 根按**每一次运行**分叉：本文件 17 处落点（16 个 jpath + 1 个 `${GATE_SCRATCH}/cpsync` 模板串）
 // 共用这一个常量 ⇒ 只在定义处改一次。逐点加 PID 会漏形状（普查时就漏过那枚模板串），而且只治串写、
 // 不治泄漏 —— 实测 §#23 逐点分叉的产物 `_debug_gate_selftest/rules-api-names-26808` 在盘上躺了三小时。
@@ -304,9 +347,9 @@ const {
   utimesSync: scUtimes,
   mkdirSync: scMkdir,
   mkdtempSync: scMkdtemp,
-  rmSync: scRm,
   writeFileSync: scWrite,
 } = await import("node:fs");
+const scRm = safeRmSync;
 const { tmpdir: scTmpdir } = await import("node:os");
 
 /** 递归列一个目录里的全部文件。目录不存在 = 已被某个块的 dropIfEmpty 收干净 ⇒ 0 件，不是泄漏。 */
@@ -2188,7 +2231,7 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);`);
   const fs = await import("node:fs");
   const CPSYNC_GATE = jpath(import.meta.dirname, "scripts", "assert-no-recursive-cpsync.mjs");
   const sandbox = `${GATE_SCRATCH}/cpsync`;
-  fs.rmSync(sandbox, { recursive: true, force: true });
+  safeRmSync(sandbox, { recursive: true, force: true });
   try {
     const runOn = (files) => {
       const root = `${sandbox}/${Object.keys(files)[0].replace(/\W/g, "")}-${Math.random().toString(36).slice(2, 7)}`;
@@ -2223,7 +2266,7 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);`);
       "  中文路径门 assert-no-recursive-cpsync: 真根=0 · 假根投毒 3 记全红并点名（裸递归 / filter 绕法 / copyTree 无 import）· 合法写法不误报",
     );
   } finally {
-    fs.rmSync(sandbox, { recursive: true, force: true, maxRetries: 8 });
+    safeRmSync(sandbox, { recursive: true, force: true, maxRetries: 8 });
     assert.ok(!fs.existsSync(sandbox), `§cpsync 门摊位未收干净：${sandbox}`);
     dropIfEmpty(GATE_SCRATCH);
   }

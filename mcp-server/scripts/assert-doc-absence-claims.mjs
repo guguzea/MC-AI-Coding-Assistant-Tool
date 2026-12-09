@@ -333,12 +333,13 @@ export function pathAbsenceClaims({ root, files, read, exists = fs.existsSync })
     const text = read(rel);
     if (text == null) continue;
     scanned += 1;
+    if (!String(text).includes('`')) continue;
     const pack = /^([a-z]+)\/(\d[^/]*)\//.exec(rel);
     const roots = pack ? [root, path.join(root, pack[1], pack[2])] : [root];
     String(text)
       .split(NL)
       .forEach((line, i) => {
-        if (RES.cite.test(line)) return;
+        if (!line.includes('`') || RES.cite.test(line)) return;
         const toks = [];
         for (const m of line.matchAll(PATH_ABSENT_PRE)) toks.push(m[2]);
         for (const m of line.matchAll(PATH_ABSENT_POST)) toks.push(m[1]);
@@ -670,7 +671,18 @@ if (process.argv.includes('--selftest')) {
   if (r.missing) failures.push(`登记表内 ${r.missing} 个锚点文件读不到（路径写错 / 档被搬走 ⇒ 必须显式重签登记表，不许静默少扫）`);
 
   // 「显式路径不存在」通用腿（2026-10-30 R2 审计）：表外的档也扫，只判「点了名的路径」。
-  const pathLeg = pathAbsenceClaims({ root: ROOT, files: pathFaceFiles(ROOT), read });
+  const faceFiles = pathFaceFiles(ROOT);
+  const loadedFace = new Map();
+  await Promise.all(
+    faceFiles.map(async (rel) => {
+      try {
+        loadedFace.set(rel, await fs.promises.readFile(path.join(ROOT, rel), 'utf8'));
+      } catch {
+        /* 读不到时交由 read 返回 null */
+      }
+    }),
+  );
+  const pathLeg = pathAbsenceClaims({ root: ROOT, files: faceFiles, read: (rel) => loadedFace.get(rel) ?? null });
   if (pathLeg.scanned === 0) failures.push('[FLOOR-COLLECTOR] 路径否认腿 扫文件=0 —— 采集器失效（换错根 / 顶层目录改名），不是断言干净');
   else if (pathLeg.scanned < PATH_FACE_FILES_MIN) {
     failures.push(`[FLOOR-LOW] 路径否认腿 扫文件=${pathLeg.scanned} < 地板 ${PATH_FACE_FILES_MIN}（口径：档内自述 + doc/** + knowledge/** 的 .md/.mdc 递归件数）`);

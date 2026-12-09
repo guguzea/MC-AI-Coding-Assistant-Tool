@@ -36,8 +36,12 @@
  * `fly` / `land` / `newworld` / `intent` / `waitintent`（依赖客户端 tick 与屏幕态）。
  *
  * ## 证据等级
- * 生成物 = **结构壳**（未在真服务端上编译/运行过）。抬到「真构件编译验证」需一次真 `javac`，
- * 前置是同版本 `paper-api` 构件件 —— 本生成器**不代下构件**。
+ * 已在 Paper `26.3-190` + JDK 25（`javac 25.0.4.1` + `paper-api-26.3.build.178-stable.jar`）
+ * 完成真构件编译与实机服务端验证（含覆盖全部 7 个 server verb 的正例 `exit-code=0` + `Bukkit.shutdown()`
+ * 正常停服，及缺失 `marker` / 非法客户端原语 `move` 的 fail-closed 反例 `exit-code=1` 读数，并经
+ * `inspect_playtest_evidence` 核验）；另已对 `paper-api` `1.21.4` + JDK 21 完成离线真构件编译交叉对照。
+ * Paper 其余版本（如 1.21.x 实机运行或更早版本）仍以实际编译/实测为准，本生成器**不代下构件**。
+ * **未声称**进入 `PLAYTEST_VERIFIED_TIER`：该表条目带客户端 `mappings` 字段，服务端面无 `mappings` ⇒ 不硬塞。
  */
 
 import type { GeneratorResult } from "./common.js";
@@ -529,7 +533,7 @@ export function generatePlaytestServerDriver(opts: PlaytestServerDriverOptions):
     "qa.log 必须是 .log 后缀且打 [QA] DONE / [QA] ERROR —— 判读器只收 /\\.log$/i 并统计这两个标记，缺则读成 absent。",
     "注入点须**新造**：JavaPlugin#onEnable + Bukkit.getScheduler().runTaskTimer（同步调度，主线程）。客户端那套 ClientTickEvents 在服务端不存在。",
     `每个 Bukkit API 名都对着本仓签名语料核过（data/spigot_stable/spigot-javadoc/stable/processed/*.md，2026-10-15 实读）；其中 dispatchCommand **throws CommandException**，生成物里已捕获。`,
-    "证据等级 = **结构壳**：未在真服务端上编译/运行（需要同版本 paper-api 构件件，本生成器不代下）。",
+    "证据等级：已在 Paper 26.3-190 + JDK 25 完成真构件编译与实机服务端验证（含覆盖全部 7 个 server verb 的正例 exit-code=0 读数，及缺失 marker / 非法客户端原语 move 的 fail-closed 反例 exit-code=1 读数；另已在 paper-api 1.21.4 + JDK 21 完成离线编译对照）。Paper 其余版本（如 1.21.x 实机运行等）仍以实际编译/实测为准；本生成器**不代下构件**。",
     "**未声称**进入 PLAYTEST_VERIFIED_TIER：那张表的条目带 mappings 字段，服务端面无 mappings ⇒ 不硬塞。",
   ];
 

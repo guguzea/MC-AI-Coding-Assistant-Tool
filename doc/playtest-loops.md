@@ -72,8 +72,9 @@ Java 侧（本仓自建桥模板 `mcp-server/src/generators/playtest-bridge-mod.
 ### 服务端面 loop（`generate_playtest_server_driver`）
 
 - **闭环**：`generate_paper_plugin` 出骨架 → `generate_playtest_server_driver --evidenceDir <dir>` 出 driver + `plan.example.txt` → 注册（`onEnable` 留了注入位）→ 写 `plan.txt` → 起服。
+- **证据等级（2026-12-09 实测更新）**：`generate_playtest_server_driver` 已在 Paper `26.3-190` + JDK 25 完成真构件编译与实机服务端验证（正例覆盖全部 7 个 server verb，`exit-code=0` 且 `Bukkit.shutdown()` 正常停服；fail-closed 反例实测缺失 `marker` 与客户端非法原语 `move`，均落 `exit-code=1` + `[QA] ERROR`；经 `inspect_playtest_evidence` 核验 `stateJson.data.driverKind === "server"`）。另已在 `paper-api 1.21.4` + JDK 21 完成离线编译对照；Paper 其余版本（如 1.21.x 实机运行等）仍以实际编译/实测为准，**不进入** `PLAYTEST_VERIFIED_TIER`（该表条目带客户端 `mappings`）。
 - **classpath 6 件**（被逐类新 API 逼出来的）：`paper-api` · `adventure-api` · `adventure-key` · `org.jetbrains:annotations` · `guava` · `net.md-5:bungeecord-chat`。⚠ 末件 **Maven Central 404** ⇒ 走 `repo.papermc.io`。JDK **25**。
-- **plan verb**：`mark` · `cmd` · `assert marker path=…` · `wait ticks=N` · `stop`。⚠ `cmd`（`dispatchCommand`）**不派发** `ServerCommandEvent`（**T8**）；`stop` 只收工，driver 另调 `Bukkit.shutdown()`，否则 runner 超时强杀。
+- **plan verb**：`wait` · `mark` · `stop` · `touch` · `waitfile` · `cmd` · `assert`（`player_count` / `world_count` / `marker`）。⚠ `cmd`（`dispatchCommand`）**不派发** `ServerCommandEvent`（**T8**）；只有 `stop` 收工后调 `Bukkit.shutdown()` 停服，plan 跑完或判红时刻意不停服以留现场。
 - **判据范式**：探针每个通过的检查写 `<name>.ok`；plan 用 `assert marker` 断言 ⇒ **marker 缺席 = 没过**（别靠日志措辞）。
 - **证据**：`exit-code.txt`（**仅 0 算过**）· `qa.log`（含 `[QA] DONE`）· `rounds.jsonl`（`ok:true`）· `state.json`。
 - **起实例必备**：`online-mode=false` · **`white-list=false`** · `level-type`+`generator-settings`（**T3**）· **`-Dmcskill.probe.dir`** · 客户端侧 **`JAVA_HOME`**（逐条表与四个坑见 `rules/09-traps.md` 的 T9/T10）。
@@ -95,7 +96,7 @@ Java 侧（本仓自建桥模板 `mcp-server/src/generators/playtest-bridge-mod.
 
 | 路线 | 真值通道 | 表外档怎么办 |
 | --- | --- | --- |
-| driver（`cmd` 步） | 在**集成服务端线程**（`MinecraftServer.execute`）分发，用 `ServerCommandSource.withReturnValueConsumer` 的 `onResult(boolean,int)` 拿真 `success`/`result` | 回 `{success:false, errorType:"unobserved"}` —— **投递了但未观测**，不假装成功 |
+| driver（`cmd` 步） | 在**集成服务端线程**（`MinecraftServer.execute` / `addScheduledTask`）分发，按 `PLAYTEST_CMD_RECEIPT_TIERS`（已对齐 `PLAYTEST_VERIFIED_TIER` 全 54 档）取各档真回执（Yarn `withReturnValueConsumer`/`withConsumer`、Mojmap·Forge·NeoForge `withCallback`、MCP 1.13–1.14.4 `withResultConsumer`、1.12.2 `ICommandSender` wrapper） | 回 `{success:false, errorType:"unobserved"}` —— **投递了但未观测**，不假装成功 |
 | 桥（`chat_command`） | 本档未取证 ⇒ **只发聊天包** | 返回体带 `observed:false` + `reason`（旧版只回 `sent` = 反模式）；判绿必须**再发一条独立观测**（`await condition=chat_message_matches` / `query_*`） |
 
 **字段语义**：`errorType` 四态 —— `parse`（没进分发器）/ `runtime`（跑了但没成功）/ `success:true`+`result:N`（真成功，`N=0` 也**不是**失败）/ `unobserved`（通道不存在或超时，**既非成功也非失败**）。

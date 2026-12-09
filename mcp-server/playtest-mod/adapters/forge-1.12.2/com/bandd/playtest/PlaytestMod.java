@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 
@@ -52,6 +53,11 @@ public final class PlaytestMod {
     public void onChat(ClientChatReceivedEvent event) {
         ForgeAdapter a = adapter;
         if (a != null) a.pushChat("in: " + event.getMessage().getUnformattedText());
+    }
+
+    @SubscribeEvent
+    public void onInitGui(GuiScreenEvent.InitGuiEvent.Post event) {
+        ForgeAdapter.onInitGui(event.getGui(), event.getButtonList());
     }
 
     private static synchronized void ensureInit() {

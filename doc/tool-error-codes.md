@@ -93,9 +93,10 @@ Three evidence tiers: **measured** = read from a minimum failing call on this ma
 
 > Coverage rule: this list names all **89** tools (6+11+3+8+2+1+4+4+11+39 = 89). "Not recorded" is not a verdict of absence — it is an honest marker of insufficient evidence. Filling those in requires designing, per tool, a call whose arguments are valid but semantically failing (e.g. handing `get_*_doc_full` a well-formed but non-existent `id`) and measuring it; that is a separate round of work.
 
-## 4. 附录：`PLAYTEST_VERIFIED_TIER` 计数快照（as-of 2026-10-04，自 `mcp-server/README.md` 并入）
+## 4. 附录：`PLAYTEST_VERIFIED_TIER` 计数快照（as-of 2026-10-04；2026-12-09 补记）
 
-- 快照：**53** 项 = `fabric` 18 / `neoforge` 14 / `quilt` 10 / `forge` 10 / `liteloader` 1（含去混淆档 `fabric`/`neoforge` 的 `26.1`/`26.1.1`/`26.1.2`/`26.2`/`26.3` 与 forge 早期 `1.12.2`–`1.19.4` 八档）。
+- 快照（2026-10-04）：**53** 项 = `fabric` 18 / `neoforge` 14 / `quilt` 10 / `forge` 10 / `liteloader` 1（含去混淆档 `fabric`/`neoforge` 的 `26.1`/`26.1.1`/`26.1.2`/`26.2`/`26.3` 与 forge 早期 `1.12.2`–`1.19.4` 八档）。
+- 补记（2026-12-09）：新增 **`rift 1.13`**（共 **54** 项），且 `PLAYTEST_CMD_RECEIPT_TIERS` 与 `newworld` 已补齐至全部 54 档（54 × 2 模式 = 108/108 `javac` 编译通过）。
 - **唯一真源 = 生成器内表**（`mcp-server/src/generators/playtest-driver.ts` 的 `PLAYTEST_VERIFIED_TIER`）。正文**不数档**；本快照仅留档，引用前按生成器现读。
 
 

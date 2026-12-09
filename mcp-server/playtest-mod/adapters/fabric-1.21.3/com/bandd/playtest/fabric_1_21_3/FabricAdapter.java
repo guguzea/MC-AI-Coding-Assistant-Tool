@@ -1,36 +1,86 @@
 package com.bandd.playtest.fabric_1_21_3;
 
+import com.bandd.playtest.core.CommandResult;
 import com.bandd.playtest.core.GameBridge;
+import com.bandd.playtest.core.GuiResult;
 import com.bandd.playtest.core.Json;
+import com.bandd.playtest.core.MiningTracker;
+import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.Element;
+import net.minecraft.client.gui.ParentElement;
+import net.minecraft.client.gui.screen.DownloadingTerrainScreen;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
+import net.minecraft.client.gui.screen.world.LevelLoadingScreen;
+import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.ScreenshotRecorder;
-
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.client.gui.screen.DownloadingTerrainScreen;
-import net.minecraft.client.gui.screen.world.LevelLoadingScreen;
+import net.minecraft.command.CommandSource;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
+import net.minecraft.registry.Registries;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.integrated.IntegratedServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameMode;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.RaycastContext;
+
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * fabric 1.21.3 适配层（派生自 1.21.11 档；逐档差异与依据见生成器内 PLAYTEST_VERIFIED_TIER 的 fabric 1.21.3 条目与本档 GameBridge 实现）。
- *
- * **名字来源**：① 仓库 mcp-server/src/generators/playtest-driver.ts 的 PLAYTEST_VERIFIED_TIER
- *   `fabric 1.21.3` 条（Yarn 1.21.3+build.2，asOf 2026-10-01；该条实测结论 = 与 1.21.11 只差 GUI 点击一处，本适配层不用 GUI 点击）；
- * ② 本仓 data/fabric_1.21.3/mappings/yarn-mappings.sqlite 逐名点查（类/方法/字段存在性，2026-11-01 复核）；
- * ③ 本档**真编译**复核（编译过 = 这些名字在该档存在）。运行期行为仍需真机验（未核实）。
- *
+ * fabric 1.21.3 适配层（Yarn 1.21.3+build.2；无 Cloth Config 依赖）。
  * 这一层是"薄"的：只有它知道 net.minecraft.* 的名字；core 一个 MC 类型都不碰。
  */
 public final class FabricAdapter implements GameBridge {
 
     private static final List<String> KEYS = Arrays.asList(
             "forward", "back", "left", "right", "jump", "sneak", "sprint", "attack", "use", "inventory");
+
+    private static final String[] WALK_KEYS = { "forward", "back", "left", "right", "jump" };
+    private final boolean[] walkHeld = new boolean[5];
+
+    private final MiningTracker miningTracker = new MiningTracker();
+    private BlockPos miningPos = null;
+    private Direction miningSide = Direction.UP;
+
+    private final BlockPos.Mutable probePos = new BlockPos.Mutable();
+    private boolean botIsMannequin;
+
+    private static long nowMs() { return System.currentTimeMillis(); }
+
+    private void syncWalkHeldReleased(String key) {
+        for (int i = 0; i < WALK_KEYS.length; i++) {
+            if (WALK_KEYS[i].equals(key)) {
+                walkHeld[i] = false;
+                return;
+            }
+        }
+    }
 
     @Override
     public String platform() { return "fabric"; }
@@ -44,12 +94,6 @@ public final class FabricAdapter implements GameBridge {
         return c != null && c.player != null && c.world != null;
     }
 
-    /**
-     * 本机客户端当前阶段。语义逐字照抄 neoforge-1.20.1 参考档 clientPhase()，只换映射名。
-     * 名字出处（javap -p -cp <本档 yarn 映射件>）：MinecraftClient.world / currentScreen 字段、
-     * isIntegratedServerRunning()、getServer()；javap -c isIntegratedServerRunning() =
-     * integratedServerRunning && server != null（≡ 参考档 hasSingleplayerServer()）。
-     */
     @Override
     public String clientPhase() {
         MinecraftClient c = MinecraftClient.getInstance();
@@ -65,11 +109,6 @@ public final class FabricAdapter implements GameBridge {
         return "menu";
     }
 
-    /**
-     * 本机集成服务器当前实际监听端口。语义逐字照抄 neoforge-1.20.1 参考档 lanPort()，只换映射名。
-     * 名字出处（javap -c net.minecraft.server.integrated.IntegratedServer）：
-     * isRemote() = lanPort > -1（≡ 参考档 isPublished()）；getServerPort() = lanPort（≡ 参考档 getPort()）。
-     */
     @Override
     public int lanPort() {
         MinecraftClient c = MinecraftClient.getInstance();
@@ -82,54 +121,85 @@ public final class FabricAdapter implements GameBridge {
 
     @Override
     public void tick() {
-        // core 的队列在 PlaytestCore.onTick 里排空；这里额外推进挖矿进度（本轮 fix 4/5）。
         MinecraftClient c = MinecraftClient.getInstance();
-        if (this.mining == null || c == null || c.world == null || c.interactionManager == null) return;
-        c.interactionManager.updateBlockBreakingProgress(this.mining, this.miningDir);   // [T20-①] **不看返回值**（vanilla 在 destroyDelay/cooldown 未到的分支也回 true ⇒ 拿它当「已挖穿」会在第一 tick 清空目标）；收工只看上面那个 isAir
+        if (this.miningPos == null || c == null || c.world == null || c.interactionManager == null) return;
+        boolean air;
+        try {
+            air = c.world.getBlockState(this.miningPos).isAir();
+        } catch (Throwable t) {
+            air = false;
+        }
+        String stop = this.miningTracker.beginTick(air, nowMs());
+        if (stop != null) {
+            this.miningPos = null;
+            return;
+        }
+        boolean cont = c.interactionManager.updateBlockBreakingProgress(this.miningPos, this.miningSide);
+        this.miningTracker.noteContinueReturned(cont);
     }
 
-    /** 挖矿目标（跨 tick 持续破坏用）。 */
-    private net.minecraft.util.math.BlockPos mining = null;
-    private net.minecraft.util.math.Direction miningDir = null;
+    @Override
+    public Map<String, Object> mineStatus() {
+        return this.miningTracker.status();
+    }
 
-    /** 关掉当前界面：界面开着时 MC 不处理输入（press 静默失效），实测位移恒 0。 */
+    @Override
+    public Boolean windowFocused() {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null) return null;
+        return Boolean.valueOf(c.isWindowFocused());
+    }
+
     @Override
     public boolean closeScreen() {
         MinecraftClient c = MinecraftClient.getInstance();
         if (c == null) return false;
+        boolean hasContainer = c.player != null
+                && (c.player.currentScreenHandler != c.player.playerScreenHandler
+                        || c.currentScreen instanceof HandledScreen);
+        if (hasContainer) {
+            c.player.closeHandledScreen();
+            return true;
+        }
         if (c.currentScreen == null) return true;
         c.setScreen(null);
         return true;
     }
 
-    /**
-     * 破坏准星所指方块：**开始**破坏（走正常进度），随后由 tick() 逐帧推进。
-     * 同一目标**幂等** —— 重发 attackBlock 会把破坏进度清零（真机实测：反复调用永远挖不动）。
-     */
     @Override
     public String mineLookingAt() {
         MinecraftClient c = MinecraftClient.getInstance();
-        if (c == null || c.player == null || c.world == null) return null;
-        // 取目标方块：主路 = 自算射线（与渲染无关）；备用 = 渲染路径（mc 的 hitResult / crosshairTarget）。
-        // reach 按游戏模式：创造 5.0 / 生存 4.5。名字出处 = javap -p -cp <本档 yarn 映射件>: Entity.getEyePos()/getRotationVec(float); PlayerEntity.isCreative(); world.RaycastContext(+ShapeType/FluidHandling); BlockView.raycast(RaycastContext); MinecraftClient.crosshairTarget
-        net.minecraft.util.math.Vec3d eye = c.player.getEyePos();
+        if (c == null || c.player == null || c.world == null || c.interactionManager == null) return null;
+        Vec3d eye = c.player.getEyePos();
         double reach = c.player.isCreative() ? 5.0D : 4.5D;
-        net.minecraft.util.math.Vec3d end = eye.add(c.player.getRotationVec(1.0F).multiply(reach));
-        net.minecraft.util.hit.BlockHitResult bhr = c.world.raycast(new net.minecraft.world.RaycastContext(
-                eye, end, net.minecraft.world.RaycastContext.ShapeType.OUTLINE,
-                net.minecraft.world.RaycastContext.FluidHandling.NONE, c.player));
-        if (bhr == null || bhr.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) {
-            if (c.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult hb && hb.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK) {
+        Vec3d end = eye.add(c.player.getRotationVec(1.0F).multiply(reach));
+        BlockHitResult bhr = c.world.raycast(new RaycastContext(
+                eye, end, RaycastContext.ShapeType.OUTLINE,
+                RaycastContext.FluidHandling.NONE, c.player));
+        if (bhr == null || bhr.getType() != HitResult.Type.BLOCK) {
+            if (c.crosshairTarget instanceof BlockHitResult hb && hb.getType() == HitResult.Type.BLOCK) {
                 bhr = hb;
             } else {
                 return null;
             }
         }
-        net.minecraft.util.math.BlockPos pos = bhr.getBlockPos();
-        if (!pos.equals(this.mining)) {
-            this.mining = pos;
-            this.miningDir = bhr.getSide();
-            c.interactionManager.attackBlock(pos, this.miningDir);
+        BlockPos pos = bhr.getBlockPos();
+        Direction side = bhr.getSide();
+        if (!pos.equals(this.miningPos)) {
+            if (!c.interactionManager.attackBlock(pos, side)) {
+                this.miningPos = null;
+                this.miningTracker.clear();
+                return null;
+            }
+            this.miningPos = pos;
+            this.miningSide = side;
+            String blockId = null;
+            try {
+                blockId = Registries.BLOCK.getId(c.world.getBlockState(pos).getBlock()).toString();
+            } catch (Throwable ignored) {
+                blockId = null;
+            }
+            this.miningTracker.aim(pos.getX(), pos.getY(), pos.getZ(), blockId, nowMs());
         }
         return pos.getX() + "," + pos.getY() + "," + pos.getZ();
     }
@@ -137,7 +207,6 @@ public final class FabricAdapter implements GameBridge {
     @Override
     public List<String> supportedKeys() { return KEYS; }
 
-    /** 逻辑键 → 该档 Options 字段（Yarn 名，见 playtest-driver.ts:221）。 */
     private static KeyBinding kb(String key) {
         MinecraftClient c = MinecraftClient.getInstance();
         if (c == null) return null;
@@ -156,7 +225,6 @@ public final class FabricAdapter implements GameBridge {
         }
     }
 
-    /** 读**真人**是否正按着这个键（仲裁用）。注意：AI 自己按下的也会是 true ⇒ 由 core 用记账排除。 */
     @Override
     public boolean isPressed(String key) {
         KeyBinding k = kb(key);
@@ -167,13 +235,9 @@ public final class FabricAdapter implements GameBridge {
     public void setPressed(String key, boolean down) {
         KeyBinding k = kb(key);
         if (k == null) return;
-        // ⚠ MC 的「点击类」动作（挖矿/放置/开背包）靠 consumeClick/wasPressed 启动，
-        // 而 setPressed() **不累加点击计数** ⇒ 不补一次 onKeyPressed 则这些动作永不触发。
-        // Yarn 侧无「取绑定键」的公开 getter ⇒ 用 getBoundKeyTranslationKey() 反查
-        //（javap 实测本档公开：KeyBinding.onKeyPressed(InputUtil.Key) / KeyBinding.getBoundKeyTranslationKey()
-        // / InputUtil.fromTranslationKey(String)）。
-        if (down) KeyBinding.onKeyPressed(net.minecraft.client.util.InputUtil.fromTranslationKey(k.getBoundKeyTranslationKey()));
+        if (down) KeyBinding.onKeyPressed(InputUtil.fromTranslationKey(k.getBoundKeyTranslationKey()));
         k.setPressed(down);
+        if (!down) syncWalkHeldReleased(key);
     }
 
     @Override
@@ -192,6 +256,8 @@ public final class FabricAdapter implements GameBridge {
         m.put("z", p.getZ());
         m.put("health", p.getHealth());
         m.put("onGround", p.isOnGround());
+        m.put("yaw", p.getYaw());
+        m.put("pitch", p.getPitch());
         m.put("dimension", c.world == null ? null : c.world.getRegistryKey().getValue().toString());
         m.put("screen", screenName());
         return Json.of(m);
@@ -204,10 +270,6 @@ public final class FabricAdapter implements GameBridge {
         return c.currentScreen.getClass().getSimpleName();
     }
 
-    /**
-     * 截图。**诚实边界**：本档 ScreenshotRecorder.saveScreenshot 是异步落盘且不返回路径
-     * ⇒ 这里返回**截图目录**，精确文件名请取该目录里最新的 .png（不要假装知道文件名）。
-     */
     @Override
     public String screenshotPath() {
         MinecraftClient c = MinecraftClient.getInstance();
@@ -222,11 +284,8 @@ public final class FabricAdapter implements GameBridge {
     }
 
     /**
-     * 进世界。名字来源 = 仓库已核实的 fabric 档表（playtest-driver.ts:206）。
-     * ⚠ **本档实测会冻死客户端**：该调用把世界载入内联跑在 tick 栈上并死等 MinecraftClient.startIntegratedServer
-     *   的 Thread.sleep（playtest-driver.ts 的 freezeFamily 条；jstack 实测 2026-09-30 / 2026-10-01）
-     *   ⇒ L4 请改用 build.gradle 的 vanilla quick play（loom runs.client.programArgs "--quickPlaySingleplayer"），
-     *   不要依赖本方法。
+     * 进世界。
+     * ⚠ 本档实测会冻死客户端（freezeFamily），L4 请改用 quickPlaySingleplayer。
      */
     @Override
     public void openWorld(String worldName) {
@@ -235,26 +294,13 @@ public final class FabricAdapter implements GameBridge {
         c.createIntegratedServerLoader().start(worldName, () -> { });
     }
 
-    // ================= 化身（第二个角色）=================
-    // 1.21.11 档用 mannequin 当化身载体；**本档没有 `minecraft:mannequin`**：
-    //   证据 = 本仓 data/fabric_1.21.3/mappings/yarn-mappings.sqlite 的 classes 表查无
-    //   net/minecraft/entity/decoration/MannequinEntity（同表在 1.21.10 / 1.21.11 **有**，2026-11-01 复核）
-    //   ⇒ 本档 spawnBot 如实返回 null（不假装起了化身）。
-    // TODO(未核实)：≤1.21.8 的替代载体（armor_stand 等）及其 summon NBT/组件语法未取证，不猜。
-    private boolean botIsMannequin;
-
-    /**
-     * 聊天桥在 fabric 档**暂不可用**：收聊天要 fabric-api 的 ClientReceiveMessageEvents
-     * （本工程未依赖 fabric-api）。⇒ 如实返回空表，**不假装收到**。
-     */
-    // mannequin 不是玩家实体 ⇒ 这些"玩家功能"本档如实不支持（返回 null/false，不假装成功）。
     @Override public String giveBot(String item, int count) { return null; }
-    /** fabric 档暂不实现（要 fabric-api 的客户端连接 API；未取证不猜名字）。 */
     @Override public void joinServer(String address) { }
     @Override public boolean setServerAuth(boolean online) { return false; }
-    /** 本机玩家转视角。出处：本档映射层 + javac 编译验证（编译过 = 名字在该档真存在）。 */
-    @Override public boolean look(double yaw, double pitch) {
-        net.minecraft.client.MinecraftClient c = net.minecraft.client.MinecraftClient.getInstance();
+
+    @Override
+    public boolean look(double yaw, double pitch) {
+        MinecraftClient c = MinecraftClient.getInstance();
         if (c == null || c.player == null) return false;
         c.player.setYaw((float) yaw);
         c.player.setPitch((float) pitch);
@@ -264,27 +310,13 @@ public final class FabricAdapter implements GameBridge {
     @Override public boolean lookBot(double yaw, double pitch) { return false; }
     @Override public String breakBotBlock(double x, double y, double z) { return null; }
     @Override public String placeBotBlock(double x, double y, double z) { return null; }
-
-    /** mannequin 不是玩家实体，没有可驱动的玩家逻辑 ⇒ 空实现。 */
-    @Override
-    public void tickBot() { }
-
-    /** fabric 档的载体是 mannequin（**没有物品栏**）⇒ 如实返回 null，不假装能开。 */
-    @Override
-    public String openBotInventory() {
-        return null;
-    }
-
-    @Override
-    public java.util.List<String> drainChat() {
-        return new java.util.ArrayList<>();
-    }
+    @Override public void tickBot() { }
+    @Override public String openBotInventory() { return null; }
+    @Override public List<String> drainChat() { return new ArrayList<>(); }
 
     @Override
     public String spawnBot(String name, double distance) {
         if (MinecraftClient.getInstance() == null) return null;
-        // 本档无 mannequin（见上方证据）⇒ 如实返回 null，不发一条注定失败的 summon 命令。
-        // TODO(未核实)：替代载体的实体 id 与 summon NBT/组件语法未取证。
         return null;
     }
 
@@ -305,5 +337,783 @@ public final class FabricAdapter implements GameBridge {
         if (c == null || c.getNetworkHandler() == null) return;
         String cmd = command.startsWith("/") ? command.substring(1) : command;
         c.getNetworkHandler().sendChatCommand(cmd);
+    }
+
+    // ================= ① 命令真回执（chat_command）=================
+
+    @Override
+    public CommandResult runCommand(String command) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        String cmd = command.startsWith("/") ? command.substring(1) : command;
+        if (c == null || c.getNetworkHandler() == null) {
+            chatCommand(command);
+            return new CommandResult(false, null, "客户端未连接：无命令派发器，无法给出解析回执", null);
+        }
+        ClientPlayNetworkHandler h = c.getNetworkHandler();
+        com.mojang.brigadier.CommandDispatcher<CommandSource> d = h.getCommandDispatcher();
+        com.mojang.brigadier.ParseResults<CommandSource> pr = d.parse(cmd, h.getCommandSource());
+        if (!parsedOk(pr)) return new CommandResult(false, null, firstError(pr), cursorOf(pr));
+
+        IntegratedServer server = c.getServer();
+        if (server != null) {
+            ServerCommandSource src = commandSource(server);
+            com.mojang.brigadier.CommandDispatcher<ServerCommandSource> sd =
+                    server.getCommandManager().getDispatcher();
+            com.mojang.brigadier.ParseResults<ServerCommandSource> spr = sd.parse(cmd, src);
+            if (!parsedOk(spr)) return new CommandResult(false, null, firstError(spr), cursorOf(spr));
+            try {
+                int r = sd.execute(spr);
+                return new CommandResult(true, String.valueOf(r), null, null);
+            } catch (Throwable t) {
+                return new CommandResult(true, null, msgOf(t), cursorOf(t));
+            }
+        }
+        try { d.execute(pr); } catch (Throwable ignored) { }
+        h.sendChatCommand(cmd);
+        return new CommandResult(true, null, null, null);
+    }
+
+    private static ServerCommandSource commandSource(IntegratedServer server) {
+        for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
+            return p.getCommandSource();
+        }
+        return server.getCommandSource();
+    }
+
+    private static boolean parsedOk(com.mojang.brigadier.ParseResults<?> pr) {
+        return pr != null
+                && pr.getExceptions().isEmpty()
+                && pr.getReader().getRemaining().isEmpty()
+                && pr.getContext().getCommand() != null;
+    }
+
+    private static String firstError(com.mojang.brigadier.ParseResults<?> pr) {
+        if (pr == null) return "无解析结果";
+        if (!pr.getExceptions().isEmpty()) {
+            return String.valueOf(pr.getExceptions().values().iterator().next().getMessage());
+        }
+        if (!pr.getReader().getRemaining().isEmpty()) {
+            return "命令未解析完：剩余 \"" + pr.getReader().getRemaining() + "\"";
+        }
+        if (pr.getContext().getCommand() == null) return "没有匹配到可执行命令";
+        return null;
+    }
+
+    private static Integer cursorOf(com.mojang.brigadier.ParseResults<?> pr) {
+        if (pr == null) return null;
+        if (!pr.getExceptions().isEmpty()) {
+            return Integer.valueOf(pr.getExceptions().values().iterator().next().getCursor());
+        }
+        if (!pr.getReader().getRemaining().isEmpty()) return Integer.valueOf(pr.getReader().getCursor());
+        return null;
+    }
+
+    private static Integer cursorOf(Throwable t) {
+        if (t instanceof com.mojang.brigadier.exceptions.CommandSyntaxException cse) {
+            return Integer.valueOf(cse.getCursor());
+        }
+        return null;
+    }
+
+    private static String msgOf(Throwable t) {
+        String m = t.getMessage();
+        return m == null ? t.getClass().getSimpleName() : m;
+    }
+
+    // ================= ② 控件树可读（query_widgets）=================
+
+    private static List<Object> widgetElements(Object screen) {
+        List<Object> out = new ArrayList<>();
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        collectWidgets(screen, out, seen);
+        return out;
+    }
+
+    private static void collectWidgets(Object el, List<Object> out, Set<Object> seen) {
+        if (el == null || !seen.add(el)) return;
+        if (el instanceof ClickableWidget) {
+            out.add(el);
+        }
+        if (el instanceof ParentElement pe) {
+            for (Element ch : pe.children()) collectWidgets(ch, out, seen);
+        }
+    }
+
+    @Override
+    public String widgetsJson() {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.currentScreen == null) return "[]";
+        List<Object> out = new ArrayList<>();
+        for (Object el : widgetElements(c.currentScreen)) {
+            if (el instanceof ClickableWidget w) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("type", w.getClass().getSimpleName());
+                m.put("x", w.getX());
+                m.put("y", w.getY());
+                m.put("width", w.getWidth());
+                m.put("height", w.getHeight());
+                m.put("text", w.getMessage().getString());
+                m.put("active", w.active);
+                m.put("visible", w.visible);
+                m.put("focused", w.isFocused());
+                out.add(m);
+            }
+        }
+        return Json.of(out);
+    }
+
+    // ================= ③ 日志游标增量读（query_log）=================
+
+    @Override
+    public String gameDirectory() {
+        MinecraftClient c = MinecraftClient.getInstance();
+        return c == null ? null : c.runDirectory.getAbsolutePath();
+    }
+
+    // ================= ④ 状态器取值面（query_state / query_map）=================
+
+    @Override
+    public boolean stateMapCapable() { return true; }
+
+    @Override
+    public String blockAt(int x, int y, int z) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.world == null) return null;
+        if (c.world.isOutOfHeightLimit(y)) return null;
+        if (!c.world.isChunkLoaded(x >> 4, z >> 4)) return null;
+        BlockState st = c.world.getBlockState(probePos.set(x, y, z));
+        return Registries.BLOCK.getId(st.getBlock()).toString();
+    }
+
+    @Override
+    public int topSolidY(int x, int z) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.world == null) return Integer.MIN_VALUE;
+        if (!c.world.isChunkLoaded(x >> 4, z >> 4)) return Integer.MIN_VALUE;
+        return c.world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z) - 1;
+    }
+
+    @Override
+    public String worldEnvJson() {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.world == null) return null;
+        long dayTime = c.world.getTimeOfDay();
+        long timeOfDay = ((dayTime % 24000L) + 24000L) % 24000L;
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("timeOfDay", timeOfDay);
+        m.put("dayTime", dayTime);
+        m.put("raining", c.world.isRaining());
+        m.put("thundering", c.world.isThundering());
+        return Json.of(m);
+    }
+
+    // ================= ⑤ 实体扫描面（entities 叠加层）=================
+
+    @Override
+    public boolean entityScanCapable() { return true; }
+
+    @Override
+    public String nearbyEntitiesJson(double radius) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null || c.world == null) return null;
+        double r2 = radius * radius;
+        ClientPlayerEntity p = c.player;
+        List<Object> out = new ArrayList<>();
+        for (Entity e : c.world.getEntities()) {
+            if (e == p) continue;
+            double dx = e.getX() - p.getX();
+            double dy = e.getY() - p.getY();
+            double dz = e.getZ() - p.getZ();
+            if (dx * dx + dy * dy + dz * dz > r2) continue;
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("type", Registries.ENTITY_TYPE.getId(e.getType()).toString());
+            m.put("cls", e.getClass().getSimpleName());
+            m.put("x", e.getX());
+            m.put("y", e.getY());
+            m.put("z", e.getZ());
+            out.add(m);
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("count", out.size());
+        m.put("entities", out);
+        return Json.of(m);
+    }
+
+    // ================= ⑥ 读背包面（query_inventory / query_inventory_slot）=================
+
+    @Override
+    public boolean inventoryCapable() { return true; }
+
+    @Override
+    public String inventoryJson() {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null) return null;
+        PlayerInventory inv = c.player.getInventory();
+        if (inv == null) return null;
+        int size = inv.size();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("size", size);
+        List<Object> slots = new ArrayList<>();
+        for (int i = 0; i < size; i++) {
+            ItemStack s = inv.getStack(i);
+            if (s == null || s.isEmpty()) continue;
+            slots.add(stackJson(i, s));
+        }
+        m.put("slots", slots);
+        int sel = inv.selectedSlot;
+        m.put("selectedSlot", sel);
+        ItemStack main = inv.getMainHandStack();
+        m.put("mainHand", (main == null || main.isEmpty()) ? null : stackJson(sel, main));
+        List<Object> hotbar = new ArrayList<>();
+        for (int i = 0; i < 9 && i < size; i++) {
+            ItemStack s = inv.getStack(i);
+            hotbar.add((s == null || s.isEmpty()) ? emptyStackJson(i) : stackJson(i, s));
+        }
+        m.put("hotbar", hotbar);
+        m.put("idKind", "registryName");
+        return Json.of(m);
+    }
+
+    private static Map<String, Object> stackJson(int slot, ItemStack s) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("slot", slot);
+        m.put("empty", Boolean.FALSE);
+        m.put("itemId", Registries.ITEM.getId(s.getItem()).toString());
+        m.put("idKind", "registryName");
+        m.put("count", s.getCount());
+        return m;
+    }
+
+    private static Map<String, Object> emptyStackJson(int slot) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("slot", slot);
+        m.put("empty", Boolean.TRUE);
+        return m;
+    }
+
+    // ================= ⑦ 点屏幕 / 操作容器 =================
+
+    @Override public boolean guiActionCapable() { return true; }
+
+    private static String menuTypeOf(ScreenHandler sh) {
+        try {
+            return Registries.SCREEN_HANDLER.getId(sh.getType()).toString();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    @Override
+    public String slotsJson() {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null || c.currentScreen == null) return null;
+        if (!(c.currentScreen instanceof HandledScreen<?> hs)) return null;
+        ScreenHandler sh = hs.getScreenHandler();
+        if (sh == null) return null;
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("screen", c.currentScreen.getClass().getSimpleName());
+        m.put("menuType", menuTypeOf(sh));
+        m.put("containerId", sh.syncId);
+        List<Object> slots = new ArrayList<>();
+        for (int i = 0; i < sh.slots.size(); i++) {
+            Slot s = sh.slots.get(i);
+            Map<String, Object> e = new LinkedHashMap<>();
+            e.put("index", i);
+            e.put("x", s.x);
+            e.put("y", s.y);
+            ItemStack st = s.getStack();
+            if (st == null || st.isEmpty()) {
+                e.put("empty", Boolean.TRUE);
+            } else {
+                e.put("empty", Boolean.FALSE);
+                e.put("itemId", Registries.ITEM.getId(st.getItem()).toString());
+                e.put("count", st.getCount());
+            }
+            slots.add(e);
+        }
+        m.put("slots", slots);
+        return Json.of(m);
+    }
+
+    private static ScreenHandler openHandler(MinecraftClient c) {
+        if (c == null || c.player == null || c.currentScreen == null) return null;
+        if (!(c.currentScreen instanceof HandledScreen<?> hs)) return null;
+        return hs.getScreenHandler();
+    }
+
+    @Override
+    public GuiResult clickSlot(int slot, int button, boolean shift) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null || c.interactionManager == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "没有玩家 / 交互管理器不可用");
+        }
+        ScreenHandler sh = openHandler(c);
+        if (sh == null) {
+            return GuiResult.fail(GuiResult.NO_SCREEN_OPEN,
+                    "当前没有打开的容器界面（screen=" + screenName() + "）⇒ 没有槽位可点");
+        }
+        if (slot < 0 || slot >= sh.slots.size()) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE,
+                    "slot=" + slot + " 越界（本档 slotCount=" + sh.slots.size() + "）");
+        }
+        SlotActionType type = shift ? SlotActionType.QUICK_MOVE : SlotActionType.PICKUP;
+        try {
+            c.interactionManager.clickSlot(sh.syncId, slot, button, type, c.player);
+        } catch (Throwable t) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE, "clickSlot 抛异常：" + t);
+        }
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("containerId", sh.syncId);
+        d.put("slotCount", sh.slots.size());
+        d.put("screen", c.currentScreen.getClass().getSimpleName());
+        d.put("menuType", menuTypeOf(sh));
+        return GuiResult.ok(d);
+    }
+
+    @Override
+    public GuiResult clickWidget(int index) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.currentScreen == null) {
+            return GuiResult.fail(GuiResult.NO_SCREEN_OPEN, "当前没有打开任何界面 ⇒ 没有控件可点");
+        }
+        List<Object> els = widgetElements(c.currentScreen);
+        if (index < 0 || index >= els.size()) {
+            return GuiResult.fail(GuiResult.WIDGET_OUT_OF_RANGE,
+                    "index=" + index + " 越界（当前界面控件数=" + els.size() + "）");
+        }
+        Object el = els.get(index);
+        if (!(el instanceof ClickableWidget w)) {
+            return GuiResult.fail(GuiResult.WIDGET_NOT_CLICKABLE,
+                    "这一项不是可点控件：" + (el == null ? "null" : el.getClass().getSimpleName()));
+        }
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("type", w.getClass().getSimpleName());
+        d.put("text", w.getMessage().getString());
+        d.put("x", Integer.valueOf(w.getX()));
+        d.put("y", Integer.valueOf(w.getY()));
+        d.put("width", Integer.valueOf(w.getWidth()));
+        d.put("height", Integer.valueOf(w.getHeight()));
+        if (!w.visible || !w.active) {
+            return GuiResult.fail(GuiResult.WIDGET_NOT_CLICKABLE,
+                    "该控件不可点（visible=" + w.visible + " active=" + w.active + "）：" + w.getMessage().getString(), d);
+        }
+        double cx = w.getX() + w.getWidth() / 2.0;
+        double cy = w.getY() + w.getHeight() / 2.0;
+        d.put("centerX", Double.valueOf(cx));
+        d.put("centerY", Double.valueOf(cy));
+        d.put("clickPath", "Screen.mouseClicked(cx, cy, 0)");
+        boolean accepted;
+        try {
+            accepted = c.currentScreen.mouseClicked(cx, cy, 0);
+        } catch (Throwable t) {
+            return GuiResult.fail(GuiResult.WIDGET_CLICK_REJECTED, "界面的鼠标入口抛异常：" + t, d);
+        }
+        d.put("accepted", Boolean.valueOf(accepted));
+        if (!accepted) {
+            return GuiResult.fail(GuiResult.WIDGET_CLICK_REJECTED,
+                    "点击发出去了但控件没收（mouseClicked 回 false）—— 如实报失败，不当成功", d);
+        }
+        return GuiResult.ok(d);
+    }
+
+    private static void aimAt(MinecraftClient c, double tx, double ty, double tz) {
+        double dx = tx - c.player.getX();
+        double dy = ty - c.player.getEyeY();
+        double dz = tz - c.player.getZ();
+        double horiz = Math.sqrt(dx * dx + dz * dz);
+        c.player.setYaw((float) Math.toDegrees(Math.atan2(-dx, dz)));
+        c.player.setPitch((float) -Math.toDegrees(Math.atan2(dy, horiz)));
+    }
+
+    private static double reachOf(MinecraftClient c) {
+        return c.player.isCreative() ? 5.0D : 4.5D;
+    }
+
+    @Override
+    public GuiResult useOn(double x, double y, double z) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null || c.world == null || c.interactionManager == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "没有玩家/世界（或交互管理器不可用）");
+        }
+        BlockPos pos = new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+        if (!c.world.isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4)) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "目标区块未加载：" + pos.toShortString() + " ⇒ 不假装点到了");
+        }
+        Vec3d eye = c.player.getEyePos();
+        Vec3d center = new Vec3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        double dist = eye.distanceTo(center);
+        double reach = reachOf(c);
+        if (dist > reach + 0.5D) {
+            return GuiResult.fail(GuiResult.TARGET_TOO_FAR,
+                    "够不着：" + pos.toShortString() + " 距眼睛 " + round2(dist) + " > 触及 " + reach);
+        }
+        double ox = eye.x - center.x, oy = eye.y - center.y, oz = eye.z - center.z;
+        double ax = Math.abs(ox), ay = Math.abs(oy), az = Math.abs(oz);
+        Direction side;
+        double hx = center.x, hy = center.y, hz = center.z;
+        if (ax >= ay && ax >= az) {
+            side = ox >= 0 ? Direction.EAST : Direction.WEST;
+            hx += ox >= 0 ? 0.5D : -0.5D;
+        } else if (ay >= az) {
+            side = oy >= 0 ? Direction.UP : Direction.DOWN;
+            hy += oy >= 0 ? 0.5D : -0.5D;
+        } else {
+            side = oz >= 0 ? Direction.SOUTH : Direction.NORTH;
+            hz += oz >= 0 ? 0.5D : -0.5D;
+        }
+        aimAt(c, center.x, center.y, center.z);
+        BlockHitResult bhr = new BlockHitResult(new Vec3d(hx, hy, hz), side, pos, false);
+        ActionResult res;
+        try {
+            res = c.interactionManager.interactBlock(c.player, Hand.MAIN_HAND, bhr);
+        } catch (Throwable t) {
+            return GuiResult.fail(GuiResult.USE_FAILED, "交互通路抛异常：" + t);
+        }
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("target", pos.toShortString());
+        d.put("side", side.name());
+        d.put("distance", Double.valueOf(round2(dist)));
+        d.put("hit", round2(hx) + "," + round2(hy) + "," + round2(hz));
+        d.put("result", String.valueOf(res));
+        d.put("screen", screenName());
+        if (res == null || !res.isAccepted()) {
+            return GuiResult.fail(GuiResult.USE_FAILED,
+                    "游戏没受理这次右键（ActionResult 不是 accepted）：" + pos.toShortString(), d);
+        }
+        return GuiResult.ok(d);
+    }
+
+    @Override
+    public GuiResult placeBlock(double x, double y, double z) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null || c.world == null || c.interactionManager == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "没有玩家/世界（或交互管理器不可用）");
+        }
+        ItemStack held = c.player.getMainHandStack();
+        if (held == null || held.isEmpty()) {
+            return GuiResult.fail(GuiResult.NO_ITEM_IN_HAND,
+                    "主手上没有东西 ⇒ 放不了方块（先把方块选到快捷栏主手）");
+        }
+        BlockPos target = new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+        if (!c.world.isChunkLoaded(target.getX() >> 4, target.getZ() >> 4)) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "目标区块未加载：" + target.toShortString());
+        }
+        BlockState cur = c.world.getBlockState(target);
+        if (!cur.isReplaceable()) {
+            return GuiResult.fail(GuiResult.TARGET_NOT_PLACEABLE,
+                    "目标位置已被不可替换的方块占住（"
+                            + Registries.BLOCK.getId(cur.getBlock()) + "）："
+                            + target.toShortString());
+        }
+        Direction side = null;
+        BlockPos support = null;
+        for (Direction d : Direction.values()) {
+            BlockPos nb = target.offset(d);
+            if (nb.equals(target)) continue;
+            if (!c.world.isChunkLoaded(nb.getX() >> 4, nb.getZ() >> 4)) continue;
+            if (c.world.getBlockState(nb).isReplaceable()) continue;
+            support = nb;
+            side = d.getOpposite();
+            break;
+        }
+        if (support == null || side == null) {
+            return GuiResult.fail(GuiResult.TARGET_NOT_PLACEABLE,
+                    "目标格六个邻面都没有可依托的支撑方块 ⇒ 悬空放不了（先给个支撑面）");
+        }
+        double hx = (support.getX() + target.getX() + 1) / 2.0;
+        double hy = (support.getY() + target.getY() + 1) / 2.0;
+        double hz = (support.getZ() + target.getZ() + 1) / 2.0;
+        double dx = hx - c.player.getX(), dy = hy - c.player.getEyeY(), dz = hz - c.player.getZ();
+        double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double reach = reachOf(c);
+        if (dist > reach + 0.5D) {
+            return GuiResult.fail(GuiResult.TARGET_TOO_FAR,
+                    "够不着：" + target.toShortString() + " 距眼睛 " + round2(dist) + " > 触及 " + reach);
+        }
+        aimAt(c, hx, hy, hz);
+        BlockHitResult bhr = new BlockHitResult(new Vec3d(hx, hy, hz), side, support, false);
+        ActionResult res;
+        try {
+            res = c.interactionManager.interactBlock(c.player, Hand.MAIN_HAND, bhr);
+        } catch (Throwable t) {
+            return GuiResult.fail(GuiResult.PLACE_FAILED, "放置通路抛异常：" + t);
+        }
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("support", support.toShortString());
+        d.put("side", side.name());
+        d.put("held", Registries.ITEM.getId(held.getItem()).toString());
+        d.put("heldCount", Integer.valueOf(held.getCount()));
+        d.put("distance", Double.valueOf(round2(dist)));
+        d.put("result", String.valueOf(res));
+        if (res == null || !res.isAccepted()) {
+            return GuiResult.fail(GuiResult.PLACE_FAILED,
+                    "放置没被游戏受理（ActionResult 不是 accepted）：" + target.toShortString(), d);
+        }
+        d.put("placed", target.toShortString());
+        return GuiResult.ok(d);
+    }
+
+    // ================= ⑧ select_slot / drop_item / slotSync / walk / playerMeta =================
+
+    @Override
+    public GuiResult selectSlot(int slot) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "没有玩家 ⇒ 切不了选中槽");
+        }
+        PlayerInventory inv = c.player.getInventory();
+        if (inv == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "没有物品栏 ⇒ 切不了选中槽");
+        }
+        if (slot < 0 || slot > 8) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE, "slot=" + slot + " 越界（快捷栏 0..8）");
+        }
+        int prev = inv.selectedSlot;
+        inv.selectedSlot = slot;
+        int now = inv.selectedSlot;
+        ItemStack main = inv.getMainHandStack();
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("previousSlot", Integer.valueOf(prev));
+        d.put("selectedSlot", Integer.valueOf(now));
+        d.put("mainHand", (main == null || main.isEmpty()) ? null : stackJson(now, main));
+        d.put("previousChanged", Boolean.valueOf(prev != now));
+        d.put("note", "走本档 PlayerInventory.selectedSlot；selectedSlot 是切换后复读的值");
+        return GuiResult.ok(d);
+    }
+
+    @Override public boolean slotSyncCapable() { return true; }
+
+    @Override
+    public GuiResult setSelectedSlotSynced(int slot) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "没有玩家 ⇒ 切不了选中槽");
+        }
+        PlayerInventory inv = c.player.getInventory();
+        if (inv == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "没有物品栏 ⇒ 切不了选中槽");
+        }
+        if (slot < 0 || slot > 8) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE, "slot=" + slot + " 越界（快捷栏 0..8）");
+        }
+        int prev = inv.selectedSlot;
+        inv.selectedSlot = slot;
+        int now = inv.selectedSlot;
+        ItemStack main = inv.getMainHandStack();
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("previousSlot", Integer.valueOf(prev));
+        d.put("selectedSlot", Integer.valueOf(now));
+        d.put("mainHand", (main == null || main.isEmpty()) ? null : stackJson(now, main));
+        d.put("previousChanged", Boolean.valueOf(prev != now));
+        d.put("syncRoute", "UpdateSelectedSlotC2SPacket -> ClientPlayNetworkHandler.sendPacket(Packet)");
+        d.put("syncRouteNote", "强制向服务端发送 UpdateSelectedSlotC2SPacket");
+
+        ClientPlayNetworkHandler nh = c.getNetworkHandler();
+        if (nh == null) {
+            d.put("packetSent", Boolean.FALSE);
+            d.put("packetClass", null);
+            d.put("packetSendError", "mc.getNetworkHandler() == null（还没进世界 / 单人菜单）");
+            return GuiResult.ok(d);
+        }
+        try {
+            nh.sendPacket(new UpdateSelectedSlotC2SPacket(now));
+            d.put("packetSent", Boolean.TRUE);
+            d.put("packetClass", "UpdateSelectedSlotC2SPacket");
+            d.put("packetSlot", Integer.valueOf(now));
+        } catch (Throwable t) {
+            d.put("packetSent", Boolean.FALSE);
+            d.put("packetClass", "UpdateSelectedSlotC2SPacket");
+            d.put("packetSendError", String.valueOf(t));
+        }
+        return GuiResult.ok(d);
+    }
+
+    @Override public boolean walkCapable() { return true; }
+
+    @Override
+    public boolean walkDrive(float forward, float strafe, boolean jump, float yaw) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null || c.options == null) return false;
+        if (c.currentScreen != null) return false;
+        ClientPlayerEntity p = c.player;
+        boolean[] want = {
+            forward > 0.05f,
+            forward < -0.05f,
+            strafe > 0.05f,
+            strafe < -0.05f,
+            jump
+        };
+        KeyBinding[] keys = {
+            c.options.forwardKey,
+            c.options.backKey,
+            c.options.leftKey,
+            c.options.rightKey,
+            c.options.jumpKey
+        };
+        for (int i = 0; i < keys.length; i++) {
+            if (keys[i] == null) continue;
+            if (want[i]) {
+                keys[i].setPressed(true);
+                walkHeld[i] = true;
+            } else if (walkHeld[i]) {
+                keys[i].setPressed(false);
+                walkHeld[i] = false;
+            }
+        }
+        if (!Float.isNaN(yaw)) {
+            p.setYaw(yaw);
+        }
+        return true;
+    }
+
+    @Override
+    public void walkStop() {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.options == null) {
+            Arrays.fill(walkHeld, false);
+            return;
+        }
+        KeyBinding[] keys = {
+            c.options.forwardKey,
+            c.options.backKey,
+            c.options.leftKey,
+            c.options.rightKey,
+            c.options.jumpKey
+        };
+        for (int i = 0; i < keys.length; i++) {
+            if (walkHeld[i] && keys[i] != null) {
+                keys[i].setPressed(false);
+            }
+            walkHeld[i] = false;
+        }
+    }
+
+    @Override
+    public Boolean playerOnGround() {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null) return null;
+        return Boolean.valueOf(c.player.isOnGround());
+    }
+
+    @Override
+    public GuiResult dropItem(int slot, int count, boolean all) {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null || c.interactionManager == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "没有玩家 / 交互管理器不可用");
+        }
+        PlayerInventory inv = c.player.getInventory();
+        if (inv == null) return GuiResult.fail(GuiResult.NOT_IN_WORLD, "没有物品栏");
+        int size = inv.size();
+        if (slot < 0) slot = inv.selectedSlot;
+        if (slot < 0 || slot >= size) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE,
+                    "slot=" + slot + " 越界（本档物品栏 size=" + size + "）");
+        }
+        ScreenHandler sh = c.player.currentScreenHandler;
+        if (sh == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD,
+                    "没有可用的物品栏菜单（player.currentScreenHandler=null）");
+        }
+        int menuSlot = -1;
+        for (int i = 0; i < sh.slots.size(); i++) {
+            Slot s = sh.slots.get(i);
+            if (s.inventory == inv && s.getIndex() == slot) { menuSlot = i; break; }
+        }
+        if (menuSlot < 0) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE,
+                    "slot=" + slot + " 在当前菜单里找不到对应的格子 ⇒ 先打开含该格的菜单");
+        }
+        ItemStack before = sh.slots.get(menuSlot).getStack();
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("slot", Integer.valueOf(slot));
+        d.put("menuSlot", Integer.valueOf(menuSlot));
+        d.put("containerId", Integer.valueOf(sh.syncId));
+        d.put("menuSource", "player.currentScreenHandler");
+        if (before == null || before.isEmpty()) {
+            d.put("count", Integer.valueOf(0));
+            d.put("empty", Boolean.TRUE);
+            d.put("remaining", Integer.valueOf(0));
+            d.put("id", null);
+            d.put("droppedId", null);
+            d.put("note", "该格本来就是空的 ⇒ 没丢任何东西");
+            return GuiResult.ok(d);
+        }
+        String droppedId = Registries.ITEM.getId(before.getItem()).toString();
+        int stackCount = before.getCount();
+        int beforeCount = stackCount;
+        int want = (all || count < 0) ? stackCount : Math.min(count, stackCount);
+        boolean whole = want >= stackCount;
+        int button = whole ? 1 : 0;
+        try {
+            if (whole) {
+                c.interactionManager.clickSlot(sh.syncId, menuSlot, button, SlotActionType.THROW, c.player);
+            } else {
+                for (int k = 0; k < want; k++) {
+                    c.interactionManager.clickSlot(sh.syncId, menuSlot, 0, SlotActionType.THROW, c.player);
+                }
+            }
+        } catch (Throwable t) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE, "THROW 点击抛异常：" + t);
+        }
+        ItemStack after = sh.slots.get(menuSlot).getStack();
+        int afterCount = (after == null || after.isEmpty()) ? 0 : after.getCount();
+        boolean empty = after == null || after.isEmpty();
+        int delta = beforeCount - afterCount;
+        d.put("before", Integer.valueOf(beforeCount));
+        d.put("after", Integer.valueOf(afterCount));
+        d.put("dropped", Integer.valueOf(delta));
+        d.put("count", Integer.valueOf(want));
+        d.put("empty", Boolean.valueOf(empty));
+        d.put("remaining", Integer.valueOf(empty ? 0 : after.getCount()));
+        d.put("id", empty ? null : Registries.ITEM.getId(after.getItem()).toString());
+        d.put("droppedId", droppedId);
+        d.put("idKind", "registryName");
+        d.put("button", Integer.valueOf(button));
+        d.put("note", whole
+                ? "THROW button=1（原版丢整叠）"
+                : (want == 1 ? "THROW button=0（原版丢一个）"
+                        : "THROW button=0 连点 " + want + " 次（原版只有丢一个/整叠两档）"));
+        if (want > 0 && delta <= 0) {
+            return GuiResult.fail(GuiResult.DROP_ITEM_NOT_APPLIED,
+                    "这一击没落地：请求丢 " + want + " 个，但点击后该格仍是 " + beforeCount + " 个", d);
+        }
+        if (want > 0 && delta < want) {
+            d.put("count", Integer.valueOf(delta));
+            d.put("requestedCount", Integer.valueOf(want));
+            d.put("partial", Boolean.TRUE);
+            d.put("note", "部分落地：请求丢 " + want + " 个，实际只少了 " + delta + " 个。");
+        }
+        return GuiResult.ok(d);
+    }
+
+    @Override
+    public String playerMetaJson() {
+        MinecraftClient c = MinecraftClient.getInstance();
+        if (c == null || c.player == null) return null;
+        Map<String, Object> m = new LinkedHashMap<>();
+        String gm = null;
+        if (c.interactionManager != null) {
+            GameMode g = c.interactionManager.getCurrentGameMode();
+            if (g != null) gm = g.getName();
+        }
+        m.put("gameMode", gm);
+        m.put("flying", Boolean.valueOf(c.player.getAbilities().flying));
+        m.put("canFly", Boolean.valueOf(c.player.getAbilities().allowFlying));
+        Boolean cheats = null;
+        if (c.isIntegratedServerRunning()) {
+            IntegratedServer s = c.getServer();
+            if (s != null && s.getPlayerManager() != null) {
+                cheats = Boolean.valueOf(s.getPlayerManager().areCheatsAllowed());
+            }
+        }
+        m.put("cheats", cheats);
+        m.put("note", "gameMode 取自 ClientPlayerInteractionManager#getCurrentGameMode（GameMode#getName）；"
+                + "flying/canFly 取自 PlayerAbilities.flying/allowFlying；"
+                + "cheats = 集成服务器 PlayerManager#areCheatsAllowed（多人服拿不到 ⇒ null）");
+        return Json.of(m);
+    }
+
+    private static String round2(double v) {
+        return String.valueOf(Math.round(v * 100.0) / 100.0);
     }
 }

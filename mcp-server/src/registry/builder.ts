@@ -105,28 +105,40 @@ export function buildRegistryIndex(
 
   const registries: Array<{ name: string; count: number }> = [];
   let total = 0;
-  const insert = db.prepare(
-    "INSERT OR REPLACE INTO entries (registry, id, translation_key) VALUES (?, ?, ?)",
-  );
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const insert = db.prepare(
+      "INSERT OR REPLACE INTO entries (registry, id, translation_key) VALUES (?, ?, ?)",
+    );
 
-  for (const name of readdirSync(sourceDir)) {
-    if (!name.endsWith(".json") || name === "manifest.json") continue;
-    const registryName = name.replace(/\.json$/i, "");
-    const entries = loadRegistryJson(join(sourceDir, name));
-    let count = 0;
-    for (const e of entries) {
-      if (!e.id || typeof e.id !== "string") continue;
-      insert.run(registryName, e.id, e.translationKey ?? null);
-      count++;
+    for (const name of readdirSync(sourceDir)) {
+      if (!name.endsWith(".json") || name === "manifest.json") continue;
+      const registryName = name.replace(/\.json$/i, "");
+      const entries = loadRegistryJson(join(sourceDir, name));
+      let count = 0;
+      for (const e of entries) {
+        if (!e.id || typeof e.id !== "string") continue;
+        insert.run(registryName, e.id, e.translationKey ?? null);
+        count++;
+      }
+      registries.push({ name: registryName, count });
+      total += count;
     }
-    registries.push({ name: registryName, count });
-    total += count;
-  }
 
-  db.prepare("INSERT INTO meta (key, value) VALUES (?, ?)").run("mcVersion", version);
-  db.prepare("INSERT INTO meta (key, value) VALUES (?, ?)").run("builtAt", new Date().toISOString());
-  db.prepare("INSERT INTO meta (key, value) VALUES (?, ?)").run("entryCount", String(total));
-  db.close();
+    db.prepare("INSERT INTO meta (key, value) VALUES (?, ?)").run("mcVersion", version);
+    db.prepare("INSERT INTO meta (key, value) VALUES (?, ?)").run("builtAt", new Date().toISOString());
+    db.prepare("INSERT INTO meta (key, value) VALUES (?, ?)").run("entryCount", String(total));
+    db.exec("COMMIT");
+  } catch (err) {
+    try {
+      db.exec("ROLLBACK");
+    } catch {
+      /* ignore */
+    }
+    throw err;
+  } finally {
+    db.close();
+  }
 
   return { version, sourceDir, sqlitePath, registries, totalEntries: total };
 }
