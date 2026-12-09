@@ -1,20 +1,60 @@
 package com.bandd.playtest.neoforge_1_21_1;
 
+import com.bandd.playtest.core.CommandResult;
 import com.bandd.playtest.core.GameBridge;
+import com.bandd.playtest.core.GuiResult;
 import com.bandd.playtest.core.Json;
+import com.bandd.playtest.core.MiningTracker;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.context.CommandContextBuilder;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.ReceivingLevelScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.ClientCommandHandler;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * NeoForge 1.21.1 适配层（mojmap 名）。
@@ -85,57 +125,118 @@ public final class NeoForgeAdapter implements GameBridge {
         return p > 0 ? p : 0;
     }
 
+    private final MiningTracker miningTracker = new MiningTracker();
+    private boolean walkHeldForward = false;
+    private boolean walkHeldBack = false;
+    private boolean walkHeldLeft = false;
+    private boolean walkHeldRight = false;
+    private boolean walkHeldJump = false;
+
+    private static long nowMs() {
+        return System.currentTimeMillis();
+    }
+
     @Override
     public void tick() {
-        // core 的队列在 PlaytestCore.onTick 里排空；这里额外推进挖矿进度（本轮 fix 4/5）。
         Minecraft mc = Minecraft.getInstance();
-        if (this.mining == null || mc == null || mc.level == null || mc.gameMode == null) return;
-        if (mc.level.getBlockState(this.mining).isAir()) { this.mining = null; return; }
-        mc.gameMode.continueDestroyBlock(this.mining, this.miningDir);   // [T20-①] **不看返回值**（vanilla 在 destroyDelay/cooldown 未到的分支也回 true ⇒ 拿它当「已挖穿」会在第一 tick 清空目标）；收工只看上面那个 isAir
+        if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null) {
+            this.mining = null;
+            this.miningTracker.clear();
+            if (mc == null || mc.player == null || mc.level == null) {
+                walkStop();
+            }
+            return;
+        }
+        if (this.mining == null || !this.miningTracker.hasTarget()) return;
+        boolean air;
+        try {
+            air = mc.level.getBlockState(this.mining).isAir();
+        } catch (Throwable t) {
+            air = false;
+        }
+        String stop = this.miningTracker.beginTick(air, nowMs());
+        if (stop != null) {
+            this.mining = null;
+            return;
+        }
+        boolean cont = mc.gameMode.continueDestroyBlock(this.mining, this.miningDir);
+        this.miningTracker.noteContinueReturned(cont);
+    }
+
+    @Override
+    public Map<String, Object> mineStatus() {
+        return this.miningTracker.status();
+    }
+
+    @Override
+    public Boolean windowFocused() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null) return null;
+        return Boolean.valueOf(mc.isWindowActive());
     }
 
     /** 挖矿目标（跨 tick 持续破坏用）。 */
-    private net.minecraft.core.BlockPos mining = null;
-    private net.minecraft.core.Direction miningDir = null;
+    private BlockPos mining = null;
+    private Direction miningDir = null;
 
-    /** 关掉当前界面：界面开着时 MC 不处理输入（press 静默失效），实测位移恒 0。 */
+    /** 关掉当前界面：容器菜单打开时走 closeContainer()，防止服务端残留旧 containerId。 */
     @Override
     public boolean closeScreen() {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null) return false;
+        boolean hasContainer = mc.player != null
+                && (mc.player.containerMenu != mc.player.inventoryMenu
+                        || mc.screen instanceof AbstractContainerScreen<?>);
+        if (hasContainer) {
+            mc.player.closeContainer();
+            return true;
+        }
         if (mc.screen == null) return true;
         mc.setScreen(null);
         return true;
     }
 
+    private static BlockHitResult pickLookingAt(Minecraft mc) {
+        Vec3 eye = mc.player.getEyePosition(1.0F);
+        double reach = mc.player.blockInteractionRange();
+        Vec3 end = eye.add(mc.player.getViewVector(1.0F).scale(reach));
+        BlockHitResult bhr = mc.level.clip(new ClipContext(
+                eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+        if (bhr != null && bhr.getType() == HitResult.Type.BLOCK) return bhr;
+        if (mc.hitResult instanceof BlockHitResult hb && hb.getType() == HitResult.Type.BLOCK) {
+            return hb;
+        }
+        return null;
+    }
+
     /**
      * 破坏准星所指方块：**开始**破坏（走正常进度），随后由 tick() 逐帧推进。
-     * 同一目标**幂等** —— 重发 startDestroyBlock 会把破坏进度清零（真机实测：反复调用永远挖不动）。
+     * 同一目标**幂等** —— 重发 startDestroyBlock 会把破坏进度清零。
      */
     @Override
     public String mineLookingAt() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.player == null || mc.level == null) return null;
-        // 取目标方块：主路 = 自算射线（与渲染无关）；备用 = 渲染路径（mc 的 hitResult / crosshairTarget）。
-        // reach 按游戏模式：创造 5.0 / 生存 4.5。名字出处 = javap -p -cp <本档 merged/映射件>: Entity.getEyePosition(float)/getViewVector(float); Player.isCreative(); BlockGetter.clip(ClipContext); ClipContext.Block.OUTLINE/Fluid.NONE; Minecraft.hitResult
-        net.minecraft.world.phys.Vec3 eye = mc.player.getEyePosition(1.0F);
-        double reach = mc.player.isCreative() ? 5.0D : 4.5D;
-        net.minecraft.world.phys.Vec3 end = eye.add(mc.player.getViewVector(1.0F).scale(reach));
-        net.minecraft.world.phys.BlockHitResult bhr = mc.level.clip(new net.minecraft.world.level.ClipContext(
-                eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
-        if (bhr == null || bhr.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) {
-            if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hb && hb.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
-                bhr = hb;
-            } else {
+        if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null) return null;
+        BlockHitResult bhr = pickLookingAt(mc);
+        if (bhr == null) return null;
+        BlockPos pos = bhr.getBlockPos();
+        if (mc.level.getBlockState(pos).isAir()) return null;
+        Direction dir = bhr.getDirection();
+        if (!pos.equals(this.mining)) {
+            if (!mc.gameMode.startDestroyBlock(pos, dir)) {
+                this.mining = null;
+                this.miningTracker.clear();
                 return null;
             }
-        }
-        net.minecraft.core.BlockPos pos = bhr.getBlockPos();
-        if (!pos.equals(this.mining)) {
             this.mining = pos;
-            this.miningDir = bhr.getDirection();
-            mc.gameMode.startDestroyBlock(pos, this.miningDir);
+            this.miningDir = dir;
+            String blockId;
+            try {
+                blockId = BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos).getBlock()).toString();
+            } catch (Throwable t) {
+                blockId = null;
+            }
+            this.miningTracker.aim(pos.getX(), pos.getY(), pos.getZ(), blockId, nowMs());
         }
         return pos.getX() + "," + pos.getY() + "," + pos.getZ();
     }
@@ -144,9 +245,9 @@ public final class NeoForgeAdapter implements GameBridge {
     public List<String> supportedKeys() { return KEYS; }
 
     /** 逻辑键 → mojmap 的 Options 字段（见 playtest-driver.ts:169）。 */
-    private static net.minecraft.client.KeyMapping km(String key) {
+    private static KeyMapping km(String key) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc == null) return null;
+        if (mc == null || mc.options == null) return null;
         switch (key) {
             case "forward":   return mc.options.keyUp;
             case "back":      return mc.options.keyDown;
@@ -164,18 +265,19 @@ public final class NeoForgeAdapter implements GameBridge {
 
     @Override
     public boolean isPressed(String key) {
-        net.minecraft.client.KeyMapping k = km(key);
+        KeyMapping k = km(key);
         return k != null && k.isDown();
     }
 
     @Override
     public void setPressed(String key, boolean down) {
-        net.minecraft.client.KeyMapping k = km(key);
+        KeyMapping k = km(key);
         if (k == null) return;
         // ⚠ MC 的「点击类」动作（挖矿/放置/开背包）靠 consumeClick 启动，
         // 而 setDown() **不累加点击计数** ⇒ 不补一次 click 则这些动作永不触发。
-        if (down) net.minecraft.client.KeyMapping.click(k.getKey());
+        if (down) KeyMapping.click(k.getKey());
         k.setDown(down);
+        if (!down) syncWalkHeldReleased(key);
     }
 
     @Override
@@ -192,6 +294,8 @@ public final class NeoForgeAdapter implements GameBridge {
         m.put("x", p.getX());
         m.put("y", p.getY());
         m.put("z", p.getZ());
+        m.put("yaw", p.getYRot());
+        m.put("pitch", p.getXRot());
         m.put("health", p.getHealth());
         m.put("onGround", p.onGround());
         m.put("dimension", mc.level == null ? null : mc.level.dimension().location().toString());
@@ -520,5 +624,675 @@ public final class NeoForgeAdapter implements GameBridge {
         if (mc == null || mc.getConnection() == null) return;
         String cmd = command.startsWith("/") ? command.substring(1) : command;
         mc.getConnection().sendCommand(cmd);
+    }
+
+    @Override
+    public CommandResult runCommand(String command) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return null;
+        String cmd = command.startsWith("/") ? command.substring(1) : command;
+        try {
+            CommandDispatcher<CommandSourceStack> clientDisp = ClientCommandHandler.getDispatcher();
+            if (clientDisp != null) {
+                ParseResults<CommandSourceStack> cpr = clientDisp.parse(cmd, ClientCommandHandler.getSource());
+                if (isExecutableParse(cpr)) {
+                    int res = clientDisp.execute(cpr);
+                    return new CommandResult(true, Integer.toString(res), null, null);
+                }
+            }
+        } catch (CommandSyntaxException cse) {
+            return new CommandResult(false, null, cse.getRawMessage().getString(), Integer.valueOf(cse.getCursor()));
+        } catch (Throwable ignored) {
+        }
+        ClientPacketListener conn = mc.getConnection();
+        if (conn == null) return null;
+        return parseAndDispatchServerTree(conn, conn.getCommands(), conn.getSuggestionsProvider(), cmd);
+    }
+
+    private static <S> boolean isExecutableParse(ParseResults<S> pr) {
+        if (pr == null || !pr.getExceptions().isEmpty() || pr.getReader().canRead()) return false;
+        CommandContextBuilder<S> ctx = pr.getContext();
+        while (ctx.getChild() != null) ctx = ctx.getChild();
+        return ctx.getCommand() != null;
+    }
+
+    private static <S> CommandResult parseAndDispatchServerTree(
+            ClientPacketListener conn, CommandDispatcher<S> disp, S src, String cmd) {
+        if (disp == null || src == null) return null;
+        ParseResults<S> pr = disp.parse(cmd, src);
+        if (isExecutableParse(pr)) {
+            conn.sendCommand(cmd);
+            return new CommandResult(true, "1", null, null);
+        }
+        if (!pr.getExceptions().isEmpty()) {
+            CommandSyntaxException first = pr.getExceptions().values().iterator().next();
+            return new CommandResult(false, null, first.getRawMessage().getString(), Integer.valueOf(first.getCursor()));
+        }
+        int cursor = pr.getReader().getCursor();
+        String err = pr.getReader().canRead() ? "没有匹配到可执行命令" : "命令不完整";
+        return new CommandResult(false, null, err, Integer.valueOf(cursor));
+    }
+
+    @Override
+    public String gameDirectory() {
+        Minecraft mc = Minecraft.getInstance();
+        return (mc == null || mc.gameDirectory == null) ? null : mc.gameDirectory.getAbsolutePath();
+    }
+
+    @Override
+    public String playerMetaJson() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return null;
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("gameMode", (mc.gameMode != null && mc.gameMode.getPlayerMode() != null)
+                ? mc.gameMode.getPlayerMode().getName() : null);
+        m.put("flying", Boolean.valueOf(mc.player.getAbilities().flying));
+        m.put("canFly", Boolean.valueOf(mc.player.getAbilities().mayfly));
+        boolean cheats;
+        if (mc.hasSingleplayerServer() && mc.getSingleplayerServer() != null) {
+            cheats = mc.getSingleplayerServer().getWorldData().isAllowCommands();
+        } else {
+            cheats = mc.player.hasPermissions(2);
+        }
+        m.put("cheats", Boolean.valueOf(cheats));
+        return Json.of(m);
+    }
+
+    private static List<AbstractWidget> collectScreenWidgets(Screen screen) {
+        List<AbstractWidget> out = new ArrayList<>();
+        if (screen == null) return out;
+        Set<GuiEventListener> seen = Collections.newSetFromMap(new IdentityHashMap<GuiEventListener, Boolean>());
+        collectWidgets(screen.children(), out, seen);
+        return out;
+    }
+
+    private static void collectWidgets(List<? extends GuiEventListener> children,
+                                       List<AbstractWidget> out,
+                                       Set<GuiEventListener> seen) {
+        if (children == null) return;
+        for (GuiEventListener child : children) {
+            if (child == null || !seen.add(child)) continue;
+            if (child instanceof AbstractWidget) {
+                out.add((AbstractWidget) child);
+            }
+            if (child instanceof ContainerEventHandler) {
+                collectWidgets(((ContainerEventHandler) child).children(), out, seen);
+            }
+        }
+    }
+
+    @Override
+    public String widgetsJson() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.screen == null) return "[]";
+        List<AbstractWidget> widgets = collectScreenWidgets(mc.screen);
+        List<Object> out = new ArrayList<>(widgets.size());
+        for (int i = 0; i < widgets.size(); i++) {
+            AbstractWidget w = widgets.get(i);
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("index", Integer.valueOf(i));
+            row.put("cls", w.getClass().getSimpleName());
+            row.put("text", w.getMessage() == null ? "" : w.getMessage().getString());
+            row.put("x", Integer.valueOf(w.getX()));
+            row.put("y", Integer.valueOf(w.getY()));
+            row.put("width", Integer.valueOf(w.getWidth()));
+            row.put("height", Integer.valueOf(w.getHeight()));
+            row.put("active", Boolean.valueOf(w.isActive()));
+            row.put("visible", Boolean.valueOf(w.visible));
+            row.put("focused", Boolean.valueOf(w.isFocused()));
+            out.add(row);
+        }
+        return Json.of(out);
+    }
+
+    @Override
+    public boolean stateMapCapable() { return true; }
+
+    @Override
+    public String blockAt(int x, int y, int z) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level == null) return null;
+        if (!mc.level.hasChunk(x >> 4, z >> 4)) return null;
+        if (mc.level.isOutsideBuildHeight(y)) return null;
+        BlockState st = mc.level.getBlockState(new BlockPos(x, y, z));
+        return BuiltInRegistries.BLOCK.getKey(st.getBlock()).toString();
+    }
+
+    @Override
+    public int topSolidY(int x, int z) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level == null) return Integer.MIN_VALUE;
+        if (!mc.level.hasChunk(x >> 4, z >> 4)) return Integer.MIN_VALUE;
+        int h = mc.level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+        if (mc.level.isOutsideBuildHeight(h)) return Integer.MIN_VALUE;
+        if (mc.level.getBlockState(new BlockPos(x, h, z)).isAir()) return Integer.MIN_VALUE;
+        return h;
+    }
+
+    @Override
+    public String worldEnvJson() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level == null) return null;
+        long dayTime = mc.level.getDayTime();
+        long timeOfDay = Math.floorMod(dayTime, 24000L);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("dayTime", Long.valueOf(dayTime));
+        m.put("timeOfDay", Long.valueOf(timeOfDay));
+        m.put("raining", Boolean.valueOf(mc.level.isRaining()));
+        m.put("thundering", Boolean.valueOf(mc.level.isThundering()));
+        return Json.of(m);
+    }
+
+    @Override
+    public boolean entityScanCapable() { return true; }
+
+    @Override
+    public String nearbyEntitiesJson(double radius) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level == null || mc.player == null) return null;
+        double px = mc.player.getX(), py = mc.player.getY(), pz = mc.player.getZ();
+        double r2 = radius * radius;
+        List<Object> list = new ArrayList<>();
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e == null || e == mc.player) continue;
+            double dx = e.getX() - px, dy = e.getY() - py, dz = e.getZ() - pz;
+            if (dx * dx + dy * dy + dz * dz > r2) continue;
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("type", BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString());
+            row.put("cls", e.getClass().getSimpleName());
+            row.put("name", e.getName() == null ? null : e.getName().getString());
+            row.put("x", Double.valueOf(e.getX()));
+            row.put("y", Double.valueOf(e.getY()));
+            row.put("z", Double.valueOf(e.getZ()));
+            if (e instanceof LivingEntity le) {
+                row.put("health", Float.valueOf(le.getHealth()));
+                row.put("maxHealth", Float.valueOf(le.getMaxHealth()));
+            }
+            list.add(row);
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("count", Integer.valueOf(list.size()));
+        m.put("entities", list);
+        return Json.of(m);
+    }
+
+    @Override
+    public boolean inventoryCapable() { return true; }
+
+    private static Map<String, Object> slotItemMap(int slot, ItemStack st) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("slot", Integer.valueOf(slot));
+        if (st == null || st.isEmpty()) {
+            m.put("empty", Boolean.TRUE);
+            m.put("count", Integer.valueOf(0));
+            return m;
+        }
+        m.put("empty", Boolean.FALSE);
+        m.put("itemId", BuiltInRegistries.ITEM.getKey(st.getItem()).toString());
+        m.put("idKind", "registryName");
+        m.put("count", Integer.valueOf(st.getCount()));
+        m.put("displayName", st.getHoverName() == null ? null : st.getHoverName().getString());
+        return m;
+    }
+
+    @Override
+    public String inventoryJson() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return null;
+        Inventory inv = mc.player.getInventory();
+        int size = inv.getContainerSize();
+        int selected = inv.selected;
+        List<Object> slots = new ArrayList<>();
+        for (int i = 0; i < size; i++) {
+            ItemStack st = inv.getItem(i);
+            if (!st.isEmpty()) slots.add(slotItemMap(i, st));
+        }
+        List<Object> hotbar = new ArrayList<>(9);
+        for (int i = 0; i < 9; i++) {
+            hotbar.add(slotItemMap(i, i < size ? inv.getItem(i) : ItemStack.EMPTY));
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("size", Integer.valueOf(size));
+        m.put("slots", slots);
+        m.put("selectedSlot", Integer.valueOf(selected));
+        m.put("mainHand", slotItemMap(selected, (selected >= 0 && selected < size) ? inv.getItem(selected) : ItemStack.EMPTY));
+        m.put("hotbar", hotbar);
+        m.put("idKind", "registryName");
+        return Json.of(m);
+    }
+
+    @Override
+    public boolean guiActionCapable() { return true; }
+
+    @Override
+    public String slotsJson() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return null;
+        if (!(mc.screen instanceof AbstractContainerScreen<?> cs)) return null;
+        AbstractContainerMenu menu = cs.getMenu();
+        Inventory inv = mc.player.getInventory();
+        String menuType = null;
+        if (!(menu instanceof InventoryMenu)) {
+            try {
+                menuType = BuiltInRegistries.MENU.getKey(menu.getType()).toString();
+            } catch (Throwable ignored) {
+                menuType = null;
+            }
+        }
+        List<Object> slotList = new ArrayList<>(menu.slots.size());
+        for (int i = 0; i < menu.slots.size(); i++) {
+            Slot s = menu.slots.get(i);
+            ItemStack st = s.getItem();
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("index", Integer.valueOf(i));
+            row.put("containerSlot", Integer.valueOf(s.getContainerSlot()));
+            row.put("isPlayerInventory", Boolean.valueOf(s.container == inv));
+            row.put("x", Integer.valueOf(s.x));
+            row.put("y", Integer.valueOf(s.y));
+            if (st.isEmpty()) {
+                row.put("empty", Boolean.TRUE);
+                row.put("count", Integer.valueOf(0));
+            } else {
+                row.put("empty", Boolean.FALSE);
+                row.put("itemId", BuiltInRegistries.ITEM.getKey(st.getItem()).toString());
+                row.put("idKind", "registryName");
+                row.put("count", Integer.valueOf(st.getCount()));
+            }
+            slotList.add(row);
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("screen", cs.getClass().getSimpleName());
+        m.put("menuClass", menu.getClass().getSimpleName());
+        m.put("menuType", menuType);
+        m.put("containerId", Integer.valueOf(menu.containerId));
+        m.put("slotCount", Integer.valueOf(menu.slots.size()));
+        m.put("slots", slotList);
+        return Json.of(m);
+    }
+
+    @Override
+    public GuiResult clickSlot(int slot, int button, boolean shift) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null || mc.gameMode == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "玩家或游戏模式不在场");
+        }
+        if (!(mc.screen instanceof AbstractContainerScreen<?> cs)) {
+            return GuiResult.fail(GuiResult.NO_SCREEN_OPEN, "当前没有打开容器界面");
+        }
+        AbstractContainerMenu menu = cs.getMenu();
+        if (slot < 0 || slot >= menu.slots.size()) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE,
+                    "slot=" + slot + " 越界（菜单共 " + menu.slots.size() + " 格）");
+        }
+        ClickType ct = shift ? ClickType.QUICK_MOVE : ClickType.PICKUP;
+        mc.gameMode.handleInventoryMouseClick(menu.containerId, slot, button, ct, mc.player);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("slot", Integer.valueOf(slot));
+        data.put("button", Integer.valueOf(button));
+        data.put("shift", Boolean.valueOf(shift));
+        data.put("action", ct.name());
+        data.put("containerId", Integer.valueOf(menu.containerId));
+        ItemStack carried = menu.getCarried();
+        data.put("carried", carried == null || carried.isEmpty() ? null
+                : BuiltInRegistries.ITEM.getKey(carried.getItem()).toString() + "x" + carried.getCount());
+        return GuiResult.ok(data);
+    }
+
+    @Override
+    public GuiResult clickWidget(int index) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.screen == null) {
+            return GuiResult.fail(GuiResult.NO_SCREEN_OPEN, "当前没有打开界面");
+        }
+        Screen cur = mc.screen;
+        List<AbstractWidget> widgets = collectScreenWidgets(cur);
+        if (index < 0 || index >= widgets.size()) {
+            return GuiResult.fail(GuiResult.WIDGET_OUT_OF_RANGE,
+                    "widget index=" + index + " 越界（当前界面共 " + widgets.size() + " 个控件）");
+        }
+        AbstractWidget w = widgets.get(index);
+        if (!w.visible || !w.isActive()) {
+            return GuiResult.fail(GuiResult.WIDGET_NOT_CLICKABLE,
+                    "控件 index=" + index + " 不可点击（visible=" + w.visible + ", active=" + w.isActive() + "）");
+        }
+        double cx = w.getX() + w.getWidth() / 2.0D;
+        double cy = w.getY() + w.getHeight() / 2.0D;
+        boolean handled = cur.mouseClicked(cx, cy, 0);
+        if (!handled) {
+            return GuiResult.fail(GuiResult.WIDGET_CLICK_REJECTED,
+                    "界面拒绝了控件点击（mouseClicked=false）index=" + index);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("index", Integer.valueOf(index));
+        data.put("cls", w.getClass().getSimpleName());
+        data.put("text", w.getMessage() == null ? "" : w.getMessage().getString());
+        data.put("x", Double.valueOf(cx));
+        data.put("y", Double.valueOf(cy));
+        data.put("handled", Boolean.TRUE);
+        data.put("screenAfter", screenName());
+        return GuiResult.ok(data);
+    }
+
+    private static Direction faceToward(double dx, double dy, double dz) {
+        double ax = Math.abs(dx), ay = Math.abs(dy), az = Math.abs(dz);
+        if (ay >= ax && ay >= az) return dy >= 0 ? Direction.UP : Direction.DOWN;
+        if (ax >= az) return dx >= 0 ? Direction.EAST : Direction.WEST;
+        return dz >= 0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    @Override
+    public GuiResult useOn(double x, double y, double z) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "玩家或世界不在场");
+        }
+        BlockPos pos = BlockPos.containing(x, y, z);
+        Vec3 center = Vec3.atCenterOf(pos);
+        Vec3 eye = mc.player.getEyePosition(1.0F);
+        double dist = eye.distanceTo(center);
+        if (dist > 6.0D) {
+            return GuiResult.fail(GuiResult.TARGET_TOO_FAR,
+                    "目标方块 (" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ") 过远 dist=" + dist);
+        }
+        Direction face = faceToward(eye.x - center.x, eye.y - center.y, eye.z - center.z);
+        Vec3 hitVec = center.add(face.getStepX() * 0.5D, face.getStepY() * 0.5D, face.getStepZ() * 0.5D);
+        InteractionResult res = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(hitVec, face, pos, false));
+        if (!res.consumesAction()) {
+            return GuiResult.fail(GuiResult.USE_FAILED,
+                    "useItemOn 未消费动作 result=" + res + " pos=" + pos.getX() + "," + pos.getY() + "," + pos.getZ());
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("x", Integer.valueOf(pos.getX()));
+        data.put("y", Integer.valueOf(pos.getY()));
+        data.put("z", Integer.valueOf(pos.getZ()));
+        data.put("face", face.getName());
+        data.put("blockId", BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos).getBlock()).toString());
+        data.put("result", String.valueOf(res));
+        data.put("screenAfter", screenName());
+        return GuiResult.ok(data);
+    }
+
+    @Override
+    public GuiResult placeBlock(double x, double y, double z) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "玩家或世界不在场");
+        }
+        ItemStack held = mc.player.getMainHandItem();
+        if (held == null || held.isEmpty()) {
+            return GuiResult.fail(GuiResult.NO_ITEM_IN_HAND, "主手没有物品可放置");
+        }
+        BlockPos pos = BlockPos.containing(x, y, z);
+        Vec3 center = Vec3.atCenterOf(pos);
+        Vec3 eye = mc.player.getEyePosition(1.0F);
+        double dist = eye.distanceTo(center);
+        if (dist > 6.0D) {
+            return GuiResult.fail(GuiResult.TARGET_TOO_FAR,
+                    "放置目标 (" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ") 过远 dist=" + dist);
+        }
+        BlockState targetState = mc.level.getBlockState(pos);
+        if (!targetState.canBeReplaced()) {
+            return GuiResult.fail(GuiResult.TARGET_NOT_PLACEABLE,
+                    "目标位置已有不可替换方块：" + BuiltInRegistries.BLOCK.getKey(targetState.getBlock()));
+        }
+        BlockPos support = null;
+        Direction clickFace = null;
+        Direction[] dirs = new Direction[] {
+                Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.UP
+        };
+        for (Direction d : dirs) {
+            BlockPos adj = pos.relative(d);
+            BlockState adjState = mc.level.getBlockState(adj);
+            if (!adjState.isAir() && !adjState.canBeReplaced()) {
+                support = adj;
+                clickFace = d.getOpposite();
+                break;
+            }
+        }
+        if (support == null) {
+            for (Direction d : dirs) {
+                BlockPos adj = pos.relative(d);
+                if (!mc.level.getBlockState(adj).isAir()) {
+                    support = adj;
+                    clickFace = d.getOpposite();
+                    break;
+                }
+            }
+        }
+        if (support == null) {
+            return GuiResult.fail(GuiResult.TARGET_NOT_PLACEABLE,
+                    "目标位置 (" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + ") 周围 6 个方向没有支撑方块");
+        }
+        String itemId = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
+        Vec3 hitVec = Vec3.atCenterOf(support).add(
+                clickFace.getStepX() * 0.5D, clickFace.getStepY() * 0.5D, clickFace.getStepZ() * 0.5D);
+        InteractionResult res = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(hitVec, clickFace, support, false));
+        if (!res.consumesAction()) {
+            return GuiResult.fail(GuiResult.PLACE_FAILED,
+                    "placeBlock 的 useItemOn 未消费动作 result=" + res + " item=" + itemId);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("x", Integer.valueOf(pos.getX()));
+        data.put("y", Integer.valueOf(pos.getY()));
+        data.put("z", Integer.valueOf(pos.getZ()));
+        data.put("supportX", Integer.valueOf(support.getX()));
+        data.put("supportY", Integer.valueOf(support.getY()));
+        data.put("supportZ", Integer.valueOf(support.getZ()));
+        data.put("face", clickFace.getName());
+        data.put("itemId", itemId);
+        data.put("placedId", BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos).getBlock()).toString());
+        data.put("result", String.valueOf(res));
+        return GuiResult.ok(data);
+    }
+
+    @Override
+    public GuiResult selectSlot(int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "玩家不在场");
+        }
+        if (slot < 0 || slot >= 9) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE, "快捷栏槽位必须在 0..8，收到 " + slot);
+        }
+        mc.player.getInventory().selected = slot;
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("slot", Integer.valueOf(slot));
+        data.put("selectedSlot", Integer.valueOf(slot));
+        data.put("inventorySelectedSlot", Integer.valueOf(mc.player.getInventory().selected));
+        return GuiResult.ok(data);
+    }
+
+    @Override
+    public boolean slotSyncCapable() { return true; }
+
+    @Override
+    public GuiResult setSelectedSlotSynced(int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "玩家不在场");
+        }
+        if (slot < 0 || slot >= 9) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE, "快捷栏槽位必须在 0..8，收到 " + slot);
+        }
+        mc.player.getInventory().selected = slot;
+        ClientPacketListener conn = mc.getConnection();
+        boolean synced = false;
+        if (conn != null) {
+            conn.send(new ServerboundSetCarriedItemPacket(slot));
+            synced = true;
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("slot", Integer.valueOf(slot));
+        data.put("selectedSlot", Integer.valueOf(slot));
+        data.put("inventorySelectedSlot", Integer.valueOf(mc.player.getInventory().selected));
+        data.put("serverSynced", Boolean.valueOf(synced));
+        data.put("packetClass", synced ? "ServerboundSetCarriedItemPacket" : null);
+        return GuiResult.ok(data);
+    }
+
+    @Override
+    public GuiResult dropItem(int slot, int count, boolean all) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null || mc.gameMode == null) {
+            return GuiResult.fail(GuiResult.NOT_IN_WORLD, "玩家或游戏模式不在场");
+        }
+        Inventory inv = mc.player.getInventory();
+        int size = inv.getContainerSize();
+        int targetSlot = slot < 0 ? inv.selected : slot;
+        if (targetSlot < 0 || targetSlot >= size) {
+            return GuiResult.fail(GuiResult.SLOT_OUT_OF_RANGE,
+                    "slot=" + targetSlot + " 越界（size=" + size + "）");
+        }
+        AbstractContainerMenu menu = mc.player.containerMenu;
+        if (menu == null) {
+            return GuiResult.fail(GuiResult.NO_SCREEN_OPEN, "player.containerMenu 为 null");
+        }
+        String menuSource = (menu == mc.player.inventoryMenu)
+                ? "player.inventoryMenu"
+                : ("player.containerMenu:" + (mc.screen != null
+                        ? mc.screen.getClass().getSimpleName() : menu.getClass().getSimpleName()));
+        int menuSlot = -1;
+        for (int i = 0; i < menu.slots.size(); i++) {
+            Slot s = menu.slots.get(i);
+            if (s.container == inv && s.getContainerSlot() == targetSlot) {
+                menuSlot = i;
+                break;
+            }
+        }
+        if (menuSlot < 0) {
+            Map<String, Object> extra = new LinkedHashMap<>();
+            extra.put("slot", Integer.valueOf(targetSlot));
+            extra.put("menuSource", menuSource);
+            extra.put("containerId", Integer.valueOf(menu.containerId));
+            return GuiResult.fail(GuiResult.DROP_ITEM_NOT_APPLIED,
+                    "物品栏槽位 " + targetSlot + " 未映射到当前菜单 " + menuSource, extra);
+        }
+        ItemStack beforeStack = inv.getItem(targetSlot);
+        int beforeCount = beforeStack.isEmpty() ? 0 : beforeStack.getCount();
+        String itemId = beforeStack.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(beforeStack.getItem()).toString();
+        if (beforeCount <= 0) {
+            Map<String, Object> extra = new LinkedHashMap<>();
+            extra.put("slot", Integer.valueOf(targetSlot));
+            extra.put("menuSlot", Integer.valueOf(menuSlot));
+            extra.put("menuSource", menuSource);
+            extra.put("beforeCount", Integer.valueOf(0));
+            return GuiResult.fail(GuiResult.DROP_ITEM_NOT_APPLIED,
+                    "槽位 " + targetSlot + " 为空（beforeCount=0）", extra);
+        }
+        if (all || count < 0 || count >= beforeCount) {
+            mc.gameMode.handleInventoryMouseClick(menu.containerId, menuSlot, 1, ClickType.THROW, mc.player);
+        } else {
+            for (int i = 0; i < count; i++) {
+                mc.gameMode.handleInventoryMouseClick(menu.containerId, menuSlot, 0, ClickType.THROW, mc.player);
+            }
+        }
+        ItemStack afterStack = inv.getItem(targetSlot);
+        int afterCount = afterStack.isEmpty() ? 0 : afterStack.getCount();
+        int dropped = Math.max(0, beforeCount - afterCount);
+        if (dropped <= 0) {
+            Map<String, Object> extra = new LinkedHashMap<>();
+            extra.put("slot", Integer.valueOf(targetSlot));
+            extra.put("menuSlot", Integer.valueOf(menuSlot));
+            extra.put("menuSource", menuSource);
+            extra.put("containerId", Integer.valueOf(menu.containerId));
+            extra.put("beforeCount", Integer.valueOf(beforeCount));
+            extra.put("afterCount", Integer.valueOf(afterCount));
+            extra.put("id", itemId);
+            return GuiResult.fail(GuiResult.DROP_ITEM_NOT_APPLIED,
+                    "已通过 " + menuSource + " menuSlot=" + menuSlot + " 丢弃但本地计数未减少（beforeCount="
+                            + beforeCount + ", afterCount=" + afterCount + "）", extra);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("slot", Integer.valueOf(targetSlot));
+        data.put("menuSlot", Integer.valueOf(menuSlot));
+        data.put("menuSource", menuSource);
+        data.put("containerId", Integer.valueOf(menu.containerId));
+        data.put("count", Integer.valueOf(dropped));
+        data.put("dropped", Integer.valueOf(dropped));
+        data.put("before", Integer.valueOf(beforeCount));
+        data.put("beforeCount", Integer.valueOf(beforeCount));
+        data.put("after", Integer.valueOf(afterCount));
+        data.put("remaining", Integer.valueOf(afterCount));
+        data.put("empty", Boolean.valueOf(afterCount == 0));
+        data.put("id", itemId);
+        data.put("idKind", "registryName");
+        return GuiResult.ok(data);
+    }
+
+    @Override
+    public boolean walkCapable() { return true; }
+
+    private void syncWalkHeldReleased(String key) {
+        switch (key) {
+            case "forward": walkHeldForward = false; break;
+            case "back":    walkHeldBack = false; break;
+            case "left":    walkHeldLeft = false; break;
+            case "right":   walkHeldRight = false; break;
+            case "jump":    walkHeldJump = false; break;
+            default: break;
+        }
+    }
+
+    private static void setWalkKey(KeyMapping k, boolean heldBefore, boolean want) {
+        if (k == null) return;
+        if (want) {
+            k.setDown(true);
+        } else if (heldBefore) {
+            k.setDown(false);
+        }
+    }
+
+    @Override
+    public boolean walkDrive(float forward, float strafe, boolean jump, float targetYaw) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null || mc.options == null || mc.screen != null) {
+            walkStop();
+            return false;
+        }
+        if (!Float.isNaN(targetYaw)) {
+            mc.player.setYRot(targetYaw);
+            mc.player.setYHeadRot(targetYaw);
+        }
+        boolean wantForward = forward > 0.1F;
+        boolean wantBack = forward < -0.1F;
+        boolean wantLeft = strafe > 0.1F;
+        boolean wantRight = strafe < -0.1F;
+        setWalkKey(mc.options.keyUp, walkHeldForward, wantForward);
+        setWalkKey(mc.options.keyDown, walkHeldBack, wantBack);
+        setWalkKey(mc.options.keyLeft, walkHeldLeft, wantLeft);
+        setWalkKey(mc.options.keyRight, walkHeldRight, wantRight);
+        setWalkKey(mc.options.keyJump, walkHeldJump, jump);
+        walkHeldForward = wantForward;
+        walkHeldBack = wantBack;
+        walkHeldLeft = wantLeft;
+        walkHeldRight = wantRight;
+        walkHeldJump = jump;
+        return true;
+    }
+
+    @Override
+    public void walkStop() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null && mc.options != null) {
+            if (walkHeldForward && mc.options.keyUp != null) mc.options.keyUp.setDown(false);
+            if (walkHeldBack && mc.options.keyDown != null) mc.options.keyDown.setDown(false);
+            if (walkHeldLeft && mc.options.keyLeft != null) mc.options.keyLeft.setDown(false);
+            if (walkHeldRight && mc.options.keyRight != null) mc.options.keyRight.setDown(false);
+            if (walkHeldJump && mc.options.keyJump != null) mc.options.keyJump.setDown(false);
+        }
+        walkHeldForward = false;
+        walkHeldBack = false;
+        walkHeldLeft = false;
+        walkHeldRight = false;
+        walkHeldJump = false;
+    }
+
+    @Override
+    public Boolean playerOnGround() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null) return null;
+        return Boolean.valueOf(mc.player.onGround());
     }
 }

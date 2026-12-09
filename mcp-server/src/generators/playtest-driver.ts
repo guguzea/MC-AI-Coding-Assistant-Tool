@@ -16,7 +16,7 @@
  *     （见 mcp-server/scripts/assert-playtest-intent-gate.mjs）；不设该变量时一切按"未验证档"处理，不静默通过。
  */
 import { eraUpperBoundError, exactMcVersion, toPascalCase, type GeneratorResult } from "./common.js";
-import { isBridgeTarget, generateBridgeMod } from "./playtest-bridge-mod.js";
+import { isBridgeTarget, hasBridgeTemplate, generateBridgeMod } from "./playtest-bridge-mod.js";
 import { PLAYTEST_MOD_CORE_SOURCES, PLAYTEST_MOD_CORE_CLASSES } from "./playtest-mod-core.js";
 import { PLAYTEST_MOD_ADAPTERS } from "./playtest-mod-adapters.js";
 
@@ -300,7 +300,7 @@ export function rewriteForFabric1211(java: string): string {
  * 基线模板用了两个 **Java 11** 才有的 `java.nio.file` 方法，而 `-source 8` **拦不住**它们
  * （用 JDK 17 编译能过、运行到 Java 8 上才 `NoSuchMethodError`）⇒ 见 `applyJava8LibSwaps`。
  */
-export const JAVA8_RUNTIME_VERSIONS: readonly string[] = ["1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.16.5"];
+export const JAVA8_RUNTIME_VERSIONS: readonly string[] = ["1.12.2", "1.13", "1.13.2", "1.14.4", "1.15.2", "1.16.5"];
 
 /**
  * Java 8 运行期库面收敛（2026-10-03，`fabric 1.14.4` 补档时发现并**回溯修 1.16.5 及 forge 四档**）：
@@ -742,6 +742,8 @@ export function rewriteForNeoForge26xx(java: string, version: string): string {
   //   1.18/1.19（gui.screen 单数包、无该类的同名路径）会编译失败 ⇒ 改为「模板留空实现，本档整段替换」。
   //   替换锚点是那行**版本无关**的 log；本段是**改写之后**注入 ⇒ 全部写 Mojang 名。
   //   ⚠ 本段注释不许出现反引号（会终止模板字面量 ⇒ TS1005）。
+  const getScr = m26(version) >= 2 ? "client.gui.screen()" : "client.screen";
+  const setScr = (x: string) => (m26(version) >= 2 ? `client.gui.setScreen(${x})` : `client.setScreen(${x})`);
   s = s.replaceAll(
     'log("[QA] clickchat: 本档无实现（仅 26.x）");',
     `{
@@ -749,11 +751,11 @@ export function rewriteForNeoForge26xx(java: string, version: string): string {
             // Step 1: close any currently open screen. The probe opens an inventory on
             // PlayerJoinEvent, so at that moment this is a ContainerScreen and clicks would
             // land on the container, never on a chat line.
-            if (client.gui.screen() != null) { client.gui.screen().onClose(); }
+            if (${getScr} != null) { ${getScr}.onClose(); }
             // Step 2: open ChatScreen, which is what a human gets by pressing T
             // (measured: setScreen takes effect, log shows screen=ChatScreen).
-            client.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false));
-            String _sc = (client.gui.screen() == null ? "null" : client.gui.screen().getClass().getSimpleName());
+            ${setScr('new net.minecraft.client.gui.screens.ChatScreen("", false)')};
+            String _sc = (${getScr} == null ? "null" : ${getScr}.getClass().getSimpleName());
             int _h = client.getWindow().getGuiScaledHeight();
             int _hits = 0;
             // Scan 60 points starting at h-46: the bottom h-8 row is a full-width EditBox and
@@ -778,7 +780,7 @@ export function rewriteForNeoForge26xx(java: string, version: string): string {
                 int _x = 8 + (_i % 7) * 32;
                 int _y = _ys[(_i / 7) % 4];
                 boolean _hit = false;
-                if (client.gui.screen() != null) {
+                if (${getScr} != null) {
                     // Three steps, none optional (2026-10-18):
                     //   1) onMove sets MouseHandler.xpos/ypos without moving the OS cursor.
                     //      PER-VERSION: 26.1 / 26.1.1 / 26.1.2 / 26.2 declare it PRIVATE as
@@ -793,14 +795,14 @@ export function rewriteForNeoForge26xx(java: string, version: string): string {
                     // Emit the call only where it exists: 26.1-26.2 declare it private (would not compile),
                     // so a runtime guard is NOT enough -- javac still type-checks the body.
                     ${m26(version) >= 3 ? "client.mouseHandler.onMove(client.getWindow().handle(), _x * _gs, _y * _gs, 0.0, 0.0);" : "// onMove unavailable in this 26.x version; Screen.mouseMoved below is the effective path."}
-                    client.gui.screen().mouseMoved(_x, _y);
-                    _hit = client.gui.screen().mouseClicked(
+                    ${getScr}.mouseMoved(_x, _y);
+                    _hit = ${getScr}.mouseClicked(
                         new net.minecraft.client.input.MouseButtonEvent(_x, _y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
                 }
                 if (_hit) { _hits++; log("[QA] clickchat hit at " + _x + "," + _y); }
             }
             log("[QA] clickchat: screen=" + _sc + " clicks=60 hits=" + _hits + " (judge via server v-chat-click-executed)");
-            if (client.gui.screen() != null) { client.gui.screen().onClose(); }
+            if (${getScr} != null) { ${getScr}.onClose(); }
         } catch (Throwable _t) {
             log("[QA] clickchat threw: " + _t);
         }
@@ -845,7 +847,7 @@ export function rewriteForNeoForge26xx(java: string, version: string): string {
        log("[QA] use diag: hit=" + _hit + " ret=" + _ret
          + " loc=" + (_hr == null ? "-" : String.valueOf(_hr.getLocation()))
          + " winActive=" + client.isWindowActive()
-         + " screen=" + (client.gui.screen() == null ? "null" : client.gui.screen().getClass().getSimpleName())
+         + " screen=" + (${getScr} == null ? "null" : ${getScr}.getClass().getSimpleName())
          + " bpos=" + _bpos + " inBorder=" + _bin + " border=" + _bsize); }`,
   );
   return s;
@@ -1040,8 +1042,8 @@ const FORGE_KEYS: Record<string, string> = {
  * 全部 7 档的 javac 编译验证（本机 `.gradle/caches` 的 mapped jar 做 classpath）**逐档 COMPILE_OK**。
  */
 export const FORGE_LEGACY_VERSIONS: readonly string[] = ["1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.4"];
-/** 其中 `createFreshLevel` 造世界面**未取证**（LevelSettings/WorldDimensions 构造面不同）⇒ 保留 fail-closed 桩。 */
-export const FORGE_NO_NEWWORLD_VERSIONS: readonly string[] = ["1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2"];
+/** 旧 Forge/MCP 档（无 WorldOpenFlows.createFreshLevel，改由 applyCreateWorldAfterRewrite 按该档 API 注入 createLevel / selectLevel / launchIntegratedServer）。 */
+export const FORGE_NO_NEWWORLD_VERSIONS: readonly string[] = ["1.12.2", "1.13", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2"];
 /** 旧 mojmap 族（1.14.4–1.16.5）：命名层同源，自动进世界与 `onGround` 形态逐档不同。 */
 export const FORGE_OLD_MOJMAP_VERSIONS: readonly string[] = ["1.14.4", "1.15.2", "1.16.5"];
 
@@ -1114,7 +1116,7 @@ export function applyForgeOldMojmapLegacy(s: string, version: string): string {
   if (version === "1.14.4") {
     // ⑤ 1.14.4 的字段名与 1.15.2/1.16.5 不同（1.15 才改 level/screen/options/gameDirectory）
     t = t.replaceAll("client.level", "client.world").replaceAll("client.screen", "client.currentScreen");
-    t = t.replaceAll("client.options.", "client.gameSettings.");
+    t = t.replaceAll(/client\.options(?![\w$])/g, "client.gameSettings");
     t = t.replaceAll("client.gameDirectory", "client.gameDir");
     t = t.replaceAll("client.getWindow()", "client.mainWindow");
     t = t.replaceAll("client.getMainRenderTarget()", "client.getFramebuffer()");
@@ -1185,7 +1187,7 @@ export function applyForgeMCP132(s: string): string {
   t = t.replaceAll(/\bScreen\b/g, "GuiScreen");
   // 字段名（MCP：world / currentScreen / gameSettings / gameDir / mainWindow）
   t = t.replaceAll("client.level", "client.world").replaceAll("client.screen", "client.currentScreen");
-  t = t.replaceAll("client.options.", "client.gameSettings.");
+  t = t.replaceAll(/client\.options(?![\w$])/g, "client.gameSettings");
   t = t.replaceAll("client.gameDirectory", "client.gameDir");
   t = t.replaceAll("client.getWindow()", "client.mainWindow");
   t = t.replaceAll("client.getMainRenderTarget()", "client.getFramebuffer()");
@@ -1425,6 +1427,66 @@ export function applyLiteLoader1122(s: string): string {
   return t;
 }
 
+/**
+ * **Rift 1.13（原生档，MCP `snapshot_20180921-1.13`，Java 8）** 改写表。
+ * 逐条以本机实盘构件 `minecraftBin-1.13.jar` + `rift-1.0.4-106.jar` javap + JDK 8 javac 编译实证：
+ *   - 入口：`implements org.dimdev.rift.listener.client.ClientTickable`，**public 无参构造**，`public void clientTick()`；
+ *   - 注册表：**无 `ForgeRegistries`** ⇒ 原版 `Block.REGISTRY.getKey` / `Item.REGISTRY.getKey` / `EntityType.REGISTRY.getKey`；
+ *   - 截图：`ScreenShotHelper.saveScreenshot(File,int,int,Framebuffer)`（4 参，无 Consumer 重载）；
+ *   - 按键：`KeyBinding.setKeyBindState(b.getDefault(), boolean)`（原版无 Forge `getKey()`）；
+ *   - **无客户端聊天事件**：Rift 1.0.4-106 无聊天接收 listener ⇒ `lastGameMessage` 保持空、`goto parsed` 靠 `logs/latest.log` 兜底；
+ *   - `rift 1.13.2` 因运行期 `ClientTickable` 未分发**保持不在 `PLAYTEST_VERIFIED_TIER` 内**，不混用。
+ */
+export function rewriteForRift113(java: string): string {
+  let t = applyForgeMCP132(applyJava8LibSwaps(rewriteForForge(java, "1.13.2")));
+  // ① 替换 Forge 事件栈为 Rift ClientTickable
+  t = t.replaceAll(
+    "import net.minecraftforge.registries.ForgeRegistries;\n",
+    "import org.dimdev.rift.listener.client.ClientTickable;\n",
+  );
+  t = t.replaceAll("import net.minecraftforge.client.event.ClientChatReceivedEvent;\n", "");
+  t = t.replaceAll("import net.minecraftforge.common.MinecraftForge;\n", "");
+  t = t.replaceAll("import net.minecraftforge.fml.common.gameevent.TickEvent;\n", "");
+  t = t.replaceAll("import net.minecraftforge.eventbus.api.SubscribeEvent;\n", "");
+  t = t.replace(
+    FORGE_CLASS_BODY_INSERT,
+    `public final class PlaytestQaDriver implements ClientTickable {
+
+    @Override
+    public void clientTick() {
+        if (!registered) {
+            register();
+        }
+        if (USE_INTERPRETER) {
+            onInterpTick(Minecraft.getInstance());
+        } else {
+            onEndTick(Minecraft.getInstance());
+        }
+    }
+`,
+  );
+  t = t.replace("    private PlaytestQaDriver() {\n    }", "    public PlaytestQaDriver() {\n    }");
+  t = t.replace(
+    "            INSTANCE = new PlaytestQaDriver();\n            MinecraftForge.EVENT_BUS.register(INSTANCE);",
+    "            // Rift 1.13：由 riftmod.json 的 listeners 实例化并每帧调 clientTick()",
+  );
+  t = t.replace(
+    "        INSTANCE = new PlaytestQaDriver();\n        MinecraftForge.EVENT_BUS.register(INSTANCE);",
+    "        // Rift 1.13：同上（clientTick 按 USE_INTERPRETER 分发）",
+  );
+  // ② 原版 1.13 注册表
+  t = t.replaceAll("ForgeRegistries.BLOCKS.getKey(", "net.minecraft.block.Block.REGISTRY.getKey(");
+  t = t.replaceAll("ForgeRegistries.ITEMS.getKey(", "net.minecraft.item.Item.REGISTRY.getKey(");
+  t = t.replaceAll("ForgeRegistries.ENTITIES.getKey(", "net.minecraft.entity.EntityType.REGISTRY.getKey(");
+  // ③ 原版 1.13 4 参截图
+  t = t.replace(
+    /ScreenShotHelper\.saveScreenshot\(client\.gameDir, client\.mainWindow\.getWidth\(\), client\.mainWindow\.getHeight\(\), client\.getFramebuffer\(\), t -> \{\s*\}\);/g,
+    "ScreenShotHelper.saveScreenshot(client.gameDir, client.mainWindow.getWidth(), client.mainWindow.getHeight(), client.getFramebuffer());",
+  );
+  // ④ 原版 1.13 按键取值（无 Forge getKey()）
+  t = t.replaceAll(/client\.gameSettings\.(keyBind\w+)\.getKey\(\)/g, "client.gameSettings.$1.getDefault()");
+  return t;
+}
 
 /**
  * forge 档改写表：把 fabric（yarn 名 + fabric-api 事件）模板**机械改写**为 forge（mojmap/parchment 名 + Forge 事件总线）。
@@ -1525,9 +1587,9 @@ export function rewriteForForge(java: string, version = "1.20.1"): string {
   s = s.replaceAll("net.minecraft.entity.Entity", "net.minecraft.world.entity.Entity");
   s = s.replaceAll("net.minecraft.client.gui.screen.Screen", "net.minecraft.client.gui.screens.Screen");
   s = s.replaceAll("net.minecraft.client.gui.screen.ingame.InventoryScreen", "net.minecraft.client.gui.screens.inventory.InventoryScreen");
-  // newworld：把 fabric 档的 fail-closed 占位换成 forge 的 createFreshLevel 实现（签名逐条 javap 实测 2026-09-29）。
-  // ⚠ 搜索串必须与 `javaSource` 模板里 `createWorldPlatform` 的实际文案**逐字**一致；1.16.5–1.18.2 的
-  //   createFreshLevel 面未取证（LevelSettings/WorldDimensions 构造面不同）⇒ 保留 fail-closed 桩。
+  // newworld：把 fabric 档占位换成 forge 1.19.4+ 的 createFreshLevel 实现（签名逐条 javap 实测 2026-09-29）；
+  //   1.12.2–1.18.2（FORGE_NO_NEWWORLD_VERSIONS）无 createFreshLevel，随后由 applyCreateWorldAfterRewrite
+  //   注入各档实测 createLevel / selectLevel / launchIntegratedServer 实现。
   if (!FORGE_NO_NEWWORLD_VERSIONS.includes(version)) {
     s = s.replaceAll(
       '        finish(false, "newworld：本档（fabric 基表，≤1.21.x）未取证造世界 API（createAndStart / LevelInfo / GeneratorOptions 构造面）——请先在客户端建一次世界再复用（用 --quickPlaySingleplayer / enterWorld），或先取证后补本钩子");',
@@ -1785,6 +1847,20 @@ export function rewriteForNeoForge(java: string, version = "1.20.4"): string {
     s = s.replace(
       "import net.minecraft.client.Minecraft;",
       "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.input.MouseButtonEvent;\nimport net.minecraft.client.input.MouseButtonInfo;",
+    );
+  }
+  // NeoForge 1.21.3+: GameRules(FeatureFlags.VANILLA_SET)（1.21.11 移包 net.minecraft.world.level.gamerules.GameRules）
+  // 且 createFreshLevel 第 4 参为 Function<HolderLookup$Provider, WorldDimensions> ⇒ WorldPresets::createNormalWorldDimensions
+  if (["1.21.3", "1.21.5", "1.21.8", "1.21.10", "1.21.11"].includes(version)) {
+    const grClass =
+      version === "1.21.11" ? "net.minecraft.world.level.gamerules.GameRules" : "net.minecraft.world.level.GameRules";
+    s = s.replaceAll(
+      "new net.minecraft.world.level.GameRules()",
+      `new ${grClass}(net.minecraft.world.flag.FeatureFlags.VANILLA_SET)`,
+    );
+    s = s.replaceAll(
+      /ra -> new net\.minecraft\.world\.level\.levelgen\.WorldDimensions\(\s*ra\.registryOrThrow\(net\.minecraft\.core\.registries\.Registries\.LEVEL_STEM\)\)/g,
+      "net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions",
     );
   }
   return s;
@@ -2132,7 +2208,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "javap 实测（本机缓存 `1.18.2-40.1.80_mapped_parchment_2022.08.21-1.18.2`）：① 无 `WorldOpenFlows` ⇒ `Minecraft.loadLevel(String)` ✓；" +
       "② 无 `ClientPacketListener.sendCommand` ⇒ `LocalPlayer.chat(String)` ✓；③ 注册表 = `net.minecraft.core.Registry` 静态字段（`BLOCK/ITEM/ENTITY_TYPE`，DefaultedRegistry，`getKey(T)`）✓；" +
       "④ `Entity.isOnGround()`（无 `onGround()`）✓；⑤ `Screenshot.grab(File,RenderTarget,Consumer<Component>)` ✓；`Minecraft.gameDirectory`/`getMainRenderTarget()` ✓。" +
-      "**`newworld` 未取证**（LevelSettings/WorldDimensions 构造面不同）⇒ fail-closed。",
+      "`newworld` 已实装（`createLevel(..., WorldGenSettings.makeDefault(ra))`）✓；`cmdReceipt` 已实装（`Commands#performCommand`）✓。",
     asOf: "2026-10-03",
   },
   {
@@ -2141,7 +2217,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
     mappings:
       "forge-1.17.1-37.1.1（mapped official；方法/字段名 = official）。改写表 = rewriteForForgeLegacy。与 1.18.2 **逐条同形**（javap 两档互证）：" +
       "`Minecraft.loadLevel(String)` ✓、`LocalPlayer.chat(String)` ✓、`net.minecraft.core.Registry` 静态字段 ✓、`Entity.isOnGround()` ✓、" +
-      "`Screenshot.grab(File,RenderTarget,Consumer<Component>)` ✓。**`newworld` 未取证**⇒ fail-closed。",
+      "`Screenshot.grab(File,RenderTarget,Consumer<Component>)` ✓。`newworld` 已实装（`createLevel` + `RegistryAccess.builtin()`）✓；`cmdReceipt` 已实装（`Commands#performCommand`）✓。",
     asOf: "2026-10-03",
   },
   {
@@ -2155,7 +2231,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "⑥ `Minecraft.options`（类型 `net.minecraft.client.GameSettings`）+ `net.minecraft.client.settings.KeyBinding.setDown(boolean)`，键名仍 `keyUp/…`；" +
       "⑦ `Minecraft.loadLevel(String)`/`gameDirectory`/`getMainRenderTarget()`（返回 `shader.Framebuffer`）✓；" +
       "⑧ `Entity.yRot·xRot` **公开字段**（无 setYRot/getYRot()）+ `isOnGround()`；`PlayerEntity.inventory`/`abilities` **公开字段**（`inventory.getItem(int)`）✓。" +
-      "**`newworld` 未取证**⇒ fail-closed。",
+      "`newworld` 已实装（`createLevel` + `DimensionGeneratorSettings.makeDefault`）✓；`cmdReceipt` 已实装（`Commands#performCommand` + `ICommandSource`）✓。",
     asOf: "2026-10-03",
   },
   {
@@ -2170,7 +2246,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "`Minecraft.level/screen/player/options/getWindow()/getMainRenderTarget()/gameDirectory` ✓、`ClientPlayerEntity.chat(String)/onUpdateAbilities()` ✓、" +
       "`ClientWorld.entitiesForRendering()` ✓、`GameSettings.keyUp…` + `KeyBinding.setDown(boolean)` ✓、`Entity.yRot·xRot` 公开字段 ✓、" +
       "`PlayerEntity.inventory`(`getItem(int)`)/`abilities` 公开字段（`PlayerAbilities.flying`）✓、`Screen.onClose()` ✓、" +
-      "**BlockPos 是新面**：`below()/above()/immutable()/offset(int,int,int)`，`MainWindow.getGuiScaledWidth/Height()` ✓。**`newworld` 未取证**⇒ fail-closed。",
+      "**BlockPos 是新面**：`below()/above()/immutable()/offset(int,int,int)`，`MainWindow.getGuiScaledWidth/Height()` ✓。`newworld` 已实装（`selectLevel(..., WorldSettings.enableSinglePlayerCommands())`）✓；`cmdReceipt` 已实装（`Commands#performCommand`）✓。",
     asOf: "2026-10-03",
   },
   {
@@ -2187,7 +2263,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "`util.registry.Registry`+`getKey`、**`util.ScreenShotHelper.saveScreenshot(File,int,int,Framebuffer,Consumer)`（不是 grab）**、" +
       "**`EntityPlayerSP.sendChatMessage(String)`（不是 chat）**、`Screen.onClose()`/`mouseClicked(double,double,int)` 均在。" +
       "**BlockPos 是旧面**：`up()/down()/toImmutable()/add(int,int,int)`（1.15.2 才改 below/immutable/offset）；`MainWindow.getScaledWidth/Height()`（无 getGuiScaled*）。" +
-      "**`newworld` 未取证**⇒ fail-closed。",
+      "`newworld` 已实装：`launchIntegratedServer(name,name,WorldSettings.enableCommands())` ✓；`cmdReceipt` 已实装（`Commands#handleCommand`）✓。",
     asOf: "2026-10-03",
   },
   {
@@ -2201,7 +2277,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "`com.mumfrey.liteloader.Tickable#onTick(Minecraft, float, boolean, boolean)`（由工程自己的 LiteMod 实现并转发）与 `com.mumfrey.liteloader.LiteMod#{getName(), getVersion(), init(File), upgradeSettings(String, File, File)}`（scaffold `hybrid` 的既有写法）。" +
       "**产物对 LiteLoader 零类型依赖**（不 import `com.mumfrey.*`）⇒ **编译验证 = JDK 8 `javac` 对上面那只真构件、两种模式各 COMPILE_OK**（与 `forge 1.12.2` 共用同一 classpath）。" +
       "**前置 = hybrid 工程**（`apply plugin: 'net.minecraftforge.gradle.liteloader'`，见 `liteloader/1.12.2/scaffold/hybrid`）：**纯 litemod（`scaffold/pure`）不在本链** —— 无 Gradle（无 `gradlew runClient` 载体）、无 Forge（产物里的 `MinecraftForge`/`ClientChatReceivedEvent` 编译不过）。" +
-      "聊天回包**继续走 Forge** `ClientChatReceivedEvent`（hybrid 有该事件 ⇒ `EVENT_BUS.register` 保留）。`newworld` 与 forge 1.12.2 一样 **fail-closed**。" +
+      "聊天回包**继续走 Forge** `ClientChatReceivedEvent`（hybrid 有该事件 ⇒ `EVENT_BUS.register` 保留）。`newworld`（`launchIntegratedServer`）与 `cmdReceipt`（`ICommandSender`/`executeCommand`）均与 forge 1.12.2 同实装。" +
       "**真机跑通**（主对话实跑：`exit-code=0` + 16/16 步 + 截图，`scan blocks hits=760`；期间定案并修掉该实例 `options.txt` 的 `fov:70.0` 单位缺陷，见 `mcp-server/CHANGELOG.md` 第六十六批）——逐档读数与证据位置见仓库根 `README.md` 的 LiteLoader 1.12.2 行；**证据文件留主对话授权根、本仓不复制**。",
     asOf: "2026-10-04",
   },
@@ -2223,7 +2299,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "⑧ **`EntityPlayer.capabilities`**（`PlayerCapabilities.isFlying`，1.13 才改叫 `abilities`）、`KeyBinding.getKeyCode()`（1.13.2 已叫 `getKey()`）、`GuiScreen.mouseClicked(int,int,int)`（1.13.2 起是 `(double,double,int)`）。" +
       "**与 1.13.2 相同、无需再改的面**：`net.minecraft.block.state.IBlockState`（`World.getBlockState()` 返接口）、`net.minecraft.item.ItemStack`、`net.minecraft.util.math.BlockPos`（旧面 `add(int,int,int)/up()/down()/toImmutable()`）、`net.minecraft.client.gui.inventory.GuiInventory(EntityPlayer)`、`net.minecraft.client.entity.EntityPlayerSP`（`sendChatMessage(String)`/`sendPlayerAbilities()`）、" +
       "`World.loadedEntityList`（**无 getAllEntities()**）、`Entity.rotationYaw/rotationPitch/onGround` 公开字段 + 位置字段 `posX/posY/posZ`（**无 getX/getY/getZ**）、`getPosition()`、`InventoryPlayer.getStackInSlot(int)`、`Minecraft.getFramebuffer()/displayGuiScreen(GuiScreen)/launchIntegratedServer(String,String,WorldSettings)`、`WorldSettings(long,GameType,boolean,boolean,WorldType)`（**5 参**，`WorldType.DEFAULT`）。" +
-      "**`newworld` 未取证**⇒ fail-closed（`FORGE_NO_NEWWORLD_VERSIONS`）。" +
+      "`newworld` 已实装（`launchIntegratedServer(..., WorldSettings.enableCommands())`）✓；`cmdReceipt` 已实装（`ICommandSender` + `executeCommand`）✓。" +
       "**编译验证 = JDK 8 `javac` 对上面这只真构件 COMPILE_OK**；" +
       "**真机跑通**（主对话实跑：`exit-code=0` + 14/14 步 + 截图，`land y=64`、`scan blocks hits=743`）——逐档读数与证据位置见仓库根 `README.md` 的 Forge 1.12.2 行（同一行右列另记了该档的**桥路线**整轮）；**证据文件留主对话授权根、本仓不复制**。",
     asOf: "2026-10-04",
@@ -2243,8 +2319,20 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "`Entity.rotationYaw/rotationPitch/onGround` 公开字段 + `getPosition()` + **位置字段 `posX/posY/posZ`（无 getX/getY/getZ）**；`GameSettings.keyBindForward…` + 静态 `KeyBinding.setKeyBindState(Input,boolean)`；" +
       "`GuiScreen.onGuiClosed()`（**不叫 onClose**）/`mouseClicked(double,double,int)`；**`util.ScreenShotHelper.saveScreenshot(File,int,int,Framebuffer,Consumer)`（不是 grab）**；" +
       "**BlockPos 旧面**：`add(int,int,int)/up()/down()/toImmutable()`；`MainWindow.getScaledWidth/Height()`；`WorldClient` 取实体用公开字段 `loadedEntityList`（**无 getAllEntities()**）。" +
-      "**`newworld` 未取证**⇒ fail-closed。",
+      "`newworld` 已实装（`launchIntegratedServer`）✓；`cmdReceipt` 已实装（`Commands#handleCommand`）✓。",
     asOf: "2026-10-03",
+  },
+  {
+    platform: "rift",
+    version: "1.13",
+    mappings:
+      "rift-1.0.4-106 + `minecraftBin-1.13.jar`（**MCP `snapshot_20180921-1.13`**，Java 8，本机实盘构件 javap + JDK 8 `javac` 实证）。" +
+      "改写表 = **`rewriteForRift113`**（`rewriteForForge` + `applyJava8LibSwaps` + `applyForgeMCP132`，再换为 Rift 入口 `implements org.dimdev.rift.listener.client.ClientTickable` + public 无参构造 + `clientTick()`、" +
+      "`net.minecraft.{block.Block,item.Item,entity.EntityType}.REGISTRY.getKey`、4 参 `ScreenShotHelper.saveScreenshot(File,int,int,Framebuffer)`、`KeyBinding.getDefault()`、`Entity#getType()`）；" +
+      "**无客户端聊天接收事件**（Rift 无 listener ⇒ `lastGameMessage` 保持空、`goto parsed` 靠 `logs/latest.log` `[CHAT]` 兜底）；" +
+      "`newworld`（`launchIntegratedServer(..., WorldSettings.enableCommands())`）✓、`cmdReceipt`（`Commands#handleCommand` + `CommandSource#withResultConsumer`）✓。" +
+      "⚠ **`rift 1.13.2` 因运行期 `ClientTickable` 未分发保持不在本表**，不借用 1.13。",
+    asOf: "2026-12-09",
   },
   {
     platform: "neoforge",
@@ -2289,7 +2377,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
  *
  * ⚠ 与 `PLAYTEST_VERIFIED_TIER` **不是同一件事**，别混：
  *   - `PLAYTEST_VERIFIED_TIER` 管的是**本文件产出的单文件解释器**（`temporary_client_tick_driver` / `in_jvm_player_agent`）；
- *   - **本表**管的是**另一个产物**：`playtest/core/*.java`（版本无关 core，18 类）+ `playtest/mod/<适配层>`，
+ *   - **本表**管的是**另一个产物**：`playtest/core/com/bandd/playtest/core/*.java`（版本无关 core，21 类；即 `PLAYTEST_MOD_CORE_CLASSES.length`）+ `playtest/mod/<适配层>`，
  *     走 `GameBridge` 适配层架构。**两者并存，互不替代。**
  *
  * 因此**不要**把本表的档塞进上面那张表 —— 那会让生成器对它们声明「解释器已验」，而实际验的是 mod 形态。
@@ -2337,25 +2425,22 @@ export const PLAYTEST_MOD_VERIFIED_TIER: ReadonlyArray<{
 ];
 
 /**
- * **「生成器文本已与磁盘对齐」表**（2026-11-11 立，T27）。
+ * **「生成器文本已与仓内单一真值源对齐」表**（2026-11-11 立，T27；单源化迁移见 `mcp-server/playtest-mod/README.md`）。
  *
  * 语义**只有一个**，请逐字读：
  *   > 该 (platform, version) 的适配层源码字面量（PLAYTEST_MOD_ADAPTERS 里那一份）
- *   > 已与磁盘真值 F:\B AND D MOD\mod\** 逐字符相等（diff = -0/+0）。
+ *   > 已与仓内单一真值源 `mcp-server/playtest-mod/adapters/**` 逐字符相等（由 `assert-playtest-mod-sync.mjs` 守卫，diff = -0/+0）。
  *
- * ⇒ 发射这一档**只是把磁盘上已有的文本搬进产物**，生成器不会引入任何新的、未核实的文本。
+ * ⇒ 发射这一档**只是同步仓内已有的可读单源文本**，生成器不会引入任何新的、未核实的文本。
  *
  * ⚠ **本表与真机验证无关**（它不回答「能不能跑」）：
  *   - 进本表**不**代表该档跑过游戏、**不**代表签名在该档运行期可用、**不**代表编译过；
  *   - 真机事实**只在** PLAYTEST_MOD_VERIFIED_TIER 里（那是另一张表，每条带 route / reading）；
  *   - ⇒ **禁止**把真机读数写进本表，也**禁止**把本表的档当「已验证」讲。
  *
- * **逐档依据**（2026-11-11 全量复核，可复跑）：对每条 entry 的每个文件，比对「表内字面量 UTF-8 字节」
- * vs「磁盘文件 UTF-8 字节（去 BOM）」= 逐字节相等；53/53 档全部相等（core 18 件同样逐字节相等）。
- * 磁盘路径规则：
- *   - 一般档：F:\B AND D MOD\mod\<platform>-<version>\src\main\java\<表内相对路径>
- *   - modloader 1.2.5 / 1.5.2：modloader-<version>-lb\src\<表内相对路径>（默认包 / obf 路线）
- *   - modloader 1.6.2：modloader-1.6.2\src\<表内相对路径>
+ * **逐档依据**：由 `mcp-server/scripts/sync-playtest-mod.mjs` 与 `assert-playtest-mod-sync.mjs` 对每条 entry 的每个文件，
+ * 比对「`PLAYTEST_MOD_ADAPTERS` 字面量」vs「`mcp-server/playtest-mod/adapters/<platform>-<version>/` 源文件」= 逐字节相等；
+ * 53/53 档全部相等（core 21 类同样逐字节相等；原外部工作树 `F:\B AND D MOD\mod` 真机读数归档见 `F:\B AND D MOD\artifacts\`）。
  *
  * **与 PLAYTEST_MOD_VERIFIED_TIER 的关系**：真机验证过的 4 档**同时也是**文本对齐的 ⇒ 那 4 档也在本表内
  * （本表是「文本对齐」的**全集**，不看验证与否）。发射判据取两表**并集**，理由见 playtestModTier 的注释。
@@ -2432,7 +2517,7 @@ export const PLAYTEST_MOD_MARKER_ALIGNED = "【证据等级 = 仅文本对齐，
  * 发射判据 = PLAYTEST_MOD_VERIFIED_TIER（真机验证过）**或** PLAYTEST_MOD_GENERATOR_READY（仅文本对齐）。
  * **为什么取并集**：两张表回答的是**不同问题**，但各自都足以支持「发射」这个动作 ——
  *   - verified 支 = 更强的证据（真机读过数）⇒ 产物标「真机验证过」；
- *   - ready 支 = 较弱的证据（只保证文本搬运，未真机验）⇒ 产物标「仅文本对齐、未真机验」。
+ *   - ready 支 = 较弱的证据（只保证与仓内单源文本对齐，未真机验）⇒ 产物标「仅文本对齐、未真机验」。
  * 保留 verified 独立成支还有一个实际作用：**真机事实不该被磁盘变更撤销** —— 日后磁盘改了文本、
  * 该档从本表掉出时，它仍是真机验过的档，照旧发射（只是不再声称「文本对齐」）。
  *
@@ -2454,7 +2539,7 @@ export function playtestModTier(platform: string, version: string) {
  * 为什么要有这个文件：发射面在 2026-11-11 由「4 档真机验证」扩到「53 档（4 真机 + 49 仅文本对齐）」
  * ⇒ 产物里必须能**一眼看出**这一档是哪一种证据，否则「文本对齐」会冒充「真机验证」。
  * 本文件是每条 entry 的产物头，写在 core / 适配层文件**之前**（files 键序里排最前）。
- * 它**只**描述证据等级，不修改任何 Java 载荷 ⇒ 发射的 .java 仍逐字节等于 javadocSafe(磁盘文本)。
+ * 它**只**描述证据等级，不修改任何 Java 载荷 ⇒ 发射的 .java 仍逐字节等于 javadocSafe(仓内单源文本)。
  */
 function buildModEvidenceHeader(
   modTier: NonNullable<ReturnType<typeof playtestModTier>>,
@@ -2516,11 +2601,11 @@ function buildModEvidenceHeader(
   };
   return [
     ...head,
-    "本档**只**证明了「生成器文本已与磁盘真值逐字符对齐」——**没有**真机验证，**没有**编译验证。",
+    "本档**只**证明了「生成器文本已与仓内单一真值源（`mcp-server/playtest-mod/`）逐字符对齐」——**没有**真机验证，**没有**编译验证。",
     "",
     "## 这一档的证据证明了什么 / 没证明什么",
     "",
-    `- ✅ 适配层 ${adapterCount} 件 + core ${coreCount} 件的字面量 = 磁盘真值 F:\\B AND D MOD\\mod\\... ，**逐字符相等（diff -0/+0）** ⇒ 发射只是**搬运**磁盘上已有的文本。`,
+    `- ✅ 适配层 ${adapterCount} 件 + core ${coreCount} 类的字面量 = 仓内单源 \`mcp-server/playtest-mod/\`（由 \`assert-playtest-mod-sync.mjs\` 逐字节守卫）⇒ 发射只是**同步**仓内已有的文本。`,
     "- ❌ **未**真机验证（没跑过游戏、没有真机读数）",
     "- ❌ **未**编译验证（本仓不为该档跑 javac / Gradle）",
     "- ❌ **不**代表这些签名在该档运行期可用",
@@ -2805,12 +2890,13 @@ const isVerifiedTier = (platform: string, version: string) =>
  *   - 本表只管**命令回执这一条链路**（分发器 + 回执回调 + 取玩家源）。两者都满足才出真回执；
  *   **本表外的已验证档一律回 errorType="unobserved" 的结构壳（fail-closed，不假装成功）**。
  *
- * 为什么单独一张表（逐档 javap 实测，2026-11-04）：回执链路的 API 在各档**不同名/不同型** ——
- *   ① CommandManager.parseAndExecute 只在 1.21.10+ 有；1.21.8 及更早叫 executeWithPrefix；
- *   ② ServerCommandSource.withReturnValueConsumer 的参数在 **1.20.1 是 java.util.function.IntConsumer**
- *      （该档**没有** net.minecraft.command.ReturnValueConsumer 这个类）⇒ 1.20.1 拿不到 success 位 ⇒ 不出真回执；
- *   ③ ServerPlayerEntity.getCommandSource() 在 **1.20.1 / 1.21.1 不存在** ⇒ 1.21.1 改走
- *      MinecraftServer.getCommandSource().withEntity(sp)（权限面 = 控制台，note 里已写明）。
+ * 为什么单独一张表（逐档 javap 实测）：回执链路的 API 在各档**不同名/不同型** ——
+ *   ① Yarn `1.21.10+` = `parseAndExecute` + `withReturnValueConsumer`；`1.20.4–1.21.8` = `executeWithPrefix` + `withReturnValueConsumer`；
+ *      `1.19.4–1.20.1` = `executeWithPrefix` + `withConsumer(ResultConsumer)`；`1.14.4–1.18.2` = `execute` + `withConsumer(ResultConsumer)`（`1.14.4` `sendMessage`/`sendCommandFeedback`）；
+ *   ② Mojmap / MCP（非 Yarn 变体）在 `rewriteFor*` **之后**由 `applyCmdReceiptAfterRewrite` 注入，避免改写表误伤服务端命令类：
+ *      `26.x / 1.20.4+` (`performPrefixedCommand` + `CommandResultCallback`)、`1.19.4–1.20.1` (`performPrefixedCommand` + `ResultConsumer`)、
+ *      `1.17.1–1.18.2` (`performCommand`)、`1.15.2–1.16.5` (`ICommandSource` + `new CommandSource`)、`1.13–1.14.4` (`Commands#handleCommand`)、`1.12.2` (`ICommandSender#executeCommand`)；
+ *   ③ 表外未核实档仍一律走 `CMD_RECEIPT_SHELL`（`errorType="unobserved"`，fail-closed，不假装成功）。
  *
  * 取证件（**本机 loom 缓存里的 yarn-named merged jar**，不是 obf 件）：
  *   ~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged/<ver>-net.fabricmc.yarn.../minecraft-merged-<ver>-....jar
@@ -2818,28 +2904,95 @@ const isVerifiedTier = (platform: string, version: string) =>
  *
  * ⚠ **本表只增不减**：删条目 = 把该档悄悄降级成 unobserved（可以做，但必须在报告里说明）。
  */
-export type PlaytestCmdReceiptVariant = "yarn_1210" | "yarn_1213" | "yarn_1211";
+export type PlaytestCmdReceiptVariant =
+  | "yarn_1210"
+  | "yarn_1213"
+  | "yarn_1211"
+  | "yarn_1194_1201"
+  | "yarn_1171_1182"
+  | "yarn_1165"
+  | "yarn_1144"
+  | "mojmap_26xx"
+  | "mojmap_1194_1201"
+  | "mojmap_1171_1182"
+  | "mojmap_1165"
+  | "mojmap_1152"
+  | "mcp_1144"
+  | "mcp_113"
+  | "mcp_1122";
+
 export const PLAYTEST_CMD_RECEIPT_TIERS: ReadonlyArray<{
   platform: string;
   version: string;
   variant: PlaytestCmdReceiptVariant;
   asOf: string;
 }> = [
-  // parseAndExecute(ServerCommandSource,String) + ServerPlayerEntity.getCommandSource() + withReturnValueConsumer(ReturnValueConsumer)
+  // Yarn 1.21.10+ : parseAndExecute(ServerCommandSource,String) + ServerPlayerEntity.getCommandSource() + withReturnValueConsumer(ReturnValueConsumer)
   { platform: "fabric", version: "1.21.11", variant: "yarn_1210", asOf: "2026-11-04" },
   { platform: "quilt", version: "1.21.11", variant: "yarn_1210", asOf: "2026-11-04" },
   { platform: "fabric", version: "1.21.10", variant: "yarn_1210", asOf: "2026-11-04" },
   { platform: "quilt", version: "1.21.10", variant: "yarn_1210", asOf: "2026-11-04" },
-  // executeWithPrefix(ServerCommandSource,String)（该档为 void）+ ServerPlayerEntity.getCommandSource() + withReturnValueConsumer
+  // Yarn 1.20.4 / 1.21.3–1.21.8 : executeWithPrefix(ServerCommandSource,String) + ServerPlayerEntity.getCommandSource() + withReturnValueConsumer
   { platform: "fabric", version: "1.21.8", variant: "yarn_1213", asOf: "2026-11-04" },
   { platform: "quilt", version: "1.21.8", variant: "yarn_1213", asOf: "2026-11-04" },
   { platform: "fabric", version: "1.21.4", variant: "yarn_1213", asOf: "2026-11-04" },
   { platform: "quilt", version: "1.21.4", variant: "yarn_1213", asOf: "2026-11-04" },
   { platform: "fabric", version: "1.21.3", variant: "yarn_1213", asOf: "2026-11-04" },
   { platform: "quilt", version: "1.21.3", variant: "yarn_1213", asOf: "2026-11-04" },
-  // executeWithPrefix + MinecraftServer.getCommandSource().withEntity(sp)（该档无 ServerPlayerEntity.getCommandSource()）
+  { platform: "fabric", version: "1.20.4", variant: "yarn_1213", asOf: "2026-12-09" },
+  { platform: "quilt", version: "1.20.4", variant: "yarn_1213", asOf: "2026-12-09" },
+  // Yarn 1.21.1 : executeWithPrefix + MinecraftServer.getCommandSource().withEntity(sp) + withReturnValueConsumer
   { platform: "fabric", version: "1.21.1", variant: "yarn_1211", asOf: "2026-11-04" },
   { platform: "quilt", version: "1.21.1", variant: "yarn_1211", asOf: "2026-11-04" },
+  // Yarn 1.19.4 / 1.20.1 : executeWithPrefix + withConsumer(ResultConsumer) + CommandOutput#sendMessage(Text)
+  { platform: "fabric", version: "1.20.1", variant: "yarn_1194_1201", asOf: "2026-12-09" },
+  { platform: "quilt", version: "1.20.1", variant: "yarn_1194_1201", asOf: "2026-12-09" },
+  { platform: "fabric", version: "1.19.4", variant: "yarn_1194_1201", asOf: "2026-12-09" },
+  { platform: "quilt", version: "1.19.4", variant: "yarn_1194_1201", asOf: "2026-12-09" },
+  // Yarn 1.17.1 / 1.18.2 : execute + withConsumer(ResultConsumer) + CommandOutput#sendSystemMessage(Text,UUID)
+  { platform: "fabric", version: "1.18.2", variant: "yarn_1171_1182", asOf: "2026-12-09" },
+  { platform: "quilt", version: "1.18.2", variant: "yarn_1171_1182", asOf: "2026-12-09" },
+  { platform: "fabric", version: "1.17.1", variant: "yarn_1171_1182", asOf: "2026-12-09" },
+  // Yarn 1.16.5 : new ServerCommandSource(sink, ...) + withConsumer(ResultConsumer) + sendSystemMessage(Text,UUID)
+  { platform: "fabric", version: "1.16.5", variant: "yarn_1165", asOf: "2026-12-09" },
+  // Yarn 1.14.4 : new ServerCommandSource(sink, ...) + withConsumer(ResultConsumer) + sendMessage(Text)
+  { platform: "fabric", version: "1.14.4", variant: "yarn_1144", asOf: "2026-12-09" },
+  // Mojmap 26.x / 1.20.4+ (CommandResultCallback + performPrefixedCommand + sendSystemMessage)
+  { platform: "fabric", version: "26.1", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "fabric", version: "26.1.1", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "fabric", version: "26.1.2", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "fabric", version: "26.2", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "fabric", version: "26.3", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "26.1", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "26.1.1", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "26.1.2", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "26.2", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "26.3", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.11", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.10", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.8", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.5", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.3", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.1", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.20.6", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.20.4", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.20.4", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  // Mojmap 1.19.4 / 1.20.1 (ResultConsumer + performPrefixedCommand + sendSystemMessage)
+  { platform: "neoforge", version: "1.20.1", variant: "mojmap_1194_1201", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.20.1", variant: "mojmap_1194_1201", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.19.4", variant: "mojmap_1194_1201", asOf: "2026-12-09" },
+  // Mojmap 1.17.1 / 1.18.2 (ResultConsumer + performCommand + CommandSource#sendMessage(Component,UUID))
+  { platform: "forge", version: "1.18.2", variant: "mojmap_1171_1182", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.17.1", variant: "mojmap_1171_1182", asOf: "2026-12-09" },
+  // Old Mojmap 1.16.5 / 1.15.2 (Commands#performCommand + new CommandSource + ICommandSource)
+  { platform: "forge", version: "1.16.5", variant: "mojmap_1165", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.15.2", variant: "mojmap_1152", asOf: "2026-12-09" },
+  // MCP 1.14.4 / 1.13.x / 1.12.2
+  { platform: "forge", version: "1.14.4", variant: "mcp_1144", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.13.2", variant: "mcp_113", asOf: "2026-12-09" },
+  { platform: "rift", version: "1.13", variant: "mcp_113", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.12.2", variant: "mcp_1122", asOf: "2026-12-09" },
+  { platform: "liteloader", version: "1.12.2", variant: "mcp_1122", asOf: "2026-12-09" },
 ];
 
 /** 本档的命令回执变体；null = 未取证 ⇒ 出 fail-closed 结构壳（unobserved）。 */
@@ -3091,9 +3244,9 @@ const CMD_RECEIPT_SHELL = String.raw`    // >>>CMD_RECEIPT_BEGIN（本档**未�
 
 /**
  * 把 driver 模板里的命令回执块换成该档的形态：
- *   variant === null ⇒ fail-closed 结构壳（unobserved，不假装成功）；
- *   否则 = 真回执（三个变体只差两处：分发方法名、取玩家源的方式）。
- * 用法：对 **原始模板**（javaSource）先换，再做该档的改写表 —— 这样变体替换不会被改写表误伤。
+ *   - Yarn 变体（`yarn_*`）：在改写表**之前**于此处替换（锚串均为模板原生 Yarn 名）；
+ *   - 非 Yarn 变体（`mojmap_*` / `mcp_*`）或 `null`：此处先放 `CMD_RECEIPT_SHELL`（无 Yarn 专名，不被 `rewriteFor*` 误伤），
+ *     待 `rewriteFor*` 完成后由 `applyCmdReceiptAfterRewrite` 注入对应包与方法名的真回执。
  */
 function applyCmdReceipt(java: string, variant: PlaytestCmdReceiptVariant | null): string {
   const BEGIN = "    // >>>CMD_RECEIPT_BEGIN";
@@ -3104,11 +3257,11 @@ function applyCmdReceipt(java: string, variant: PlaytestCmdReceiptVariant | null
     throw new Error("applyCmdReceipt: 模板里找不到 CMD_RECEIPT 块标记（BEGIN/END）—— 生成器坏了，拒绝产出。");
   }
   let block: string;
-  if (variant === null) {
+  if (variant === null || !variant.startsWith("yarn_")) {
     block = CMD_RECEIPT_SHELL;
   } else {
     let b = CMD_RECEIPT_REAL;
-    if (variant === "yarn_1213" || variant === "yarn_1211") {
+    if (variant === "yarn_1213" || variant === "yarn_1211" || variant === "yarn_1194_1201") {
       b = b.replaceAll("cm.parseAndExecute(src, cmdText);", "cm.executeWithPrefix(src, cmdText);");
     }
     if (variant === "yarn_1211") {
@@ -3117,9 +3270,661 @@ function applyCmdReceipt(java: string, variant: PlaytestCmdReceiptVariant | null
         "server.getCommandSource().withEntity(sp).withOutput(sink)",
       );
     }
+    if (variant === "yarn_1194_1201" || variant === "yarn_1171_1182" || variant === "yarn_1165" || variant === "yarn_1144") {
+      b = b.replaceAll(
+        ".withReturnValueConsumer((success, value) -> {",
+        ".withConsumer((ctx, success, value) -> {",
+      );
+    }
+    if (variant === "yarn_1171_1182" || variant === "yarn_1165" || variant === "yarn_1144") {
+      b = b.replaceAll("cm.parseAndExecute(src, cmdText);", "cm.execute(src, cmdText);");
+      b = b.replaceAll(
+        "if (!pr.getExceptions().isEmpty()) {\n" +
+          "                cmdReceipt = new CmdReceipt(false, 0,\n" +
+          "                    String.valueOf(net.minecraft.server.command.CommandManager.getException(pr).getMessage()),\n" +
+          '                    "parse", "server_player", msgs.toString(), "命令解析失败（没进分发器）");\n' +
+          "                return;\n" +
+          "            }",
+        "String parseErr = !pr.getExceptions().isEmpty()\n" +
+          "                ? String.valueOf(pr.getExceptions().values().iterator().next().getMessage())\n" +
+          "                : (!pr.getReader().getRemaining().isEmpty()\n" +
+          '                    ? "命令未解析完：剩余 \\"" + pr.getReader().getRemaining() + "\\""\n' +
+          '                    : (pr.getContext().getCommand() == null ? "没有匹配到可执行命令" : null));\n' +
+          "            if (parseErr != null) {\n" +
+          '                cmdReceipt = new CmdReceipt(false, 0, parseErr, "parse", "server_player", msgs.toString(), "命令解析失败（没进分发器）");\n' +
+          "                return;\n" +
+          "            }",
+      );
+    }
+    if (variant === "yarn_1171_1182" || variant === "yarn_1165") {
+      b = b.replaceAll(
+        "public void sendMessage(net.minecraft.text.Text message) {",
+        "public void sendSystemMessage(net.minecraft.text.Text message, java.util.UUID sender) {",
+      );
+    }
+    if (variant === "yarn_1165" || variant === "yarn_1144") {
+      b = b.replaceAll(
+        "sp.getCommandSource().withOutput(sink)",
+        "new net.minecraft.server.command.ServerCommandSource(sink, sp.getPos(), sp.getRotationClient(), sp.getServerWorld(), 4, sp.getName().getString(), sp.getDisplayName(), server, sp)",
+      );
+    }
+    if (variant === "yarn_1144") {
+      b = b.replaceAll(
+        "                public boolean shouldReceiveFeedback() {\n                    return true;\n                }",
+        "                public boolean sendCommandFeedback() {\n                    return true;\n                }",
+      );
+    }
     block = b;
   }
   return java.slice(0, i) + block + java.slice(j + END.length);
+}
+
+/** `Mojmap / MCP` 各档在 `rewriteFor*` 之后注入真命令回执（Java 8 兼容：绝不使用 Java 9+ 库调用）。 */
+function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string {
+  const header = `    // >>>CMD_RECEIPT_BEGIN（生成期整块替换：真回执；档表 = PLAYTEST_CMD_RECEIPT_TIERS）
+    private static volatile CmdReceipt cmdReceipt;
+    private static String lastCmdJson = "";
+    private static String cmdLine = "";
+    private static int cmdAtTick;
+    private static final int CMD_WAIT_TICKS = 100;
+
+    private static final class CmdReceipt {
+        final boolean ok;
+        final int result;
+        final String err;
+        final String errType;
+        final String executedAs;
+        final String messages;
+        final String note;
+
+        CmdReceipt(boolean ok, int result, String err, String errType, String executedAs, String messages, String note) {
+            this.ok = ok;
+            this.result = result;
+            this.err = err == null ? "" : err;
+            this.errType = errType == null ? "" : errType;
+            this.executedAs = executedAs == null ? "" : executedAs;
+            this.messages = messages == null ? "" : messages;
+            this.note = note == null ? "" : note;
+        }
+
+        boolean observed() {
+            return !"unobserved".equals(errType);
+        }
+
+        String json() {
+            return "{\\"success\\":" + ok
+                + ", \\"result\\":" + result
+                + ", \\"error\\":" + (err.isEmpty() ? "null" : "\\"" + jsonEsc(err) + "\\"")
+                + ", \\"errorType\\":" + (errType.isEmpty() ? "null" : "\\"" + jsonEsc(errType) + "\\"")
+                + ", \\"executedAs\\":\\"" + jsonEsc(executedAs) + "\\""
+                + ", \\"observed\\":" + observed()
+                + ", \\"command\\":\\"" + jsonEsc(cmdLine) + "\\""
+                + ", \\"messages\\":[" + messages + "]"
+                + ", \\"note\\":\\"" + jsonEsc(note) + "\\"}";
+        }
+    }
+`;
+  const stepCommon = (playerType: string, srvType: string, srvExpr: string, nameExpr: string, queueFn: string) => `
+    private static void cmdStep(Minecraft client, ${playerType} player, String raw) {
+        if (cmdAtTick == 0) {
+            cmdLine = raw;
+            cmdAtTick = stepTicks;
+            final ${srvType} server = ${srvExpr};
+            if (server == null) {
+                sendCommand(client, raw);
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "client_chat", "",
+                    "无集成服务端（多人 / 未进世界）⇒ 命令已投递，但无回执通道：未观测");
+            } else {
+                final String cmdText = raw.startsWith("/") ? raw.substring(1) : raw;
+                final String wantName = player == null ? "" : ${nameExpr};
+                server.${queueFn}(() -> cmdRunOnServer(server, cmdText, wantName));
+            }
+        }
+        if (cmdReceipt == null) {
+            if (stepTicks - cmdAtTick > CMD_WAIT_TICKS) {
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server_player", "",
+                    "服务端 " + CMD_WAIT_TICKS + " tick 内未回报（世界未加载 / 服务端线程未在跑？）⇒ 未观测");
+            } else {
+                return;
+            }
+        }
+        CmdReceipt r = cmdReceipt;
+        cmdReceipt = null;
+        cmdAtTick = 0;
+        lastCmdJson = r.json();
+        log("[QA] cmd-receipt " + lastCmdJson);
+        writeState(client, player);
+        next();
+    }
+`;
+  if (variant === "mcp_1122") {
+    return (
+      header +
+      stepCommon(
+        "net.minecraft.client.entity.EntityPlayerSP",
+        "net.minecraft.server.integrated.IntegratedServer",
+        "client.getIntegratedServer()",
+        "player.getName()",
+        "addScheduledTask",
+      ) +
+      `
+    private static void cmdRunOnServer(final net.minecraft.server.MinecraftServer server, String cmdText, String wantName) {
+        final StringBuilder msgs = new StringBuilder();
+        try {
+            final net.minecraft.entity.player.EntityPlayerMP sp = server.getPlayerList().getPlayerByUsername(wantName);
+            if (sp == null) {
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "",
+                    "集成服务端里找不到该玩家实体（还没进世界？）⇒ 未观测");
+                return;
+            }
+            net.minecraft.command.ICommandSender sender = new net.minecraft.command.ICommandSender() {
+                public String getName() { return sp.getName(); }
+                public net.minecraft.util.text.ITextComponent getDisplayName() { return sp.getDisplayName(); }
+                public void sendMessage(net.minecraft.util.text.ITextComponent message) {
+                    if (msgs.length() > 0) msgs.append(", ");
+                    msgs.append('"').append(jsonEsc(message.getUnformattedText())).append('"');
+                }
+                public boolean canUseCommand(int permLevel, String commandName) { return sp.canUseCommand(permLevel, commandName); }
+                public net.minecraft.util.math.BlockPos getPosition() { return sp.getPosition(); }
+                public net.minecraft.util.math.Vec3d getPositionVector() { return sp.getPositionVector(); }
+                public net.minecraft.world.World getEntityWorld() { return sp.getEntityWorld(); }
+                public net.minecraft.entity.Entity getCommandSenderEntity() { return sp; }
+                public boolean sendCommandFeedback() { return true; }
+                public void setCommandStat(net.minecraft.command.CommandResultStats.Type type, int amount) { sp.setCommandStat(type, amount); }
+                public net.minecraft.server.MinecraftServer getServer() { return server; }
+            };
+            int r = server.getCommandManager().executeCommand(sender, cmdText);
+            if (r > 0) {
+                cmdReceipt = new CmdReceipt(true, r, "", "", "server_player", msgs.toString(), "");
+            } else {
+                cmdReceipt = new CmdReceipt(false, r, "executeCommand 返回 result=0（失败 / 未知命令 / 0 目标）",
+                    "runtime", "server_player", msgs.toString(), "跑了但没成功");
+            }
+        } catch (Throwable t) {
+            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(),
+                "服务端回执采集异常");
+        }
+    }
+    // <<<CMD_RECEIPT_END
+`
+    );
+  }
+  const specByVariant: Record<
+    string,
+    {
+      playerType: string;
+      srvType: string;
+      srvExpr: string;
+      queueFn: string;
+      spLookup: string;
+      spType: string;
+      cmType: string;
+      cmGetter: string;
+      srcType: string;
+      sinkType: string;
+      sinkBody: string;
+      srcBuild: string;
+      execStmt: string;
+    }
+  > = {
+    mojmap_26xx: {
+      playerType: "LocalPlayer",
+      srvType: "net.minecraft.client.server.IntegratedServer",
+      srvExpr: "client.getSingleplayerServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByName(wantName)",
+      spType: "net.minecraft.server.level.ServerPlayer",
+      cmType: "net.minecraft.commands.Commands",
+      cmGetter: "server.getCommands()",
+      srcType: "net.minecraft.commands.CommandSourceStack",
+      sinkType: "net.minecraft.commands.CommandSource",
+      sinkBody: `public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                    if (msgs.length() > 0) msgs.append(", ");
+                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
+                }
+                public boolean acceptsSuccess() { return true; }
+                public boolean acceptsFailure() { return true; }
+                public boolean shouldInformAdmins() { return false; }`,
+      srcBuild: `sp.createCommandSourceStack().withSource(sink).withCallback((success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.performPrefixedCommand(src, cmdText);`,
+    },
+    mojmap_1194_1201: {
+      playerType: "LocalPlayer",
+      srvType: "net.minecraft.client.server.IntegratedServer",
+      srvExpr: "client.getSingleplayerServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByName(wantName)",
+      spType: "net.minecraft.server.level.ServerPlayer",
+      cmType: "net.minecraft.commands.Commands",
+      cmGetter: "server.getCommands()",
+      srcType: "net.minecraft.commands.CommandSourceStack",
+      sinkType: "net.minecraft.commands.CommandSource",
+      sinkBody: `public void sendSystemMessage(net.minecraft.network.chat.Component message) {
+                    if (msgs.length() > 0) msgs.append(", ");
+                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
+                }
+                public boolean acceptsSuccess() { return true; }
+                public boolean acceptsFailure() { return true; }
+                public boolean shouldInformAdmins() { return false; }`,
+      srcBuild: `sp.createCommandSourceStack().withSource(sink).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.performPrefixedCommand(src, cmdText);`,
+    },
+    mojmap_1171_1182: {
+      playerType: "LocalPlayer",
+      srvType: "net.minecraft.client.server.IntegratedServer",
+      srvExpr: "client.getSingleplayerServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByName(wantName)",
+      spType: "net.minecraft.server.level.ServerPlayer",
+      cmType: "net.minecraft.commands.Commands",
+      cmGetter: "server.getCommands()",
+      srcType: "net.minecraft.commands.CommandSourceStack",
+      sinkType: "net.minecraft.commands.CommandSource",
+      sinkBody: `public void sendMessage(net.minecraft.network.chat.Component message, java.util.UUID sender) {
+                    if (msgs.length() > 0) msgs.append(", ");
+                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
+                }
+                public boolean acceptsSuccess() { return true; }
+                public boolean acceptsFailure() { return true; }
+                public boolean shouldInformAdmins() { return false; }`,
+      srcBuild: `sp.createCommandSourceStack().withSource(sink).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.performCommand(src, cmdText);`,
+    },
+    mojmap_1165: {
+      playerType: "net.minecraft.client.entity.player.ClientPlayerEntity",
+      srvType: "net.minecraft.server.integrated.IntegratedServer",
+      srvExpr: "client.getSingleplayerServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByName(wantName)",
+      spType: "net.minecraft.entity.player.ServerPlayerEntity",
+      cmType: "net.minecraft.command.Commands",
+      cmGetter: "server.getCommands()",
+      srcType: "net.minecraft.command.CommandSource",
+      sinkType: "net.minecraft.command.ICommandSource",
+      sinkBody: `public void sendMessage(net.minecraft.util.text.ITextComponent message, java.util.UUID sender) {
+                    if (msgs.length() > 0) msgs.append(", ");
+                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
+                }
+                public boolean acceptsSuccess() { return true; }
+                public boolean acceptsFailure() { return true; }
+                public boolean shouldInformAdmins() { return false; }`,
+      srcBuild: `new net.minecraft.command.CommandSource(sink, sp.position(), sp.getRotationVector(), sp.getLevel(), 4, sp.getGameProfile().getName(), sp.getDisplayName(), server, sp).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.performCommand(src, cmdText);`,
+    },
+    mojmap_1152: {
+      playerType: "net.minecraft.client.entity.player.ClientPlayerEntity",
+      srvType: "net.minecraft.server.integrated.IntegratedServer",
+      srvExpr: "client.getSingleplayerServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByName(wantName)",
+      spType: "net.minecraft.entity.player.ServerPlayerEntity",
+      cmType: "net.minecraft.command.Commands",
+      cmGetter: "server.getCommands()",
+      srcType: "net.minecraft.command.CommandSource",
+      sinkType: "net.minecraft.command.ICommandSource",
+      sinkBody: `public void sendMessage(net.minecraft.util.text.ITextComponent message) {
+                    if (msgs.length() > 0) msgs.append(", ");
+                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
+                }
+                public boolean acceptsSuccess() { return true; }
+                public boolean acceptsFailure() { return true; }
+                public boolean shouldInformAdmins() { return false; }`,
+      srcBuild: `new net.minecraft.command.CommandSource(sink, sp.position(), sp.getRotationVector(), sp.getLevel(), 4, sp.getGameProfile().getName(), sp.getDisplayName(), server, sp).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.performCommand(src, cmdText);`,
+    },
+    mcp_1144: {
+      playerType: "net.minecraft.client.entity.player.ClientPlayerEntity",
+      srvType: "net.minecraft.server.integrated.IntegratedServer",
+      srvExpr: "client.getIntegratedServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByUsername(wantName)",
+      spType: "net.minecraft.entity.player.ServerPlayerEntity",
+      cmType: "net.minecraft.command.Commands",
+      cmGetter: "server.getCommandManager()",
+      srcType: "net.minecraft.command.CommandSource",
+      sinkType: "net.minecraft.command.ICommandSource",
+      sinkBody: `public void sendMessage(net.minecraft.util.text.ITextComponent message) {
+                    if (msgs.length() > 0) msgs.append(", ");
+                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
+                }
+                public boolean shouldReceiveFeedback() { return true; }
+                public boolean shouldReceiveErrors() { return true; }
+                public boolean allowLogging() { return false; }`,
+      srcBuild: `new net.minecraft.command.CommandSource(sink, sp.getCommandSource().getPos(), sp.getCommandSource().getRotation(), sp.getCommandSource().getWorld(), 4, sp.getCommandSource().getName(), sp.getDisplayName(), server, sp).withResultConsumer((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.handleCommand(src, cmdText);`,
+    },
+    mcp_113: {
+      playerType: "net.minecraft.client.entity.EntityPlayerSP",
+      srvType: "net.minecraft.server.integrated.IntegratedServer",
+      srvExpr: "client.getIntegratedServer()",
+      queueFn: "addScheduledTask",
+      spLookup: "server.getPlayerList().getPlayerByUsername(wantName)",
+      spType: "net.minecraft.entity.player.EntityPlayerMP",
+      cmType: "net.minecraft.command.Commands",
+      cmGetter: "server.getCommandManager()",
+      srcType: "net.minecraft.command.CommandSource",
+      sinkType: "net.minecraft.command.ICommandSource",
+      sinkBody: `public void sendMessage(net.minecraft.util.text.ITextComponent message) {
+                    if (msgs.length() > 0) msgs.append(", ");
+                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
+                }
+                public boolean shouldReceiveFeedback() { return true; }
+                public boolean shouldReceiveErrors() { return true; }
+                public boolean allowLogging() { return false; }`,
+      srcBuild: `new net.minecraft.command.CommandSource(sink, sp.getCommandSource().getPos(), sp.getCommandSource().getPitchYaw(), sp.getCommandSource().getWorld(), 4, sp.getCommandSource().getName(), sp.getDisplayName(), server, sp).withResultConsumer((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.handleCommand(src, cmdText);`,
+    },
+  };
+  const cfg = specByVariant[variant];
+  if (!cfg) {
+    throw new Error(`renderPostRewriteCmdReceipt: 未知变体 ${variant}`);
+  }
+  return (
+    header +
+    stepCommon(
+      cfg.playerType,
+      cfg.srvType,
+      cfg.srvExpr,
+      "player.getName().getString()",
+      cfg.queueFn,
+    ) +
+    `
+    private static void cmdRunOnServer(net.minecraft.server.MinecraftServer server, String cmdText, String wantName) {
+        final StringBuilder msgs = new StringBuilder();
+        try {
+            ${cfg.spType} sp = ${cfg.spLookup};
+            if (sp == null) {
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "",
+                    "集成服务端里找不到该玩家实体（还没进世界？）⇒ 未观测");
+                return;
+            }
+            ${cfg.sinkType} sink = new ${cfg.sinkType}() {
+                ${cfg.sinkBody}
+            };
+            final boolean[] ok = new boolean[] { false };
+            final int[] res = new int[] { 0 };
+            ${cfg.srcType} src = ${cfg.srcBuild};
+            ${cfg.cmType} cm = ${cfg.cmGetter};
+            com.mojang.brigadier.ParseResults<${cfg.srcType}> pr = cm.getDispatcher().parse(cmdText, src);
+            String parseErr = !pr.getExceptions().isEmpty()
+                ? String.valueOf(pr.getExceptions().values().iterator().next().getMessage())
+                : (!pr.getReader().getRemaining().isEmpty()
+                    ? "命令未解析完：剩余 \\"" + pr.getReader().getRemaining() + "\\""
+                    : (pr.getContext().getCommand() == null ? "没有匹配到可执行命令" : null));
+            if (parseErr != null) {
+                cmdReceipt = new CmdReceipt(false, 0, parseErr, "parse", "server_player", msgs.toString(), "命令解析失败（没进分发器）");
+                return;
+            }
+            try {
+                ${cfg.execStmt}
+            } catch (Throwable t) {
+                cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player",
+                    msgs.toString(), "命令分发抛异常");
+                return;
+            }
+            if (ok[0]) {
+                cmdReceipt = new CmdReceipt(true, res[0], "", "", "server_player", msgs.toString(), "");
+            } else {
+                cmdReceipt = new CmdReceipt(false, res[0], "命令已执行但回报 success=false（result=" + res[0] + "）",
+                    "runtime", "server_player", msgs.toString(), "跑了但没成功（与 parse 失败可区分）");
+            }
+        } catch (Throwable t) {
+            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(),
+                "服务端回执采集异常");
+        }
+    }
+    // <<<CMD_RECEIPT_END
+`
+  );
+}
+
+/** 对非 Yarn 的已验证档（在 `rewriteFor*` 之后）把结构壳替换成真实服务端命令回执。 */
+function applyCmdReceiptAfterRewrite(java: string, variant: PlaytestCmdReceiptVariant | null): string {
+  if (variant === null || variant.startsWith("yarn_")) {
+    return java;
+  }
+  const BEGIN = "    // >>>CMD_RECEIPT_BEGIN";
+  const END = "    // <<<CMD_RECEIPT_END";
+  const i = java.indexOf(BEGIN);
+  const j = java.indexOf(END);
+  if (i < 0 || j < 0) {
+    throw new Error("applyCmdReceiptAfterRewrite: 找不到 CMD_RECEIPT 块标记（BEGIN/END）");
+  }
+  return java.slice(0, i) + renderPostRewriteCmdReceipt(variant) + java.slice(j + END.length);
+}
+
+/**
+ * 造世界钩子（`newworld`）按实测签名的后置注入（针对 `rewriteFor*` 未提前替换的 Yarn 与 Forge 旧版 / Rift / LiteLoader 档）。
+ * `26.x`（applyNewworld26xx）与 `forge/neoforge 1.19.4+`（rewriteForForge）已替换成 `createFreshLevel`，本函数只接管仍停在 fail-closed 桩的档位。
+ */
+function applyCreateWorldAfterRewrite(java: string, platform: string, version: string): string {
+  const wrap = (stmt: string) =>
+    `try {\n            ${stmt}\n            log("[QA] newworld: 已请求创建 " + name);\n        } catch (Throwable t) {\n            log("[QA] newworld 失败：" + t);\n        }`;
+  let body: string | null = null;
+  if (platform === "fabric" || platform === "quilt") {
+    if (version === "1.21.11") {
+      body = wrap(
+        `client.createIntegratedServerLoader().createAndStart(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.rule.GameRules(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES),
+                    net.minecraft.resource.DataConfiguration.SAFE_MODE),
+                net.minecraft.world.gen.GeneratorOptions.createRandom(),
+                wl -> wl.getOrThrow(net.minecraft.registry.RegistryKeys.WORLD_PRESET)
+                    .getOrThrow(net.minecraft.world.gen.WorldPresets.DEFAULT)
+                    .value().createDimensionsRegistryHolder(),
+                null);`,
+      );
+    } else if (["1.21.3", "1.21.4", "1.21.8", "1.21.10"].includes(version)) {
+      body = wrap(
+        `client.createIntegratedServerLoader().createAndStart(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES),
+                    net.minecraft.resource.DataConfiguration.SAFE_MODE),
+                net.minecraft.world.gen.GeneratorOptions.createRandom(),
+                wl -> wl.getOrThrow(net.minecraft.registry.RegistryKeys.WORLD_PRESET)
+                    .getOrThrow(net.minecraft.world.gen.WorldPresets.DEFAULT)
+                    .value().createDimensionsRegistryHolder(),
+                null);`,
+      );
+    } else if (version === "1.20.4" || version === "1.21.1") {
+      body = wrap(
+        `client.createIntegratedServerLoader().createAndStart(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(),
+                    net.minecraft.resource.DataConfiguration.SAFE_MODE),
+                net.minecraft.world.gen.GeneratorOptions.createRandom(),
+                dr -> dr.get(net.minecraft.registry.RegistryKeys.WORLD_PRESET)
+                    .entryOf(net.minecraft.world.gen.WorldPresets.DEFAULT)
+                    .value().createDimensionsRegistryHolder(),
+                null);`,
+      );
+    } else if (version === "1.19.4" || version === "1.20.1") {
+      body = wrap(
+        `client.createIntegratedServerLoader().createAndStart(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(),
+                    net.minecraft.resource.DataConfiguration.SAFE_MODE),
+                net.minecraft.world.gen.GeneratorOptions.createRandom(),
+                dr -> dr.get(net.minecraft.registry.RegistryKeys.WORLD_PRESET)
+                    .entryOf(net.minecraft.world.gen.WorldPresets.DEFAULT)
+                    .value().createDimensionsRegistryHolder());`,
+      );
+    } else if (version === "1.18.2") {
+      body = wrap(
+        `net.minecraft.util.registry.DynamicRegistryManager.Immutable drm = net.minecraft.util.registry.DynamicRegistryManager.BUILTIN.get();
+            client.createWorld(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(),
+                    net.minecraft.resource.DataPackSettings.SAFE_MODE),
+                drm,
+                net.minecraft.world.gen.GeneratorOptions.getDefaultOptions(drm));`,
+      );
+    } else if (version === "1.17.1" || version === "1.16.5") {
+      const genKey =
+        version === "1.17.1"
+          ? "net.minecraft.util.registry.Registry.CHUNK_GENERATOR_SETTINGS_KEY"
+          : "net.minecraft.util.registry.Registry.NOISE_SETTINGS_WORLDGEN";
+      body = wrap(
+        `net.minecraft.util.registry.DynamicRegistryManager.Impl drm = net.minecraft.util.registry.DynamicRegistryManager.create();
+            client.createWorld(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(),
+                    net.minecraft.resource.DataPackSettings.SAFE_MODE),
+                drm,
+                net.minecraft.world.gen.GeneratorOptions.getDefaultOptions(
+                    drm.get(net.minecraft.util.registry.Registry.DIMENSION_TYPE_KEY),
+                    drm.get(net.minecraft.util.registry.Registry.BIOME_KEY),
+                    drm.get(${genKey})));`,
+      );
+    } else if (version === "1.14.4") {
+      body = wrap(
+        `client.startIntegratedServer(
+                name,
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    0L,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    true,
+                    false,
+                    net.minecraft.world.level.LevelGeneratorType.DEFAULT).enableCommands());`,
+      );
+    }
+  } else if (platform === "forge") {
+    if (version === "1.18.2") {
+      body = wrap(
+        `net.minecraft.core.RegistryAccess.Frozen ra = net.minecraft.core.RegistryAccess.BUILTIN.get();
+            client.createLevel(
+                name,
+                new net.minecraft.world.level.LevelSettings(
+                    name,
+                    net.minecraft.world.level.GameType.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.level.GameRules(),
+                    net.minecraft.world.level.DataPackConfig.DEFAULT),
+                ra,
+                net.minecraft.world.level.levelgen.WorldGenSettings.makeDefault(ra));`,
+      );
+    } else if (version === "1.17.1") {
+      body = wrap(
+        `net.minecraft.core.RegistryAccess.RegistryHolder ra = net.minecraft.core.RegistryAccess.builtin();
+            client.createLevel(
+                name,
+                new net.minecraft.world.level.LevelSettings(
+                    name,
+                    net.minecraft.world.level.GameType.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.level.GameRules(),
+                    net.minecraft.world.level.DataPackConfig.DEFAULT),
+                ra,
+                net.minecraft.world.level.levelgen.WorldGenSettings.makeDefault(
+                    ra.registryOrThrow(net.minecraft.core.Registry.DIMENSION_TYPE_REGISTRY),
+                    ra.registryOrThrow(net.minecraft.core.Registry.BIOME_REGISTRY),
+                    ra.registryOrThrow(net.minecraft.core.Registry.NOISE_GENERATOR_SETTINGS_REGISTRY)));`,
+      );
+    } else if (version === "1.16.5") {
+      body = wrap(
+        `net.minecraft.util.registry.DynamicRegistries.Impl ra = net.minecraft.util.registry.DynamicRegistries.builtin();
+            client.createLevel(
+                name,
+                new net.minecraft.world.WorldSettings(
+                    name,
+                    net.minecraft.world.GameType.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(),
+                    net.minecraft.util.datafix.codec.DatapackCodec.DEFAULT),
+                ra,
+                net.minecraft.world.gen.settings.DimensionGeneratorSettings.makeDefault(
+                    ra.dimensionTypes(),
+                    ra.registryOrThrow(net.minecraft.util.registry.Registry.BIOME_REGISTRY),
+                    ra.registryOrThrow(net.minecraft.util.registry.Registry.NOISE_GENERATOR_SETTINGS_REGISTRY)));`,
+      );
+    } else if (version === "1.15.2") {
+      body = wrap(
+        `client.selectLevel(
+                name,
+                name,
+                new net.minecraft.world.WorldSettings(
+                    0L,
+                    net.minecraft.world.GameType.CREATIVE,
+                    true,
+                    false,
+                    net.minecraft.world.WorldType.NORMAL).enableSinglePlayerCommands());`,
+      );
+    } else if (["1.14.4", "1.13.2", "1.12.2"].includes(version)) {
+      body = wrap(
+        `client.launchIntegratedServer(
+                name,
+                name,
+                new net.minecraft.world.WorldSettings(
+                    0L,
+                    net.minecraft.world.GameType.CREATIVE,
+                    true,
+                    false,
+                    net.minecraft.world.WorldType.DEFAULT).enableCommands());`,
+      );
+    }
+  } else if ((platform === "liteloader" && version === "1.12.2") || (platform === "rift" && version === "1.13")) {
+    body = wrap(
+      `client.launchIntegratedServer(
+                name,
+                name,
+                new net.minecraft.world.WorldSettings(
+                    0L,
+                    net.minecraft.world.GameType.CREATIVE,
+                    true,
+                    false,
+                    net.minecraft.world.WorldType.DEFAULT).enableCommands());`,
+    );
+  }
+  if (!body) {
+    return java;
+  }
+  return java.replace(
+    /(private static void createWorldPlatform\((?:MinecraftClient|Minecraft) client, String name\) \{\n)\s*finish\(false, "newworld：[^"\n]+"\);(\n\s*\})/,
+    `$1        ${body}$2`,
+  );
 }
 
 
@@ -3268,12 +4073,12 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
   // 1.6.4 = 骨架 + fail-closed（Risugami 自 1.6.2 停更，1.6.4 无官方发布物）⇒ caveat 必须按 version 分叉。
   // （BlackBoxPro 只覆盖 fabric/neoforge 1.21.1 + 1.21.11、forge 1.12.2），
   // 而协议与 playtest_bridge 一致（GET /status、POST /execute）⇒ 老平台不必改工具面就能走桥。
-  if (mode === "external_bridge" && isBridgeTarget(platform, version)) {
+  if (mode === "external_bridge" && hasBridgeTemplate(platform, version)) {
     const bridgeFiles = generateBridgeMod(platform, version, modId).files;
     Object.assign(files, bridgeFiles);
     const caveat = platform === "modloader"
       ? version === "1.6.2"
-        ? `⚠️ **modloader 1.6.2 = 默认包 / obf 路线的「真源码」**：\`mod_bandd_playtest.java\` / \`ObfAdapter.java\` / \`BanddTickProxy.java\` 三件**逐字节**产出、**零插值**（与磁盘真值 \`F:\\B AND D MOD\\mod\\modloader-1.6.2\\src\\\` 一致），` +
+        ? `⚠️ **modloader 1.6.2 = 默认包 / obf 路线的「真源码」**：\`mod_bandd_playtest.java\` / \`ObfAdapter.java\` / \`BanddTickProxy.java\` 三件**逐字节**产出、**零插值**（与仓内单源 \`mcp-server/playtest-mod/adapters/modloader-1.6.2/\` 及归档 \`F:\\B AND D MOD\\mod\\modloader-1.6.2\\src\\\` 一致），` +
           `该档**真机已达成驱动面**（记录件 \`F:\\B AND D MOD\\artifacts\\modloader-1.6.2-lb-record.md\`）⇒ 不走 1.6.4 的「骨架 + fail-closed」口径。`
         : `⚠️ **modloader 1.6.4 只出到「骨架」**：本仓对该档已实证三类出处（\`ModLoader.setInGameHook\` 注册 / ` +
           `\`BaseMod.onTickInGame(float, Minecraft)\` 回调实名 / \`ModLoader.getMinecraftInstance()\` 客户端单例），` +
@@ -3291,6 +4096,17 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
       `已附赠「最小桥 mod」模板（${Object.keys(bridgeFiles).join(" / ")}）：${platform} ${version} 无现成桥件` +
         `（BlackBoxPro 覆盖面 = fabric/neoforge 1.21.1 + 1.21.11、forge 1.12.2）⇒ 本模板自带 tick 钩子 + 内嵌 HTTP` +
         `（协议同 playtest_bridge）⇒ 零工具面改动。${caveat} 装 jar / 跑 Gradle 前先按 README.bridge.md 确认，测完即删。`,
+    );
+  } else if (mode === "external_bridge" && isBridgeTarget(platform, version)) {
+    const hasModTier = playtestModTier(platform, version) !== null;
+    warnings.push(
+      `⚠️ ${platform} ${version} 在 \`BRIDGE_MOD_TARGETS\` 目标表中，但暂无独立「最小桥 mod」模板` +
+        `（fail-closed：不拿 \`rift 1.13.2\` 等邻版桥模板顶替 ${version}，因为 1.13.2 的 MC 映射与 Rift 构件未对 ${version} 逐名核证）⇒ ` +
+        `未生成 \`playtest/bridge/**\`，已正常返回 \`playtest/actions.json\` 与 \`playtest/README.playtest.md\`` +
+        `${hasModTier ? "，并附带了下方 `playtest/mod/**` 二合一 mod 产物" : ""}。` +
+        `下一步：① 要无桥直接驱动 ${platform} ${version}：改用 \`driverMode="temporary_client_tick_driver"\`（或 \`in_jvm_player_agent\`），` +
+        `${isVerifiedTier(platform, version) ? `本档已入 \`PLAYTEST_VERIFIED_TIER\`，可直接产出真单文件 \`PlaytestQaDriver.java\`` : `可直接产出二合一 \`playtest/mod/**\` 适配层`}` +
+        `；② 若必须走 \`playtest/bridge/**\` 最小桥模板：可先改用 \`version="1.13.2"\`（逐名有 1.13.2 MCP 快照出处）。`,
     );
   }
 
@@ -5670,11 +6486,13 @@ ${CMD_RECEIPT_REAL}
 `;
     // neoforge 1.20.1 仍用 net.minecraftforge 包名（Forge 兼容层）⇒ 共用 forge 表；
     // neoforge 1.20.2+ 起是 net.neoforged 命名层 ⇒ 走 rewriteForNeoForge（= forge 表 + 事件栈换包，javap 实测）。
-    // forge 1.16.5–1.19.4（旧 mojmap 面）⇒ 独立 legacy 表；其余 forge 走 forge 表。
+    // forge 1.12.2–1.19.4（MCP + 旧 mojmap 面）⇒ 独立 legacy 表；其余 forge 走 forge 表。
     const useForgeLegacyTable = platform === "forge" && FORGE_LEGACY_VERSIONS.includes(version);
-// liteloader = hybrid（liteloader_forge）：vanilla/Forge 面走 forge 1.12.2 那两张表，再叠加 LiteLoader 的 tick 挂接层。
-// **按版本钉住**（只有 1.12.2 取证过）——别让 liteloader 的其它版本静默借 1.12.2 的表。
-const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
+    // liteloader = hybrid（liteloader_forge）：vanilla/Forge 面走 forge 1.12.2 那两张表，再叠加 LiteLoader 的 tick 挂接层。
+    // **按版本钉住**（只有 1.12.2 取证过）——别让 liteloader 的其它版本静默借 1.12.2 的表。
+    const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
+    // rift 1.13 = 原生 1.13（MCP 20180921 + Rift ClientTickable）；1.13.2 因运行期 ClientTickable 未分发不入表。
+    const useRift113Table = platform === "rift" && version === "1.13";
     const useForgeTable = (platform === "forge" && !useForgeLegacyTable) || (platform === "neoforge" && version === "1.20.1");
     // neoforge 26.1+ = 去混淆层 + **NeoForge 26.x 事件栈**（ClientTickEvent.Post，无 phase）⇒ 独立表
     const useNeoForge26Table = platform === "neoforge" && /^26\./.test(version);
@@ -5691,8 +6509,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
     // MC 26.1+ = 去混淆层（jackpot：vanilla 名 = mojmap，免 remap）+ Fabric API 事件 ⇒ 独立表。
     // 只覆盖 fabric（本仓 quilt 无 26.x 档，quilt 26.x 仍走结构壳，别越界借 fabric 表）。
     const useFabric26Table = platform === "fabric" && /^26\./.test(version);
-    // ── A1 · 命令回执块按档替换（**必须在改写表之前**：变体锚串是模板原生 yarn 名，
-    //    改写表之后锚点已被改掉；且结构壳不含任何 yarn 专名 ⇒ 不会被改写表误伤）──
+    // ── A1 · 命令回执块按档替换（Yarn 变体在改写表之前换，Mojmap/MCP 变体在改写表之后注入）──
     const cmdReceiptVariant = cmdReceiptVariantOf(platform, version);
     if (cmdReceiptVariant === null) {
       warnings.push(
@@ -5704,28 +6521,43 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
       );
     }
     const javaSourceCmd = applyCmdReceipt(javaSource, cmdReceiptVariant);
-    const emittedJava = useLiteLoaderTable
+    const rewrittenJava = useLiteLoaderTable
       ? applyLiteLoader1122(rewriteForForgeLegacy(javaSourceCmd, version))
-      : useForgeLegacyTable
-      ? rewriteForForgeLegacy(javaSourceCmd, version)
-      : useForgeTable
-      ? rewriteForForge(javaSourceCmd, version)
-      : useNeoForge26Table
-        ? rewriteForNeoForge26xx(javaSourceCmd, version)
-        : useNeoForgeTable
-          ? rewriteForNeoForge(javaSourceCmd, version)
-          : useFabric26Table
-            ? rewriteForFabric26xx(javaSourceCmd, version)
-            : useFabric1201Table
-              ? rewriteForFabric1201(javaSourceCmd)
-              : useFabricLegacyTable
-                ? rewriteForFabricLegacy(javaSourceCmd, version)
-                : useFabric1211Table
-                  ? rewriteForFabric1211(javaSourceCmd)
-                  : javaSourceCmd;
+      : useRift113Table
+        ? rewriteForRift113(javaSourceCmd)
+        : useForgeLegacyTable
+          ? rewriteForForgeLegacy(javaSourceCmd, version)
+          : useForgeTable
+            ? rewriteForForge(javaSourceCmd, version)
+            : useNeoForge26Table
+              ? rewriteForNeoForge26xx(javaSourceCmd, version)
+              : useNeoForgeTable
+                ? rewriteForNeoForge(javaSourceCmd, version)
+                : useFabric26Table
+                  ? rewriteForFabric26xx(javaSourceCmd, version)
+                  : useFabric1201Table
+                    ? rewriteForFabric1201(javaSourceCmd)
+                    : useFabricLegacyTable
+                      ? rewriteForFabricLegacy(javaSourceCmd, version)
+                      : useFabric1211Table
+                        ? rewriteForFabric1211(javaSourceCmd)
+                        : javaSourceCmd;
+    const emittedJava = applyCreateWorldAfterRewrite(
+      applyCmdReceiptAfterRewrite(rewrittenJava, cmdReceiptVariant),
+      platform,
+      version,
+    );
     files["playtest/PlaytestQaDriver.java"] = javadocSafe(emittedJava);
 
-    if (useLiteLoaderTable) {
+    if (useRift113Table) {
+      warnings.push(
+        `platform=rift version=${version} 档 = **Rift 1.0.4-106 原生单文件解释器**（rewriteForRift113，JDK 8 + \`minecraftBin-1.13.jar\` 实测）：` +
+          `入口实现 \`org.dimdev.rift.listener.client.ClientTickable#clientTick()\`（public 无参构造），须把 \`${pkg}.playtest.PlaytestQaDriver\` ` +
+          `放进 \`src/main/resources/riftmod.json\` 的 \`listeners\` 数组；Rift 无客户端聊天接收事件（\`goto parsed\` 靠 \`logs/latest.log\` 兜底）；` +
+          `\`cmdReceipt\`（\`Commands#handleCommand\` + \`withResultConsumer\`）与 \`newworld\`（\`launchIntegratedServer\`）均已实装。` +
+          `**真机铁律（2026-11-02 实测）**：① 禁止基于反射的 MC 访问（reobf 不改反射字符串）；② 正确运行形态 = 生产（reobf）+ 真机（dev 环境有 42 个 mixin miss）；③ \`rift 1.13.2\` 因运行期 \`ClientTickable\` 未分发未入表。`,
+      );
+    } else if (useLiteLoaderTable) {
       warnings.push(
         `platform=liteloader version=${version} 档 = **hybrid（liteloader_forge）**：vanilla/Forge 面与 \`forge ${version}\` 同表（\`applyForgeMCP132\` + \`applyForgeMCP1122\`），` +
           `再叠 \`applyLiteLoader1122\` —— **只改 tick 挂接**：摘掉 Forge \`ClientTickEvent\` 订阅、换成静态转发入口 \`PlaytestQaDriver.onLiteLoaderTick(Minecraft)\`，` +
@@ -5733,7 +6565,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
           `**产物对 LiteLoader 零类型依赖**（不 import \`com.mumfrey.*\`）⇒ 与 forge 1.12.2 共用同一套真构件 classpath 编译验证。` +
           `LiteLoader 侧只用两个名字，签名出自本档核实表 \`liteloader/1.12.2/knowledge/common/verified-api.md\`（该 loader **许可证禁止再分发** ⇒ 本仓不内置其 jar、不 javap）。` +
           `**纯 litemod（\`scaffold/pure\`，无 Gradle、无 Forge）不在本链**：没有 \`gradlew runClient\` 载体，产物里的 \`MinecraftForge\`/\`ClientChatReceivedEvent\` 也编译不过。` +
-          `聊天回包继续走 Forge \`ClientChatReceivedEvent\`。**真机未跑**。`,
+          `聊天回包继续走 Forge \`ClientChatReceivedEvent\`；\`cmdReceipt\` 与 \`newworld\` 已同 forge 1.12.2 实装。**真机未跑**。`,
       );
     } else if (useForgeLegacyTable) {
       warnings.push(
@@ -5743,7 +6575,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
           `**\`1.12.2\` = MCP 命名层 + \`applyForgeMCP1122\` 再退一层**（\`fml.common.registry.ForgeRegistries\` / \`fml.common.eventhandler.SubscribeEvent\` / **无 \`Minecraft.getInstance()\`**⇒\`getMinecraft()\` / **无 \`mainWindow\`**⇒\`displayWidth·displayHeight\`+` +
           `\`GuiScreen.width·height\` / **截图无 Consumer 变体**（\`ScreenShotHelper.saveScreenshot(File,int,int,Framebuffer)\` 返 \`ITextComponent\`）/ \`ITextComponent\` 无 \`getString()\`⇒\`getUnformattedText()\` / \`Entity.getName()\` 返 \`String\` / 实体 id 走 \`EntityList.getKey(Entity)\` / \`EntityPlayer.capabilities\`（非 \`abilities\`）/ \`KeyBinding.getKeyCode()\` / \`mouseClicked(int,int,int)\`；` +
           `构件 = 本机 \`forgeBin-1.12.2-14.23.5.2847.jar\`（FG2.3 的 MCP 命名 + Forge 合并件，**免下载**），**编译验证 = JDK 8 \`javac\` 通过**）。` +
-          `**\`newworld\`（造世界）在 1.16.5–1.18.2 与 1.12.2 未取证 ⇒ 保持 fail-closed**；1.19.4 已实现。真机验证状态见 \`mcp-server/CHANGELOG.md\`。`,
+          `**\`newworld\`（造世界）与 \`cmdReceipt\`（真命令回执）在 1.12.2–1.19.4 已全线实装**。真机验证状态见 \`mcp-server/CHANGELOG.md\`。`,
       );
     } else if (useForgeTable) {
       warnings.push(
@@ -5795,9 +6627,9 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
             : version === "1.16.5"
               ? `**运行期 JVM = Java 8** ⇒ \`Path.of\`/\`Files.writeString\` 已换 Java 7 形（\`applyJava8LibSwaps\`）。` +
                 `**编译验证 = JDK 8 javac 对真 jar（named MC jar + 真 yarn-remapped Fabric API 模块 jar）通过**。` +
-                `**\`newworld\`（造世界）未取证** ⇒ 保持 fail-closed。`
+                `\`newworld\`（\`createWorld\`）与 \`cmdReceipt\`（\`ServerCommandSource\` + \`execute\`）均已实装。`
               : `**编译验证 = JDK 17 javac（该档 release 级）对 named MC jar + FAPI 替身（\`Event\`/\`ClientTickEvents\`）通过**` +
-                `（本机无这两档的 yarn-remapped FAPI 模块 jar）。**\`newworld\`（造世界）未取证** ⇒ 保持 fail-closed。`) +
+                `（本机无这两档的 yarn-remapped FAPI 模块 jar）。\`newworld\`（\`createWorld\`）与 \`cmdReceipt\`（\`CommandManager#execute\`）均已实装。`) +
           `真机验证状态见 \`mcp-server/CHANGELOG.md\`。`,
       );
     } else if (useFabric1211Table) {
@@ -5875,7 +6707,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
 测完必须把驱动从被测工程里撤掉（**绝不提交**）：
 
 1. 删 \`src/main/java/${pkg.replace(/\./g, "/")}/playtest/PlaytestQaDriver.java\`（若 \`playtest/\` 目录只放驱动，连目录一并删）
-2. 删客户端初始化处的调用行 \`PlaytestQaDriver.register();\`
+2. ${useRift113Table ? `从 \`src/main/resources/riftmod.json\` 的 \`listeners\` 里删掉 \`${pkg}.playtest.PlaytestQaDriver\`（如额外调用了 \`PlaytestQaDriver.register();\` 一并删）` : "删客户端初始化处的调用行 \`PlaytestQaDriver.register();\`"}
 3. 证据不入正式分支：\`${evidenceDir}\` 与 \`<runDirectory>/screenshots/\` 只留本地；提交前 \`git status\` 自检两处零命中
 4. 撤除后复跑一次构建（\`mc-build-mod\`）确认仍能编译
 `;
@@ -5982,7 +6814,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
 | \`break ticks=<n>\` | 俯视破脚下方块（断言**同坐标** id 变化） |
 | \`gui\` | 开背包 → 真实 \`mouseClicked(Click,boolean)\` → 关闭 |
 | \`land max=<n>\` | 等到落地（\`isOnGround\`；失败判红）——飞行到达后的落地面 |
-| \`newworld name=<存档目录名>\` | **造世界**（标题屏即可跑）：\`run/saves/<name>/level.dat\` 已在就跳过；否则走 \`createFreshLevel\`（26.x/forge 已取证）或 fail-closed 判红（未取证档）。**注意是 \`name=\` 具名参数**，不是位置参数 |
+| \`newworld name=<存档目录名>\` | **造世界**（标题屏即可跑）：\`<gameDir>/saves/<name>/level.dat\` 已在就跳过；否则按平台实测 API 建世界（26.x / 1.19.4+ 用 \`createFreshLevel\` / \`createAndStart\`；1.16.5–1.18.2 用 \`createLevel\` / \`createWorld\`；1.12.2–1.15.2 用 \`selectLevel\` / \`launchIntegratedServer\`）；表外未验证档才判红。**注意是 \`name=\` 具名参数**，不是位置参数 |
 | \`goto nearest …\` | 走向最近一次 scan 的命中坐标（与 \`goto parsed\` 并列的第三种坐标来源） |
 | \`intent <name> k=v…\` | **意图**：菜单校验 → 复用原语展开 → 类型化后置条件 → 证据；不在菜单/禁列/档位不符一律判红 |
 | \`waitintent max=<n>\` | **LLM 邮箱**：守候 \`<evidenceDir>/intent.json\`（扁平 JSON），每条执行完**停在本步继续守候** |
@@ -6070,7 +6902,7 @@ public final class PlaytestQaDriver {
     const modTier = playtestModTier(platform, version);
     if (modTier) {
       // 每档的产物头：先写（files 键序里排最前），让证据等级不会被忽略。
-      // 它**不**改任何 Java 载荷 ⇒ 下面每个 .java 仍逐字节等于 javadocSafe(磁盘文本)。
+      // 它**不**改任何 Java 载荷 ⇒ 下面每个 .java 仍逐字节等于 javadocSafe(仓内单源文本)。
       files["playtest/mod/EVIDENCE-HEADER.md"] = buildModEvidenceHeader(modTier, platform, version);
       for (const [rel, src] of Object.entries(PLAYTEST_MOD_CORE_SOURCES)) {
         files[rel] = javadocSafe(src);
@@ -6081,8 +6913,8 @@ public final class PlaytestQaDriver {
       const evidenceLine =
         modTier.reason === "real_machine_verified"
           ? `${PLAYTEST_MOD_MARKER_VERIFIED} 路线：${modTier.tier.route}。**真机读数**：${modTier.tier.reading}（as-of ${modTier.tier.asOf}）。`
-          : `${PLAYTEST_MOD_MARKER_ALIGNED} **本档只有「文本对齐」这一条证据**：适配层 ${Object.keys(modTier.adapter.files).length} 件的字面量已与磁盘真值逐字符相等（as-of ${modTier.asOf}）` +
-            `⇒ 发射只是搬运磁盘上已有的文本；**没有跑过真机、没有编译过**，也不代表这些签名在该档运行期可用。`;
+          : `${PLAYTEST_MOD_MARKER_ALIGNED} **本档只有「文本对齐」这一条证据**：适配层 ${Object.keys(modTier.adapter.files).length} 件的字面量已与仓内单源 \`mcp-server/playtest-mod/\` 逐字符相等（as-of ${modTier.asOf}）` +
+            `⇒ 发射只是同步仓内已有的文本；**没有跑过真机、没有编译过**，也不代表这些签名在该档运行期可用。`;
       warnings.push(
         `platform=${platform} version=${version} 档：**另发二合一 mod 形态** —— ` +
           `\`playtest/core/\`（版本无关 core，${PLAYTEST_MOD_CORE_CLASSES.length} 类）+ \`playtest/mod/\`（适配层，唯一与平台相关的一层）。` +

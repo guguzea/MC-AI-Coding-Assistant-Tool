@@ -36,7 +36,7 @@
       "evidence": "query_api --className='BlockBehaviour$Properties'：1.18.2/1.19.4 of=4 个全 (Material…)/mapColor=0；1.20.1/1.20.4 of=1 个无参/mapColor=3；门现为 5 族/10 档，含 3×投毒（绿→红→绿）证据",
       "evidenceRefs": [
         "mcp-server/scripts/assert-forge-blockshape-family.mjs",
-        "data/forge_1.20.4/mappings/client.txt"
+        "data/forge_1.20.4/extracted/api-index.json"
       ],
       "status": "closed",
       "gates": [

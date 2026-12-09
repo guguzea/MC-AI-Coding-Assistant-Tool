@@ -6,7 +6,7 @@
 
 - `core/com/bandd/playtest/core/*.java`：版本无关 core（21 个 Java 类，不碰任何 `net.minecraft.*`）。
 - `adapters/manifest.json` + `adapters/<platform>-<version>/**/*.java`：逐档适配层与入口（53 档 / 110 个 `.java` 文件；每档是否经过真机验证以 `src/generators/playtest-driver.ts` 的 `PLAYTEST_MOD_VERIFIED_TIER` 与 `PLAYTEST_MOD_GENERATOR_READY` 为准，本目录不替代真机验证分级）。
-- `tests/src/com/bandd/playtest/test/*.java`：16 个纯 JDK 离线回归测试源码（无需 Minecraft 即可用 `javac` / `java` 跑离线断言；其中 12 套纯 core 套件直接对本目录零外部依赖全绿，另 2 套源码形态套件 `T20CorrectnessTest` / `T22ActionsTest` 需通过 `-Dbandd.mod.root=<模组工作树>/mod` 指向含 `src/main/java` 布局的模组目录，完整 14 套共 853 条断言）。
+- `tests/src/com/bandd/playtest/test/*.java`：16 个纯 JDK 离线回归测试源码（无需 Minecraft 即可用 `javac` / `java` 跑离线断言，完整 14 套共 853 条断言）。其中 `T20CorrectnessTest` / `T22ActionsTest` 已解耦外部工作树：未传 `-Dbandd.mod.root` 时自动探测仓内单源 `mcp-server/playtest-mod/adapters`（或 `playtest-mod/adapters`），未传 `-Dbandd.test.dir` 时默认回落至 `java.io.tmpdir`（**14 套均可在任意环境对本目录零外部依赖全绿**）；也支持用 `-Dbandd.mod.root=<dir>` 显式覆盖（双布局兼容仓内 `<port>/` 与外部 `<port>/src/`）。
 
 ## 派生与防漂移（单一真源工作流）
 

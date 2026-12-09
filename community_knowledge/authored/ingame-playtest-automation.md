@@ -1119,15 +1119,15 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   - `safety` / `skipped` 留给「被禁列拦下」「被预算/档位跳过」两类，本仓当前实现未产生（词表先留位，防以后改形状）。
   - **判读侧消费点**：`inspect_playtest_evidence` 的 `artifacts.commandReceipt`（driver 侧，读 `state.json.lastCommand`）+ `failures.fromCommandReceipts`（parse/runtime 条数）+ `failures.fromUnobservedCommands`（`calls.jsonl` 的 `observed:false` 条数，桥侧）；`playtest_bridge action=execute` 的响应带 `observed` / `errorType` + note。
 
-- **103 · driver 的 `cmd` 步真回执：必须在集成服务端线程分发，且只有部分档取证**
-  **为什么不能在客户端线程直接分发**：客户端 tick 与服务端 tick 是**两个线程** ⇒ 直接调分发器会与服务端世界状态竞态；正确姿势是 `MinecraftServer.execute(Runnable)`（= `ThreadExecutor.execute(Runnable)`，javap 实测 public）。
-  **取玩家源**：`ServerPlayerEntity#getCommandSource()`（1.21.3+）或 `MinecraftServer#getCommandSource().withEntity(sp)`（1.20.1 / 1.21.1 没有前者 —— javap 实测）。玩家实体用 `PlayerManager#getPlayer(String)` 取（按名字；取不到 ⇒ `unobserved`）。
-  **档位覆盖表**（逐条 javap 实测；**表外一律 `unobserved` 结构壳，fail-closed**）：`PLAYTEST_CMD_RECEIPT_TIERS`（fabric/quilt `1.21.1 / 1.21.3 / 1.21.4 / 1.21.8 / 1.21.10 / 1.21.11`；三个变体只差两处 = 分发方法名 `parseAndExecute`（1.21.10+）/ `executeWithPrefix`（≤1.21.8）、以及取玩家源的方式）。
-  **本档没取证的档**（forge / neoforge / 26.x / quilt 1.20.4 / fabric·quilt 1.20.1）：`cmd` 步照旧投递（真实玩家路径），但回执恒 `{success:false, errorType:"unobserved"}` —— **不假装成功**。
+- **103 · driver 的 `cmd` 步真回执：必须在集成服务端线程分发（2026-12-09 已覆盖全部 54 个已验证档）**
+  **为什么不能在客户端线程直接分发**：客户端 tick 与服务端 tick 是**两个线程** ⇒ 直接调分发器会与服务端世界状态竞态；正确姿势是 `MinecraftServer.execute(Runnable)`（= `ThreadExecutor.execute(Runnable)`；MCP 1.12.2/1.13 用 `addScheduledTask(Runnable)`）。
+  **取玩家源**：Yarn `1.21.3+` 用 `ServerPlayerEntity#getCommandSource()`（`1.20.1/1.20.4/1.21.1` 用 `MinecraftServer#getCommandSource().withEntity(sp)`，`1.14.4–1.19.4` 另构造 `ServerCommandSource`）；Mojmap/Forge/NeoForge `1.17.1+` 用 `sp.createCommandSourceStack().withSource(sink).withCallback(...)`（`1.15.2–1.16.5` 构造 `CommandSource`，`1.13/1.13.2/1.14.4` 构造 MCP `CommandSource` + `withResultConsumer(...)`，`1.12.2` 用 `ICommandSender` wrapper + `executeCommand(...)`）。玩家实体按名查找，取不到 ⇒ `unobserved`。
+  **档位覆盖表**（逐条 javap + 108 次 `javac` 编译实测；**表外一律 `unobserved` 结构壳，fail-closed**）：`PLAYTEST_CMD_RECEIPT_TIERS` 自 2026-12-09 起已对齐 `PLAYTEST_VERIFIED_TIER` **全部 54 档**（Fabric `1.14.4–26.3`、Quilt `1.18.2–1.21.11`、Forge `1.12.2–1.20.4`、NeoForge `1.20.1–26.3`、LiteLoader `1.12.2`、Rift `1.13`）。（注：2026-11-04 初版曾仅含 Fabric/Quilt 1.21.x 六+六档，现已全线补齐。）
+  **表外未取证档**：`cmd` 步照旧投递，但回执恒 `{success:false, errorType:"unobserved"}` —— **不假装成功**。
 
 - **104 · PauseGuard：`pauseOnLostFocus` 不关掉，截图与屏幕读取会同时失真**
   切窗口 / 切输入法 / 焦点被抢 ⇒ 原版立刻弹**暂停菜单**，它**盖住画面**：① 截图里是暂停菜单不是被测画面；② 屏幕读取（`currentScreen` / GUI 断言）一起失真。症状「操作对了、证据却是暂停菜单」极难归因。
-  **处方**：driver 启动时 `client.options.pauseOnLostFocus = false`（javap 实测 public 字段，yarn 1.20.1–1.21.11 七档均 ✓），并在 `[QA]` 日志里写**为什么**与**怎么回退**（删该行 / `PAUSE_GUARD=false`）。回退后截图前必须先确认窗口有焦点。
+  **处方**：driver 启动时 `client.options.pauseOnLostFocus = false`（MCP 1.12.2/1.13/1.13.2/1.14.4 为 `client.gameSettings.pauseOnLostFocus`，已按正则 `/client\.options(?![\w$])/g` 同步改写，使 `client.options == null` 守卫亦正确转成 `client.gameSettings == null`），并在 `[QA]` 日志里写**为什么**与**怎么回退**（删该行 / `PAUSE_GUARD=false`）。回退后截图前必须先确认窗口有焦点。
 
 - **105 · 截图等帧：`mtime` 检查**不防**「新文件里是旧帧」**
   `case "shot"` 已有的「等出现 mtime ≥ 请求时刻的 .png」只防**读到旧文件当新证据**（实测 2026-10-01 读到 3 小时前的图仍 PASS）。它**不防**另一类：`setScreen(null)` / 改视角只改了「下一帧画什么」，**当前帧缓冲里还是上一帧**（含 GUI / 改视角前的画面）⇒ 立刻抓 = 「新文件 + 旧内容」，mtime 完全正常。
@@ -1136,7 +1136,7 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 - **106 · 三条 javap/编译坑（都踩过，别再踩）**
   ① **`CommandDispatcher.parse(String,S)` 不声明 `throws`**（brigadier-1.0.17/1.0.18 javap：`public ParseResults<S> parse(java.lang.String, S)`）⇒ 解析失败只能从 `ParseResults.getExceptions()` 读；写成 `try/catch(CommandSyntaxException)` 会 **javac 报「exception is never thrown」**（真编译实测）。
   ② **`ServerPlayerEntity#getCommandSource()` 在 1.20.1 / 1.21.1 不存在**（javap 七档横扫：1.21.3 起才有）。
-  ③ **`ServerCommandSource#withReturnValueConsumer` 的参数在 1.20.1 是 `java.util.function.IntConsumer`**（该档**没有** `net.minecraft.command.ReturnValueConsumer` 类）⇒ 拿不到 success 位 ⇒ 1.20.1 不出真回执。
+  ③ **`ServerCommandSource#withReturnValueConsumer` 的参数在 1.20.1 是 `java.util.function.IntConsumer`**（该档**没有** `net.minecraft.command.ReturnValueConsumer` 类）⇒ 2026-11 初版未走通该签名曾暂不出回执；2026-12-09 已改用 `ServerCommandSource#withConsumer((ctx, success, value) -> ...)` + `executeWithPrefix` 补齐 `1.20.1`（`1.19.4` 同）。
   ④ **bridge 侧最低线**：`chat_command` 的返回体必须带 `observed:false` + `reason`（旧版只回 `sent` 就是「只报已投递」的反模式）。要判「命令真的生效」，必须**再发一条独立观测**（`await condition=chat_message_matches` / `query_*`）。
 
 ### 桥的端口区间与形状握手（编号 107，2026-11-04 · 冻结协议；本仓桥模板已实现）

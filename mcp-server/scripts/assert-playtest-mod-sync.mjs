@@ -144,6 +144,29 @@ function runSelftest() {
   assert.deepEqual(ok, [], `正控应为 0 问题，实得：${ok.join("; ")}`);
   posCount++;
 
+  // 正控：.java 源树含 CRLF（\r\n）时，渲染层统一归一化为 LF，仍与干净 LF 派生文件逐字节一致
+  const crlfTree = {
+    ...baseTree,
+    coreFiles: [
+      {
+        ...baseTree.coreFiles[0],
+        content: baseTree.coreFiles[0].content.replace(/\n/g, "\r\n"),
+      },
+    ],
+    adapters: [
+      {
+        ...baseTree.adapters[0],
+        files: {
+          "com/bandd/playtest/PlaytestMod.java":
+            baseTree.adapters[0].files["com/bandd/playtest/PlaytestMod.java"].replace(/\n/g, "\r\n"),
+        },
+      },
+    ],
+  };
+  const crlfOk = evaluatePlaytestModSync(crlfTree, cleanCoreTs, cleanAdaptersTs);
+  assert.deepEqual(crlfOk, [], `CRLF 归一化正控应为 0 问题，实得：${crlfOk.join("; ")}`);
+  posCount++;
+
   // 投毒表
   const poisons = [
     [
@@ -215,6 +238,11 @@ function runSelftest() {
       "派生 adapters.ts 被误删 ⇒ MISSING_ADAPTERS_TS",
       evaluatePlaytestModSync(baseTree, cleanCoreTs, null),
       /\[MISSING_ADAPTERS_TS\]/,
+    ],
+    [
+      "派生 adapters.ts 内嵌 \\r\\n（CRLF 漂移未重同步）⇒ ADAPTERS_TS_DRIFT",
+      evaluatePlaytestModSync(baseTree, cleanCoreTs, cleanAdaptersTs.replace(/\\n/g, "\\r\\n")),
+      /\[ADAPTERS_TS_DRIFT\]/,
     ],
   ];
 

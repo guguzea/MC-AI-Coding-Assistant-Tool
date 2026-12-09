@@ -6,9 +6,13 @@ import com.bandd.playtest.core.GuiResult;
 import com.bandd.playtest.core.Json;
 import com.bandd.playtest.core.PlaytestCore;
 
+import java.io.IOException;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,9 +32,10 @@ import java.util.Map;
  *   <li>能力自报：{@code Capabilities.HOTBAR} 进 DRIVER（子表）、{@code /status} 按能力如实过滤。</li>
  * </ol>
  *
- * <p>跑法（**显式绝对目录，禁用 os.tmpdir()**）：
+ * <p>跑法（默认自动探测仓内单源 {@code mcp-server/playtest-mod/adapters} 与系统临时目录；也可用 {@code -Dbandd.test.dir} / {@code -Dbandd.mod.root} 显式指定）：
  * <pre>
- *   java -Dbandd.test.dir=D:/mc-skill-temp/t22/testwork -cp out com.bandd.playtest.test.T22ActionsTest
+ *   java -cp out com.bandd.playtest.test.T22ActionsTest
+ *   java -Dbandd.test.dir=... -Dbandd.mod.root=mcp-server/playtest-mod/adapters -cp out com.bandd.playtest.test.T22ActionsTest
  * </pre>
  *
  * <p><b>两个负控</b>（都在 core，见交付报告的「负控两次读数」）：
@@ -46,8 +51,7 @@ public final class T22ActionsTest {
     private static Path base;
 
     public static void main(String[] args) throws Exception {
-        String dir = System.getProperty("bandd.test.dir", "D:/mc-skill-temp/t22/testwork");
-        base = Paths.get(dir, "run-" + System.nanoTime());
+        base = resolveTestWorkDir("t22").resolve("run-" + System.nanoTime());
         Files.createDirectories(base);
 
         sectionSelectSlot();
@@ -384,8 +388,7 @@ public final class T22ActionsTest {
      * 谁把那几行删了（正是本次负控干的事），这几条立刻变红。
      */
     private static void sectionAdapterLandingSource() {
-        String rootProp = System.getProperty("bandd.mod.root", "F:\\B AND D MOD\\mod");
-        Path root = Paths.get(rootProp);
+        Path root = resolveModRoot();
         String[][] targets = {
                 {"neoforge-1.20.1", "NeoForgeAdapter.java", "player.containerMenu"},
                 {"fabric-1.21.11", "FabricAdapter.java", "player.currentScreenHandler"},
@@ -421,14 +424,80 @@ public final class T22ActionsTest {
         }
     }
 
-    /** 在 mod/<档>/src 下按文件名找适配层（不写死完整包路径，包名改版也不脆）。 */
-    private static Path findAdapter(Path modRoot, String versionDir, String fileName) {
-        Path src = modRoot.resolve(versionDir).resolve("src");
-        if (!Files.isDirectory(src)) return null;
-        try (java.util.stream.Stream<Path> s = Files.walk(src)) {
-            return s.filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().equals(fileName))
-                    .findFirst().orElse(null);
+    private static Path resolveTestWorkDir(String subName) {
+        String explicit = System.getProperty("bandd.test.dir");
+        if (explicit != null && !explicit.trim().isEmpty()) {
+            return Paths.get(explicit.trim());
+        }
+        String tmp = System.getProperty("java.io.tmpdir");
+        if (tmp != null && !tmp.trim().isEmpty()) {
+            return Paths.get(tmp.trim(), "bandd-playtest-tests", subName);
+        }
+        return Paths.get("bandd-playtest-tests", subName);
+    }
+
+    private static Path resolveModRoot() {
+        String explicit = System.getProperty("bandd.mod.root");
+        if (explicit != null && !explicit.trim().isEmpty()) {
+            return Paths.get(explicit.trim());
+        }
+        Path cwd = Paths.get("").toAbsolutePath().normalize();
+        Path cur = cwd;
+        for (int depth = 0; depth < 6 && cur != null; depth++) {
+            Path p1 = cur.resolve("mcp-server").resolve("playtest-mod").resolve("adapters");
+            if (isValidModRoot(p1)) return p1;
+            Path p2 = cur.resolve("playtest-mod").resolve("adapters");
+            if (isValidModRoot(p2)) return p2;
+            Path p3 = cur.resolve("adapters");
+            if (isValidModRoot(p3)) return p3;
+            cur = cur.getParent();
+        }
+        Path legacy = Paths.get("F:\\B AND D MOD\\mod");
+        if (Files.isDirectory(legacy)) return legacy;
+        return cwd.resolve("mcp-server").resolve("playtest-mod").resolve("adapters");
+    }
+
+    private static boolean isValidModRoot(Path dir) {
+        if (!Files.isDirectory(dir)) return false;
+        return Files.isRegularFile(dir.resolve("manifest.json"))
+                || Files.isDirectory(dir.resolve("neoforge-1.20.1"));
+    }
+
+    private static boolean isExcludedDirName(String name) {
+        return ".gradle".equals(name) || "build".equals(name) || "run".equals(name);
+    }
+
+    /** 双布局兼容：存在 <port>/src 时遍历 <port>/src，否则直接遍历 <port>（排除 .gradle / build / run）。 */
+    private static Path findAdapter(Path modRoot, String versionDir, final String fileName) {
+        Path port = modRoot.resolve(versionDir);
+        if (!Files.isDirectory(port)) return null;
+        Path src = port.resolve("src");
+        final Path scanRoot = Files.isDirectory(src) ? src : port;
+        final Path[] found = new Path[1];
+        try {
+            Files.walkFileTree(scanRoot, new SimpleFileVisitor<Path>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
+                    if (!dir.equals(scanRoot)) {
+                        Path fn = dir.getFileName();
+                        if (fn != null && isExcludedDirName(fn.toString())) {
+                            return FileVisitResult.SKIP_SUBTREE;
+                        }
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                    Path fn = file.getFileName();
+                    if (fn != null && fn.toString().equals(fileName)) {
+                        found[0] = file;
+                        return FileVisitResult.TERMINATE;
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+            return found[0];
         } catch (Exception e) {
             return null;
         }

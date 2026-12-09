@@ -19,6 +19,14 @@ export const PLAYTEST_MOD_ROOT = join(MCP_ROOT, "playtest-mod");
 export const CORE_TS_PATH = join(MCP_ROOT, "src", "generators", "playtest-mod-core.ts");
 export const ADAPTERS_TS_PATH = join(MCP_ROOT, "src", "generators", "playtest-mod-adapters.ts");
 
+/**
+ * 统一将 CRLF 归一化为 LF，保证无论 Windows 编辑器或 git checkout 状态，
+ * 读入与渲染出的 `.java` 内容字符串始终为标准 LF。
+ */
+export function normalizeLf(text) {
+  return text.replace(/\r\n/g, "\n");
+}
+
 function walkJavaFiles(dir, baseDir = dir, out = []) {
   if (!existsSync(dir)) return out;
   for (const name of readdirSync(dir).sort()) {
@@ -47,7 +55,7 @@ export function loadPlaytestModTree(root = PLAYTEST_MOD_ROOT) {
       coreFiles.push({
         className: name,
         key: `playtest/core/com/bandd/playtest/core/${name}`,
-        content: readFileSync(abs, "utf8"),
+        content: normalizeLf(readFileSync(abs, "utf8")),
       });
     }
   }
@@ -75,7 +83,7 @@ export function loadPlaytestModTree(root = PLAYTEST_MOD_ROOT) {
           missingAdapterFiles.push(diskRel);
           continue;
         }
-        files[rel] = readFileSync(abs, "utf8");
+        files[rel] = normalizeLf(readFileSync(abs, "utf8"));
       }
       adapters.push({
         platform: entry.platform,
@@ -127,7 +135,7 @@ export function renderCoreTs(coreFiles) {
     "export const PLAYTEST_MOD_CORE_SOURCES: Readonly<Record<string, string>> = {",
   ];
   for (const f of sorted) {
-    lines.push(`  ${JSON.stringify(f.key)}: ${JSON.stringify(f.content)},`);
+    lines.push(`  ${JSON.stringify(f.key)}: ${JSON.stringify(normalizeLf(f.content))},`);
   }
   lines.push("};");
   lines.push("");
@@ -171,7 +179,7 @@ export function renderAdaptersTs(adapters) {
     lines.push(`    note: ${JSON.stringify(a.note ?? "")},`);
     lines.push("    files: {");
     for (const [rel, content] of Object.entries(a.files)) {
-      lines.push(`      ${JSON.stringify(rel)}: ${JSON.stringify(content)},`);
+      lines.push(`      ${JSON.stringify(rel)}: ${JSON.stringify(normalizeLf(content))},`);
     }
     lines.push("    },");
     lines.push("  },");

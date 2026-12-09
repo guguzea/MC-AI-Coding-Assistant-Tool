@@ -117,6 +117,18 @@ export function isBridgeTarget(platform: string, version: string): boolean {
   return BRIDGE_MOD_TARGETS.some((t) => t.platform === platform && t.version === version);
 }
 
+/**
+ * 精确判定该 `(platform, version)` 是否**已具备**逐名有出处的自建最小桥模板（可安全调用 `generateBridgeMod`）。
+ * 对在 `BRIDGE_MOD_TARGETS` 中但暂无独立桥模板的目标（如 `rift 1.13`）返回 `false`，避免调用侧 crash。
+ */
+export function hasBridgeTemplate(platform: string, version: string): boolean {
+  return (
+    (platform === "forge" && BRIDGE_MOD_VERSIONS.includes(version)) ||
+    (platform === "rift" && version === "1.13.2") ||
+    (platform === "modloader" && (version === "1.6.2" || version === "1.6.4"))
+  );
+}
+
 interface VerFacts {
   modImport: string;
   subImport: string;
@@ -1726,5 +1738,5 @@ export function generateBridgeMod(platform: string, version: string, modId: stri
     // 坑位见 `community_knowledge/authored/ingame-playtest-automation.md` 编号 91–97。
     return { files: { ...MODLOADER_162_SOURCES } };
   }
-  throw new Error(`generateBridgeMod: 未支持的桥目标 ${platform} ${version}（见 BRIDGE_MOD_TARGETS）——原因：本档的桥模板尚无逐名出处：rift 的模板函数（riftJava / riftmodJson / riftReadme，以及 bridgeHttpCore("rift","1.13.2")）全部钉在 1.13.2（MC 侧名字来自 data/forge_1.13.2/mappings 的 MCP 快照 20180921-1.13，Rift 侧是 rift-1.0.4-106-dev 构件）⇒ 拿它顶替 1.13 就是无出处的猜写，此处 fail-closed、不静默降级。下一步：① 不走桥 —— 改用 driverMode=temporary_client_tick_driver（或 in_jvm_player_agent）：本档会另发 playtest/mod/ 二合一 mod 形态（含 rift113/RiftAdapter.java），它在 PLAYTEST_MOD_VERIFIED_TIER 里有真机读数（press forward ⇒ dz=+12.800 格，2026-11-03）—— 注意 rift 不在 PLAYTEST_VERIFIED_TIER，故 playtest/PlaytestQaDriver.java 单文件解释器在本档仍是结构壳；② 要桥形态就先用 rift 1.13.2（--version=1.13.2）：它有逐名有出处的真模板（BridgeMod.java + riftmod.json）；③ 想让 1.13 也出桥：先按 Rift 1.13 真构件逐名取证，再给 generateBridgeMod 补一条 rift 1.13 分支（本表是「目标表」不是「可生成表」）。`);
+  throw new Error(`generateBridgeMod: 未支持的桥目标 ${platform} ${version}（见 BRIDGE_MOD_TARGETS）——原因：本档的桥模板尚无逐名出处：rift 的模板函数（riftJava / riftmodJson / riftReadme，以及 bridgeHttpCore("rift","1.13.2")）全部钉在 1.13.2（MC 侧名字来自 data/forge_1.13.2/mappings 的 MCP 快照 20180921-1.13，Rift 侧是 rift-1.0.4-106-dev 构件）⇒ 拿它顶替 1.13 就是无出处的猜写，此处 fail-closed、不静默降级。下一步：① 不走桥 —— 改用 driverMode=temporary_client_tick_driver（或 in_jvm_player_agent）：\`rift 1.13\` 已入 \`PLAYTEST_VERIFIED_TIER\` 可直接出单文件 \`playtest/PlaytestQaDriver.java\` 解释器，并另发 \`playtest/mod/\` 二合一 mod 形态；② 要桥形态就先用 rift 1.13.2（--version=1.13.2）：它有逐名有出处的真模板（BridgeMod.java + riftmod.json）；③ 想让 1.13 也出桥：先按 Rift 1.13 真构件逐名取证，再给 generateBridgeMod 补一条 rift 1.13 分支（本表是「目标表」不是「可生成表」）。`);
 }
