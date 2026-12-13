@@ -65,6 +65,13 @@ Java 侧（本仓自建桥模板 `mcp-server/src/generators/playtest-bridge-mod.
 ⇒ 发射判据取 `verified ∪ generatorReady`，每档产物头与响应 warning 都带机读 `emissionEvidence` ∈ `real_machine_verified` / `text_aligned_only`。
 **判读第一步就是读 `emissionEvidence`** —— 别把「文本对齐」当「真机验证过」。口径与八条坑位（编号 108–115）见 `community_knowledge/authored/ingame-playtest-automation.md`。
 
+### 客户端 driver 动作与扫描实测坑位（T1a / T1b）
+
+- **`break` 先清 `leftClickCounter` 与 1.12.x `inGameHasFocus`**：进世界后 `leftClickCounter` 驻留在 10000，触发 `break` 落地后先松攻击键 1 tick（`clear-lcc`）再持续长按；1.12.x 点击链路另须每 tick 直接置 `client.inGameHasFocus = true`（仅写字段，须用直接赋值而非切前台或锁鼠标 API），且 `scan` / `nearby` 对 `EntityList.getKey(e)` 须判空以防 `EntityPlayerSP` 抛出 NPE。
+- **LiteLoader 1.12.2 只在 `clock == true` 转发**：`Tickable.onTick` 每渲染帧都会触发（同游戏 tick 内约 ~3× `stepTicks`），全帧转发会把 1 tick `clear-lcc` 打碎；LiteMod 须只在 `clock == true` 时调 `onLiteLoaderTick(mc)`，或直接传兼容重载 `onLiteLoaderTick(mc, clock)`。
+- **26.x `clickchat` 坐标与左键常量**：`ChatScreen` 输入框占底部 `[h-12, h)`，消息区在 `chatBottom = floor((h - 40) / chatScale)` 之上，探测须钳制 `_y < h - 14` 并按实发次数统计 `clicks`；26.3 起左键常量改为 `InputConstants.MOUSE_BUTTON_LEFT`（`1`，26.1–26.2 为 `0`），`gui` 与 `clickchat` 须统一走该常量。
+- **`scan` 单格稀疏方块用 `stride=1`**：缺省 `stride=4` 会跳过 `minecraft:bell` / `minecraft:composter` 等 1 格目标；`village` 剧本改用 `radius=48 stride=1`，未显式传 `stride=` 且方块 0 命中时会打 `[QA] hint:` 提示改传 `stride=1`。
+
 ---
 
 ## 二、服务端面 loop
