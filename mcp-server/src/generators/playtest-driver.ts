@@ -976,7 +976,7 @@ const FORGE_CLASS_BODY_INSERT =
 function applyNewworld26xx(s: string): string {
   const start = s.indexOf("        try {\n            // 必须丢到渲染线程的下一 tick：createFreshLevel 内部走 loadWorldDataBlocking");
   if (start < 0) return s; // 形态变了就别乱动（宁可留 forge 实现也不要切错位置）
-  const endMark = "        } catch (Throwable t) {\n            log(\"[QA] newworld 失败：\" + t);\n        }";
+  const endMark = "        } catch (Throwable t) {\n            newworldError = String.valueOf(t);\n            log(\"[QA] newworld 失败：\" + t);\n        }";
   const end = s.indexOf(endMark, start);
   if (end < 0) return s;
   return (
@@ -999,11 +999,13 @@ function applyNewworld26xx(s: string): string {
       "                        null);",
       '                    log("[QA] newworld: createFreshLevel 已执行（渲染线程下一 tick）");',
       "                } catch (Throwable t) {",
+      "                    newworldError = String.valueOf(t);",
       '                    log("[QA] newworld 失败：" + t);',
       "                }",
       "            });",
-      '            log("[QA] newworld: 已排队创建 " + name + "（渲染线程下一 tick 执行；后续步骤留 wait 即可）");',
+      '            log("[QA] newworld: 已排队创建 " + name + "（渲染线程下一 tick 执行；等待 level.dat 落盘）");',
       '        } catch (Throwable t) {',
+      "            newworldError = String.valueOf(t);",
       '            log("[QA] newworld 失败：" + t);',
       "        }",
     ].join("\n") +
@@ -1604,15 +1606,16 @@ export function rewriteForForge(java: string, version = "1.20.1"): string {
                             net.minecraft.world.Difficulty.NORMAL, true, new net.minecraft.world.level.GameRules(),
                             net.minecraft.world.level.WorldDataConfiguration.DEFAULT),
                         net.minecraft.world.level.levelgen.WorldOptions.defaultWithRandomSeed(),
-                        ra -> new net.minecraft.world.level.levelgen.WorldDimensions(
-                            ra.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)));
+                        net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions);
                     log("[QA] newworld: createFreshLevel 已执行（渲染线程下一 tick）");
                 } catch (Throwable t) {
+                    newworldError = String.valueOf(t);
                     log("[QA] newworld 失败：" + t);
                 }
             });
-            log("[QA] newworld: 已排队创建 " + name + "（渲染线程下一 tick 执行；后续步骤留 wait 即可）");
+            log("[QA] newworld: 已排队创建 " + name + "（渲染线程下一 tick 执行；等待 level.dat 落盘）");
         } catch (Throwable t) {
+            newworldError = String.valueOf(t);
             log("[QA] newworld 失败：" + t);
         }`,
     );
@@ -1762,8 +1765,8 @@ export function applyWorldOpenFlows1204Plus(s: string): string {
     'client.createWorldOpenFlows().checkForBackupAndLoad(WORLD, () -> log("[QA] open world failed"))',
   );
   t = t.replaceAll(
-    "ra.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)));",
-    "ra.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)), null);",
+    "net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions);",
+    "net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions, null);",
   );
   return t;
 }
@@ -1782,8 +1785,8 @@ export function applyWorldOpenFlows1206Plus(s: string): string {
     'client.createWorldOpenFlows().openWorld(WORLD, () -> log("[QA] open world failed"))',
   );
   t = t.replaceAll(
-    "ra.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)));",
-    "ra.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)), null);",
+    "net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions);",
+    "net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions, null);",
   );
   return t;
 }
@@ -1850,17 +1853,13 @@ export function rewriteForNeoForge(java: string, version = "1.20.4"): string {
     );
   }
   // NeoForge 1.21.3+: GameRules(FeatureFlags.VANILLA_SET)（1.21.11 移包 net.minecraft.world.level.gamerules.GameRules）
-  // 且 createFreshLevel 第 4 参为 Function<HolderLookup$Provider, WorldDimensions> ⇒ WorldPresets::createNormalWorldDimensions
+  // createFreshLevel 第 4 参已在 rewriteForForge 统一为 WorldPresets::createNormalWorldDimensions（并由 applyWorldOpenFlows1206Plus 补上尾参 , null）
   if (["1.21.3", "1.21.5", "1.21.8", "1.21.10", "1.21.11"].includes(version)) {
     const grClass =
       version === "1.21.11" ? "net.minecraft.world.level.gamerules.GameRules" : "net.minecraft.world.level.GameRules";
     s = s.replaceAll(
       "new net.minecraft.world.level.GameRules()",
       `new ${grClass}(net.minecraft.world.flag.FeatureFlags.VANILLA_SET)`,
-    );
-    s = s.replaceAll(
-      /ra -> new net\.minecraft\.world\.level\.levelgen\.WorldDimensions\(\s*ra\.registryOrThrow\(net\.minecraft\.core\.registries\.Registries\.LEVEL_STEM\)\)/g,
-      "net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions",
     );
   }
   return s;
@@ -3023,15 +3022,17 @@ const CMD_RECEIPT_REAL = String.raw`    // >>>CMD_RECEIPT_BEGIN（生成期整�
         final String errType;
         final String executedAs;
         final String messages;
+        final String rawMessages;
         final String note;
 
-        CmdReceipt(boolean ok, int result, String err, String errType, String executedAs, String messages, String note) {
+        CmdReceipt(boolean ok, int result, String err, String errType, String executedAs, String messages, String rawMessages, String note) {
             this.ok = ok;
             this.result = result;
             this.err = err == null ? "" : err;
             this.errType = errType == null ? "" : errType;
             this.executedAs = executedAs == null ? "" : executedAs;
             this.messages = messages == null ? "" : messages;
+            this.rawMessages = rawMessages == null ? "" : rawMessages;
             this.note = note == null ? "" : note;
         }
 
@@ -3080,7 +3081,7 @@ const CMD_RECEIPT_REAL = String.raw`    // >>>CMD_RECEIPT_BEGIN（生成期整�
             if (server == null) {
                 // 无集成服务端（多人 / 未进世界）⇒ 回执通道不存在：仍然投递（真实玩家路径），但**明说未观测**
                 sendCommand(client, raw);
-                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "client_chat", "",
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "client_chat", "", "",
                     "无集成服务端（多人 / 未进世界）⇒ 命令已投递，但无回执通道：未观测");
             } else {
                 final String cmdText = raw.startsWith("/") ? raw.substring(1) : raw;
@@ -3090,7 +3091,7 @@ const CMD_RECEIPT_REAL = String.raw`    // >>>CMD_RECEIPT_BEGIN（生成期整�
         }
         if (cmdReceipt == null) {
             if (stepTicks - cmdAtTick > CMD_WAIT_TICKS) {
-                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server_player", "",
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server_player", "", "",
                     "服务端 " + CMD_WAIT_TICKS + " tick 内未回报（世界未加载 / 服务端线程未在跑？）⇒ 未观测");
             } else {
                 return;
@@ -3099,6 +3100,9 @@ const CMD_RECEIPT_REAL = String.raw`    // >>>CMD_RECEIPT_BEGIN（生成期整�
         CmdReceipt r = cmdReceipt;
         cmdReceipt = null;
         cmdAtTick = 0;
+        if (!r.rawMessages.isEmpty()) {
+            lastGameMessage = r.rawMessages;
+        }
         lastCmdJson = r.json();
         log("[QA] cmd-receipt " + lastCmdJson);
         writeState(client, player);
@@ -3108,19 +3112,23 @@ const CMD_RECEIPT_REAL = String.raw`    // >>>CMD_RECEIPT_BEGIN（生成期整�
     /** 服务端线程侧：分发 + 收集反馈 + 拿 (success, result)。**不要**在客户端线程直接调它。 */
     private static void cmdRunOnServer(net.minecraft.server.MinecraftServer server, String cmdText, String wantName) {
         final StringBuilder msgs = new StringBuilder();
+        final StringBuilder rawMsgs = new StringBuilder();
         try {
             net.minecraft.server.network.ServerPlayerEntity sp = server.getPlayerManager().getPlayer(wantName);
             if (sp == null) {
-                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "",
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "", "",
                     "集成服务端里找不到该玩家实体（还没进世界？）⇒ 未观测");
                 return;
             }
             net.minecraft.server.command.CommandOutput sink = new net.minecraft.server.command.CommandOutput() {
                 public void sendMessage(net.minecraft.text.Text message) {
+                    String txt = message.getString();
                     if (msgs.length() > 0) {
                         msgs.append(", ");
+                        rawMsgs.append("\n");
                     }
-                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
+                    msgs.append('"').append(jsonEsc(txt)).append('"');
+                    rawMsgs.append(txt);
                 }
 
                 public boolean shouldReceiveFeedback() {
@@ -3151,24 +3159,24 @@ const CMD_RECEIPT_REAL = String.raw`    // >>>CMD_RECEIPT_BEGIN（生成期整�
             if (!pr.getExceptions().isEmpty()) {
                 cmdReceipt = new CmdReceipt(false, 0,
                     String.valueOf(net.minecraft.server.command.CommandManager.getException(pr).getMessage()),
-                    "parse", "server_player", msgs.toString(), "命令解析失败（没进分发器）");
+                    "parse", "server_player", msgs.toString(), rawMsgs.toString(), "命令解析失败（没进分发器）");
                 return;
             }
             try {
                 cm.parseAndExecute(src, cmdText);
             } catch (Throwable t) {
                 cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player",
-                    msgs.toString(), "命令分发抛异常");
+                    msgs.toString(), rawMsgs.toString(), "命令分发抛异常");
                 return;
             }
             if (ok[0]) {
-                cmdReceipt = new CmdReceipt(true, res[0], "", "", "server_player", msgs.toString(), "");
+                cmdReceipt = new CmdReceipt(true, res[0], "", "", "server_player", msgs.toString(), rawMsgs.toString(), "");
             } else {
                 cmdReceipt = new CmdReceipt(false, res[0], "命令已执行但回报 success=false（result=" + res[0] + "）",
-                    "runtime", "server_player", msgs.toString(), "跑了但没成功（与 parse 失败可区分）");
+                    "", "server_player", msgs.toString(), rawMsgs.toString(), "跑了但没成功（与 parse 失败可区分）");
             }
         } catch (Throwable t) {
-            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(),
+            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(), rawMsgs.toString(),
                 "服务端回执采集异常");
         }
     }
@@ -3194,15 +3202,17 @@ const CMD_RECEIPT_SHELL = String.raw`    // >>>CMD_RECEIPT_BEGIN（本档**未�
         final String errType;
         final String executedAs;
         final String messages;
+        final String rawMessages;
         final String note;
 
-        CmdReceipt(boolean ok, int result, String err, String errType, String executedAs, String messages, String note) {
+        CmdReceipt(boolean ok, int result, String err, String errType, String executedAs, String messages, String rawMessages, String note) {
             this.ok = ok;
             this.result = result;
             this.err = err == null ? "" : err;
             this.errType = errType == null ? "" : errType;
             this.executedAs = executedAs == null ? "" : executedAs;
             this.messages = messages == null ? "" : messages;
+            this.rawMessages = rawMessages == null ? "" : rawMessages;
             this.note = note == null ? "" : note;
         }
 
@@ -3232,8 +3242,11 @@ const CMD_RECEIPT_SHELL = String.raw`    // >>>CMD_RECEIPT_BEGIN（本档**未�
         cmdLine = raw;
         cmdAtTick = 0;
         sendCommand(client, raw);
-        CmdReceipt r = new CmdReceipt(false, -1, "", "unobserved", "client_chat", "",
+        CmdReceipt r = new CmdReceipt(false, -1, "", "unobserved", "client_chat", "", "",
             "本档未核实命令分发器签名（回执通道未取证）⇒ 命令已投递，但**未观测**：不得读成通过");
+        if (!r.rawMessages.isEmpty()) {
+            lastGameMessage = r.rawMessages;
+        }
         lastCmdJson = r.json();
         log("[QA] cmd-receipt " + lastCmdJson);
         writeState(client, player);
@@ -3282,7 +3295,7 @@ function applyCmdReceipt(java: string, variant: PlaytestCmdReceiptVariant | null
         "if (!pr.getExceptions().isEmpty()) {\n" +
           "                cmdReceipt = new CmdReceipt(false, 0,\n" +
           "                    String.valueOf(net.minecraft.server.command.CommandManager.getException(pr).getMessage()),\n" +
-          '                    "parse", "server_player", msgs.toString(), "命令解析失败（没进分发器）");\n' +
+          '                    "parse", "server_player", msgs.toString(), rawMsgs.toString(), "命令解析失败（没进分发器）");\n' +
           "                return;\n" +
           "            }",
         "String parseErr = !pr.getExceptions().isEmpty()\n" +
@@ -3291,7 +3304,7 @@ function applyCmdReceipt(java: string, variant: PlaytestCmdReceiptVariant | null
           '                    ? "命令未解析完：剩余 \\"" + pr.getReader().getRemaining() + "\\""\n' +
           '                    : (pr.getContext().getCommand() == null ? "没有匹配到可执行命令" : null));\n' +
           "            if (parseErr != null) {\n" +
-          '                cmdReceipt = new CmdReceipt(false, 0, parseErr, "parse", "server_player", msgs.toString(), "命令解析失败（没进分发器）");\n' +
+          '                cmdReceipt = new CmdReceipt(false, 0, parseErr, "parse", "server_player", msgs.toString(), rawMsgs.toString(), "命令解析失败（没进分发器）");\n' +
           "                return;\n" +
           "            }",
       );
@@ -3335,15 +3348,17 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
         final String errType;
         final String executedAs;
         final String messages;
+        final String rawMessages;
         final String note;
 
-        CmdReceipt(boolean ok, int result, String err, String errType, String executedAs, String messages, String note) {
+        CmdReceipt(boolean ok, int result, String err, String errType, String executedAs, String messages, String rawMessages, String note) {
             this.ok = ok;
             this.result = result;
             this.err = err == null ? "" : err;
             this.errType = errType == null ? "" : errType;
             this.executedAs = executedAs == null ? "" : executedAs;
             this.messages = messages == null ? "" : messages;
+            this.rawMessages = rawMessages == null ? "" : rawMessages;
             this.note = note == null ? "" : note;
         }
 
@@ -3372,7 +3387,7 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
             final ${srvType} server = ${srvExpr};
             if (server == null) {
                 sendCommand(client, raw);
-                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "client_chat", "",
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "client_chat", "", "",
                     "无集成服务端（多人 / 未进世界）⇒ 命令已投递，但无回执通道：未观测");
             } else {
                 final String cmdText = raw.startsWith("/") ? raw.substring(1) : raw;
@@ -3382,7 +3397,7 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
         }
         if (cmdReceipt == null) {
             if (stepTicks - cmdAtTick > CMD_WAIT_TICKS) {
-                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server_player", "",
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server_player", "", "",
                     "服务端 " + CMD_WAIT_TICKS + " tick 内未回报（世界未加载 / 服务端线程未在跑？）⇒ 未观测");
             } else {
                 return;
@@ -3391,6 +3406,9 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
         CmdReceipt r = cmdReceipt;
         cmdReceipt = null;
         cmdAtTick = 0;
+        if (!r.rawMessages.isEmpty()) {
+            lastGameMessage = r.rawMessages;
+        }
         lastCmdJson = r.json();
         log("[QA] cmd-receipt " + lastCmdJson);
         writeState(client, player);
@@ -3410,10 +3428,11 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
       `
     private static void cmdRunOnServer(final net.minecraft.server.MinecraftServer server, String cmdText, String wantName) {
         final StringBuilder msgs = new StringBuilder();
+        final StringBuilder rawMsgs = new StringBuilder();
         try {
             final net.minecraft.entity.player.EntityPlayerMP sp = server.getPlayerList().getPlayerByUsername(wantName);
             if (sp == null) {
-                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "",
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "", "",
                     "集成服务端里找不到该玩家实体（还没进世界？）⇒ 未观测");
                 return;
             }
@@ -3421,8 +3440,10 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
                 public String getName() { return sp.getName(); }
                 public net.minecraft.util.text.ITextComponent getDisplayName() { return sp.getDisplayName(); }
                 public void sendMessage(net.minecraft.util.text.ITextComponent message) {
-                    if (msgs.length() > 0) msgs.append(", ");
-                    msgs.append('"').append(jsonEsc(message.getUnformattedText())).append('"');
+                    String txt = message.getUnformattedText();
+                    if (msgs.length() > 0) { msgs.append(", "); rawMsgs.append("\\n"); }
+                    msgs.append('"').append(jsonEsc(txt)).append('"');
+                    rawMsgs.append(txt);
                 }
                 public boolean canUseCommand(int permLevel, String commandName) { return sp.canUseCommand(permLevel, commandName); }
                 public net.minecraft.util.math.BlockPos getPosition() { return sp.getPosition(); }
@@ -3435,13 +3456,13 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
             };
             int r = server.getCommandManager().executeCommand(sender, cmdText);
             if (r > 0) {
-                cmdReceipt = new CmdReceipt(true, r, "", "", "server_player", msgs.toString(), "");
+                cmdReceipt = new CmdReceipt(true, r, "", "", "server_player", msgs.toString(), rawMsgs.toString(), "");
             } else {
                 cmdReceipt = new CmdReceipt(false, r, "executeCommand 返回 result=0（失败 / 未知命令 / 0 目标）",
-                    "runtime", "server_player", msgs.toString(), "跑了但没成功");
+                    "", "server_player", msgs.toString(), rawMsgs.toString(), "跑了但没成功");
             }
         } catch (Throwable t) {
-            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(),
+            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(), rawMsgs.toString(),
                 "服务端回执采集异常");
         }
     }
@@ -3449,6 +3470,18 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
 `
     );
   }
+  const mkSink = (sig: string, modernFlags: boolean) =>
+    `public void ${sig} {
+                    String txt = message.getString();
+                    if (msgs.length() > 0) { msgs.append(", "); rawMsgs.append("\\n"); }
+                    msgs.append('"').append(jsonEsc(txt)).append('"');
+                    rawMsgs.append(txt);
+                }
+                ${
+                  modernFlags
+                    ? "public boolean acceptsSuccess() { return true; }\n                public boolean acceptsFailure() { return true; }\n                public boolean shouldInformAdmins() { return false; }"
+                    : "public boolean shouldReceiveFeedback() { return true; }\n                public boolean shouldReceiveErrors() { return true; }\n                public boolean allowLogging() { return false; }"
+                }`;
   const specByVariant: Record<
     string,
     {
@@ -3478,13 +3511,7 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
       cmGetter: "server.getCommands()",
       srcType: "net.minecraft.commands.CommandSourceStack",
       sinkType: "net.minecraft.commands.CommandSource",
-      sinkBody: `public void sendSystemMessage(net.minecraft.network.chat.Component message) {
-                    if (msgs.length() > 0) msgs.append(", ");
-                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
-                }
-                public boolean acceptsSuccess() { return true; }
-                public boolean acceptsFailure() { return true; }
-                public boolean shouldInformAdmins() { return false; }`,
+      sinkBody: mkSink("sendSystemMessage(net.minecraft.network.chat.Component message)", true),
       srcBuild: `sp.createCommandSourceStack().withSource(sink).withCallback((success, value) -> { ok[0] = success; res[0] = value; })`,
       execStmt: `cm.performPrefixedCommand(src, cmdText);`,
     },
@@ -3499,13 +3526,7 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
       cmGetter: "server.getCommands()",
       srcType: "net.minecraft.commands.CommandSourceStack",
       sinkType: "net.minecraft.commands.CommandSource",
-      sinkBody: `public void sendSystemMessage(net.minecraft.network.chat.Component message) {
-                    if (msgs.length() > 0) msgs.append(", ");
-                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
-                }
-                public boolean acceptsSuccess() { return true; }
-                public boolean acceptsFailure() { return true; }
-                public boolean shouldInformAdmins() { return false; }`,
+      sinkBody: mkSink("sendSystemMessage(net.minecraft.network.chat.Component message)", true),
       srcBuild: `sp.createCommandSourceStack().withSource(sink).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
       execStmt: `cm.performPrefixedCommand(src, cmdText);`,
     },
@@ -3520,13 +3541,7 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
       cmGetter: "server.getCommands()",
       srcType: "net.minecraft.commands.CommandSourceStack",
       sinkType: "net.minecraft.commands.CommandSource",
-      sinkBody: `public void sendMessage(net.minecraft.network.chat.Component message, java.util.UUID sender) {
-                    if (msgs.length() > 0) msgs.append(", ");
-                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
-                }
-                public boolean acceptsSuccess() { return true; }
-                public boolean acceptsFailure() { return true; }
-                public boolean shouldInformAdmins() { return false; }`,
+      sinkBody: mkSink("sendMessage(net.minecraft.network.chat.Component message, java.util.UUID sender)", true),
       srcBuild: `sp.createCommandSourceStack().withSource(sink).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
       execStmt: `cm.performCommand(src, cmdText);`,
     },
@@ -3541,13 +3556,7 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
       cmGetter: "server.getCommands()",
       srcType: "net.minecraft.command.CommandSource",
       sinkType: "net.minecraft.command.ICommandSource",
-      sinkBody: `public void sendMessage(net.minecraft.util.text.ITextComponent message, java.util.UUID sender) {
-                    if (msgs.length() > 0) msgs.append(", ");
-                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
-                }
-                public boolean acceptsSuccess() { return true; }
-                public boolean acceptsFailure() { return true; }
-                public boolean shouldInformAdmins() { return false; }`,
+      sinkBody: mkSink("sendMessage(net.minecraft.util.text.ITextComponent message, java.util.UUID sender)", true),
       srcBuild: `new net.minecraft.command.CommandSource(sink, sp.position(), sp.getRotationVector(), sp.getLevel(), 4, sp.getGameProfile().getName(), sp.getDisplayName(), server, sp).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
       execStmt: `cm.performCommand(src, cmdText);`,
     },
@@ -3562,13 +3571,7 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
       cmGetter: "server.getCommands()",
       srcType: "net.minecraft.command.CommandSource",
       sinkType: "net.minecraft.command.ICommandSource",
-      sinkBody: `public void sendMessage(net.minecraft.util.text.ITextComponent message) {
-                    if (msgs.length() > 0) msgs.append(", ");
-                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
-                }
-                public boolean acceptsSuccess() { return true; }
-                public boolean acceptsFailure() { return true; }
-                public boolean shouldInformAdmins() { return false; }`,
+      sinkBody: mkSink("sendMessage(net.minecraft.util.text.ITextComponent message)", true),
       srcBuild: `new net.minecraft.command.CommandSource(sink, sp.position(), sp.getRotationVector(), sp.getLevel(), 4, sp.getGameProfile().getName(), sp.getDisplayName(), server, sp).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
       execStmt: `cm.performCommand(src, cmdText);`,
     },
@@ -3583,13 +3586,7 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
       cmGetter: "server.getCommandManager()",
       srcType: "net.minecraft.command.CommandSource",
       sinkType: "net.minecraft.command.ICommandSource",
-      sinkBody: `public void sendMessage(net.minecraft.util.text.ITextComponent message) {
-                    if (msgs.length() > 0) msgs.append(", ");
-                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
-                }
-                public boolean shouldReceiveFeedback() { return true; }
-                public boolean shouldReceiveErrors() { return true; }
-                public boolean allowLogging() { return false; }`,
+      sinkBody: mkSink("sendMessage(net.minecraft.util.text.ITextComponent message)", false),
       srcBuild: `new net.minecraft.command.CommandSource(sink, sp.getCommandSource().getPos(), sp.getCommandSource().getRotation(), sp.getCommandSource().getWorld(), 4, sp.getCommandSource().getName(), sp.getDisplayName(), server, sp).withResultConsumer((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
       execStmt: `cm.handleCommand(src, cmdText);`,
     },
@@ -3604,13 +3601,7 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
       cmGetter: "server.getCommandManager()",
       srcType: "net.minecraft.command.CommandSource",
       sinkType: "net.minecraft.command.ICommandSource",
-      sinkBody: `public void sendMessage(net.minecraft.util.text.ITextComponent message) {
-                    if (msgs.length() > 0) msgs.append(", ");
-                    msgs.append('"').append(jsonEsc(message.getString())).append('"');
-                }
-                public boolean shouldReceiveFeedback() { return true; }
-                public boolean shouldReceiveErrors() { return true; }
-                public boolean allowLogging() { return false; }`,
+      sinkBody: mkSink("sendMessage(net.minecraft.util.text.ITextComponent message)", false),
       srcBuild: `new net.minecraft.command.CommandSource(sink, sp.getCommandSource().getPos(), sp.getCommandSource().getPitchYaw(), sp.getCommandSource().getWorld(), 4, sp.getCommandSource().getName(), sp.getDisplayName(), server, sp).withResultConsumer((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
       execStmt: `cm.handleCommand(src, cmdText);`,
     },
@@ -3631,10 +3622,11 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
     `
     private static void cmdRunOnServer(net.minecraft.server.MinecraftServer server, String cmdText, String wantName) {
         final StringBuilder msgs = new StringBuilder();
+        final StringBuilder rawMsgs = new StringBuilder();
         try {
             ${cfg.spType} sp = ${cfg.spLookup};
             if (sp == null) {
-                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "",
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "", "",
                     "集成服务端里找不到该玩家实体（还没进世界？）⇒ 未观测");
                 return;
             }
@@ -3652,24 +3644,24 @@ function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string
                     ? "命令未解析完：剩余 \\"" + pr.getReader().getRemaining() + "\\""
                     : (pr.getContext().getCommand() == null ? "没有匹配到可执行命令" : null));
             if (parseErr != null) {
-                cmdReceipt = new CmdReceipt(false, 0, parseErr, "parse", "server_player", msgs.toString(), "命令解析失败（没进分发器）");
+                cmdReceipt = new CmdReceipt(false, 0, parseErr, "parse", "server_player", msgs.toString(), rawMsgs.toString(), "命令解析失败（没进分发器）");
                 return;
             }
             try {
                 ${cfg.execStmt}
             } catch (Throwable t) {
                 cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player",
-                    msgs.toString(), "命令分发抛异常");
+                    msgs.toString(), rawMsgs.toString(), "命令分发抛异常");
                 return;
             }
             if (ok[0]) {
-                cmdReceipt = new CmdReceipt(true, res[0], "", "", "server_player", msgs.toString(), "");
+                cmdReceipt = new CmdReceipt(true, res[0], "", "", "server_player", msgs.toString(), rawMsgs.toString(), "");
             } else {
                 cmdReceipt = new CmdReceipt(false, res[0], "命令已执行但回报 success=false（result=" + res[0] + "）",
-                    "runtime", "server_player", msgs.toString(), "跑了但没成功（与 parse 失败可区分）");
+                    "", "server_player", msgs.toString(), rawMsgs.toString(), "跑了但没成功（与 parse 失败可区分）");
             }
         } catch (Throwable t) {
-            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(),
+            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(), rawMsgs.toString(),
                 "服务端回执采集异常");
         }
     }
@@ -3699,7 +3691,7 @@ function applyCmdReceiptAfterRewrite(java: string, variant: PlaytestCmdReceiptVa
  */
 function applyCreateWorldAfterRewrite(java: string, platform: string, version: string): string {
   const wrap = (stmt: string) =>
-    `try {\n            ${stmt}\n            log("[QA] newworld: 已请求创建 " + name);\n        } catch (Throwable t) {\n            log("[QA] newworld 失败：" + t);\n        }`;
+    `try {\n            ${stmt}\n            log("[QA] newworld: 已请求创建 " + name);\n        } catch (Throwable t) {\n            newworldError = String.valueOf(t);\n            log("[QA] newworld 失败：" + t);\n        }`;
   let body: string | null = null;
   if (platform === "fabric" || platform === "quilt") {
     if (version === "1.21.11") {
@@ -4344,6 +4336,8 @@ public final class PlaytestQaDriver {
     private static int gotoClimb;
     private static double moveStartX;
     private static double moveStartZ;
+    private static volatile String newworldError = "";
+    private static int newworldFoundAt;
     private static final StringBuilder QA = new StringBuilder();
 
 ${CMD_RECEIPT_REAL}
@@ -4852,7 +4846,9 @@ ${CMD_RECEIPT_REAL}
                     break;
                 }
                 case "cmd":
-                    lastGameMessage = "";
+                    if (stepTicks == 1) {
+                        lastGameMessage = "";
+                    }
                     // A1：回执走 cmdStep（真回执 / unobserved 结构壳由生成期按档决定，见 PLAYTEST_CMD_RECEIPT_TIERS）
                     cmdStep(client, player, rest);
                     break;
@@ -5263,15 +5259,55 @@ ${CMD_RECEIPT_REAL}
                         finish(false, "newworld：既未给 name= 且 WORLD 也为空");
                         return;
                     }
+                    int nwMax = optI(rest, "max", 600);
                     // 用 level.dat 判存在（只看目录会把失败残留的半成品目录当成"已建好"而跳过，实测踩过）
                     Path saveLevel = Path.of(client.runDirectory.getPath(), "saves", wn, "level.dat");
-                    if (Files.exists(saveLevel)) {
-                        log("[QA] newworld: 存档已存在（level.dat 在），跳过 → " + wn);
-                    } else {
+                    if (stepTicks == 1) {
+                        if (Files.exists(saveLevel)) {
+                            log("[QA] newworld: 存档已存在（level.dat 在），跳过 → " + wn);
+                            next();
+                            break;
+                        }
+                        if (client.world != null) {
+                            finish(false, "newworld：当前已在世界内，无法安全新建世界（会挂死会话）；请从标题屏执行 newworld");
+                            return;
+                        }
+                        newworldError = "";
+                        newworldFoundAt = 0;
                         createWorldPlatform(client, wn);
-                        log("[QA] newworld: 已请求创建 " + wn + "（客户端会自动进入；后续步骤留 wait 即可）");
+                        if (!roundActive) {
+                            return;
+                        }
+                        if (!newworldError.isEmpty()) {
+                            finish(false, "newworld 失败：" + newworldError);
+                            return;
+                        }
+                        log("[QA] newworld: 已请求创建 " + wn + "（等待 saves/" + wn + "/level.dat 落盘，max=" + nwMax + " tick）");
+                        break;
                     }
-                    next();
+                    if (!newworldError.isEmpty()) {
+                        finish(false, "newworld 失败：" + newworldError);
+                        return;
+                    }
+                    if (Files.exists(saveLevel)) {
+                        if (newworldFoundAt == 0) {
+                            newworldFoundAt = stepTicks;
+                        }
+                        if (stepTicks - newworldFoundAt >= 2 || stepTicks >= nwMax) {
+                            log("[QA] newworld: 已确认 level.dat 存在 → " + wn);
+                            next();
+                            break;
+                        }
+                        break;
+                    }
+                    newworldFoundAt = 0;
+                    if (stepTicks > nwMax) {
+                        finish(false, "newworld 失败：超过 " + nwMax + " tick 仍未生成 saves/" + wn + "/level.dat（请查 logs/latest.log 是否有 datapack/registry 异常）");
+                        return;
+                    }
+                    if (stepTicks % 20 == 1) {
+                        log("[QA] newworld 等待 level.dat 中 " + stepTicks + "/" + nwMax + " → " + wn);
+                    }
                     break;
                 }
                 case "stop":
@@ -5333,6 +5369,14 @@ ${CMD_RECEIPT_REAL}
                 }
                 case "land": {
                     if (player.isOnGround()) {
+                        String footId = blockId(client, player.getBlockPos());
+                        if (footId.equals("minecraft:water") || footId.contains("water")) {
+                            log("[QA] WARN land: 落点位于水中（" + footId + " @ y=" + fmt(player.getY()) + "），地表 scan 可能因水下地形偏低或漏检");
+                            if (optI(rest, "allowWater", 1) == 0) {
+                                failIntent(client, player, "land_in_water", "land：落点位于水中（" + footId + " @ y=" + fmt(player.getY()) + "，allowWater=0）");
+                                return;
+                            }
+                        }
                         log("[QA] land y=" + fmt(player.getY()));
                         next();
                         break;
@@ -5356,6 +5400,7 @@ ${CMD_RECEIPT_REAL}
         stepTicks = 0;
         gotoTargetSet = false;
         shotSettleAt = 0; // A8-②：等帧闸随步复位，下一步重新关屏+等帧
+        newworldFoundAt = 0;
     }
 
     // ─────────────────────────────── 意图引擎：校验 / 展开 / 判定 / 证据 ───────────────────────────────
@@ -5965,6 +6010,8 @@ ${CMD_RECEIPT_REAL}
         cmdReceipt = null;
         cmdAtTick = 0;
         shotSettleAt = 0;
+        newworldError = "";
+        newworldFoundAt = 0;
         // A19：轮边界重置「破坏 / GUI 观测静态位」——否则第 2 轮起 blockBefore 非空会跳过取基准、
         // guiOpened 等沿用上一轮的值（currentScreen 打开失败时会假绿），证据用的是上一轮的坐标与状态。
         blockPosText = "";
@@ -6294,6 +6341,7 @@ ${CMD_RECEIPT_REAL}
         } else if (kind.equals("moved")) {
             double min = optF(opts, "min", 1.0);
             double d = Math.sqrt(Math.pow(player.getX() - moveStartX, 2) + Math.pow(player.getZ() - moveStartZ, 2));
+            moveDelta = d;
             v.ok = d >= min;
             v.detail = "delta=" + fmt(d) + " min=" + fmt(min);
         } else if (kind.equals("inv")) {
@@ -6422,7 +6470,7 @@ ${CMD_RECEIPT_REAL}
             + "  " + q + "move" + q + ": {" + q + "delta" + q + ": " + moveDelta + ", " + q + "min" + q + ": " + MOVE_MIN_HORIZONTAL + ", " + q + "dir" + q + ": " + q + DIR_NAMES[Math.min(dirIdx, DIR_NAMES.length - 1)] + q + "}," + nl()
             + "  " + q + "block" + q + ": {" + q + "pos" + q + ": " + q + jsonEsc(blockPosText) + q + ", " + q + "before" + q + ": " + q + jsonEsc(blockBefore) + q + ", " + q + "after" + q + ": " + q + jsonEsc(blockAfter) + q + "}," + nl()
             + "  " + q + "gui" + q + ": {" + q + "opened" + q + ": " + guiOpened + ", " + q + "class" + q + ": " + q + jsonEsc(guiClass) + q + ", " + q + "clicked" + q + ": " + guiClicked + ", " + q + "closed" + q + ": " + guiClosed + "}," + nl()
-            + "  " + q + "plan" + q + ": {" + q + "steps" + q + ": " + PLAN.length + ", " + q + "done" + q + ": " + stepIdx + "}," + nl()
+            + "  " + q + "plan" + q + ": {" + q + "steps" + q + ": " + (plan == null ? PLAN.length : plan.length) + ", " + q + "done" + q + ": " + stepIdx + "}," + nl()
             // A1：最近一次 cmd 步的**回执**（null = 本轮没有 cmd 步）。判读侧 playtest-evidence 读它 ——
             // errorType=unobserved 表示「投递了但没观测」，**不得**读成通过。
             + "  " + q + "lastCommand" + q + ": " + (lastCmdJson.isEmpty() ? "null" : lastCmdJson) + "," + nl()

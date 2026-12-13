@@ -122,6 +122,7 @@ public final class PlaytestQaServerDriver {
     private static int stepTicks = 0;
     private static int roundNo = 1;
     private static String lastStep = "";
+    private static String lastCmdJson = "";
 
     private PlaytestQaServerDriver() {
     }
@@ -129,6 +130,11 @@ public final class PlaytestQaServerDriver {
     /** 入口：在 JavaPlugin#onEnable 里调它。 */
     public static void register(JavaPlugin host) {
         plugin = host;
+        plan = new ArrayList<String>();
+        stepIdx = 0;
+        stepTicks = 0;
+        lastStep = "";
+        lastCmdJson = "";
         try {
             Files.createDirectories(EVIDENCE_DIR);
         } catch (IOException e) {
@@ -261,10 +267,20 @@ public final class PlaytestQaServerDriver {
             try {
                 // 已核：public static boolean dispatchCommand(CommandSender, String) throws CommandException
                 boolean ok = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), rest);
+                lastCmdJson = buildCmdJson(ok, ok ? 1 : 0, "", "", rest,
+                    ok ? "Bukkit.dispatchCommand 返回 true" : "Bukkit.dispatchCommand 返回 false（未抛 CommandException）");
                 log("[QA] cmd " + rest + " -> " + ok);
-            } catch (CommandException ce) {
+                log("[QA] cmd-receipt " + lastCmdJson);
                 writeState();
-                finish(false, "cmd 抛 CommandException: " + ce.getMessage());
+            } catch (CommandException ce) {
+                String msg = ce.getMessage();
+                if (msg == null || msg.isEmpty()) {
+                    msg = ce.toString();
+                }
+                lastCmdJson = buildCmdJson(false, 0, msg, "runtime", rest, "Bukkit.dispatchCommand 抛出 CommandException");
+                log("[QA] cmd-receipt " + lastCmdJson);
+                writeState();
+                finish(false, "cmd 抛 CommandException: " + msg);
                 return;
             }
             next();
@@ -290,7 +306,7 @@ public final class PlaytestQaServerDriver {
             String detail;
             boolean ok;
             if (kind.equals("player_count")) {
-                int n = Bukkit.getOnlinePlayers().size();
+                int n = onlinePlayerCount();
                 int min = optI(opts, "min", 0);
                 ok = n >= min;
                 detail = "onlinePlayers=" + n + " min=" + min;
@@ -394,9 +410,10 @@ public final class PlaytestQaServerDriver {
         b.append("  ").append(q).append("plan").append(q).append(": {").append(q).append("steps").append(q).append(": ").append(plan.size())
                 .append(", ").append(q).append("done").append(q).append(": ").append(stepIdx).append("},").append(nl());
         b.append("  ").append(q).append("lastStep").append(q).append(": ").append(q).append(jsonEsc(lastStep)).append(q).append(",").append(nl());
+        b.append("  ").append(q).append("lastCommand").append(q).append(": ").append(lastCmdJson.isEmpty() ? "null" : lastCmdJson).append(",").append(nl());
         // 服务端观测面（取代客户端的 gui / move / scan）
         b.append("  ").append(q).append("server").append(q).append(": {")
-                .append(q).append("onlinePlayers").append(q).append(": ").append(Bukkit.getOnlinePlayers().size())
+                .append(q).append("onlinePlayers").append(q).append(": ").append(onlinePlayerCount())
                 .append(", ").append(q).append("worlds").append(q).append(": ").append(Bukkit.getWorlds().size())
                 .append("}").append(nl());
         b.append("}").append(nl());
@@ -457,6 +474,35 @@ public final class PlaytestQaServerDriver {
         }
     }
 
+    private static int onlinePlayerCount() {
+        return countPlayers(Bukkit.getOnlinePlayers());
+    }
+
+    private static int countPlayers(java.util.Collection<?> players) {
+        return players == null ? 0 : players.size();
+    }
+
+    private static int countPlayers(Object[] players) {
+        return players == null ? 0 : players.length;
+    }
+
+    private static String buildCmdJson(boolean ok, int result, String err, String errType, String cmd, String note) {
+        String q = String.valueOf(QT);
+        StringBuilder sb = new StringBuilder();
+        sb.append("{");
+        sb.append(q).append("success").append(q).append(":").append(ok);
+        sb.append(", ").append(q).append("result").append(q).append(":").append(result);
+        sb.append(", ").append(q).append("error").append(q).append(":").append(err == null || err.isEmpty() ? "null" : q + jsonEsc(err) + q);
+        sb.append(", ").append(q).append("errorType").append(q).append(":").append(errType == null || errType.isEmpty() ? "null" : q + jsonEsc(errType) + q);
+        sb.append(", ").append(q).append("executedAs").append(q).append(":").append(q).append("console").append(q);
+        sb.append(", ").append(q).append("observed").append(q).append(":true");
+        sb.append(", ").append(q).append("command").append(q).append(":").append(q).append(jsonEsc(cmd)).append(q);
+        sb.append(", ").append(q).append("messages").append(q).append(":[]");
+        sb.append(", ").append(q).append("note").append(q).append(":").append(q).append(jsonEsc(note)).append(q);
+        sb.append("}");
+        return sb.toString();
+    }
+
     private static String nl() {
         return System.lineSeparator();
     }
@@ -515,6 +561,8 @@ export function generatePlaytestServerDriver(opts: PlaytestServerDriverOptions):
   files["playtest/plan.example.txt"] = [
     "# 服务端侧 plan —— 只支持以下 verb（其余一律判红，不静默跳过）",
     ...SERVER_PLAN_VERBS.map((v) => `#   ${v}`),
+    "# 注意：只有执行到 plan 里的 stop 步骤才会自动停服（Bukkit.shutdown）；",
+    "# 失败/判红时（或 plan 未包含 stop 时）驱动刻意保留现场，不会自动停服，需由外部向控制台发送 stop 才结束进程。",
     "",
     "mark server-run-start",
     "wait ticks=20",
