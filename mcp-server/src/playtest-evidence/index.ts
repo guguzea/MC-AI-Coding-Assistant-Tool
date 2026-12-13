@@ -16,6 +16,154 @@ import { isInsideReal, nativeReal } from "../utils/project-sandbox.js";
 import { resolvePlaytestAuthRoot } from "../utils/auto-mode.js";
 
 export type EvidenceState = "present" | "absent" | "unreadable";
+export type PlaytestVerdict = "pass" | "fail" | "inconclusive";
+
+type CmdReceiptKind = "ok" | "unobserved" | "false_condition" | "failed";
+
+function classifyCmdReceiptLine(line: string): CmdReceiptKind {
+  const tagIdx = line.indexOf("[QA] cmd-receipt");
+  const jsonStart = tagIdx >= 0 ? line.indexOf("{", tagIdx) : line.indexOf("{");
+  if (jsonStart >= 0) {
+    const jsonEnd = line.lastIndexOf("}");
+    const slice = jsonEnd >= jsonStart ? line.slice(jsonStart, jsonEnd + 1) : line.slice(jsonStart);
+    try {
+      const o = JSON.parse(slice) as Record<string, unknown>;
+      if (o && typeof o === "object" && !Array.isArray(o)) {
+        if (o.errorType === "unobserved" || o.observed === false) return "unobserved";
+        if (o.success === true) return "ok";
+        // execute if 等条件查询返回 0 时，驱动产出 success:false 且 errorType:null —— 不是异常或语法错误。
+        if ("errorType" in o && o.errorType === null) return "false_condition";
+        return "failed";
+      }
+    } catch {
+      /* 若末尾夹带杂散字符则退回正则兜底 */
+    }
+  }
+  if (/"errorType"\s*:\s*"unobserved"/.test(line) || /"observed"\s*:\s*false/.test(line)) return "unobserved";
+  if (/"success"\s*:\s*true/.test(line)) return "ok";
+  if (/"success"\s*:\s*false/.test(line) && /"errorType"\s*:\s*null/.test(line)) return "false_condition";
+  return "failed";
+}
+
+interface RoundsSummary {
+  artifact: Record<string, unknown>;
+  state: EvidenceState;
+  lastRound: number | null;
+  lastOk: boolean | null;
+  lastSteps: number | null;
+  lastDone: number | null;
+  failedRounds: number;
+  count: number;
+}
+
+function readRoundsSummary(roundsPath: string): RoundsSummary {
+  const r = readTextSafe(roundsPath);
+  const normPath = roundsPath.replace(/\\/g, "/");
+  if (r.state !== "present") {
+    return {
+      artifact: r.reason ? { state: r.state, path: normPath, reason: r.reason } : { state: r.state, path: normPath },
+      state: r.state,
+      lastRound: null,
+      lastOk: null,
+      lastSteps: null,
+      lastDone: null,
+      failedRounds: 0,
+      count: 0,
+    };
+  }
+  const lines = (r.text ?? "").split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length === 0) {
+    return {
+      artifact: { state: "present", path: normPath, count: 0, failedRounds: 0, lastRound: null, lastOk: null },
+      state: "present",
+      lastRound: null,
+      lastOk: null,
+      lastSteps: null,
+      lastDone: null,
+      failedRounds: 0,
+      count: 0,
+    };
+  }
+
+  let failedRounds = 0;
+  for (const line of lines) {
+    try {
+      const obj = JSON.parse(line) as Record<string, unknown>;
+      if (obj && typeof obj === "object" && obj.ok === false) failedRounds++;
+    } catch {
+      if (/"ok"\s*:\s*false/.test(line)) failedRounds++;
+    }
+  }
+
+  const last = lines[lines.length - 1];
+  let lastObj: Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(last);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {
+        artifact: {
+          state: "unreadable",
+          path: normPath,
+          count: lines.length,
+          failedRounds,
+          reason: "rounds.jsonl 末行不是 JSON 对象",
+        },
+        state: "unreadable",
+        lastRound: null,
+        lastOk: null,
+        lastSteps: null,
+        lastDone: null,
+        failedRounds,
+        count: lines.length,
+      };
+    }
+    lastObj = parsed as Record<string, unknown>;
+  } catch (e) {
+    return {
+      artifact: {
+        state: "unreadable",
+        path: normPath,
+        count: lines.length,
+        failedRounds,
+        reason: (e as Error).message,
+      },
+      state: "unreadable",
+      lastRound: null,
+      lastOk: null,
+      lastSteps: null,
+      lastDone: null,
+      failedRounds,
+      count: lines.length,
+    };
+  }
+
+  const lastRound = typeof lastObj.round === "number" ? lastObj.round : null;
+  const lastOk = typeof lastObj.ok === "boolean" ? lastObj.ok : null;
+  const lastSteps = typeof lastObj.steps === "number" ? lastObj.steps : null;
+  const lastDone = typeof lastObj.done === "number" ? lastObj.done : null;
+  const lastDetail = typeof lastObj.detail === "string" ? lastObj.detail : null;
+
+  return {
+    artifact: {
+      state: "present",
+      path: normPath,
+      count: lines.length,
+      failedRounds,
+      lastRound,
+      lastOk,
+      ...(lastSteps !== null ? { lastSteps } : {}),
+      ...(lastDone !== null ? { lastDone } : {}),
+      ...(lastDetail !== null ? { lastDetail } : {}),
+    },
+    state: "present",
+    lastRound,
+    lastOk,
+    lastSteps,
+    lastDone,
+    failedRounds,
+    count: lines.length,
+  };
+}
 
 export interface PlaytestEvidenceQuery {
   evidenceDir?: string;
@@ -178,6 +326,8 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
 
   // [QA] 段：证据目录内任意 .log 尾部
   const qa: Record<string, unknown> = { state: "absent" };
+  let hasRoundMarker = false;
+  let hasVerifyAction = false;
   try {
     const logs = readdirSync(dir).filter((n) => /\.log$/i.test(n));
     let done = 0;
@@ -187,12 +337,47 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
     let cmdReceipts = 0;
     let cmdUnobserved = 0;
     let cmdFailed = 0;
+    let cmdReturnedFalse = 0;
     let cmdOk = 0;
+    let readableLogs = 0;
+    const unreadableLogs: string[] = [];
+    let firstUnreadableReason: string | undefined;
     for (const n of logs.slice(0, 5)) {
       const r = readTextSafe(join(dir, n));
-      if (r.state !== "present") continue;
+      if (r.state !== "present") {
+        if (r.state === "unreadable") {
+          unreadableLogs.push(n);
+          firstUnreadableReason ??= r.reason;
+        }
+        continue;
+      }
+      readableLogs++;
       for (const line of (r.text ?? "").split(/\r?\n/)) {
         if (!line.includes("[QA]")) continue;
+        if (
+          line.includes("[QA] ROUND ") ||
+          line.includes("[QA] plan loaded") ||
+          line.includes("[QA] driver registered") ||
+          line.includes("[QA] mark")
+        ) {
+          hasRoundMarker = true;
+        }
+        if (
+          line.includes("[QA] assert ") ||
+          line.includes("[QA] waitfor ") ||
+          line.includes("[QA] cmd-receipt") ||
+          line.includes("[QA] cmd ") ||
+          line.includes("[QA] intent ") ||
+          line.includes("[QA] break ") ||
+          line.includes("[QA] gui ") ||
+          line.includes("[QA] scan:") ||
+          line.includes("[QA] use:") ||
+          line.includes("[QA] shot ") ||
+          line.includes("[QA] touch ") ||
+          line.includes("[QA] waitfile ")
+        ) {
+          hasVerifyAction = true;
+        }
         if (line.includes("[QA] DONE")) done++;
         if (line.includes("[QA] ERROR")) {
           error++;
@@ -200,21 +385,42 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
         }
         if (line.includes("[QA] cmd-receipt")) {
           cmdReceipts++;
-          if (/"errorType":"unobserved"/.test(line) || /"observed":false/.test(line)) cmdUnobserved++;
-          else if (/"success":true/.test(line)) cmdOk++;
+          const kind = classifyCmdReceiptLine(line);
+          if (kind === "unobserved") cmdUnobserved++;
+          else if (kind === "ok") cmdOk++;
+          else if (kind === "false_condition") cmdReturnedFalse++;
           else cmdFailed++;
         }
       }
     }
-    qa.state = logs.length === 0 ? "absent" : "present";
-    if (qa.state === "present") {
+    if (logs.length === 0) {
+      qa.state = "absent";
+    } else if (readableLogs === 0 && unreadableLogs.length > 0) {
+      qa.state = "unreadable";
+      qa.reason = firstUnreadableReason ?? `日志文件不可读：${unreadableLogs.join(", ")}`;
+    } else {
+      qa.state = "present";
       Object.assign(qa, { logs: logs.slice(0, 5), done, error, errorLines: hits });
-      if (cmdReceipts > 0) Object.assign(qa, { cmdReceipts, cmdUnobserved, cmdFailed, cmdOk });
+      if (cmdReceipts > 0) {
+        Object.assign(qa, {
+          cmdReceipts,
+          cmdUnobserved,
+          cmdFailed,
+          cmdOk,
+          ...(cmdReturnedFalse > 0 ? { cmdReturnedFalse } : {}),
+        });
+      }
+      if (unreadableLogs.length > 0) {
+        warnings.push(`部分 .log 文件不可读：${unreadableLogs.join(", ")}`);
+      }
     }
   } catch (e) {
     qa.state = "unreadable";
     qa.reason = (e as Error).message;
   }
+
+  // rounds.jsonl（长驻会话多轮摘要；缺件时按 absent 处理，单轮旧夹具可无此文件）
+  const roundsSummary = readRoundsSummary(join(dir, "rounds.jsonl"));
 
   // calls.jsonl（桥模式调用轨迹）
   const callsPath = join(dir, "calls.jsonl");
@@ -270,8 +476,120 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
   const failures = typeof (exitCode as { failures?: unknown }).failures === "number" ? (exitCode as { failures: number }).failures : null;
   const qaError = typeof qa.error === "number" ? qa.error : null;
 
+  // 综合判读（fail-closed）：任一明确失败信号 ⇒ "fail"；无失败信号但证据不足 ⇒ "inconclusive"；全部成立 ⇒ "pass"。
+  const failReasons: string[] = [];
+  if (exitCode.state === "unreadable") failReasons.push(`exit-code.txt 不可读：${String(exitCode.reason ?? "unreadable")}`);
+  if (stateJson.state === "unreadable") failReasons.push(`state.json 不可读：${String(stateJson.reason ?? "unreadable")}`);
+  if (qa.state === "unreadable") failReasons.push(`qa.log 不可读：${String(qa.reason ?? "unreadable")}`);
+  if (calls.state === "unreadable") failReasons.push(`calls.jsonl 不可读：${String(calls.reason ?? "unreadable")}`);
+  if (roundsSummary.state === "unreadable") {
+    failReasons.push(`rounds.jsonl 不可读：${String(roundsSummary.artifact.reason ?? "unreadable")}`);
+  }
+  if (exitCode.state === "present" && failures !== 0) {
+    failReasons.push(`exit-code=${String(failures)}（非 0）`);
+  }
+  if (qa.state === "present" && qaError !== null && qaError > 0) {
+    failReasons.push(`qa.log 含 ${qaError} 条 [QA] ERROR`);
+  }
+  if (typeof qa.cmdFailed === "number" && qa.cmdFailed > 0) {
+    failReasons.push(`qa.log 含 ${qa.cmdFailed} 条真实命令失败（parse/runtime/safety）`);
+  } else if (
+    commandReceipt.state === "present" &&
+    commandReceipt.observed === true &&
+    typeof commandReceipt.errorType === "string" &&
+    commandReceipt.errorType !== "unobserved"
+  ) {
+    failReasons.push(`state.json lastCommand 命令失败（errorType=${commandReceipt.errorType}）`);
+  }
+  if (roundsSummary.state === "present" && roundsSummary.lastOk === false) {
+    failReasons.push(`rounds.jsonl 末轮 ok=false（round ${roundsSummary.lastRound ?? "?"}）`);
+  }
+  if (calls.state === "present" && typeof calls.timeouts === "number" && calls.timeouts > 0) {
+    failReasons.push(`calls.jsonl 含 ${calls.timeouts} 次超时（PLAYTEST_TIMEOUT）`);
+  }
+
+  const inconclusiveReasons: string[] = [];
+  const bridgeSubstantiveValid =
+    calls.state === "present" &&
+    typeof calls.lines === "number" &&
+    calls.lines > 0 &&
+    calls.unobserved === 0 &&
+    calls.timeouts === 0;
+
+  if (exitCode.state !== "present") {
+    inconclusiveReasons.push(`exit-code.txt=${String(exitCode.state)}（缺件不得判绿）`);
+  }
+  if (stateJson.state !== "present") {
+    inconclusiveReasons.push(`state.json=${String(stateJson.state)}（缺件不得判绿）`);
+  }
+  if (qa.state !== "present") {
+    if (!bridgeSubstantiveValid) {
+      inconclusiveReasons.push(`qa.log(.log)=${String(qa.state)}（无 [QA] DONE 且非有效桥轨迹）`);
+    }
+  } else if ((typeof qa.done !== "number" || qa.done === 0) && !bridgeSubstantiveValid) {
+    inconclusiveReasons.push("qa.log 无 [QA] DONE（未收工或未完成，不得仅因 error=0 判绿）");
+  }
+  if (calls.state === "present" && typeof calls.unobserved === "number" && calls.unobserved > 0) {
+    inconclusiveReasons.push(`calls.jsonl 含 ${calls.unobserved} 条未观测调用（observed=false，不得塌成 pass）`);
+  }
+  if (roundsSummary.state === "present") {
+    if (roundsSummary.lastOk === null) {
+      inconclusiveReasons.push("rounds.jsonl 存在但解析不出末轮 ok=true");
+    }
+    if (roundsSummary.lastSteps === 0) {
+      inconclusiveReasons.push("rounds.jsonl 末轮 steps=0（空跑，不得判绿）");
+    }
+    if (roundsSummary.failedRounds > 0 && roundsSummary.lastOk === true && roundsSummary.lastDone === 0) {
+      inconclusiveReasons.push(`rounds.jsonl 历史有 ${roundsSummary.failedRounds} 轮失败且末轮 done=0（未完成有效步骤）`);
+    }
+    if (
+      roundsSummary.failedRounds > 0 &&
+      roundsSummary.lastOk === true &&
+      hasRoundMarker &&
+      !hasVerifyAction &&
+      shots.count === 0 &&
+      calls.state !== "present"
+    ) {
+      inconclusiveReasons.push(
+        `rounds.jsonl 历史有 ${roundsSummary.failedRounds} 轮失败且末轮日志未见任何核验动作（疑似无断言轮，不得覆盖前序失败判绿）`,
+      );
+    }
+  }
+  const planObj =
+    stateJson.state === "present" && stateJson.data && typeof stateJson.data === "object"
+      ? (stateJson.data as Record<string, unknown>).plan
+      : null;
+  if (planObj && typeof planObj === "object" && (planObj as Record<string, unknown>).steps === 0) {
+    inconclusiveReasons.push("state.json plan.steps=0（空跑，不得判绿）");
+  }
+
+  let verdict: PlaytestVerdict;
+  let verdictReasons: string[];
+  if (failReasons.length > 0) {
+    verdict = "fail";
+    verdictReasons = failReasons;
+  } else if (inconclusiveReasons.length > 0) {
+    verdict = "inconclusive";
+    verdictReasons = inconclusiveReasons;
+  } else {
+    verdict = "pass";
+    verdictReasons = [
+      "exit-code=0",
+      "state.json=present",
+      qa.state === "present" && typeof qa.done === "number" && qa.done > 0
+        ? `qa.log 含 ${qa.done} 条 [QA] DONE（无 [QA] ERROR）`
+        : `calls.jsonl 有效轨迹 ${String(calls.lines)} 条（无超时、无未观测）`,
+      ...(roundsSummary.state === "present" ? [`rounds.jsonl 末轮 ok=true（round ${roundsSummary.lastRound ?? "?"}）`] : []),
+    ];
+    if (roundsSummary.failedRounds > 0) {
+      warnings.push(`rounds.jsonl 历史中有 ${roundsSummary.failedRounds} 轮失败，当前仅末轮 ok=true`);
+    }
+  }
+
   return {
     ok: true,
+    verdict,
+    verdictReasons,
     root: auth.root,
     evidenceDir: dir,
     artifacts: {
@@ -279,6 +597,7 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
       stateJson,
       qa,
       calls,
+      rounds: roundsSummary.artifact,
       // A1：命令回执（driver 的 cmd 步）——「命令发出去了」与「效果发生了」在这里分开报。
       commandReceipt,
       screenshots: { state: shots.count > 0 ? "present" : "absent", count: shots.count, newest: shots.newest },
@@ -287,11 +606,11 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
       fromExitCode: failures,
       fromQa: qaError,
       fromCallsTimeouts: typeof calls.timeouts === "number" ? calls.timeouts : null,
-      // A1：命令**跑了但没成功**的条数（parse/runtime/safety；**不含** unobserved —— 那还没观测到，不能算失败也不能算通过）
+      // A1：命令**跑了但没成功**的条数（parse/runtime/safety；**不含** unobserved 与 errorType=null 的假条件返回）
       fromCommandReceipts: typeof qa.cmdFailed === "number" ? qa.cmdFailed : null,
       // A1：桥侧「发出去了但未观测」条数（calls.jsonl 的 observed:false）—— **不得**读成 0/通过
       fromUnobservedCommands: typeof calls.unobserved === "number" ? calls.unobserved : null,
-      note: "四个口径分别给出，不合并；null = 该件 absent/unreadable —— 不得读成 0。",
+      note: "五个口径分别给出，不合并；null = 该件 absent/unreadable —— 不得读成 0。综合判绿结论见 verdict / verdictReasons。",
     },
     runtime,
     warnings,

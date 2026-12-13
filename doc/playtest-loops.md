@@ -99,8 +99,9 @@ Java 侧（本仓自建桥模板 `mcp-server/src/generators/playtest-bridge-mod.
 | driver（`cmd` 步） | 在**集成服务端线程**（`MinecraftServer.execute` / `addScheduledTask`）分发，按 `PLAYTEST_CMD_RECEIPT_TIERS`（已对齐 `PLAYTEST_VERIFIED_TIER` 全 54 档）取各档真回执（Yarn `withReturnValueConsumer`/`withConsumer`、Mojmap·Forge·NeoForge `withCallback`、MCP 1.13–1.14.4 `withResultConsumer`、1.12.2 `ICommandSender` wrapper） | 回 `{success:false, errorType:"unobserved"}` —— **投递了但未观测**，不假装成功 |
 | 桥（`chat_command`） | 本档未取证 ⇒ **只发聊天包** | 返回体带 `observed:false` + `reason`（旧版只回 `sent` = 反模式）；判绿必须**再发一条独立观测**（`await condition=chat_message_matches` / `query_*`） |
 
-**字段语义**：`errorType` 四态 —— `parse`（没进分发器）/ `runtime`（跑了但没成功）/ `success:true`+`result:N`（真成功，`N=0` 也**不是**失败）/ `unobserved`（通道不存在或超时，**既非成功也非失败**）。
-**判读消费点**：`inspect_playtest_evidence` 的 `artifacts.commandReceipt` + `failures.fromCommandReceipts` / `failures.fromUnobservedCommands`；桥侧响应带 `observed` / `errorType`。
+**字段语义**：`errorType` 三类非空异常态（`parse` 没进分发器 / `runtime` 跑出异常 / `unobserved` 通道不存在或超时）与 `errorType:null`（`success:true` 表真成功；`success:false` 且 `errorType:null` 表无异常的假条件结果，如 `execute if` 匹配 0 个目标）。
+**判读消费点**：`inspect_playtest_evidence` 的顶层 `verdict: "pass" | "fail" | "inconclusive"`（`ok:true` 仅表工具读取成功）+ `artifacts.commandReceipt` + `failures.fromCommandReceipts` / `failures.fromUnobservedCommands`；桥侧响应带 `observed` / `errorType`。
+**服务端 1.7.10 与 `lastCommand`**：`generate_playtest_server_driver` 已用重载 `countPlayers(Collection<?>)` / `countPlayers(Object[])` 兼容 ≤1.7.10 的 `Player[]`，并会在 `cmd` 步写出 `state.json.lastCommand` 与 `[QA] cmd-receipt`。
 **真回执覆盖档**：`PLAYTEST_CMD_RECEIPT_TIERS`（现读，正文不数档）；逐条 javap 证据与坑位见 `community_knowledge/authored/ingame-playtest-automation.md` 编号 102–106。
 
 **两个截图假阴性坑**（同编号 104/105）：

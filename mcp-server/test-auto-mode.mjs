@@ -382,6 +382,7 @@ try {
 
     const evOk = inspectPlaytestEvidence({ evidenceDir: evDir });
     assert.equal(evOk.ok, true, JSON.stringify(evOk));
+    assert.equal(evOk.verdict, "pass", JSON.stringify(evOk));
 
     const evOut = inspectPlaytestEvidence({ evidenceDir: outside });
     assert.equal(evOut.ok, false);
@@ -475,6 +476,169 @@ try {
     assert.equal(statusJson.autoMode?.enabled, true);
     assert.equal(statusJson.autoMode?.projectWriteArmed, true);
     assert.equal(statusJson.autoMode?.playtestArmed, true);
+  });
+
+  // 8) inspectPlaytestEvidence 综合 verdict（pass / fail / inconclusive）与 cmd-receipt / rounds.jsonl 口径
+  await runCase("inspect-playtest-evidence-verdict", async () => {
+    const playRoot = mkdtempSync(join(tmpBase, "verdict-root-"));
+    process.env.MC_SKILL_AUTO_MODE = "1";
+    process.env.MC_SKILL_PLAYTEST_ROOT = playRoot;
+
+    const mkEv = (name, files) => {
+      const dir = join(playRoot, name);
+      mkdirSync(dir, { recursive: true });
+      for (const [k, v] of Object.entries(files)) {
+        writeFileSync(join(dir, k), v, "utf8");
+      }
+      return dir;
+    };
+
+    // 8a) 标准 pass
+    const passDir = mkEv("pass", {
+      "exit-code.txt": "0\n",
+      "state.json": '{"driverKind":"server","plan":{"steps":2,"done":2}}\n',
+      "qa.log": "[QA] ROUND 1 START\n[QA] assert world_count -> PASS\n[QA] DONE\n",
+      "rounds.jsonl": '{"round":1,"ok":true,"steps":2,"done":2}\n',
+    });
+    const rPass = inspectPlaytestEvidence({ evidenceDir: passDir });
+    assert.equal(rPass.ok, true);
+    assert.equal(rPass.verdict, "pass", JSON.stringify(rPass));
+    assert.ok(Array.isArray(rPass.verdictReasons) && rPass.verdictReasons.length > 0);
+    assert.equal(rPass.artifacts?.rounds?.lastOk, true);
+
+    // 8b) fail via exit-code=1（仍 ok:true）
+    const failExitDir = mkEv("fail-exit", {
+      "exit-code.txt": "1\n",
+      "state.json": '{"ok":false}\n',
+      "qa.log": "[QA] DONE\n",
+    });
+    const rFailExit = inspectPlaytestEvidence({ evidenceDir: failExitDir });
+    assert.equal(rFailExit.ok, true);
+    assert.equal(rFailExit.verdict, "fail", JSON.stringify(rFailExit));
+
+    // 8c) fail via [QA] ERROR
+    const failQaDir = mkEv("fail-qa", {
+      "exit-code.txt": "0\n",
+      "state.json": '{"ok":true}\n',
+      "qa.log": "[QA] ERROR: assert failed\n[QA] DONE\n",
+    });
+    const rFailQa = inspectPlaytestEvidence({ evidenceDir: failQaDir });
+    assert.equal(rFailQa.ok, true);
+    assert.equal(rFailQa.verdict, "fail", JSON.stringify(rFailQa));
+
+    // 8d) fail via rounds.jsonl 末行 ok:false
+    const failRoundsDir = mkEv("fail-rounds", {
+      "exit-code.txt": "0\n",
+      "state.json": '{"ok":true}\n',
+      "qa.log": "[QA] DONE\n",
+      "rounds.jsonl": '{"round":1,"ok":true,"steps":2,"done":2}\n{"round":2,"ok":false,"steps":2,"done":1}\n',
+    });
+    const rFailRounds = inspectPlaytestEvidence({ evidenceDir: failRoundsDir });
+    assert.equal(rFailRounds.ok, true);
+    assert.equal(rFailRounds.verdict, "fail", JSON.stringify(rFailRounds));
+
+    // 8e) inconclusive via 缺 exit-code.txt
+    const incNoExitDir = mkEv("inc-no-exit", {
+      "state.json": '{"ok":true}\n',
+      "qa.log": "[QA] DONE\n",
+    });
+    const rIncNoExit = inspectPlaytestEvidence({ evidenceDir: incNoExitDir });
+    assert.equal(rIncNoExit.ok, true);
+    assert.equal(rIncNoExit.verdict, "inconclusive", JSON.stringify(rIncNoExit));
+
+    // 8f) inconclusive via qa.log 无 [QA] DONE
+    const incNoDoneDir = mkEv("inc-no-done", {
+      "exit-code.txt": "0\n",
+      "state.json": '{"ok":true}\n',
+      "qa.log": "[QA] ROUND 1 START\n",
+    });
+    const rIncNoDone = inspectPlaytestEvidence({ evidenceDir: incNoDoneDir });
+    assert.equal(rIncNoDone.ok, true);
+    assert.equal(rIncNoDone.verdict, "inconclusive", JSON.stringify(rIncNoDone));
+
+    // 8g) inconclusive via 第 1 轮红、第 2 轮空跑 (steps=0) 或无断言轮
+    const incEmptyRoundDir = mkEv("inc-empty-round", {
+      "exit-code.txt": "0\n",
+      "state.json": '{"plan":{"steps":0,"done":0}}\n',
+      "qa.log": "[QA] ROUND 2 START\n[QA] DONE\n",
+      "rounds.jsonl": '{"round":1,"ok":false,"steps":3,"done":1}\n{"round":2,"ok":true,"steps":0,"done":0}\n',
+    });
+    const rIncEmpty = inspectPlaytestEvidence({ evidenceDir: incEmptyRoundDir });
+    assert.equal(rIncEmpty.ok, true);
+    assert.equal(rIncEmpty.verdict, "inconclusive", JSON.stringify(rIncEmpty));
+
+    const incNoAssertAfterFailDir = mkEv("inc-no-assert-after-fail", {
+      "exit-code.txt": "0\n",
+      "state.json": '{"plan":{"steps":1,"done":1}}\n',
+      "qa.log": "[QA] ROUND 2 START\n[QA] mark: noop\n[QA] DONE\n",
+      "rounds.jsonl": '{"round":1,"ok":false,"steps":3,"done":1}\n{"round":2,"ok":true,"steps":1,"done":1}\n',
+    });
+    const rIncNoAssert = inspectPlaytestEvidence({ evidenceDir: incNoAssertAfterFailDir });
+    assert.equal(rIncNoAssert.ok, true);
+    assert.equal(rIncNoAssert.verdict, "inconclusive", JSON.stringify(rIncNoAssert));
+
+    // 8h) execute if 返回 success:false 且 errorType:null（条件查询返回 0）+ [QA] DONE + exit-code=0 仍是 pass
+    const condReceipt = JSON.stringify({
+      success: false,
+      result: 0,
+      error: null,
+      errorType: null,
+      executedAs: "server_player",
+      observed: true,
+      command: "execute if block 0 64 0 minecraft:diamond_block",
+      messages: [],
+      note: "",
+    });
+    const condPassDir = mkEv("cond-false-pass", {
+      "exit-code.txt": "0\n",
+      "state.json": JSON.stringify({ ok: true, lastCommand: JSON.parse(condReceipt) }) + "\n",
+      "qa.log": `[QA] cmd-receipt ${condReceipt}\n[QA] DONE\n`,
+    });
+    const rCondPass = inspectPlaytestEvidence({ evidenceDir: condPassDir });
+    assert.equal(rCondPass.ok, true);
+    assert.equal(rCondPass.verdict, "pass", JSON.stringify(rCondPass));
+    assert.equal(rCondPass.failures?.fromCommandReceipts, 0);
+
+    // 8i) 真正命令失败（errorType: "runtime"）⇒ fail
+    const runtimeReceipt = JSON.stringify({
+      success: false,
+      result: 0,
+      error: "boom",
+      errorType: "runtime",
+      executedAs: "console",
+      observed: true,
+      command: "badcmd",
+      messages: [],
+      note: "",
+    });
+    const runtimeFailDir = mkEv("cmd-runtime-fail", {
+      "exit-code.txt": "0\n",
+      "state.json": JSON.stringify({ ok: true, lastCommand: JSON.parse(runtimeReceipt) }) + "\n",
+      "qa.log": `[QA] cmd-receipt ${runtimeReceipt}\n[QA] DONE\n`,
+    });
+    const rRuntimeFail = inspectPlaytestEvidence({ evidenceDir: runtimeFailDir });
+    assert.equal(rRuntimeFail.ok, true);
+    assert.equal(rRuntimeFail.verdict, "fail", JSON.stringify(rRuntimeFail));
+    assert.equal(rRuntimeFail.failures?.fromCommandReceipts, 1);
+
+    // 8j) 桥模式：有实质有效 calls.jsonl 可在无 qa.log 时 pass；存在 observed:false ⇒ inconclusive
+    const bridgePassDir = mkEv("bridge-pass", {
+      "exit-code.txt": "0\n",
+      "state.json": '{"ok":true}\n',
+      "calls.jsonl": '{"action":"query_player_state","observed":true}\n',
+    });
+    const rBridgePass = inspectPlaytestEvidence({ evidenceDir: bridgePassDir });
+    assert.equal(rBridgePass.ok, true);
+    assert.equal(rBridgePass.verdict, "pass", JSON.stringify(rBridgePass));
+
+    const bridgeUnobsDir = mkEv("bridge-unobs", {
+      "exit-code.txt": "0\n",
+      "state.json": '{"ok":true}\n',
+      "calls.jsonl": '{"action":"chat_command","observed":false}\n',
+    });
+    const rBridgeUnobs = inspectPlaytestEvidence({ evidenceDir: bridgeUnobsDir });
+    assert.equal(rBridgeUnobs.ok, true);
+    assert.equal(rBridgeUnobs.verdict, "inconclusive", JSON.stringify(rBridgeUnobs));
   });
 
   console.log(`test-auto-mode: ok (${cases} cases passed)`);
