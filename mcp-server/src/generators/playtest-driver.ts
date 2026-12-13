@@ -589,12 +589,12 @@ function apply26xxShared(s: string, version: string): string {
     "client.screen.mouseClicked(\n" +
       "                                client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, 0)",
     "client.screen.mouseClicked(new MouseButtonEvent(\n" +
-      "                                client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, new MouseButtonInfo(0, 0)), false)",
+      "                                client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false)",
   ).replaceAll(
     "client.screen.mouseClicked(\n" +
       "                                    client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, 0)",
     "client.screen.mouseClicked(new MouseButtonEvent(\n" +
-      "                                    client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, new MouseButtonInfo(0, 0)), false)",
+      "                                    client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false)",
   );
   if (m26(version) >= 2) {
     // ② 截图：`Minecraft.getMainRenderTarget()` 已删（两种 lambda 形态一次盖住）
@@ -757,30 +757,30 @@ export function rewriteForNeoForge26xx(java: string, version: string): string {
             ${setScr('new net.minecraft.client.gui.screens.ChatScreen("", false)')};
             String _sc = (${getScr} == null ? "null" : ${getScr}.getClass().getSimpleName());
             int _h = client.getWindow().getGuiScaledHeight();
+            int _w = client.getWindow().getGuiScaledWidth();
             int _hits = 0;
-            // Scan 60 points starting at h-46: the bottom h-8 row is a full-width EditBox and
-            // clicking it sends no command. Each point must move the client's INTERNAL mouse
-            // coordinates before clicking, because ChatScreen decides which message was clicked
-            // from MouseHandler.xpos/ypos (via getScaledXPos/getScaledYPos) and NOT from the
-            // x/y carried on the synthesized event (measured: the EditBox hit 5 times using
-            // event coords while 120 points over the message area scored 0).
-            // See the per-version note below for how xpos/ypos are set. onMove's bytecode only
-            // does putfield xpos/ypos and MouseHandler has no glfwSetCursorPos, so this never
-            // moves the real OS cursor. dx/dy are 0 so accumulated deltas cannot fling the view
-            // once the screen closes.
+            int _clicks = 0;
+            // ChatComponent renders messages above chatBottom = floor((h - 40) / chatScale), with
+            // entryHeight = max(1, (int)(9.0 * (chatLineSpacing + 1.0))). ChatScreen places the
+            // input EditBox at [h - 12, h), so clamping _y < _h - 14 guarantees zero false-positive
+            // EditBox hits while probing the bottom 6 chat rows. Each point moves internal coordinates
+            // first because ChatScreen hit-testing reads cached mouseX/mouseY (and MouseHandler.xpos/ypos on 26.3).
             double _gs = client.getWindow().getGuiScale();
             if (_gs <= 0.0) { _gs = 1.0; }
-            // Only scan the bottom 4 text rows (h-12 / -21 / -30 / -39, 7 x positions each):
-            // messages start just above the input box and each row is 9 px. First settle
-            // whether the bottom line is ours. The previous version scanned 112 points across
-            // the whole band and got 7 hits, but the triggered line carried no clickEvent,
-            // i.e. hits landed on other rows. Record each hit coordinate for cross-checking.
-            int[] _ys = new int[] { _h - 12, _h - 21, _h - 30, _h - 39 };
-            for (int _i = 0; _i < 28; _i++) {
-                int _x = 8 + (_i % 7) * 32;
-                int _y = _ys[(_i / 7) % 4];
-                boolean _hit = false;
-                if (${getScr} != null) {
+            double _cs = client.options.chatScale().get();
+            if (_cs <= 0.0) { _cs = 1.0; }
+            double _ls = client.options.chatLineSpacing().get();
+            int _eh = Math.max(1, (int) (9.0 * (_ls + 1.0)));
+            int _chatBottom = (int) Math.floor((_h - 40) / _cs);
+            for (int _row = 0; _row < 6; _row++) {
+                int _y = (int) Math.round((_chatBottom - (_row + 0.5) * _eh) * _cs);
+                if (_y < 8 || _y >= _h - 14) { continue; }
+                if (!(${getScr} instanceof net.minecraft.client.gui.screens.ChatScreen)) { break; }
+                for (int _col = 0; _col < 9; _col++) {
+                    int _x = (int) Math.round((8 + _col * 28) * _cs);
+                    if (_x >= _w - 4) { break; }
+                    if (!(${getScr} instanceof net.minecraft.client.gui.screens.ChatScreen)) { break; }
+                    _clicks++;
                     // Three steps, none optional (2026-10-18):
                     //   1) onMove sets MouseHandler.xpos/ypos without moving the OS cursor.
                     //      PER-VERSION: 26.1 / 26.1.1 / 26.1.2 / 26.2 declare it PRIVATE as
@@ -791,17 +791,18 @@ export function rewriteForNeoForge26xx(java: string, version: string): string {
                     //   2) screen.mouseMoved(x, y) updates the Screen's own cached mouseX/mouseY.
                     //      Hit-testing reads that cached pair, not MouseHandler, so skipping this
                     //      step makes the message band score 0 forever.
-                    //   3) mouseClicked does the actual dispatch.
+                    //   3) mouseClicked dispatches the click using InputConstants.MOUSE_BUTTON_LEFT
+                    //      (0 in 26.1-26.2, 1 in 26.3).
                     // Emit the call only where it exists: 26.1-26.2 declare it private (would not compile),
                     // so a runtime guard is NOT enough -- javac still type-checks the body.
                     ${m26(version) >= 3 ? "client.mouseHandler.onMove(client.getWindow().handle(), _x * _gs, _y * _gs, 0.0, 0.0);" : "// onMove unavailable in this 26.x version; Screen.mouseMoved below is the effective path."}
                     ${getScr}.mouseMoved(_x, _y);
-                    _hit = ${getScr}.mouseClicked(
-                        new net.minecraft.client.input.MouseButtonEvent(_x, _y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+                    boolean _hit = ${getScr}.mouseClicked(
+                        new net.minecraft.client.input.MouseButtonEvent(_x, _y, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+                    if (_hit) { _hits++; log("[QA] clickchat hit at " + _x + "," + _y); }
                 }
-                if (_hit) { _hits++; log("[QA] clickchat hit at " + _x + "," + _y); }
             }
-            log("[QA] clickchat: screen=" + _sc + " clicks=60 hits=" + _hits + " (judge via server v-chat-click-executed)");
+            log("[QA] clickchat: screen=" + _sc + " clicks=" + _clicks + " hits=" + _hits + " (judge via server v-chat-click-executed)");
             if (${getScr} != null) { ${getScr}.onClose(); }
         } catch (Throwable _t) {
             log("[QA] clickchat threw: " + _t);
@@ -1335,6 +1336,28 @@ export function applyForgeMCP1122(s: string): string {
   // ⑧ 能力字段名 / 键码取值名
   t = t.replaceAll("player.abilities", "player.capabilities");
   t = t.replaceAll(/client\.gameSettings\.(keyBind\w+)\.getKey\(\)/g, "client.gameSettings.$1.getKeyCode()");
+  // ⑨ **点击链路的 inGameHasFocus 门**（1.12.2 独有；1.13 起改名 isGameFocused/setGameFocused、且不进该条件）。
+  //   javap（forgeBin-1.12.2-14.23.5.2847.jar）三处实证：
+  //     ① `public boolean inGameHasFocus;`（公开字段）；
+  //     ② `processKeyBinds` 末尾 = sendClickBlockToController(currentScreen == null && keyBindAttack.isKeyDown() && inGameHasFocus)
+  //        ⇒ 该字段为 false 时长按攻击键永远进不到挖方块那条分支；
+  //     ③ 全类只有 `setIngameNotInFocus()` 会把该字段写 false（窗口失焦回调里调）；对侧那个 `setIngame**Focus()` 写 true
+  //        **但会连带 MouseHelper.grab**Cursor()（把用户光标锁进游戏窗口）并把 leftClickCounter 重置。
+  //   ⇒ 只用「直接置字段」这一句（零 OS 层动作、不抓鼠标、不切前台），且**每 tick 重设**：
+  //     1.12.x 一旦窗口失焦就会被写成 false，而我们不许调那两个切焦点/抓光标的 API，
+  //     逐 tick 重设是唯一既满足用户硬约束、又保证 `break` 能挖到方块的做法。
+  t = t.replace(
+    /^([ \t]*)\/\/ \[FOCUS-HOOK\][^\n]*$/gm,
+    (_m, ind: string) =>
+      `${ind}// [FOCUS-HOOK] 1.12.2：点击链路第三道门 = Minecraft.inGameHasFocus（javap：public boolean inGameHasFocus）。\n` +
+      `${ind}//   processKeyBinds 末尾 = sendClickBlockToController(currentScreen == null && keyBindAttack.isKeyDown() && inGameHasFocus)\n` +
+      `${ind}//   ⇒ 该字段为 false 时长按攻击键永远进不到挖方块分支。\n` +
+      `${ind}//   只置字段、不抢焦点（用户硬约束）：不调 setIngame**Focus（会把游戏窗口切前台、\n` +
+      `${ind}//   并 grab 鼠标光标、还会重置 leftClickCounter），也不调 MouseHelper.grab**Cursor。\n` +
+      `${ind}//   每 tick 重设：窗口一失焦，setIngameNotInFocus() 就会把它写回 false（javap 实证：全类只有这一处写 false），\n` +
+      `${ind}//   而我们不许调回焦点的 API ⇒ 逐 tick 直接置字段是本约束下唯一的做法（落地后每 tick 在挖方块前重设）。\n` +
+      `${ind}client.inGameHasFocus = true;`,
+  );
   // 文件头：把「签名出处」那一行整行换成 1.12.2 的口径（否则产物会谎称自己的证据来自 1.13.2）
   t = t.replace(
     /签名出处 = javap 实测（forge-1\.13\.2[^\n]*/,
@@ -1348,6 +1371,7 @@ export function applyForgeMCP1122(s: string): string {
       "⑥ **`ITextComponent` 无 `getString()`** ⇒ 聊天回包 `getUnformattedText()`；`Entity.getName()` **返 `String`**；" +
       "⑦ 实体 id 走 `net.minecraft.entity.EntityList.getKey(Entity)`（**`Entity` 无 `getType()`**）；" +
       "⑧ `EntityPlayer.capabilities`（**1.13 才改叫 `abilities`**）、`KeyBinding.getKeyCode()`、`GuiScreen.mouseClicked(int,int,int)`。" +
+      "⑨ **`Minecraft.inGameHasFocus` 是 1.12.2 点击链路的门**（javap：`public boolean inGameHasFocus`；`processKeyBinds` 末尾用它做第三道条件）。切焦点 / 抓光标的 API（setIngame**Focus、MouseHelper.grab**Cursor）一律**不用**，只每 tick 直接置字段（窗口失焦时 `setIngameNotInFocus()` 会把它写回 false，而我们不调回焦点 API）。**1.13 起该门改名 `isGameFocused`/`setGameFocused` 且不进 `sendClickBlockToController` 的条件**。" +
       "其余与 1.13.2 同（IBlockState / getStackInSlot / setKeyBindState / launchIntegratedServer(String,String,WorldSettings) / loadedEntityList / posX 公开字段）。",
   );
   return t;
@@ -1359,19 +1383,22 @@ export function applyForgeMCP1122(s: string): string {
  *
  * **只改一处：tick 的挂接方式。** Forge 档是 `@SubscribeEvent onClientTick(TickEvent.ClientTickEvent)`；
  * hybrid 工程里**若同时**挂 Forge `TickEvent` 与 LiteLoader `Tickable`，同一个驱动会被两个分发器各推一遍
- * （tick 走两遍）。故本层把 Forge 的 tick 订阅**摘掉**，改成一个**静态转发入口** `onLiteLoaderTick(Minecraft)`，
- * 由**被测工程自己的 LiteMod** 转发：
+ * （tick 走两遍）。故本层把 Forge 的 tick 订阅**摘掉**，改成一个**静态转发入口** `onLiteLoaderTick(Minecraft)`（另附兼容重载 `onLiteLoaderTick(Minecraft, boolean clock)`），
+ * 由**被测工程自己的 LiteMod** **仅在 `clock == true` 时**转发：
  *
  * ```java
  * public class LiteModExample implements LiteMod, Tickable {          // com.mumfrey.liteloader.Tickable
  *     @Override public void onTick(net.minecraft.client.Minecraft mc, float partialTicks, boolean inGame, boolean clock) {
- *         PlaytestQaDriver.onLiteLoaderTick(mc);
+ *         if (clock) { PlaytestQaDriver.onLiteLoaderTick(mc); }      // 或直接 PlaytestQaDriver.onLiteLoaderTick(mc, clock);
  *     }
  * }
  * ```
  *
+ * **为什么必须只在 `clock == true` 时转发**：LiteLoader `Tickable#onTick` 每渲染帧都会被调用（游戏 tick 时 `clock == true`，
+ * 纯渲染帧 `clock == false`）；无条件每帧转发会把 `stepTicks` 放大约 3×（同游戏 tick 内多次进入），把 1 tick 的 `clear-lcc` 松键抹掉导致 `leftClickCounter` 无法归零。
+ *
  * **为什么这样切**（两条都重要）：
- * ① **产物对 LiteLoader 零类型依赖** —— `onLiteLoaderTick` 只收 `net.minecraft.client.Minecraft`，不 import 任何
+ * ① **产物对 LiteLoader 零类型依赖** —— `onLiteLoaderTick` 只收 `net.minecraft.client.Minecraft`（及 `boolean`），不 import 任何
  *    `com.mumfrey.*` ⇒ **能与 forge 1.12.2 用同一套真构件 classpath 编译验证**（本层不含未取证 API）。
  * ② **胶水的唯一外部名字来自本档核实表**，不是臆造：`com.mumfrey.liteloader.Tickable#onTick(Minecraft, float, boolean, boolean)`
  *    与 `LiteMod#{getName,getVersion,init(File),upgradeSettings(String,File,File)}` 均记在
@@ -1396,12 +1423,14 @@ export function applyLiteLoader1122(s: string): string {
     }`,
     `    /**
      * **LiteLoader 入口（本档 = liteloader hybrid）**：tick 不再挂 Forge 事件总线（否则 hybrid 里
-     * LiteLoader \`Tickable\` 与 Forge \`ClientTickEvent\` 会各推一遍）。请在被测工程的 LiteMod 里转发：
+     * LiteLoader \`Tickable\` 与 Forge \`ClientTickEvent\` 会各推一遍）。请在被测工程的 LiteMod 里**只在 \`clock == true\` 时**转发
+     * （每帧转发会在同一游戏 tick 内推 ~3x stepTicks，把 1-tick \`clear-lcc\` 松键抹掉）：
      *
      *     public class LiteModExample implements LiteMod, Tickable {
      *         @Override
      *         public void onTick(net.minecraft.client.Minecraft mc, float partialTicks, boolean inGame, boolean clock) {
-     *             PlaytestQaDriver.onLiteLoaderTick(mc);
+     *             if (clock) { PlaytestQaDriver.onLiteLoaderTick(mc); }
+     *             // 或直接：PlaytestQaDriver.onLiteLoaderTick(mc, clock);
      *         }
      *     }
      *
@@ -1409,6 +1438,15 @@ export function applyLiteLoader1122(s: string): string {
      */
     public static void onLiteLoaderTick(Minecraft client) {
         onInterpTick(client);
+    }
+
+    /**
+     * 兼容重载：直接转发 \`onTick\` 的 \`clock\` 参数，仅在 \`clock == true\` 时推进 1 个游戏 tick（避免纯渲染帧把 1-tick \`clear-lcc\` 抹掉）。
+     */
+    public static void onLiteLoaderTick(Minecraft client, boolean clock) {
+        if (clock) {
+            onLiteLoaderTick(client);
+        }
     }`,
   );
   // ② TickEvent 在本产物里已无引用 ⇒ 删掉那条 import（留着会与「tick 由 LiteLoader 推」的口径互相打脸）。
@@ -1417,11 +1455,11 @@ export function applyLiteLoader1122(s: string): string {
   // ③ register() 的日志点名 LiteLoader 前置，别让用户漏掉 Tickable 转发（漏了 = 永不 tick ⇒ 预算耗尽判红）。
   t = t.replaceAll(
     'log("[QA] driver registered（解释器引擎）PLAN=" + PLAN.length + " 步");',
-    'log("[QA] driver registered（解释器引擎 / LiteLoader 档）PLAN=" + PLAN.length + " 步；⚠ 必须由你的 LiteMod 实现 Tickable 并转发 onLiteLoaderTick，否则永不 tick");',
+    'log("[QA] driver registered（解释器引擎 / LiteLoader 档）PLAN=" + PLAN.length + " 步；⚠ 必须由你的 LiteMod 实现 Tickable 并仅在 clock==true 时转发 onLiteLoaderTick(mc, clock)，否则永不 tick 或每帧 ~3x stepTicks");',
   );
   t = t.replaceAll(
     'log("[QA] driver registered expect=" + EXPECT_ITEM + " slot=" + EXPECT_SLOT);',
-    'log("[QA] driver registered expect=" + EXPECT_ITEM + " slot=" + EXPECT_SLOT + "；⚠ LiteLoader 档：需 LiteMod 实现 Tickable 转发 onLiteLoaderTick");',
+    'log("[QA] driver registered expect=" + EXPECT_ITEM + " slot=" + EXPECT_SLOT + "；⚠ LiteLoader 档：需 LiteMod 实现 Tickable 并仅在 clock==true 时转发 onLiteLoaderTick(mc, clock)");',
   );
   // ④ 文件头 **不需要**在这里改：已验证档的表头是**生成器按 tier 条目现拼**的
   //   （`* 签名出处 = javap 实测（${tier.mappings} 命名 jar，${tier.asOf}）：` ⇒ liteloader 的表头直接取
@@ -4146,7 +4184,7 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
       "cmd locate structure minecraft:village_plains",
       "goto parsed tol=24 fly=1 max=9000 wait=400",
       "look pitch=5",
-      "scan radius=128 entities=minecraft:villager blocks=minecraft:bell,minecraft:hay_block,minecraft:composter",
+      "scan radius=48 stride=1 entities=minecraft:villager blocks=minecraft:bell,minecraft:hay_block,minecraft:composter",
       "assert scan_entities",
       "mark village:evidence",
       "shot testId=village",
@@ -4283,6 +4321,7 @@ public final class PlaytestQaDriver {
     private static String blockPosText = "";
     private static String blockBefore = "";
     private static String blockAfter = "";
+    private static boolean breakClearedLcc;
     /** 破坏证明的**固定目标坐标**：进相位时定死，之后只复读同一坐标（否则玩家移动会把"换了个位置"误判成"方块被破坏"）。 */
     private static BlockPos targetPos;
     private static boolean guiOpened;
@@ -4982,7 +5021,11 @@ ${CMD_RECEIPT_REAL}
                         String nearest = "";
                         double nd = Double.MAX_VALUE;
                         for (net.minecraft.entity.Entity e : client.world.getEntities()) {
-                            String id = Registries.ENTITY_TYPE.getId(e.getType()).toString();
+                            Object _eid = Registries.ENTITY_TYPE.getId(e.getType());
+                            if (_eid == null) {
+                                continue;
+                            }
+                            String id = _eid.toString();
                             if (!contains(want, id)) {
                                 continue;
                             }
@@ -5052,6 +5095,9 @@ ${CMD_RECEIPT_REAL}
                         scanBlockFound = hits > 0;
                     }
                     log("[QA] scan: " + scanEntityText + (scanBlockText.isEmpty() ? "" : " | " + scanBlockText));
+                    if (!blks.isEmpty() && !scanBlockFound && !rest.contains("stride=") && stride > 1) {
+                        log("[QA] hint: scan 缺省 stride=" + stride + "（跳采）可能漏检 bell/composter 等 1 格稀疏方块；若目标存在请显式传 stride=1");
+                    }
                     next();
                     break;
                 }
@@ -5147,6 +5193,7 @@ ${CMD_RECEIPT_REAL}
                     if (stepTicks == 1) {
                         client.setScreen(null);
                         player.setPitch(90.0f);
+                        breakClearedLcc = false;
                     }
                     if (!player.isOnGround()) {
                         if (stepTicks > 200) {
@@ -5160,6 +5207,20 @@ ${CMD_RECEIPT_REAL}
                         blockPosText = targetPos.toShortString();
                         blockBefore = blockId(client, targetPos);
                         log("[QA] break target " + blockPosText + " before=" + blockBefore);
+                    }
+                    // [FOCUS-HOOK] 版本相关：输入焦点门（1.12.x 点击链路要求 inGameHasFocus=true；1.13+ 无此字段，本注释原样保留）
+                    // [LCC-FIX] 进世界后 leftClickCounter 停在 10000（Minecraft 加载屏期间
+                    //   「currentScreen != null ⇒ leftClickCounter = 10000」的防误击副作用），
+                    //   而攻击链路要求 leftClickCounter <= 0 才真的挖（sendClickBlockToController(true) 首句即
+                    //   if (leftClickCounter > 0) return），每 tick 只减 1 ⇒ 前 10000 tick（约 8 分钟）内
+                    //   长按攻击键全部被吞（forge 1.12.2 / 1.13.2 / 1.14.4 三档实测 break_unchanged）。
+                    //   松一次攻击键会经 sendClickBlockToController(false) 的
+                    //   if (!leftClick) leftClickCounter = 0; 立即归零 ⇒ 本 tick 先松、下一 tick 再按。
+                    if (!breakClearedLcc) {
+                        breakClearedLcc = true;
+                        client.options.attackKey.setPressed(false);
+                        log("[QA] break clear-lcc: 松攻击键 1 tick（leftClickCounter 应归零）");
+                        break;
                     }
                     client.options.attackKey.setPressed(true);
                     if (stepTicks >= bt) {
@@ -6017,6 +6078,7 @@ ${CMD_RECEIPT_REAL}
         blockPosText = "";
         blockBefore = "";
         blockAfter = "";
+        breakClearedLcc = false;
         targetPos = null;
         guiOpened = false;
         guiClicked = false;
@@ -6403,10 +6465,14 @@ ${CMD_RECEIPT_REAL}
                 if (d > 48.0 || n >= NEARBY_MAX) {
                     continue;
                 }
+                Object _eid = Registries.ENTITY_TYPE.getId(e.getType());
+                if (_eid == null) {
+                    continue;
+                }
                 if (n > 0) {
                     sb.append(", ");
                 }
-                sb.append("{\"id\": \"").append(jsonEsc(Registries.ENTITY_TYPE.getId(e.getType()).toString()))
+                sb.append("{\"id\": \"").append(jsonEsc(_eid.toString()))
                         .append("\", \"d\": ").append(fmt(d))
                         .append(", \"x\": ").append(e.getX())
                         .append(", \"y\": ").append(e.getY())

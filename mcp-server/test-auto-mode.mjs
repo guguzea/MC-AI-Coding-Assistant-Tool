@@ -39,6 +39,7 @@ const { callPlaytestBridge } = await import(dist("playtest-bridge/index.js"));
 const { playtestIntent } = await import(dist("playtest-intent/index.js"));
 const { getWorkflowTemplate } = await import(dist("prompts/templates.js"));
 const { getAutoModeStatus } = await import(dist("utils/auto-mode.js"));
+const { generatePlaytestDriver } = await import(dist("generators/playtest-driver.js"));
 const { toolHandlers } = await import(dist("tool-handlers.js"));
 await import(dist("tool-registry.js"));
 
@@ -639,6 +640,84 @@ try {
     const rBridgeUnobs = inspectPlaytestEvidence({ evidenceDir: bridgeUnobsDir });
     assert.equal(rBridgeUnobs.ok, true);
     assert.equal(rBridgeUnobs.verdict, "inconclusive", JSON.stringify(rBridgeUnobs));
+  });
+
+  // 9) T1a / T1b playtest-driver 修复与跨版本兼容性回归
+  await runCase("playtest-driver-t1-fixes", async () => {
+    const genDriver = (opts) => {
+      const res = generatePlaytestDriver({
+        modId: "testmod",
+        driverMode: "temporary_client_tick_driver",
+        ...opts,
+      });
+      assert.equal(res.errors?.length ?? 0, 0, JSON.stringify(res.errors));
+      const java = res.files?.["playtest/PlaytestQaDriver.java"];
+      assert.ok(java, `missing PlaytestQaDriver.java for ${opts.platform} ${opts.version}`);
+      return java;
+    };
+
+    for (const platform of ["forge", "liteloader"]) {
+      const java = genDriver({ platform, version: "1.12.2" });
+      assert.match(java, /client\.inGameHasFocus = true;/);
+      assert.doesNotMatch(java, /grabMouseCursor|setIngameFocus/);
+      assert.match(java, /private static boolean breakClearedLcc;/);
+      assert.match(java, /if \(!breakClearedLcc\)/);
+      assert.match(java, /break clear-lcc/);
+      assert.match(java, /breakClearedLcc = false;/);
+      assert.equal((java.match(/Object _eid = net\.minecraft\.entity\.EntityList\.getKey\(e\);/g) || []).length, 2);
+      assert.match(java, /if \(_eid == null\)/);
+      assert.doesNotMatch(java, /EntityList\.getKey\(e\)\.toString\(\)/);
+      if (platform === "liteloader") {
+        assert.match(java, /public static void onLiteLoaderTick\(Minecraft client\)/);
+        assert.match(java, /public static void onLiteLoaderTick\(Minecraft client, boolean clock\)/);
+        assert.match(java, /clock\s*==\s*true/);
+        assert.doesNotMatch(java, /import com\.mumfrey\./);
+      }
+    }
+
+    for (const version of ["1.13.2", "1.14.4"]) {
+      const java = genDriver({ platform: "forge", version });
+      assert.match(java, /breakClearedLcc/);
+      assert.match(java, /break clear-lcc/);
+      assert.doesNotMatch(java, /client\.inGameHasFocus\s*=\s*true/);
+    }
+
+    for (const [platform, version] of [
+      ["neoforge", "26.1.2"],
+      ["neoforge", "26.2"],
+      ["neoforge", "26.3"],
+      ["fabric", "26.3"],
+    ]) {
+      const java = genDriver({ platform, version });
+      assert.match(
+        java,
+        /new MouseButtonInfo\(com\.mojang\.blaze3d\.platform\.InputConstants\.MOUSE_BUTTON_LEFT, 0\)/,
+        `${platform} ${version} gui mouseClicked should use InputConstants.MOUSE_BUTTON_LEFT`,
+      );
+      if (platform === "neoforge") {
+        assert.match(
+          java,
+          /new net\.minecraft\.client\.input\.MouseButtonInfo\(com\.mojang\.blaze3d\.platform\.InputConstants\.MOUSE_BUTTON_LEFT, 0\)/,
+        );
+        assert.match(java, /int _chatBottom = \(int\) Math\.floor\(\(_h - 40\) \/ _cs\);/);
+        assert.match(java, /if \(_y < 8 \|\| _y >= _h - 14\)/);
+        assert.match(java, /" clicks=" \+ _clicks \+ " hits="/);
+        assert.doesNotMatch(java, /clicks=60/);
+        if (version === "26.3") {
+          assert.match(java, /client\.mouseHandler\.onMove\(/);
+        } else {
+          assert.doesNotMatch(java, /client\.mouseHandler\.onMove\(/);
+        }
+      }
+    }
+
+    const villageJava = genDriver({ platform: "neoforge", version: "26.3", scenario: "village" });
+    assert.match(
+      villageJava,
+      /scan radius=48 stride=1 entities=minecraft:villager blocks=minecraft:bell,minecraft:hay_block,minecraft:composter/,
+    );
+    assert.match(villageJava, /optI\(rest, "stride", 4\)/);
+    assert.match(villageJava, /scan 缺省 stride=/);
   });
 
   console.log(`test-auto-mode: ok (${cases} cases passed)`);
