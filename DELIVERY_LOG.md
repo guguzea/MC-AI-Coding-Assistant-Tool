@@ -6,6 +6,37 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-12-14 · T4b 补跑：7 档新真机绿 + 追认驱动缺陷已修（维护档）
+
+**第 0 块 · 结论**：本轮补跑了「全路线从未跑过任何真机」的 6 档、重评估了此前判定「不要跑」的 3 档、并做路线2 扩面首批 3 档 ⇒ **新增 7 档真机绿**（fabric 1.16.5、fabric 26.1、neoforge 1.20.4、neoforge 1.21.3、neoforge 1.21.5、fabric 1.21.1、quilt 1.21.1），**4 档未完成 / 未跑**（fabric 26.1.1、fabric 26.3、neoforge 26.1.1、neoforge 26.1.2，判绿三件全部 absent）。两个执行子代理在收尾阶段被**账户 Token Plan 用量上限**打断 ⇒ **撤除复核与两份报告由主控补做**（5 档「已装驱动、未撤除」现场已清干净并逐档复编译通过）。台账同时**追认**坑位 125（`goto` 失败路径不复位）与坑位 131（老 forge 适配层 `openWorld` 传 null WorldSettings）**已修**（仓库 commit `1b4f42161`）⇒ T2 那 3 档的「绿」自此不再附带该缺陷。本轮**只改文档**，未改任何生成器 / Java 载荷 / 表数据；档数口径不变（MOD 真机表 11 档、解释器表 54 档、文本对齐表 53 档）。
+
+1. **改了哪些文件**
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4b」一节（7 档逐档读数 + 撤除复核 + 口径）；新增**坑位 136–142**；**追认**坑位 125（状态 未修→已修，附修法与回归断言出处）与坑位 131（补「已修」状态行）；T2 节那三档的「绿是带着缺陷取得的」段落改为「当初带着缺陷 + 已修追认」。为什么：台账是 agent 的读面，缺陷状态与新事实必须同步，否则下游会把已修缺陷当未修、把新绿档当不存在。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`mcp-server/src/**`（生成器 / 表数据一行未动）· `mcp-server/playtest-mod/**`（Java 载荷）· `doc/playtest-loops.md`（11 档快照已正确）· `PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_VERIFIED_TIER`（11 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）· `data/**`。
+   - **仓外报告**（不在仓库）：`F:\mc-skill-temp\reports\RESULT-uncov-6tiers.md`（6,420 B）、`RESULT-reeval-route2.md`（8,567 B）。
+
+3. **验证台账**（as-of 2026-12-14）
+   - **门链（本轮实跑）**：`node mcp-server/scripts/assert-authoring-lint.mjs` **rc=0**（`ok: 目标 16 件 · J1 技能 13 份 · J2 路径指针 30 枚全在盘 · J3 纯负向现数 0（豁免 2）`）；`node mcp-server/scripts/assert-community-attribution.mjs` **rc=0**；`node test-core.mjs`（在 `mcp-server` 目录）**rc=0**。
+   - **判绿三件（回磁盘实读，非采信自述）**：fabric 1.16.5 = exit-code `30 0D 0A` / qa.log 25 行 DONE 1 ERROR 0 / rounds 1 轮末轮 ok=true(steps=7 done=6) · fabric 26.1 = `30 0D 0A` / 23 行 DONE 1 ERROR 0 / 1 轮 ok=true(steps=2 done=1) · neoforge 1.20.4 = `30 0D 0A` / 9 行 DONE 1(round 5) ERROR 0 / 5 轮末轮 ok=true(steps=9 done=9) · neoforge 1.21.3 = 12 行 DONE 1(round 5) ERROR 0 / 5 轮 failedRounds=0 末轮 ok=true(steps=11 done=11) · neoforge 1.21.5 = 12 行 DONE 1(round 4) ERROR 0 / 4 轮末轮 ok=true(steps=11 done=11) · fabric 1.21.1 = 官方 `inspect_playtest_evidence` **verdict=pass**（reasons 四条齐） · quilt 1.21.1 = `30 0D 0A` / 38 行 DONE 1 ERROR 0 / 1 轮末轮 ok=true(steps=6 done=5)。
+   - **撤除复核（主控补做，5 档）**：fabric 26.1.1 / fabric 26.3 / quilt 1.21.1 / forge 1.20.4 / neoforge 26.1.2 —— 驱动文件已删、挂载文件按进场备份**逐字节还原**（sha256 与备份一致：85E894AF→DBBEEB35、85E894AF→DBBEEB35、449EB7BE→62E8A3DF、26D68B14→BBDBEA02、4DB04658→C8F1582F；还原后 `playtest` 关键字命中 **0**）、`session.lock` 已删（含 `26.1-neoforge` 1 份）、**撤除后复编译 5/5 BUILD SUCCESSFUL**（rc=0，无 `error:` 行）、MC 客户端 JVM 残留 **0**、`run\mods` 注入 jar 残留 **0**。
+   - **档数口径**：本轮 7 个绿档走**路线1 / 路线2（解释器路线）** ⇒ 真机事实进台账，**不进** `PLAYTEST_MOD_VERIFIED_TIER`（mod 形态表），**不得**据此改 `PLAYTEST_VERIFIED_TIER` 的语义（54 档编译覆盖真源）。
+
+5. **未做清单**
+   - **未跑**：fabric 26.1.1（`walk_to` 卡树叶丛，仅移动 0.2 格，改「新建世界」重跑时被打断）、fabric 26.3、neoforge 26.1.1、neoforge 26.1.2 —— 四档判绿三件**全部 absent**（不是 0）。
+   - **forge 1.20.4 的路线2 未跑**：只完成编译（`_work\compile-forge1204.log`），未起客户端。
+   - **neoforge 1.21.5 的移动原语仍未定性**：`delta=1.20 min=5.00`（未达阈值）⇒ 该档的绿是**村庄口径**，不得写成「移动已验证」；上游 `BlockDropsEvent` NPE 本轮未复现（未崩服）。
+   - **neoforge 1.20.4 的运行期 `open_world` 未验证**：适配层修复只证明了**编译期**成立（真构件 javac exit 0 + `javap` 确认 `newWorldSettings` 进字节码），运行期行为仍需真机跑一次 `open_world` 才闭环。
+   - **未 push**；仓库改动留在本地分支。
+   - **未起游戏客户端**（收尾阶段未起新客户端）、**未触碰** `D:\Minecraft\.minecraft` 等正式实例。
+
+6. **自我更正**
+   - **推翻「neoforge 1.20.4 无构件、连编译都没做」**：实测 `neoforge:20.4.251` + `mergetool:2.0.2` 均已缓存，该档**真机跑通并判绿**。首次编译曾因 `mergetool-2.0.2-api.jar` **走代理 TLS 握手失败**而红 —— 那是传输问题、不是缺件（改直连即通过）。
+   - **修正「neoforge 1.21.3 村庄红 = land 沉水底」**：服务端 `execute if entity` 实测该 plains 村庄 **0 村民**（空村），换 taiga / desert / savanna / snowy 村庄（8 / 8 / 4 / 13 村民）即判绿 ⇒ D9 修复后该档由红转绿。
+   - **更新坑位 125 / 131 的状态**：两者均**已修**（commit `1b4f42161`），T2 那 3 档的「绿」不再附带 goto 缺陷。
+
+---
+
 ## 2026-12-14 · T2/T3 合入终检必修：neoforge 26.2 的 `look` 口径与 yaw 方向表述修正（维护档）
 
 **第 0 块 · 结论**：按第四轮终检的 2 处必修（M1 / M2）改掉了 neoforge 26.2 这一行的两处错口径 —— 台账原写「适配层**未实现** `look`」（与仓内源码矛盾：实为调用时玩家尚未进场 ⇒ `mc.player == null` ⇒ 回执 `LOOK_UNSUPPORTED`），以及「与 yaw=-24.13° **自洽**」（该 yaw 按 MC 朝向公式应对应偏 +z，而实测位移偏 +x ⇒ 推不出来）。生成器表、台账、仓外报告三处已统一为同一口径，**Δx / Δz / Δy 三个读数一字未改**；本轮只改口径文本，**未改档数、未改任何 Java 载荷、未 commit / 未 push**（提交由用户统一执行）。门链 5 项本轮实跑全绿。
