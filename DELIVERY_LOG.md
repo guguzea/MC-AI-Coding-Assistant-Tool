@@ -6,6 +6,38 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-12-14 · T2/T3 合入终检必修：neoforge 26.2 的 `look` 口径与 yaw 方向表述修正（维护档）
+
+**第 0 块 · 结论**：按第四轮终检的 2 处必修（M1 / M2）改掉了 neoforge 26.2 这一行的两处错口径 —— 台账原写「适配层**未实现** `look`」（与仓内源码矛盾：实为调用时玩家尚未进场 ⇒ `mc.player == null` ⇒ 回执 `LOOK_UNSUPPORTED`），以及「与 yaw=-24.13° **自洽**」（该 yaw 按 MC 朝向公式应对应偏 +z，而实测位移偏 +x ⇒ 推不出来）。生成器表、台账、仓外报告三处已统一为同一口径，**Δx / Δz / Δy 三个读数一字未改**；本轮只改口径文本，**未改档数、未改任何 Java 载荷、未 commit / 未 push**（提交由用户统一执行）。门链 5 项本轮实跑全绿。
+
+1. **改了哪些文件**
+   - `mcp-server/src/generators/playtest-driver.ts`（`PLAYTEST_MOD_VERIFIED_TIER` 的 neoforge 26.2 条的 `route` / `reading`）：删掉读数里的「与 yaw=-24.13° 自洽」断言，改成只报原始量 + 明写「与所记 yaw 不自洽（反推约 -69.9°），原因未查明；press 窗口内无 tp」；`route` 补明 `LOOK_UNSUPPORTED` 的成因是「调用时玩家尚未进场 ⇒ 本次拿不到视角」，并写清仓内适配层**已实现** `look`。为什么：这张表是发射进产物的真机读数面，错口径会被下游 agent 当成「该档缺能力」或「方向已解释」。
+   - `community_knowledge/authored/ingame-playtest-automation.md`（T3 步骤 B 八档表的 neoforge-26.2 行 + 坑位 133）：改成同一口径；坑位 133 补上源码行号、`PlaytestCore.java:2174` 的回执语义、`status.json` / `look.json` / 首个 `player.present=true` 的时间戳，以及「实跑生成副本与仓内副本 SHA256 相同」这一条。为什么：台账是 agent 的读面，「适配层未实现」会让读者去找一个并不存在的缺口。
+   - `F:\mc-skill-temp\reports\T3.md`（**仓外报告**，§4 逐档表 / §4.1 回执表 / §5 第 4 条）：改成同一口径。为什么：报告与仓内口径必须一致，否则会再起一次「报告有解释、仓内说没解释」的冲突。
+   - `mcp-server/CHANGELOG.md`（顶部追加一条 `Unreleased` 批次）：为什么：本轮动了工具面（`mcp-server/src/**`），按 `WRITING-FOR-AGENTS.md` §8 第 6 步记一条批次。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`doc/playtest-loops.md`（11 档快照已正确）· `mcp-server/playtest-mod/**`（Java 载荷与 `PLAYTEST_MOD_ADAPTERS` 字面量）· `PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）· `data/**` · `D:\Minecraft\.minecraft` 等正式实例。
+
+3. **验证台账**（as-of 2026-12-14；分母 + 口径写死）
+   - **门链（本轮实跑，rc 逐条）**：`npm --prefix mcp-server run build`（tsc）**rc=0**；`node mcp-server/scripts/assert-authoring-lint.mjs` **rc=0**（`ok: 目标 16 件 · J1 技能 13 份 · J2 路径指针 30 枚全在盘 · J3 纯负向现数 0（豁免 2）`）；`node mcp-server/scripts/assert-community-attribution.mjs` **rc=0**（`ok · 豁免 1 条全部有解释且原文仍在盘上`）；`node mcp-server/scripts/assert-playtest-mod-sync.mjs` **rc=0**（`ok（core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致）`）；`node test-core.mjs` **rc=0**（`core regression tests passed`）。⚠ `test-core.mjs` 须在 `mcp-server` 目录跑（与 `package.json` 的 `test:core` 约定一致）：该脚本的缓存根夹具用 `join(process.cwd(), "..")` 指仓库根，**从仓库根跑**时 `..` 落在仓库外 ⇒ 「仓库内缓存根必须被拒」那条断言必红（`rejected: null`），与本轮改动无关。
+   - **口径复核（回原件复算，不采信自述）**：`mcp-server/playtest-mod/adapters/neoforge-26.2/com/bandd/playtest/neoforge262/NeoForgeAdapter.java:432-438` **已实现** `look`（仅 `mc.player == null` 返回 false）· `mcp-server/playtest-mod/core/com/bandd/playtest/core/PlaytestCore.java:2174` 是 `LOOK_UNSUPPORTED` 的**唯一**产生点 · 实跑生成副本 `F:\mc-skill-temp\t3\b\src\neoforge-26.2\com\bandd\playtest\neoforge262\NeoForgeAdapter.java` 与仓内副本 **SHA256 相同**（`7C8AB24F…C957`，57,549 B）· 时序 `status.json` 00:56:27（`ready=false` / `clientPhase="connecting"`）→ `look.json` 00:56:35 失败 → 首个 `player.present=true` = `state-before.json` 00:57:08。
+   - **位移读数（口径未动）**：`state-before.json` x=−991.5 / y=67.5 / z=−1327.5 / yaw=−24.128357 → `state-after.json` x=−977.3000032942612 / y=64.0 / z=−1322.300000011921 / yaw=−24.128357 ⇒ Δx=+14.2000 / Δz=+5.2000 / Δy=−3.5000（**1 档 / 1 组配对**；press 窗口 00:57:08–00:57:20 内**无 tp**）。方向不自洽的推导：按 (−sin yaw, cos yaw)，yaw=−24.13° 对应 (+0.409, +0.913) 偏 **+z**；实测 (+14.2, +5.2) 偏 **+x** ⇒ 反推 yaw ≈ **−69.9°**（差约 46°）⇒ **原因未查明**（下坠 3.5 格可由坡面滑移解释，但仓内与报告均无地形证据 ⇒ 不写成结论）。
+   - **档数口径**：MOD 真机表仍 **11 档** / 解释器表仍 **54 档** / 文本对齐表仍 **53 档**，本轮未改（以生成器内表现读为准，as-of 2026-12-14）。
+   - **工作区外临时脚本清理**：第四轮终检留在 `%TEMP%` 的 2 个脚本（`verify-readings-round4.mjs` / `verify-tiers-round4.mjs`）已走受信任 launcher `C:\Users\rhy\.minimax\bin\mavis-trash-7a657f3626fc.cmd` **逐条**删除（未用 rm / Remove-Item、未做递归拷贝）。
+
+5. **未做清单**
+   - **未 commit / 未 push**：改动留在工作区（HEAD 仍 `435ee0882`），按纪律由用户统一提交。
+   - **未改 `mcp-server/playtest-mod/core/.../PlaytestCore.java:2174` 的 message 文案**（「本档未实现本机玩家转视角」）：该文案在 core 载荷与 `src/generators/playtest-mod-core.ts` 字面量里必须逐字节同步，改它要动受管面且不在本轮授权文件清单内 ⇒ 只在本轮台账与报告里写清「回执语义 = 本次调用拿不到视角」，文案本身**未改**（**未修**，记在此处）。
+   - **未查清位移方向与所记 yaw 不自洽的原因**：仓内与真机证据里都没有地形 / 滑移读数 ⇒ 按「缺证据 = 没通过」记为**未查明**，不补推测。
+   - **未跑 `mcp-server/test-scripts.mjs`**：第四轮终检已记为「未取得」（超时），本轮任务书未列入该门 ⇒ 未复跑，**不写成通过**。
+   - **未起游戏客户端、未跑 Gradle 编译真实构件、未触碰 `D:\Minecraft\.minecraft`**。
+
+6. **自我更正**
+   - **推翻「neoforge 26.2 适配层未实现 `look`」**（原写在台账 T3 步骤 B 表与坑位 133、以及仓外 `T3.md` §4.1 / §5 第 4 条）：仓内适配层 `look` 已实现（`NeoForgeAdapter.java:432-438`），实跑副本与仓内副本 SHA256 相同 ⇒ 真实成因是**调用时玩家尚未进场**（`mc.player == null`）。旧句本轮改为如实表述，**历史节不回改**。
+   - **推翻「与 yaw=-24.13° 自洽」**（原写在台账 L1384、生成器 `reading`、仓外 `T3.md` §4 表）：该结论推不出来 —— yaw=−24.13° 按 MC 朝向公式对应偏 +z，实测偏 +x（反推 ≈ −69.9°）。⇒ 改为只报原始量 + 明写不自洽、原因未查明；**Δx / Δz / Δy 三个数字一字未改**。
+
+---
+
 ## 2026-11-20 · bandd_playtest T41c：两档构建 + NeoForge 1.20.1 全项真机验证（生存钻石镐 / DANGER 火走廊 / 容器同步）+ 仓库选项 B 单源树与防漂移门（混合：主档 + 维护档）
 
 **第 0 块 · 结论**：已完成两档 Gradle 构建（NeoForge 1.20.1 `T41c` 与 Fabric 1.21.11 `T41c`）、NeoForge 1.20.1 **全项真机验证**（A/B 捡取对照排除回退、`walk_to` 真实位移与假到达回执、`select_slot` 非 0 槽服务端同步与掉落、`closeScreen()` 容器协议同步修复、真实火走廊 `DANGER` 分支与灭火正对照、生存模式 0 死 0 作弊合成 `minecraft:diamond_pickaxe` 并由服务端 `/data get` 证真），并落地 `MC_skill` 选项 B 可读 `.java` 单一真值源（`mcp-server/playtest-mod/`）与逐字节防漂移门禁 + 全部文档回灌。离线纯 JDK 14 套 **853/853 PASS（`FAIL=0`）**、`test-scripts.mjs`（88/88 可达、64 真跑、54 selftest、`本轮未执法腿=0`）与 `test-core.mjs`（1605 档、失效引用 0）均 `exit 0`；**仅 Fabric 1.21.11 为编译 + 单测通过、未做 Fabric 实机游戏内验证**，游戏 JVM 已精确终止（残留 Java=0）。
