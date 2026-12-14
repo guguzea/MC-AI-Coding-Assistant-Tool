@@ -1332,7 +1332,9 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 
 **六拒绝码齐（`playtest_intent` 面）**：`CONFIRMATION_REQUIRED` / `INTENT_FORBIDDEN` / `INTENT_NOT_IN_MENU` / `PARAM_NOT_DECLARED` / `MISSING_REQUIRED_PARAM` / `MAILBOX_BUSY`（码表见 `doc/tool-error-codes.md` §2「游玩自测类」行）。
 
-**⚠ 这三档的「绿」是带着缺陷取得的，不是无条件通过**：客户端单文件驱动模板的 `goto` 超时 / 失败分支 `failIntent(...); return;` **不调用 `next()`**，而 `gotoTargetSet` 的唯一复位点在 `next()` 内 ⇒ 后续 `walk_to`（展开为 `goto` 原语）会**复用旧目标坐标**，失败文案报的是旧目标的距离；`gotoArrived` / `gotoLastX` 在失败路径同样不复位。**未修**；影响面 = **所有 `in_jvm_player_agent` 档**（`playtest-mod/**` core 侧无此问题 —— 缺陷只在客户端单文件驱动模板里）。逐条见坑位 125。
+**⚠ 这三档的「绿」当初是带着缺陷取得的 —— 该缺陷已于 2026-12-14 修复（追认见下）**：客户端单文件驱动模板的 `goto` 超时 / 失败分支 `failIntent(...); return;` **不调用 `next()`**，而 `gotoTargetSet` 的唯一复位点在 `next()` 内 ⇒ 后续 `walk_to`（展开为 `goto` 原语）会**复用旧目标坐标**，失败文案报的是旧目标的距离；`gotoArrived` / `gotoLastX` 在失败路径同样不复位。影响面 = **所有 `in_jvm_player_agent` 档**（`playtest-mod/**` core 侧无此问题 —— 缺陷只在客户端单文件驱动模板里）。逐条见坑位 125。
+
+**追认（2026-12-14）**：该缺陷**已修**（仓库 commit `1b4f42161`）—— 新增 `resetGotoState()` 并在 `failIntent()` 出口调用；`next()` 只复位游标与防卡计数、**刻意不再清** `gotoArrived` / `gotoArrivedDist`（`find_and_goto` 的 `verdictFor` 在 `next()` 之后才读它）。⇒ 本节三档的「绿」**自此不再附带该缺陷**（缺陷只存在于修复前的运行）。
 
 **档数口径**：真源 = 生成器内表 `PLAYTEST_VERIFIED_TIER`（**当前生成器内表为准**；as-of 2026-12-14 现读为 54 档）；本轮真机只跑了 **3 档** ⇒ 其余 **51 档未跑**（**absent**，不是 0）。正文不数档，逐版本清单直接读那张表。
 
@@ -1390,11 +1392,11 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 
 ### 本轮新增坑位（编号 125–135，2026-12-14 · 本机真机实测）
 
-- **125 · `goto` 失败路径不复位 `gotoTargetSet` / `gotoArrived` / `gotoLastX`（未修；影响所有 `in_jvm_player_agent` 档）**
+- **125 · `goto` 失败路径不复位 `gotoTargetSet` / `gotoArrived` / `gotoLastX`（已修；影响所有 `in_jvm_player_agent` 档）**
   **缺陷**：客户端单文件驱动模板里，`goto` 的超时 / 失败分支是 `failIntent(...); return;` —— **不调用 `next()`**；而 `gotoTargetSet` 的**唯一复位点**在 `next()` 内 ⇒ 失败后仍留着旧目标坐标 ⇒ 随后的 `walk_to`（展开为 `goto` 原语）**复用旧目标**，失败文案报的也是**旧目标**的距离。
   **影响面**：**所有 `in_jvm_player_agent` 档**（`playtest-mod/**` core 侧无此问题 —— 缺陷只在客户端单文件驱动模板里）。⚠ T2 那 3 档的「绿」就是**在带此缺陷的驱动上**取得的 —— 别读成无条件通过。
-  **处方（未实施）**：失败分支也要走 `next()`，或在失败路径显式清 `gotoTargetSet` / `gotoArrived` / `gotoLastX`。
-  **状态**：**未修**（截至 2026-12-14）。
+  **处方（已实施）**：失败路径显式复位状态 —— 新增 `resetGotoState()`（清 `gotoTargetSet` / `gotoArrived` / `gotoArrivedDist` / `gotoLastX` / `gotoLastZ` / `gotoStuckCheck` / `gotoClimb`）并在 `failIntent()` 出口调用；`next()` 改为只复位游标与防卡计数、**刻意不清** `gotoArrived` / `gotoArrivedDist`（`find_and_goto` 的 `verdictFor` 在 `next()` 之后才读它）。`failIntent()` 另清 `shotSettleAt` / `newworldFoundAt`，邮箱意图下再 `releaseAll()`。回归断言见 `mcp-server/test-auto-mode.mjs`（fabric 1.21.11 / forge 1.20.1 / neoforge 1.21.1 / forge 1.12.2 四档）。
+  **状态**：**已修**（2026-12-14，仓库 commit `1b4f42161`）⇒ T2 那 3 档的「绿」**自此不再附带本缺陷**。
   **证据等级**：源码读数（客户端单文件驱动模板）。
 
 - **126 · 失焦残留屏 ⇒ 移动输入全哑（forge / neoforge 系）**
@@ -1424,6 +1426,7 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **证据等级**：真机。
 
 - **131 · forge 1.12.2 适配层的 `open_world` 传 `null` WorldSettings ⇒ NPE（客户端不崩）**
+  **状态**：**已修**（2026-12-14，仓库 commit `1b4f42161`）—— forge 1.12.2 / 1.13.2 / 1.14.4 / 1.15.2 与 liteloader 1.12.2 五档适配层的 `openWorld` 不再给 `launchIntegratedServer` / `selectLevel` 传 `null` 的 `WorldSettings`（那是新建存档时 NPE 的直接原因），改为构造创造模式 `WorldSettings`，并在 `level.dat` 已存在时返回 `null` 以复用旧存档；5 档已用真构件 javac 复编译通过（exit 0）并经 `javap` 确认 `newWorldSettings` 进了字节码。**运行期行为仍需真机跑一次 `open_world` 才闭环。**
   **真机**：forge 1.12.2 的 mod 形态 `open_world` 新建存档返回 `{"status":"failed","code":"EXEC_FAILED","message":"java.lang.NullPointerException"}` —— 适配层给 `WorldSettings` 传了 `null`。
   **边界（重要）**：**客户端没崩** —— `latest.log` 在 NPE 之后仍持续输出到 `00:47:32`。
   **失败真因不是这条 NPE**：该档真正失败点是玩家从出生点 **y=110 坠落 28 格摔死**（`hp=0`、`screen=GuiGameOver`）⇒ `walk_to` 被**模组自身的安全闸**拦下（`reached=false` / `DANGER_RETREAT`）。
@@ -1455,4 +1458,63 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **边界**：本轮 fabric 26.2 的真机绿档**未撞上**这条前置（该档实跑通过）。
   **证据等级**：仓内文件读数（+ 本轮真机绿档未触发）。
 
-> **本组（125–135）的来源与边界**：来自 2026-12-14 本机真机实测（T2 = `in_jvm_player_agent` 单文件解释器路线 3 档；T3 = 编译矩阵 48 档 + 二合一 mod 形态真机 8 档）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**（不得用 T3 扩 `PLAYTEST_VERIFIED_TIER`）。本组**不改任何代码**（坑位 125 的驱动缺陷**未修**，影响面 = 所有 `in_jvm_player_agent` 档）。
+> **本组（125–135）的来源与边界**：来自 2026-12-14 本机真机实测（T2 = `in_jvm_player_agent` 单文件解释器路线 3 档；T3 = 编译矩阵 48 档 + 二合一 mod 形态真机 8 档）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**（不得用 T3 扩 `PLAYTEST_VERIFIED_TIER`）。⚠ **状态更新（2026-12-14）**：坑位 125 的驱动缺陷与坑位 131 的适配层 NPE **已修**（仓库 commit `1b4f42161`），相关「绿」的追认见对应条目。
+
+### 本轮真机复跑 · T4b：从未覆盖档补跑 + 路线2 扩面（2026-12-14）
+
+**本轮新增 7 个真机绿档 + 4 档未完成**（证据根 `F:\mc-skill-playtest\T4b-20261214\`）。⚠ 本轮两个执行子代理在收尾阶段被**账户 Token Plan 用量上限**中断 ⇒ 撤除复核与报告由主控补做；未跑档一律标未跑，**不判绿**。
+
+| 档 | 路线 | 判定 | 关键读数（原文） |
+|---|---|---|---|
+| fabric 1.16.5 | 路线2 | **真机绿** | exit-code=0（`30 0D 0A`）、`qa.log` 25 行 / DONE 1 / ERROR 0、rounds 末轮 ok=true（steps=7 done=6）；`scan: entities hits=18 nearest=minecraft:cow@-237.52,69.69,130.64 d=25.87`；`goto arrived dist=2.88 @ -224.38,66.75,154.50`；`walk_to -> PASS :: dist=2.76 tol=3.00 traveled=3.24 min=3.00`；截图 282373 B |
+| fabric 26.1 | 路线2 | **真机绿** | exit-code=0、qa.log 23 行 / DONE 1 / ERROR 0、rounds 末轮 ok=true（steps=2 done=1）；`scan: blocks hits=747 nearest=minecraft:grass_block@-35, 66, -46 d=5.32`；`goto arrived dist=2.96 @ -27.46,67.89,-45.50`；`walk_to -> PASS :: dist=2.81 traveled=3.19 min=3.00`；截图 302287 B。⚠ `steps=2` 是路线2 的形态（plan 只有 `wait 1200` + `waitintent`，意图逐条从邮箱投递），**不等于证据少** |
+| neoforge 1.20.4 | 路线1 | **真机绿** | exit-code=0、qa.log 9 行 / DONE 1（round 5, 9 步）/ ERROR 0、rounds 5 轮末轮 ok=true（steps=9 done=9）；`cmd-receipt ... result=12`；`assert scan_entities -> PASS :: entities hits=12 nearest=minecraft:villager@-1809.50,79.56,1780.31 d=14.51`；`blocks hits=72 dirt_path` |
+| neoforge 1.21.3 | 路线1 | **真机绿** | exit-code=0、qa.log 12 行 / DONE 1（round 5, 11 步）/ ERROR 0、rounds 5 轮 failedRounds=0 末轮 ok=true；`cmd-receipt ... result=8`；`assert scan_entities -> PASS :: entities hits=8 nearest=minecraft:villager@4703.59,136.00,4687.95 d=1.06`；D9 观测：`WARN land: 落点位于水中（minecraft:water @ y=51.00）` |
+| neoforge 1.21.5 | 路线1 | **真机绿（村庄口径）** | exit-code=0、qa.log 12 行 / DONE 1（round 4, 11 步）/ ERROR 0、rounds 4 轮末轮 ok=true；`cmd-receipt ... result=8`；`assert scan_entities -> PASS :: entities hits=8`。⚠ movement 仍 `delta=1.20 min=5.00` 未达阈值 ⇒ 移动原语**未**判绿 |
+| fabric 1.21.1 | 路线2 | **真机绿** | 官方 `inspect_playtest_evidence` → `verdict=pass`，reasons 四条齐（exit-code=0 / state.json=present / qa.log 含 1 条 DONE 无 ERROR / rounds 末轮 ok=true）；六拒绝码齐；`observe entities hits=2 ... d=2.00`、`inventory slot 0 命中`、截图 213038 B、`walk_to -> PASS` |
+| quilt 1.21.1 | 路线2 | **真机绿** | exit-code=0、qa.log 38 行 / DONE 1 / ERROR 0、rounds 末轮 ok=true（steps=6 done=5）；`goto arrived dist=2.70 @ 54.32,140.91,739.32`；`walk_to -> PASS :: dist=2.27 tol=3.00 traveled=7.58 min=6.85`；`inventory slot 0 命中`；截图 215663 B |
+| fabric 26.1.1 / fabric 26.3 / neoforge 26.1.1 / neoforge 26.1.2 | 路线2（计划） | **未完成 / 未跑** | fabric 26.1.1 的 `walk_to` 失败（卡树叶丛，仅移动 0.2 格）后改「新建世界」重跑时被配额中断；其余三档未起客户端。exit-code / qa.log / rounds **全部 absent**（不是 0） |
+
+**撤除复核（主控补做）**：本轮 5 档停在「已装驱动、未撤除」状态（quilt 1.21.1、forge 1.20.4、fabric 26.1.1、fabric 26.3、neoforge 26.1.2）⇒ 驱动文件已删、挂载文件按进场备份**逐字节还原**（sha256 与备份一致，还原后 `playtest` 关键字命中 0）、`session.lock` 已删、**撤除后复编译 5/5 BUILD SUCCESSFUL**；MC 客户端 JVM 残留 0、`run\mods` 注入 jar 残留 0。
+
+**口径**：本轮 7 个绿档走的是**路线1 / 路线2（解释器路线）** ⇒ 真机事实进本台账；**不进** `PLAYTEST_MOD_VERIFIED_TIER`（那是 mod 形态表），**不得**据此改 `PLAYTEST_VERIFIED_TIER` 的语义（那张表是 54 档的编译覆盖真源）。
+
+### 本轮新增坑位（编号 136–142，2026-12-14 · 本机真机实测）
+
+- **136 · `qa.log` 每轮重写 ⇒ 早期轮次的 `[QA]` 原文只能从 `rounds.jsonl` 或归档日志取**
+  **真机**：路线1 的 `qa.log` **每轮被重写**（只保留最后一轮内容）⇒ 探索轮里的断言原文会消失。
+  **处方**：要留早期轮次原文，**跑完立刻归档**（本轮做法：`qa-round4-D9-water-land.log` / `qa-round3-moved-FAIL.log` / `qa-round4-village-green.log`）。
+  **证据等级**：真机。
+
+- **137 · 「本机无构件」这类结论会过期 —— neoforge 1.20.4 的构件其实可用**
+  **真机**：neoforge 1.20.4 此前被记为「无 major≤61 的 NeoForge FML 构件，连编译都没做」；本轮实测 `neoforge:20.4.251` + `mergetool:2.0.2` **均已缓存**，真机跑通并判绿。
+  **坑**：首次编译曾因 `mergetool-2.0.2-api.jar` **走本机代理时 TLS 握手失败**而红 —— 这是**传输问题**，不是缺件（改直连即通过；本机 DNS 由 TUN fake-IP 解析）。
+  **处方**：报「无构件」前先**实查缓存目录**；把代理握手失败与「构件不存在」分开表述。
+  **证据等级**：真机 + 缓存实查。
+
+- **138 · 「村庄扫不到村民」可能是那个村庄本身是空村（不是驱动坏了）**
+  **真机**：neoforge 1.21.3 定位到的 plains 村庄，服务端 `execute if entity @e[type=minecraft:villager,distance=..120]` 实测 **0 村民**；换 taiga / desert / savanna / snowy 村庄分别有 8 / 8 / 4 / 13 个村民 ⇒ 判绿通过。
+  **处方**：村庄断言连续失败时，**先在服务端数一次村民**（`execute if entity`），再怀疑驱动；空村换村即可（`locate` 会给多个候选）。
+  **证据等级**：真机。
+
+- **139 · `MAILBOX_BUSY` 需重试循环才撞得上（驱动消费邮箱太快）**
+  **真机**：单次投第三条意图通常**不会**触发 `MAILBOX_BUSY` —— 驱动在两次投送之间就把邮箱消费掉了。
+  **处方**：用**带间隔的重试循环**连续投递，直到回执给出 `MAILBOX_BUSY`（或先投 `wait ticks=200` 把驱动按在等待里，再投后两条）。
+  **证据等级**：真机。
+
+- **140 · 26.x 档的出生点可能卡在树叶丛 ⇒ `walk_to` 只移动 0.2 格**
+  **真机**：fabric 26.1.1 首轮 `walk_to` 失败，玩家卡在树叶丛中，位移仅 0.2 格。
+  **处方**：换「新建世界」落点，或先用 `goto` / `tp` 落到空地再走；别把它当驱动失效。
+  **证据等级**：真机。
+
+- **141 · neoforge 1.21.5 的移动原语仍未定性（上游 NPE 本轮未复现）**
+  **真机**：1.21.5 档村庄断言**已绿**（8 村民）、上游 `BlockDropsEvent.getDrops()` NPE 本轮**未复现**（未崩服）；但 movement 仍是 `delta=1.20 min=5.00`（未达阈值）⇒ **移动原语在该档仍未验证**。
+  **边界**：本档的「绿」是**村庄口径**，不得写成「该档移动已验证」。
+  **证据等级**：真机。
+
+- **142 · 执行被中断（配额 / 断电 / 超时）会留下「已装驱动、未撤除」的现场**
+  **真机**：本轮两个执行子代理被账户 Token Plan 用量上限打断时，有 **5 档**停在「已装驱动、未撤除」状态（驱动文件在位、挂载文件被改、`session.lock` 在位）。
+  **处方**：**撤除必须独立复核**，不能信任「跑完即已撤除」；收尾要逐项查：驱动文件、`register()` 行、挂载文件 sha256 前后、`session.lock`、客户端 JVM、撤除后复编译。
+  **证据等级**：真机（本轮主控复核 5 档全部清干净并复编译通过）。
+
+> **本组（136–142）的来源与边界**：来自 2026-12-14 T4b 批次本机真机实测（6 档从未覆盖补跑 + 3 档重评估 + 3 档路线2 扩面）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；本轮绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。
