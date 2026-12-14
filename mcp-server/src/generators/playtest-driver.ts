@@ -2410,7 +2410,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
   },
 ];
 /**
- * **二合一 mod 形态**的真机验证表（2026-11-03 回填）。
+ * **二合一 mod 形态**的真机验证表（2026-11-03 回填；2026-12-14 回填 T3 步骤 B 的 7 档）。
  *
  * ⚠ 与 `PLAYTEST_VERIFIED_TIER` **不是同一件事**，别混：
  *   - `PLAYTEST_VERIFIED_TIER` 管的是**本文件产出的单文件解释器**（`temporary_client_tick_driver` / `in_jvm_player_agent`）；
@@ -2420,7 +2420,8 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
  * 因此**不要**把本表的档塞进上面那张表 —— 那会让生成器对它们声明「解释器已验」，而实际验的是 mod 形态。
  *
  * 判据一律 = **驱动动作真的驱动玩家**（`open_world` → `press forward` → `query_player_state` **坐标真的变**），
- * 不是「调用返回 ok」。读数原文见 `F:\B AND D MOD\artifacts\`。
+ * 不是「调用返回 ok」。读数原文见 `F:\B AND D MOD\artifacts\`；2026-12-14 那 7 档见 `F:\mc-skill-temp\reports\T3.md` §4
+ * 与逐档证据 `F:\mc-skill-temp\t3\b\mod-<档>\`（同档同会话同视角的 state-before / state-after 等 json 配对）。
  */
 export const PLAYTEST_MOD_VERIFIED_TIER: ReadonlyArray<{
   platform: string;
@@ -2459,6 +2460,61 @@ export const PLAYTEST_MOD_VERIFIED_TIER: ReadonlyArray<{
     reading: "press forward ⇒ dz = +4.2000；四向对照与 jump 弧线均正常",
     asOf: "2026-11-03",
   },
+  {
+    platform: "fabric",
+    version: "1.20.1",
+    route: "fabric 1.20.1 dev 实例 + 二合一 mod 形态 jar（`fabric.mod.json`，client entrypoint），Java 17",
+    reading: "press forward ⇒ dz = +4.2000 格；walk_to reached=true（实际位移 1.75 格）",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "quilt",
+    version: "1.20.1",
+    route: "quilt 1.20.1 dev 实例 + mod 形态 jar（`quilt.mod.json`）",
+    reading:
+      "press forward ⇒ dz = +1.2184 格；walk_to reached=true（实际位移 1.75 格）。附注：配对两帧 screen=ExampleScreen 全程开屏",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "fabric",
+    version: "1.21.11",
+    route: "fabric 1.21.11 dev 实例 + mod 形态 jar（`fabric.mod.json`），Java 21",
+    reading: "press forward ⇒ dz = +33.4871 格（≈11 格/秒）；walk_to reached=true（实际位移 1.75 格）",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "fabric",
+    version: "26.2",
+    route:
+      "MC 26.2 fabric 工程（`F:\\MOD_TEST\\fabric262-scaffold`）+ mod 形态 jar；**非严格**：Gradle 9.7.1 代替 wrapper 声明的 9.8.1（9.8.1 dist 是悬空 junction）",
+    reading: "press forward ⇒ dz = +2.2000 格（dy=-3.5000，Δx=0 ⇒ 纯水平）；walk_to reached=true（实际位移 1.68 格）",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "forge",
+    version: "1.20.1",
+    route: "forge 1.20.1 dev 实例 + mod 形态 jar（`META-INF\\mods.toml`），Java 17",
+    reading:
+      "press forward ⇒ dz = +93.0046 格（按住 10 秒，yaw=0，无 tp）；walk_to reached=true（实际位移 1.75 格）。附注：press 回执 windowFocused=false 属判焦误报，实测确有位移",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "neoforge",
+    version: "1.21.1",
+    route: "neoforge 1.21.1 dev 实例 + mod 形态 jar（`META-INF\\neoforge.mods.toml`），Java 21",
+    reading:
+      "press forward ⇒ dz = +11.3428 格（12 秒仅 11.3 格 ≈0.94 格/秒，原因未查明）；walk_to reached=true（实际位移 0.63 格）。附注：**非严格**（mergetool 2.0.0-api→2.0.7-api）",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "neoforge",
+    version: "26.2",
+    route:
+      "MC 26.2 NeoForge 工程（`F:\\MOD_TEST\\neoforge262-scaffold`）+ mod 形态 jar；`look` 回执 LOOK_UNSUPPORTED —— 仓内适配层**已实现** `look`（`NeoForgeAdapter.java:432-438`，仅 `mc.player == null` 时返回 false），本次失败是调用时玩家尚未进场 ⇒ 本次拿不到视角，非适配层缺陷；press 位移按实际 yaw 报告",
+    reading:
+      "press forward ⇒ dz = +5.2000 格（Δx=+14.2000，dy=-3.5000；记录 yaw 恒为 -24.13°，按 MC 朝向公式 (-sin yaw, cos yaw) 应偏 +z，与实测位移方向不自洽（反推约 -69.9°），原因未查明；press 窗口内无 tp）；walk_to reached=true（实际位移 4.33 格）",
+    asOf: "2026-12-14",
+  },
 ];
 
 /**
@@ -2479,7 +2535,7 @@ export const PLAYTEST_MOD_VERIFIED_TIER: ReadonlyArray<{
  * 比对「`PLAYTEST_MOD_ADAPTERS` 字面量」vs「`mcp-server/playtest-mod/adapters/<platform>-<version>/` 源文件」= 逐字节相等；
  * 53/53 档全部相等（core 21 类同样逐字节相等；原外部工作树 `F:\B AND D MOD\mod` 真机读数归档见 `F:\B AND D MOD\artifacts\`）。
  *
- * **与 PLAYTEST_MOD_VERIFIED_TIER 的关系**：真机验证过的 4 档**同时也是**文本对齐的 ⇒ 那 4 档也在本表内
+ * **与 PLAYTEST_MOD_VERIFIED_TIER 的关系**：真机验证过的 11 档**同时也是**文本对齐的 ⇒ 那 11 档也在本表内
  * （本表是「文本对齐」的**全集**，不看验证与否）。发射判据取两表**并集**，理由见 playtestModTier 的注释。
  */
 export const PLAYTEST_MOD_GENERATOR_READY: ReadonlyArray<{
@@ -2573,7 +2629,8 @@ export function playtestModTier(platform: string, version: string) {
 /**
  * 每档「二合一 mod 形态」产物的证据等级头（playtest/mod/EVIDENCE-HEADER.md）。
  *
- * 为什么要有这个文件：发射面在 2026-11-11 由「4 档真机验证」扩到「53 档（4 真机 + 49 仅文本对齐）」
+ * 为什么要有这个文件：发射面在 2026-11-11 由「4 档真机验证」扩到「53 档（4 真机 + 49 仅文本对齐）」；
+ * 2026-12-14 真机档扩到 11 档 ⇒ 仍是 53 档发射面（11 真机 + 42 仅文本对齐）
  * ⇒ 产物里必须能**一眼看出**这一档是哪一种证据，否则「文本对齐」会冒充「真机验证」。
  * 本文件是每条 entry 的产物头，写在 core / 适配层文件**之前**（files 键序里排最前）。
  * 它**只**描述证据等级，不修改任何 Java 载荷 ⇒ 发射的 .java 仍逐字节等于 javadocSafe(仓内单源文本)。

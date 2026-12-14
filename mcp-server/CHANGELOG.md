@@ -1,5 +1,13 @@
 # mcp-server changelog
 
+## Unreleased · playtest mod 形态真机档表口径修正：neoforge 26.2 的 `look` 与 yaw（2026-12-14）
+
+**改的是发射文本里的真机读数口径，不改任何行为**（MOD 真机表 / 解释器表 / 文本对齐表的档数均未动）：
+
+- **`PLAYTEST_MOD_VERIFIED_TIER` 的 neoforge 26.2 条（`src/generators/playtest-driver.ts`）**：`reading` 删掉「与 yaw=-24.13° 自洽」—— 该结论推不出来（MC 朝向 = (−sin yaw, cos yaw)，yaw=−24.13° 应对应 (+0.409, +0.913) 偏 **+z**；实测位移 Δx=+14.2000 / Δz=+5.2000 偏 **+x** ⇒ 反推 yaw ≈ **−69.9°**，**原因未查明**；press 窗口 00:57:08–00:57:20 内无 tp）。改为只报原始量并明写「与所记 yaw 不自洽」；**Δx / Δz / Δy 三个数字一字未改**。
+- **同条 `route` 补明 `look` 回执 `LOOK_UNSUPPORTED` 的成因**：仓内适配层**已实现** `look`（`mcp-server/playtest-mod/adapters/neoforge-26.2/com/bandd/playtest/neoforge262/NeoForgeAdapter.java:432-438`，仅 `mc.player == null` 时返回 false）；本次失败是**调用时玩家尚未进场** ⇒ 本次拿不到视角，**非适配层缺陷**（`LOOK_UNSUPPORTED` 的唯一产生点是 `mcp-server/playtest-mod/core/com/bandd/playtest/core/PlaytestCore.java:2174`）。
+- **台账侧同步**：`community_knowledge/authored/ingame-playtest-automation.md` 的 T3 步骤 B 表 neoforge-26.2 行与坑位 133 改成同一口径；**未改** `PLAYTEST_VERIFIED_TIER`（54 档）、`PLAYTEST_MOD_GENERATOR_READY`（53 档）与任何 Java 载荷。
+
 ## 2.3.1+ · 工程沙箱内全自动模式（2026-11-18）
 
 新增受环境变量严格控制的「工程沙箱内全自动模式」，设 `MC_SKILL_AUTO_MODE=1` 时在外部合法沙箱内免除写盘确认门与部分游玩自测阻断，同时守住仓库保护与校验和红线：

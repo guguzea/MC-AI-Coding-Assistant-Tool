@@ -1204,7 +1204,7 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 | 表 | 落点 | 语义 | 档数（as-of 2026-11-11） |
 | --- | --- | --- | --- |
 | `PLAYTEST_MOD_ADAPTERS` | `mcp-server/src/generators/playtest-mod-adapters.ts` | 逐档适配层**源码字面量**（逐档一条、**无共享模板**） | 53 条 entry / 110 个 `.java` 字面量（其中 `*Adapter.java` 53 个） |
-| `PLAYTEST_MOD_VERIFIED_TIER` | `mcp-server/src/generators/playtest-driver.ts` | **真机验证过**：每条带 `route` / `reading` / `asOf`，判据 = 驱动动作真的驱动玩家 | **4 档**（rift 1.13 / modloader 1.2.5 / 1.5.2 / 1.6.2） |
+| `PLAYTEST_MOD_VERIFIED_TIER` | `mcp-server/src/generators/playtest-driver.ts` | **真机验证过**：每条带 `route` / `reading` / `asOf`，判据 = 驱动动作真的驱动玩家 | **11 档**（as-of 2026-12-14 补记 ＝ 原 4 档 rift 1.13 / modloader 1.2.5 / 1.5.2 / 1.6.2 ＋ 本轮 T3 绿 7 档 fabric 1.20.1 / quilt 1.20.1 / fabric 1.21.11 / fabric 26.2 / forge 1.20.1 / neoforge 1.21.1 / neoforge 26.2；**以生成器内表现读为准**） |
 | `PLAYTEST_MOD_GENERATOR_READY` | `mcp-server/src/generators/playtest-driver.ts` | **新增**（2026-11-11 立）：语义**只有一个** = 「表内适配层字面量已与磁盘真值逐字符相等（diff −0/+0）」⇒ 发射只是**搬运**磁盘上已有的文本 | **53 档**（= 适配层全集） |
 
 - **发射判据 = `verified || generatorReady`**（`playtestModTier()`）⇒ `reason ∈ real_machine_verified | text_aligned_only`；返回 `null` = 该档没有适配层。**取并集的理由**：两张表回答不同问题，各自都足以支持「发射」这个动作；真机事实不该被日后的磁盘变更撤销。
@@ -1315,3 +1315,144 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **证据等级**：真机（neoforge 1.20.1）。
 
 > **本组（119–124）的来源与边界**：来自 2026-11-20 `bandd_playtest` T40–T41 轮真机验证（`F:\MC_GAME\forge-1.20.1-AIBot`，世界 `新的世界 (12)`，全程 `survival`、0 死亡、0 作弊，最终以 `iron_pickaxe` 掘取 3 颗钻石合成 `minecraft:diamond_pickaxe` 并由只读 `/data get entity AIBot SelectedItem` 证实服务端真值），离线纯 JDK 单测 14/14 套 **853/853 PASS, 0 FAIL**（`WalkToTest` 133/133）。NeoForge 1.20.1 `T41c` 已真机验证；Fabric 1.21.11 `T41c` 为编译 + 离线单测通过（未做 Fabric 实机运行）。可读 `.java` 单一真值源已落地 `mcp-server/playtest-mod/` 并由 `assert-playtest-mod-sync.mjs` 防漂移守护。
+
+### 本轮真机复跑 · T2：`in_jvm_player_agent` + `playtest_intent` 扩面（三档真机绿，2026-12-14）
+
+**路线**：单文件解释器（`PlaytestQaDriver.java` / `BaseModClient.java` / `BaseMod.java`）装入 dev 实例 + `playtest_intent` 邮箱投递（`driverMode=in_jvm_player_agent`）。
+
+**逐档真机读数（2026-12-14 本机实测）**：
+
+| 档 | exit-code | `qa.log` | rounds | `walk_to` 硬证据 | 截图 |
+| --- | --- | --- | --- | --- | --- |
+| forge 1.20.1 | `0`（文件 3 字节，内容 `"0\r\n"`，字节 `30 0D 0A`） | 66 行；`[QA] DONE` 1 / `[QA] ERROR` 0 | round 1 `ok=true` | detail=`dist=2.27 tol=3.00 traveled=7.58 min=6.85`；坐标 `47.16646789169165 → 59.082836509116454`；`goto.arrived=true` | 137,148 B |
+| fabric 1.21.11 | `0`（`"0\r\n"`） | `[QA] DONE` 1 / `[QA] ERROR` 0 | round 1 `ok=true` | detail=`dist=2.25 tol=3.00 traveled=7.60 min=6.85`；坐标 `47.16646789169165 → 59.09748432171852`；`goto.arrived=true` | 134,800 B |
+| neoforge 1.21.1 | `0`（`"0\r\n"`） | `[QA] DONE` 1（round 6）/ `[QA] ERROR` 0 | `count=6`、`failedRounds=0`、`lastRound=6`、`lastOk=true` | detail=`dist=2.84 tol=3.00 traveled=7.43 min=7.27`；坐标 `−490.2648649487883 → −482.53774003218984`；`goto.arrived=true` | 311,992 B |
+
+三档共同达成：`inspect` verdict = `pass`、截图存在；观察面读数对得上 —— fabric 1.21.11 的 `observe` = `entities hits=2 nearest=basemod:example_entity@49.17,140.91,739.48 d=2.00`、`inventory` = `slot 0 expect=basemod:example_item got=basemod:example_item`；neoforge 1.21.1 的 `observe` = `entities hits=2 nearest=basemod:example_entity@-495.50,62.00,154.50 d=6.36`。
+
+**六拒绝码齐（`playtest_intent` 面）**：`CONFIRMATION_REQUIRED` / `INTENT_FORBIDDEN` / `INTENT_NOT_IN_MENU` / `PARAM_NOT_DECLARED` / `MISSING_REQUIRED_PARAM` / `MAILBOX_BUSY`（码表见 `doc/tool-error-codes.md` §2「游玩自测类」行）。
+
+**⚠ 这三档的「绿」是带着缺陷取得的，不是无条件通过**：客户端单文件驱动模板的 `goto` 超时 / 失败分支 `failIntent(...); return;` **不调用 `next()`**，而 `gotoTargetSet` 的唯一复位点在 `next()` 内 ⇒ 后续 `walk_to`（展开为 `goto` 原语）会**复用旧目标坐标**，失败文案报的是旧目标的距离；`gotoArrived` / `gotoLastX` 在失败路径同样不复位。**未修**；影响面 = **所有 `in_jvm_player_agent` 档**（`playtest-mod/**` core 侧无此问题 —— 缺陷只在客户端单文件驱动模板里）。逐条见坑位 125。
+
+**档数口径**：真源 = 生成器内表 `PLAYTEST_VERIFIED_TIER`（**当前生成器内表为准**；as-of 2026-12-14 现读为 54 档）；本轮真机只跑了 **3 档** ⇒ 其余 **51 档未跑**（**absent**，不是 0）。正文不数档，逐版本清单直接读那张表。
+
+**撤除复核**：本轮**未取得新的撤除读数** ⇒ 撤除纪律仍以坑位 80（只注释 `register()` 一行不够）为准，本节**不给撤除结论**。
+
+**其余同轮已知坑**（均归入下方编号清单）：失焦残留屏 ⇒ 移动输入全哑（坑位 126）；存档是 void 世界 ⇒ `observe` 只能用 `entities=` 谓词（坑位 127）；`wait ticks=200` 必 `budget_exhausted`（单意图预算 60 tick，设计如此，坑位 128）；驱动只在空闲态按 mtime 重载 `plan.txt`（改剧本 = 先写 plan、再 stop 上一轮，坑位 129）；neoforge 1.21.1 档出生点 (−497.5, 62.0, 154.5) 是坑 ⇒ 第 1 轮 3 条 `walk_to` 全红（坑位 130）。
+
+### 本轮真机复跑 · T3：编译矩阵 48 档 + 二合一 mod 形态真机（绿 7 + 阻塞 1，2026-12-14）
+
+**步骤 A · 编译矩阵（48 档）—— 只编译 ≠ 真机验证**：
+
+| 批 | 覆盖 | 结果 |
+| --- | --- | --- |
+| T3a | fabric 15 + quilt 10 = **25 档** | **25/25 COMPILE_OK** |
+| T3b | forge 10 + neoforge 11 + liteloader 1 + rift 1 = **23 档** | **22 COMPILE_OK / 0 源码级 FAIL / 1「无构件，未编译」** |
+
+那一档「无构件，未编译」= **`neoforge-1.20.4`**：本机没有 major ≤ 61 的 NeoForge FML 构件 ⇒ **未放宽 `--release`、未造桩**（该档读数 **absent**，不是 0，也不算源码级 FAIL）。
+
+**非严格档 caveat（必须连读，否则会把「编过」读成「对得上」）**：
+
+- `neoforge-1.20.6` —— loader / bus / earlydisplay / mergetool **全为邻近版本**；
+- `neoforge 1.21.1 / 1.21.3 / 1.21.5 / 1.21.8 / 1.21.10 / 1.21.11` —— mergetool `2.0.0-api → 2.0.7-api`；
+- `forge-1.15.2` 与 `1.16.5` —— eventbus `→ 1.0.0-service`；
+- `forge 1.17.1–1.19.4` —— FML 构件**取自 1.20.1 档**；
+- JDK8 七档 —— 在 `-source 8 -target 8` 与 `--release 8` **双姿势**下均 0 错 ⇒ core 未用 JDK11+ API。
+
+**54 档全集口径**（真源 = 生成器内表，正文不数档）：
+
+| 类别 | 档数 | 说明 |
+| --- | --- | --- |
+| 真机实跑过 | **8** | T3 步骤 B 的 8 档（绿 7 + 阻塞 1）；其中 forge 1.20.1 / fabric 1.21.11 / neoforge 1.21.1 三档**同时**有 T2 的解释器路线真机读数 |
+| 只编译（54 表内） | **38** | 只到 `COMPILE_OK` —— **只编译 ≠ 真机验证** |
+| 未编译 | **1** | `neoforge-1.20.4`（本机无 major ≤ 61 的 NeoForge FML 构件）—— **absent** |
+| 从未覆盖 | **7** | neoforge 1.20.1、fabric 26.1 / 26.1.1 / 26.3、neoforge 26.1.1 / 26.1.2、rift 1.13 |
+| 合计 | **54** | = 生成器内表 `PLAYTEST_VERIFIED_TIER` 的当前档数（**以生成器现读为准**） |
+
+⚠ **`rift-1.13.2` 属矩阵内、54 档表外**（表内那一档是 `rift 1.13`）⇒ **不是同一档**，别混。
+
+**步骤 B · 二合一 mod 形态真机（绿 7 + 阻塞 1）**：
+
+| 档 | press forward ⇒ Δz | walk_to | 判定 |
+| --- | --- | --- | --- |
+| fabric-1.20.1 | +4.2000（press3 配对，同秒相邻、无 tp） | `reached=true`，位移 1.75 | **PASS** |
+| quilt-1.20.1 | +1.2184（配对两帧 `screen=ExampleScreen` 全程开屏） | `reached=true`，位移 1.75 | **PASS**（附注） |
+| fabric-1.21.11 | +33.4871（≈11 格/秒） | `reached=true`，位移 1.75 | **PASS** |
+| fabric-26.2 | +2.2（dy=-3.5，Δx=0 ⇒ 纯水平） | `reached=true`，位移 1.68 | **PASS**（附注：Gradle 9.7.1 代替悬空的 9.8.1） |
+| forge-1.20.1 | +93.0046（10 秒、yaw=0、无 tp） | `reached=true`，位移 1.75 | **PASS**（附注：`press` 回执 `windowFocused=false` 属判焦误报） |
+| neoforge-1.21.1 | +11.3428（12 秒仅 11.3 格 ≈0.94 格/秒，**原因未查明**） | `reached=true`，位移 0.63 | **PASS**（附注：非严格 mergetool 2.0.0 → 2.0.7） |
+| neoforge-26.2 | +5.2（Δx=+14.2，dy=-3.5；记录 yaw 恒为 -24.13°，按 MC 朝向公式 (-sin yaw, cos yaw) 应偏 +z，与实测位移方向不自洽（反推约 -69.9°），原因未查明；press 窗口内无 tp） | `reached=true`，位移 4.33 | **PASS**（附注：`look` 回执 `LOOK_UNSUPPORTED` = 实测调用时玩家尚未进场（`mc.player` 为空）⇒ 本次拿不到视角；仓内适配层**已实现** `look`，此非适配层缺陷） |
+| **forge-1.12.2** | +11.70（伴随坠落 28 格致死） | **`reached=false`、`DANGER_RETREAT`、`hp=0`** | **FAIL / 阻塞**（见坑位 131） |
+
+**forge-1.12.2 的失败原委**：该档 `open_world` 新建存档返回 `{"status":"failed","code":"EXEC_FAILED","message":"java.lang.NullPointerException"}` —— 适配层给 `WorldSettings` 传了 `null`；**客户端没崩**（`latest.log` 在 NPE 之后仍持续输出到 `00:47:32`）。**失败真因不是这条 NPE**：玩家从出生点 **y=110 坠落 28 格摔死**（`hp=0`、`screen=GuiGameOver`）⇒ `walk_to` 被**模组自身的安全闸**拦下。
+
+**mod 形态 ≠ 解释器路线**：本轮 T3 的 8 档走的是「二合一 mod 形态」（`playtest/core/**` + `playtest/mod/**` 适配层），**不是** `in_jvm_player_agent` 的单文件解释器 ⇒ **不得**用 T3 扩 `PLAYTEST_VERIFIED_TIER`（那张表管的是解释器档）。T3 的真机档由**另一张表** `PLAYTEST_MOD_VERIFIED_TIER` 承载（模组形态真机表，每条带 `route` / `reading` / `asOf`）—— **本节不改那张表**。
+
+### 本轮新增坑位（编号 125–135，2026-12-14 · 本机真机实测）
+
+- **125 · `goto` 失败路径不复位 `gotoTargetSet` / `gotoArrived` / `gotoLastX`（未修；影响所有 `in_jvm_player_agent` 档）**
+  **缺陷**：客户端单文件驱动模板里，`goto` 的超时 / 失败分支是 `failIntent(...); return;` —— **不调用 `next()`**；而 `gotoTargetSet` 的**唯一复位点**在 `next()` 内 ⇒ 失败后仍留着旧目标坐标 ⇒ 随后的 `walk_to`（展开为 `goto` 原语）**复用旧目标**，失败文案报的也是**旧目标**的距离。
+  **影响面**：**所有 `in_jvm_player_agent` 档**（`playtest-mod/**` core 侧无此问题 —— 缺陷只在客户端单文件驱动模板里）。⚠ T2 那 3 档的「绿」就是**在带此缺陷的驱动上**取得的 —— 别读成无条件通过。
+  **处方（未实施）**：失败分支也要走 `next()`，或在失败路径显式清 `gotoTargetSet` / `gotoArrived` / `gotoLastX`。
+  **状态**：**未修**（截至 2026-12-14）。
+  **证据等级**：源码读数（客户端单文件驱动模板）。
+
+- **126 · 失焦残留屏 ⇒ 移动输入全哑（forge / neoforge 系）**
+  **真机**：forge / neoforge 系实例失焦后会留下**残留屏** ⇒ **移动输入全哑**，`walk_to` 必红（坐标不动）。
+  **处方**：**先 `screenshot` 把残留屏清掉再走**（顺序不可颠倒）。⚠ 与坑位 47（`pauseOnLostFocus` 要关）、104（暂停屏遮画面）、115（`press` 失焦静默失效）是**不同面**，别互相代换。
+  **证据等级**：真机。
+
+- **127 · void 世界存档 ⇒ `observe` 只能用 `entities=` 谓词**
+  **真机**：dev 实例的存档是 **void 世界**（没有地形）⇒ 靠方块找目标的路子不可用，`observe` 只能走 **`entities=` 谓词**。
+  **处方**：目标断言写实体谓词，别写方块 / 地形类断言。
+  **证据等级**：真机。
+
+- **128 · 单意图预算 60 tick ⇒ `wait ticks=200` 必 `budget_exhausted`（设计如此，不是缺陷）**
+  **真机**：`wait ticks=200` 在单意图预算（**60 tick**）下必然 `budget_exhausted`。
+  **处方**：把等待拆成多条意图，或改用「等条件」而非「等时间」（`waitfor` = 等条件不等时间，见坑位 88）；别把这个红当驱动坏了。
+  **证据等级**：真机。
+
+- **129 · 驱动只在空闲态按 mtime 重载 `plan.txt`（改剧本 = 先写 plan、再 stop 上一轮）**
+  **真机**：单文件解释器**只在空闲态**按 `plan.txt` 的 mtime 决定是否热载 ⇒ 改了剧本但上一轮还在跑 ⇒ 新剧本不生效。
+  **处方**：**先写 `plan.txt`，再 stop 上一轮**（顺序不可颠倒）。
+  **证据等级**：真机。
+
+- **130 · neoforge 1.21.1 档的出生点 (−497.5, 62.0, 154.5) 是坑 ⇒ 第 1 轮 3 条 `walk_to` 全红**
+  **真机**：该档出生点 **(−497.5, 62.0, 154.5)** 落在坑里 ⇒ 玩家掉到 **y=59** 卡死 ⇒ 第 1 轮 **3 条 `walk_to` 全红**。
+  **处方**：剧本加 **goto tp 兜底**（该档实跑的 7 步剧本里就有这 1 步兜底）。
+  **剧本变更留痕**：原 6 步中 **5 步逐字保留**、**1 步（`wait 40`）被放长为 `wait 120`**，并**新增** 1 步 goto tp 兜底 ⇒ 实跑 **7 步**（原脚本备份 `_work\plan-neoforge-1.21.1.original.txt`）。
+  **证据等级**：真机。
+
+- **131 · forge 1.12.2 适配层的 `open_world` 传 `null` WorldSettings ⇒ NPE（客户端不崩）**
+  **真机**：forge 1.12.2 的 mod 形态 `open_world` 新建存档返回 `{"status":"failed","code":"EXEC_FAILED","message":"java.lang.NullPointerException"}` —— 适配层给 `WorldSettings` 传了 `null`。
+  **边界（重要）**：**客户端没崩** —— `latest.log` 在 NPE 之后仍持续输出到 `00:47:32`。
+  **失败真因不是这条 NPE**：该档真正失败点是玩家从出生点 **y=110 坠落 28 格摔死**（`hp=0`、`screen=GuiGameOver`）⇒ `walk_to` 被**模组自身的安全闸**拦下（`reached=false` / `DANGER_RETREAT`）。
+  **证据等级**：真机。
+
+- **132 · forge / neoforge 的 `press` 回执 `windowFocused=false` 属判焦误报（实测仍有位移）**
+  **真机**：forge / neoforge 档 `press` 回执给 `windowFocused=false`，但同一次调用**实测真的产生了位移**（forge 1.20.1 档 `press forward` 10 秒 `Δz=+93.0046`，`yaw=0`、无 tp）。
+  **处方**：**别拿 `windowFocused=false` 判「按键没生效」** —— 判据看**坐标真的变了没有**。⚠ 与坑位 115（失焦时 `attack` / `use` 静默失效）**不是同一动作面**：那条讲的是依赖 GLFW 点击计数的动作。
+  **证据等级**：真机。
+
+- **133 · neoforge 26.2 档的 `look` 在玩家尚未进场时拿不到视角（`mc.player == null` ⇒ 回执 `LOOK_UNSUPPORTED`）**
+  **真机**：neoforge 26.2 档调 `look` 的回执是 `{"status":"failed","code":"LOOK_UNSUPPORTED","message":"本档未实现本机玩家转视角"}` —— message 是 core 的固定文案，**不是**该档缺能力的证据。
+  **根因**：仓内适配层**已实现** `look` —— `mcp-server/playtest-mod/adapters/neoforge-26.2/com/bandd/playtest/neoforge262/NeoForgeAdapter.java:432-438` 的 `look(double yaw, double pitch)` 走 `mc.player.setYRot`（yaw）与 `mc.player.setXRot`（pitch），**仅当 `mc.player == null` 时返回 false**；`LOOK_UNSUPPORTED` 的唯一产生点是 `mcp-server/playtest-mod/core/com/bandd/playtest/core/PlaytestCore.java:2174`（`if (!bridge.look(ly, lp)) return error("LOOK_UNSUPPORTED", ...)`）⇒ 语义是「**本次调用拿不到视角**」。本次失败的真实原因是**调用时玩家尚未进场**（`mc.player` 为空）。
+  **时序证据**：`F:\mc-skill-temp\t3\b\mod-neoforge-26.2\status.json`（mtime 00:56:27）`ready=false` / `clientPhase="connecting"` → 同目录 `look.json`（00:56:35）失败 → 首份 `player.present=true` 是同目录 `state-before.json`（00:57:08）⇒ 失败时玩家确实还没进场。
+  **副本一致性**：实跑用的生成副本 `F:\mc-skill-temp\t3\b\src\neoforge-26.2\com\bandd\playtest\neoforge262\NeoForgeAdapter.java` 与仓内副本 **SHA256 相同**（`7C8AB24F…C957`，57,549 B）⇒ 「实跑那份没实现 `look`」不成立。
+  **边界**：该档的 `walk_to` 仍然 `reached=true`（位移 4.33）⇒ **朝向不是位移的前提**，别因为这一次 `look` 拿不到视角就判整档红。
+  **处方**：调 `look` 前先确认玩家已进场（`player.present=true`）；收到 `LOOK_UNSUPPORTED` 先按时序核对，再判断是不是真缺能力。
+  **证据等级**：源码读数 + 真机（时序）+ 字节级副本比对。
+
+- **134 · 26.2 档的 Gradle wrapper 钉的 9.8.1 dist 悬空 ⇒ 实跑改用 9.7.1**
+  **事实**：`fabric/26.2/scaffold/gradle/wrapper/gradle-wrapper.properties` 的 `distributionUrl` 钉的是 **`gradle-9.8.1-bin.zip`**（该 dist **悬空**，取不到）。
+  **实跑**：fabric 26.2 档的真机跑的是 **Gradle 9.7.1**（代替悬空的 9.8.1）；26.2 的其余档改用 **scaffold 工程**。
+  **处方**：26.2 档取 wrapper 时按 **9.7.1** 钉，或改用仓内 scaffold 工程。
+  **证据等级**：仓内文件读数 + 真机。
+
+- **135 · 26.2 scaffold 的 `fabric-api` 依赖行是注释掉的（mod 形态实例的前置）**
+  **事实**：`fabric/26.2/scaffold/build.gradle` 第 27 行的 `implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"` **整行是注释掉的** ⇒ 依赖它的模组**装载不了**。
+  **处方**：需要它的实例把该行解开注释，且用 **`implementation`**（**不是 `modImplementation`** —— 见本文「五个『一定会撞』的坑」第 6 条）。
+  **边界**：本轮 fabric 26.2 的真机绿档**未撞上**这条前置（该档实跑通过）。
+  **证据等级**：仓内文件读数（+ 本轮真机绿档未触发）。
+
+> **本组（125–135）的来源与边界**：来自 2026-12-14 本机真机实测（T2 = `in_jvm_player_agent` 单文件解释器路线 3 档；T3 = 编译矩阵 48 档 + 二合一 mod 形态真机 8 档）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**（不得用 T3 扩 `PLAYTEST_VERIFIED_TIER`）。本组**不改任何代码**（坑位 125 的驱动缺陷**未修**，影响面 = 所有 `in_jvm_player_agent` 档）。

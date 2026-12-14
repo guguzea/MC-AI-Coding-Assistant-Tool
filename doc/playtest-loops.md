@@ -58,7 +58,7 @@ Java 侧（本仓自建桥模板 `mcp-server/src/generators/playtest-bridge-mod.
 
 `generate_playtest_driver` 在闸内档**另外**发「二合一 mod 形态」产物（`playtest/core/**` **21 类** + `playtest/mod/**` 适配层 + 产物头 `EVIDENCE-HEADER.md`），**与默认的单文件解释器并存、互不替代**。仓内可读 `.java` 单一真值源位于 `mcp-server/playtest-mod/`（`core/` 21 类 + `adapters/` 53 档/110 文件 + `tests/` 16 个离线单测），由 `mcp-server/scripts/sync-playtest-mod.mjs`（默认 dry-run，`--write` 落盘）确定性派生 `src/generators/playtest-mod-{core,adapters}.ts`，并由只读防漂移门 `mcp-server/scripts/assert-playtest-mod-sync.mjs` 守住逐字节一致。它的**档位权威不是** `PLAYTEST_VERIFIED_TIER`，而是**另一组表**：
 
-- `PLAYTEST_MOD_VERIFIED_TIER` —— **真机验证过**（4 档，每条带 `route` / `reading` / `asOf`）；
+- `PLAYTEST_MOD_VERIFIED_TIER` —— **真机验证过**（**11 档**，as-of 2026-12-14 补记 ＝ 原 4 档 rift 1.13 / modloader 1.2.5 / 1.5.2 / 1.6.2 ＋ 本轮 T3 绿 7 档 fabric 1.20.1 / quilt 1.20.1 / fabric 1.21.11 / fabric 26.2 / forge 1.20.1 / neoforge 1.21.1 / neoforge 26.2；每条带 `route` / `reading` / `asOf`；**以生成器内表现读为准**）；
 - `PLAYTEST_MOD_ADAPTERS` —— 适配层源码字面量（53 档 / 110 个 `.java`）；
 - `PLAYTEST_MOD_GENERATOR_READY` —— **仅**「生成器文本已与磁盘逐字符对齐」（53 档；**与真机验证无关**，不回答能不能跑、不代表编译过）。
 
