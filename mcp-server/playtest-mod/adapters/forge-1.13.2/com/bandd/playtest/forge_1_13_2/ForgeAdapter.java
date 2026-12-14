@@ -173,8 +173,16 @@ public final class ForgeAdapter implements GameBridge {
     @Override
     public void openWorld(String worldName) {
         Minecraft c = Minecraft.getInstance();
-        if (c == null) return;
-        c.launchIntegratedServer(worldName, worldName, null);
+        if (c == null || worldName == null || worldName.isEmpty()) return;
+        c.launchIntegratedServer(worldName, worldName, newWorldSettings(c.gameDir, worldName));
+    }
+
+    private static net.minecraft.world.WorldSettings newWorldSettings(File gameDir, String worldName) {
+        File saveDir = gameDir == null ? null : new File(new File(gameDir, "saves"), worldName);
+        if (saveDir != null && new File(saveDir, "level.dat").isFile()) return null;
+        return new net.minecraft.world.WorldSettings(
+                0L, net.minecraft.world.GameType.CREATIVE, true, false, net.minecraft.world.WorldType.DEFAULT)
+                .enableCommands();
     }
 
     @Override

@@ -4949,6 +4949,7 @@ ${CMD_RECEIPT_REAL}
                     double dist = Math.sqrt(dx * dx + dz * dz);
                     if (dist <= gotoTol) {
                         client.options.forwardKey.setPressed(false);
+                        client.options.sprintKey.setPressed(false);
                         client.options.jumpKey.setPressed(false);
                         if (gotoFly) {
                             // 到达即关闭飞行 ⇒ 重力把人带到地面再扫（创意档无摔伤）。否则会悬在巡航高度，
@@ -4965,6 +4966,8 @@ ${CMD_RECEIPT_REAL}
                     }
                     if (stepTicks > gotoMax) {
                         client.options.forwardKey.setPressed(false);
+                        client.options.sprintKey.setPressed(false);
+                        client.options.jumpKey.setPressed(false);
                         failIntent(client, player, "goto_timeout", "goto 超时：还差 " + fmt(dist) + " 格（max=" + gotoMax + "）");
                         return;
                     }
@@ -5456,10 +5459,26 @@ ${CMD_RECEIPT_REAL}
         }
     }
 
+    private static void resetGotoState() {
+        gotoTargetSet = false;
+        gotoArrived = false;
+        gotoArrivedDist = -1;
+        gotoLastX = 0;
+        gotoLastZ = 0;
+        gotoStuckCheck = 0;
+        gotoClimb = 0;
+    }
+
     private static void next() {
         stepIdx++;
         stepTicks = 0;
+        // 兼容 find_and_goto (locate)：completeIntent 在 goto 的 next() 之后才运行，verdictFor 要读 gotoArrived / gotoArrivedDist；
+        // 因此 next() 不得清 gotoArrived / gotoArrivedDist，只复位游标与防卡状态（失败出口 failIntent 才调 resetGotoState()）。
         gotoTargetSet = false;
+        gotoLastX = 0;
+        gotoLastZ = 0;
+        gotoStuckCheck = 0;
+        gotoClimb = 0;
         shotSettleAt = 0; // A8-②：等帧闸随步复位，下一步重新关屏+等帧
         newworldFoundAt = 0;
     }
@@ -5784,6 +5803,12 @@ ${CMD_RECEIPT_REAL}
      * 它们在 startIntent 里直接 finish(false)。
      */
     private static void failIntent(MinecraftClient client, ClientPlayerEntity player, String kind, String detail) {
+        resetGotoState();
+        shotSettleAt = 0;
+        newworldFoundAt = 0;
+        if (activeIntentFromMailbox) {
+            releaseAll();
+        }
         if (!activeIntentFromMailbox) {
             // activeIntent 为空 = 非意图步骤（脚本里的普通步骤）抛异常走到这里 —— 文案别写成 "intent  失败"
             String who = activeIntent.isEmpty() ? "脚本步骤" : ("intent " + activeIntent);
@@ -6073,6 +6098,7 @@ ${CMD_RECEIPT_REAL}
         shotSettleAt = 0;
         newworldError = "";
         newworldFoundAt = 0;
+        resetGotoState();
         // A19：轮边界重置「破坏 / GUI 观测静态位」——否则第 2 轮起 blockBefore 非空会跳过取基准、
         // guiOpened 等沿用上一轮的值（currentScreen 打开失败时会假绿），证据用的是上一轮的坐标与状态。
         blockPosText = "";
@@ -6162,7 +6188,7 @@ ${CMD_RECEIPT_REAL}
         if (mc == null) {
             return;
         }
-        for (String k : new String[] { "forward", "back", "left", "right", "jump", "sneak", "attack", "use" }) {
+        for (String k : new String[] { "forward", "back", "left", "right", "jump", "sneak", "sprint", "attack", "use" }) {
             press(mc, k, false);
         }
     }

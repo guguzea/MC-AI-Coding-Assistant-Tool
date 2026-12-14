@@ -718,6 +718,44 @@ try {
     );
     assert.match(villageJava, /optI\(rest, "stride", 4\)/);
     assert.match(villageJava, /scan 缺省 stride=/);
+
+    // T2/T3: goto 失败状态泄露修复与 locate verdictFor 兼容回归
+    for (const [platform, version, keySet] of [
+      ["fabric", "1.21.11", ["forwardKey\\.setPressed\\(false\\)", "sprintKey\\.setPressed\\(false\\)", "jumpKey\\.setPressed\\(false\\)"]],
+      ["forge", "1.20.1", ["keyUp\\.setDown\\(false\\)", "keySprint\\.setDown\\(false\\)", "keyJump\\.setDown\\(false\\)"]],
+      ["neoforge", "1.21.1", ["keyUp\\.setDown\\(false\\)", "keySprint\\.setDown\\(false\\)", "keyJump\\.setDown\\(false\\)"]],
+      ["forge", "1.12.2", ["keyBindForward\\.getKeyCode\\(\\),\\s*false", "keyBindSprint\\.getKeyCode\\(\\),\\s*false", "keyBindJump\\.getKeyCode\\(\\),\\s*false"]],
+    ]) {
+      const java = genDriver({ platform, version });
+      assert.match(java, /private static void resetGotoState\(\)\s*\{[\s\S]*?gotoTargetSet = false;[\s\S]*?gotoArrived = false;[\s\S]*?gotoArrivedDist = -1;[\s\S]*?gotoLastX = 0;[\s\S]*?gotoLastZ = 0;[\s\S]*?gotoStuckCheck = 0;[\s\S]*?gotoClimb = 0;/, `${platform} ${version} missing resetGotoState()`);
+
+      const nextMatch = java.match(/private static void next\(\)\s*\{([\s\S]*?)\n    \}/);
+      assert.ok(nextMatch, `${platform} ${version} missing next()`);
+      const nextCode = nextMatch[1].replace(/\/\/.*$/gm, "");
+      assert.match(nextCode, /gotoTargetSet = false;/);
+      assert.match(nextCode, /gotoLastX = 0;/);
+      assert.match(nextCode, /gotoLastZ = 0;/);
+      assert.match(nextCode, /gotoStuckCheck = 0;/);
+      assert.match(nextCode, /gotoClimb = 0;/);
+      assert.doesNotMatch(nextCode, /gotoArrived|gotoArrivedDist|resetGotoState\(/, `${platform} ${version} next() must preserve gotoArrived for locate verdictFor`);
+
+      assert.match(java, /intentPostMode\.equals\("locate"\)[\s\S]*?v\.ok = gotoArrived &&/, `${platform} ${version} locate verdictFor should read gotoArrived`);
+
+      const failMatch = java.match(/private static void failIntent\([\s\S]*?\n    \}/);
+      assert.ok(failMatch, `${platform} ${version} missing failIntent()`);
+      assert.match(failMatch[0], /resetGotoState\(\);/);
+      assert.match(failMatch[0], /shotSettleAt = 0;/);
+      assert.match(failMatch[0], /newworldFoundAt = 0;/);
+      assert.match(failMatch[0], /if \(activeIntentFromMailbox\)\s*\{\s*releaseAll\(\);/);
+
+      assert.match(java, /new String\[\]\s*\{\s*"forward",\s*"back",\s*"left",\s*"right",\s*"jump",\s*"sneak",\s*"sprint",\s*"attack",\s*"use"\s*\}/, `${platform} ${version} releaseAll() should release sprint`);
+
+      const timeoutMatch = java.match(/if \(stepTicks > gotoMax\)\s*\{([\s\S]*?)failIntent\(client,\s*player,\s*"goto_timeout"/);
+      assert.ok(timeoutMatch, `${platform} ${version} missing goto_timeout block`);
+      for (const kp of keySet) {
+        assert.match(timeoutMatch[1], new RegExp(kp), `${platform} ${version} goto_timeout should release ${kp}`);
+      }
+    }
   });
 
   console.log(`test-auto-mode: ok (${cases} cases passed)`);
