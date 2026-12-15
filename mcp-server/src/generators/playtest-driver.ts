@@ -2105,7 +2105,10 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
     platform: "neoforge",
     version: "26.1.1",
     mappings:
-      "**去混淆档**。javap 实测 2026-10-03：NeoForge 26.1 线（26.1.2.114 universal）事件栈与 vanilla（client-26.1.x，patch 级同形）均同 26.1 ⇒ 共用 rewriteForNeoForge26xx。未取证同 26.1。",
+      "**去混淆档**。javap 实测 2026-10-03：NeoForge 26.1 线（26.1.2.114 universal）事件栈与 vanilla（client-26.1.x，patch 级同形）均同 26.1 ⇒ 共用 rewriteForNeoForge26xx。" +
+      "**已取证（2026-12-15）**：26.1.1 上游只有 **beta** 件（`neoforge-26.1.1.15-beta`，pom 依赖 `neoform:26.1.1-1`）；" +
+      "用该件新建工程真机跑通（运行期日志 `NeoForge mod loading, version 26.1.1.15-beta, for MC 26.1.1`）⇒ **26.1.1 线不再是「未取证同 26.1」**。" +
+      "⚠ 上游对 MC 26.1 / 26.1.1 / 26.3 **只有 beta 构件**（26.3.0.1-beta 同例）——按 beta 件取证，勿当 release 构件引用。",
     asOf: "2026-10-03",
   },
   {

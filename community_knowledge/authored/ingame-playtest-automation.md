@@ -1318,6 +1318,8 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 
 ### 本轮真机复跑 · T2：`in_jvm_player_agent` + `playtest_intent` 扩面（三档真机绿，2026-12-14）
 
+> ⚠ **T4e 复算（2026-12-15）**：判读器修好（改读 intent 级 `ok`）后，本节的 **fabric 1.21.11 与 forge 1.20.1 两档在工具口径下读 `fail`**（末轮各含未恢复的 intent 失败：`wait:budget_exhausted` / `open_gui:budget_exhausted`；实质核验意图 `walk_to`/`observe`/`inventory` 全 PASS）⇒ 按**坑位 153** 这两档**不满足绿口径**，绿标注待更正或重跑。详见 **T4e 节**。
+
 **路线**：单文件解释器（`PlaytestQaDriver.java` / `BaseModClient.java` / `BaseMod.java`）装入 dev 实例 + `playtest_intent` 邮箱投递（`driverMode=in_jvm_player_agent`）。
 
 **逐档真机读数（2026-12-14 本机实测）**：
@@ -1461,6 +1463,8 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 > **本组（125–135）的来源与边界**：来自 2026-12-14 本机真机实测（T2 = `in_jvm_player_agent` 单文件解释器路线 3 档；T3 = 编译矩阵 48 档 + 二合一 mod 形态真机 8 档）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**（不得用 T3 扩 `PLAYTEST_VERIFIED_TIER`）。⚠ **状态更新（2026-12-14）**：坑位 125 的驱动缺陷与坑位 131 的适配层 NPE **已修**（仓库 commit `1b4f42161`），相关「绿」的追认见对应条目。
 
 ### 本轮真机复跑 · T4b：从未覆盖档补跑 + 路线2 扩面（2026-12-14）
+
+> ⚠ **T4e 复算（2026-12-15）**：判读器修好后，本节的 **r2-fabric-1.21.1 与 r2-quilt-1.21.1 两档在工具口径下读 `fail`**（末轮 `wait:budget_exhausted` —— 坑位 128 的用法问题；实质核验意图全 PASS）⇒ 待更正或重跑。详见 **T4e 节**。
 
 **本轮新增 7 个真机绿档 + 4 档未完成**（证据根 `F:\mc-skill-playtest\T4b-20261214\`）。⚠ 本轮两个执行子代理在收尾阶段被**账户 Token Plan 用量上限**中断 ⇒ 撤除复核与报告由主控补做；未跑档一律标未跑，**不判绿**。
 
@@ -1676,6 +1680,64 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 
 在 `mcp-server` 目录跑 `node test-scripts.mjs` ⇒ **rc=0**（`script helper regression tests passed`）。覆盖段包括：§S18/S19/S20/S25a/S30/S32/S34 新门真跑（逐道 rc=0）、§A5/§idx 投毒自检、§S3 数据链、§S4 G1 归属门 / G2 解析器门、assert-powershell 自检 25 例、assert-java-spawn-cwd（真树 9 个 runJava + 6 个 remapperCli 调用点）、assert-no-yarn-json-slurp、#17 yarn 名存在性门、#18 query_upstream_releases、#19 scriptapi 碰撞/剪枝、#20 scaffold mixin 形状门（112 个 scaffold java / 20 个含注入）、#21 禁令↔示范一致性门、#22 文档缺页断言↔检索实况门、#23 规则树 API 名门（判名 4087 / 队列 1103）、§scratch 分叉清理。
 
+### 本轮真机复跑 · T4e：判读器两处口径缺陷（假绿 / 假红）修复 + neoforge 26.1.1 注释回填（2026-12-15）
+
+**第 0 块 · 结论**：查「有没有新问题」查出**两处判读器（工具层）口径缺陷**，且都被本轮真机证据实证：
+① **假绿通道** —— `inspect_playtest_evidence` / `inspect_playtest_multi` 只读 `rounds.jsonl` 末行的**顶层** `ok`，
+**不读 `intentLog` 里的 intent 级 `ok` ⇒ 邮箱形态下「某条意图失败、后面换意图成功、最后 stop」的一轮
+会被判成 `verdict=pass`（顶层 `ok=true` 的真实语义只是**收尾意图 stop 通过**，不是「目标达成」）。
+② **假红通道** —— 判读器把证据目录里**所有** `.log` 聚合统计 `[QA] ERROR/DONE`
+⇒ 归档的**历史轮次**日志（例 `qa-round3-moved-FAIL.log`）会把**当前已绿**轮次判成 `fail`。
+两处均已修（只改 `mcp-server/src/playtest-evidence/index.ts` 与 `mcp-server/src/playtest-multi/index.ts`），
+**判绿口径只收紧、不放宽**：与台账坑位 146 / 153 对齐（**该轮只要有 intent 失败就不判绿**）。
+修后全盘复算：此前判「绿」的 **4 个目录读 fail**（根因见下）⇒ **绿必须用工具口径复算，不能只靠人读**。
+本轮另把 **neoforge 26.1.1 的 mappings 注释回填为 beta 构件实证**（原先写「未取证同 26.1」）。
+
+1. **假绿通道 · 真机实证**
+   `F:\mc-skill-playtest\T4b-20261214\fabric-26.1.1\old\prev-20261214-2157\rounds.jsonl` 第 2 行：
+   `{"round":2,"ok":true,…,"intentLog":[{screenshot,ok:true},{observe,ok:true},{walk_to,failure:"goto_timeout",ok:false},{stop,ok:true}]}`
+   ⇒ **顶层 `ok=true`、`exit-code.txt` = 0、`qa.log` 有 `[QA] DONE` 无 `[QA] ERROR`**（失败走的是
+   「`[QA] intent FAIL 已记入 intentLog` → 继续守候下一条意图」，**不落 `[QA] ERROR`**）⇒ 修前判读器读 `verdict=pass`。
+   **全盘扫描**：`F:\mc-skill-playtest` + `F:\mc-skill-temp\modform-openworld` 下 **289 份 `rounds.jsonl`**，
+   **末轮含 intent 失败的有 5 份**（上列 1 份 + 下列 4 份）。
+
+2. **假红通道 · 真机实证**
+   `F:\mc-skill-playtest\T4b-20261214\neoforge-1.21.5\` 下有三份日志：`qa.log`（ERROR=0 / DONE=1）、
+   `qa-round4-village-green.log`（ERROR=0 / DONE=1）、`qa-round3-moved-FAIL.log`（**ERROR=1**，历史轮次归档）。
+   修前判读器聚合三份 ⇒ 读 `qa.log 含 1 条 [QA] ERROR` ⇒ `verdict=fail`（**当前轮次本身是绿的**）。
+   修后只读 canonical `qa.log` ⇒ `verdict=pass`（历史失败轮仍由 `rounds.jsonl` 的 `failedRounds` 进 `warnings`，**不丢信息**）。
+   **影响面（全盘扫描）**：证据目录里**有 1 份以上 `.log`** 的目录共 **13 个**，其中 **8 个目录的非 `qa.log` 文件里带 `[QA] ERROR`** —— 修前这 8 个一律读 fail；修后：其中 **3 个的 `qa.log` 自身干净**（`T1a-20261213\forge-1.12.2`=12 条、`T1c-20261210\village-1.21.3`=3 条、`T4b-20261214\neoforge-1.21.5`=1 条）改按当前轮读，**另 5 个的 `qa.log` 自身也有 ERROR ⇒ 仍 fail**（判据未被放宽）。
+
+3. **修复内容（只收紧）**
+   - `playtest-evidence/index.ts`：`readRoundsSummary` 增解析末行 `intentLog[]` ⇒ `intentFailures` /
+     `unrecoveredIntentFailures`；**末轮只要有 intent `ok=false` ⇒ `fail`**（与坑位 146 / 153 对齐；
+     已被同名后续成功「翻案」的失败照样判红，但清单里标 `(已翻案)`，便于定位重跑面）。
+   - `playtest-evidence/index.ts`：`[QA]` 段**优先读 canonical `qa.log`**（driver 契约：只含本轮、轮首截断），
+     缺 `qa.log` 才退回「目录内 mtime 最新的一份 `.log`」⇒ **不再聚合目录内全部 `.log`**。
+   - `playtest-multi/index.ts`：`lastRound()` 增解析末行 `intentLog[]` ⇒ 未恢复的意图失败进 `reasons`。
+   - **未改**：判绿口径的**方向**（fail-closed）、三态纪律（缺件读 absent）、`PLAYTEST_VERIFIED_TIER`（54 档）、
+     `PLAYTEST_MOD_VERIFIED_TIER`（11 档）、`PLAYTEST_MOD_GENERATOR_READY`（53 档）、driver 生成逻辑。
+
+4. **修后复算 · 此前判绿的 4 个目录读 fail（逐档根因）**
+   | 证据目录 | 修前 | 修后 | 末轮 intent 失败明细 | 根因 |
+   |---|---|---|---|---|
+   | `T2-20261213\fabric-1.21.11` | pass（人读口径） | **fail** | `wait:budget_exhausted` ×1 | **坑位 128**（单意图预算 60 tick ⇒ `wait ticks=200` 必耗尽；**设计如此**）——我方脚本用法 |
+   | `T2-20261213\forge-1.20.1` | pass（人读口径） | **fail** | `observe` ×6（缺 `entities=`/`blocks=`）+ `walk_to:goto_timeout`（**已翻案**，后有同名成功）+ `open_gui:budget_exhausted` ×1（**未翻案**） | observe 是协议违规后重发（已恢复）；open_gui 意图预算 100 tick 耗尽 |
+   | `T4b-20261214\r2-fabric-1.21.1` | pass（人读口径） | **fail** | `wait:budget_exhausted` ×2 | 同坑位 128 |
+   | `T4b-20261214\r2-quilt-1.21.1` | pass（人读口径） | **fail** | `wait:budget_exhausted` ×1 | 同坑位 128 |
+   ⇒ **这 4 档的实质核验意图（`walk_to` / `observe` / `inventory` / `screenshot`）全部 PASS**；
+   但按**坑位 153**「一轮内只要有 intent 失败，该轮就不可判绿（必须重开一轮全绿）」⇒ **不满足绿口径**，
+   绿标注须更正或**重跑一轮全绿**。其余已判绿目录（fabric 26.1.1 / 26.3 / neoforge 1.20.4 / 1.21.3 / 1.21.5 /
+   26.1.2 / neoforge 26.1.1 / fabric 1.16.5 / fabric 26.1 / neoforge 1.21.1 / T3 七档 …）末轮 intent 全 ok=true ⇒ 修后仍 pass。
+
+5. **neoforge 26.1.1 的 mappings 注释回填（beta 构件实证）**
+   `playtest-driver.ts` 的 `PLAYTEST_VERIFIED_TIER` 里 neoforge 26.1.1 那条原写「**未取证同 26.1**」——
+   该结论已被本轮 T5 的真机证据**推翻**：26.1.1 上游**只有 beta 构件** `neoforge-26.1.1.15-beta`
+   （pom 依赖 `neoform:26.1.1-1`），用该件新建工程真机跑通，运行期日志
+   `NeoForge mod loading, version 26.1.1.15-beta, for MC 26.1.1` ⇒ 改写为「**已取证（2026-12-15）**」+
+   「上游对 MC 26.1 / 26.1.1 / 26.3 **只有 beta 构件**」的警示。**只改注释**，不改 `asOf` 与档数口径。
+   （fabric 26.1.1 那条写的是「前置/未取证同 26.1」，语义指向「前置条件与未取证面」，**本轮未改**。）
+
 ### 本轮新增坑位（编号 156–164，2026-12-15 · 本机真机实测）
 
 - **156 · mod 形态的**证据契约**与 driver 形态不同（别拿 driver 的判绿口径硬套）**
@@ -1724,4 +1786,34 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **处方**：撤除复核清单按平台分：1.21.x 重点查**驱动源文件 + 挂载行 + `build/classes` 里的残留 class**；别只查 `run\mods` 就以为干净。
   **证据等级**：真机。
 
-> **本组（143–164）的来源与边界**：来自 2026-12-14 21:19–22:02 与 2026-12-15 的本机真机实测（143–154 = 真机实测；155 = 真 javac 真编译 4/4 + 反向投毒的门脚本定位修复）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；本组绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。
+- **165 · 官方判读器只读 `rounds.jsonl` 末行的**顶层** `ok` ⇒ 意图级失败被判绿（假绿通道）**
+  **真机**：`T4b-20261214\fabric-26.1.1\old\prev-20261214-2157` 第 2 轮 = `walk_to` 失败（`goto_timeout`）+ 后续 `stop`
+  ⇒ 顶层 `ok=true`、exit-code=0、qa.log 有 DONE 无 ERROR ⇒ 修前 `inspect_playtest_evidence` 读 `verdict=pass`。
+  全盘扫描 289 份 `rounds.jsonl`，**末轮含 intent 失败的 5 份**（含此前判绿的 4 个目录）。
+  **处方**：判绿**必须同时看 intent 级 `ok`**（坑位 146 / 153）；本轮已修判读器（`playtest-evidence` +
+  `playtest-multi`），**任何 intent `ok=false` ⇒ fail**。
+  **证据等级**：真机（修前读数 + 修后复算）。
+
+- **166 · 判读器把证据目录里**所有** `.log` 聚合 ⇒ 归档的历史失败轮把当前已绿轮次判红（假红通道）**
+  **真机**：`T4b-20261214\neoforge-1.21.5\` 下 `qa-round3-moved-FAIL.log`（ERROR=1，历史归档）与
+  `qa.log`（ERROR=0 / DONE=1，当前轮）并存 ⇒ 修前判读器报 `qa.log 含 1 条 [QA] ERROR` ⇒ `verdict=fail`。
+  **处方**：`[QA]` 段**只读当前轮那份**（canonical `qa.log`；缺则最新 `.log`），历史轮次看 `rounds.jsonl` 的
+  `failedRounds`（会进 `warnings`）——本轮已修。
+  **证据等级**：真机。
+
+- **167 · 邮箱形态下顶层 `ok=true` 的真实语义 = 「收尾意图 `stop` 通过」，不是「目标达成」**
+  **真机**：证据面 `rounds.jsonl` 末行 `ok` 由 `finish(true, …)` 写入，而邮箱形态下这通常发生在
+  `stop` 意图上（驱动：`intent stop → PASS :: driver_stops`）；中途失败只进 `intentLog` 并**继续守候**。
+  **处方**：读 `ok=true` 前先问「这一轮里**每条** intent 的 `ok` 都是 true 吗」（坑位 146 / 153）；
+  别把「会话干净收尾」读成「目标达成」。
+  **证据等级**：真机 + 源码取证。
+
+- **168 · 「绿」必须用**工具口径**复算，不能只靠人读证据目录**
+  **真机**：本轮把判读器修好后，**4 个此前判绿的目录**（T2 fabric-1.21.11 / forge-1.20.1、T4b r2-fabric-1.21.1 /
+  r2-quilt-1.21.1）读成 `fail`（末轮有未恢复的 intent 失败）——人读 `exit-code=0` + `[QA] DONE` + 无 `[QA] ERROR`
+  看不出差别。
+  **处方**：绿档留档时**同时留工具读数**（`inspect_playtest_evidence` 的 `verdict` 与 `verdictReasons`）；
+  口径变更后**全盘复算**历史绿档，别只复算新增那几档。
+  **证据等级**：真机（本轮 289 份 `rounds.jsonl` 全盘扫描 + 修后复算）。
+
+> **本组（143–168）的来源与边界**：来自 2026-12-14 21:19–22:02 与 2026-12-15 的本机真机实测（143–154 = 真机实测；155 = 真 javac 真编译 4/4 + 反向投毒的门脚本定位修复；165–168 = 判读器口径缺陷的真机实证 + 修复后全盘复算）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；**绿必须用工具口径复算**；本组绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。
