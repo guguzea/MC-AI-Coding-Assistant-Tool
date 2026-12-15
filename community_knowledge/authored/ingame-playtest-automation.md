@@ -1738,6 +1738,52 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
    「上游对 MC 26.1 / 26.1.1 / 26.3 **只有 beta 构件**」的警示。**只改注释**，不改 `asOf` 与档数口径。
    （fabric 26.1.1 那条写的是「前置/未取证同 26.1」，语义指向「前置条件与未取证面」，**本轮未改**。）
 
+### 本轮真机复跑 · T4f：mod 形态 `openWorld` 运行期闭环扩到 legacy forge 家族四档（2026-12-16）
+
+**第 0 块 · 结论**：上一节（T4d）的「未做清单」里明写着「mod 形态 `openWorld` 运行期**只闭环 forge 1.12.2**；
+1.13.2 / 1.14.4 / 1.15.2 / liteloader-1.12.2 **仍是「只编译」** ⇒ **不得**说「legacy forge 家族全闭环」」——
+**本轮把这四档全部做成运行期闭环**。同一改动（`newWorldSettings` / 适配层 `openWorld`）在
+**forge 1.12.2 / 1.13.2 / 1.14.4 / 1.15.2 + liteloader 1.12.2** 五档都跑通了
+「HTTP `open_world` → 新存档落盘 → 类型化断言 → 截图 → 收尾」。
+两个执行子代理各跑两档；**主控逐档回磁盘独立复核**（不采信自述）：回执原文、`qa.log`、`rounds.jsonl`、
+`exit-code.txt` 字节、新存档 `level.dat` / `region` / NBT 字段、客户端日志的世界落盘行、玩家状态读数、
+以及**撤除后重编译**读数。**只编译 ≠ 真机验证**这一条不改：四档现在都有**运行期**读数。
+
+1. **逐档运行期读数（主控独立复核，2026-12-16）**
+
+| 档 | HTTP 回执 | `qa.log` | `rounds.jsonl` 末行 | exit-code 字节 | 新存档（落盘硬证据） | 客户端日志世界行 | 撤除后重编译 |
+|---|---|---|---|---|---|---|---|
+| **forge 1.13.2** | ok `{"status":"ok","data":{"world":"qa_modform_1132b"}}` | `ROUND 2 DONE ok=true steps=6/7`（3 条断言 true） | `{"round":2,"ok":true,"steps":6,"total":7,"reason":"stop"}`（**第 1 行 ok=false** = 上一轮崩溃遗留的 `plan.txt` 被新客户端热载） | `30 0A` | `qa_modform_1132b`：level.dat **20 939 B** / region **4 文件 5 578 752 B**；NBT `LevelName=qa_modform_1132b / GameType=1 / allowCommands=1 / RandomSeed=0 / initialized=1` | `Saving chunks for level 'qa_modform_1132b'` + 新建 serverconfig；**1.13.2 的日志没有 `Loading dimension 0 (…)` 那行**（1.12.2 才有） | BUILD SUCCESSFUL |
+| **forge 1.14.4** | ok | `ROUND 1 DONE ok=true steps=6/7`（3 条断言 true） | `{"round":1,"ok":true,"steps":6,"total":7,"reason":"stop"}` | `30 0A` | `qa_modform_1144`：level.dat **25 073 B** / region **3 317 760 B**；NBT `LevelName=qa_modform_1144 / GameType=1 / allowCommands=1 / initialized=1` | `Unloading dimension -1/1` + `Saving chunks for level 'qa_modform_1144'` | BUILD SUCCESSFUL（15 s） |
+| **forge 1.15.2** | ok `{"status":"ok","data":{"world":"qa_modform_1152"}}` | `ROUND 1 DONE ok=true steps=6/7`（3 条断言 true） | `{"round":1,"ok":true,"steps":6,"total":7,"reason":"stop"}` | `30 0A` | `qa_modform_1152`：level.dat **25 459 B**（+ level.dat_old 25 449 B）/ region **4 文件 3 916 724 B** / playerdata + stats + advancements 齐全；NBT `LevelName=qa_modform_1152 / GameType=1 / allowCommands=1 / initialized=1` | `Preparing start region for dimension minecraft:overworld` + `Unloading dimension 1/-1` + `Saving chunks for level 'qa_modform_1152'/minecraft:overworld` | BUILD SUCCESSFUL（11 s） |
+| **liteloader 1.12.2**（hybrid） | ok | `ROUND 1 DONE ok=true steps=6/7`（3 条断言 true） | `{"round":1,"ok":true,"steps":6,"total":7,"reason":"stop"}` | `30 0A` | `qa_modform_ll122`：level.dat **13 164 B**（raw 62 732）/ region **4 文件 3 244 032 B**；NBT `LevelName=qa_modform_ll122 / GameType=1 / allowCommands=1 / initialized=1` | **`Loading dimension 0 (qa_modform_ll122)`** ✔（唯一有这行的一档） | BUILD SUCCESSFUL |
+
+   - **`Loading dimension 0 (<名>)` 是 1.12.2 独有文案**；1.13.2 / 1.14.4 / 1.15.2 的**等价**世界落盘证据是
+     `Preparing start region for dimension minecraft:overworld` + `Saving chunks for level '<名>'/minecraft:overworld`
+     （+ 新存档目录落盘）⇒ 别把「没有 Loading dimension 那行」读成「没切世界」。
+   - **1.15.2 的 region 要优雅退出才落盘**：强杀时 region 仍是 **0 B**，WM_CLOSE 优雅退出后才是 4 文件 3 916 724 B；
+     该档 `/save-all` 在单人局被服务端拒（Unknown command）⇒ 只能靠优雅退出。
+
+2. **撤除复核（主控复核两代理的四个档位）**
+   - 四档 `run\mods` 计数 **0**、`plan.txt` 不存在、`session.lock` 计数 **0**、**无本档残留 MC java 进程**；
+     jar / plan / lock 一律走 `mavis-trash` 可恢复删除。
+   - 撤除后 `compileJava` **BUILD SUCCESSFUL**（1.13.2 / liteloader / 1.14.4 15 s / 1.15.2 11 s，全 exit 0）。
+   - **仓库零改动**：两代理都只读仓库（`git diff --stat HEAD -- mcp-server/playtest-mod` = **空**），
+     本轮对仓库的唯一改动仍是 T4e 那三个文件（判读器 + 注释）。
+   - **并发隔离**：两个代理同时起客户端时 HTTP 端口会漂（1.13.2 用 38082、1.15.2 用 38081）⇒ 驱动按
+     **platform + mcVersion** 过滤 `/status`，不能只按端口认（见坑位 177）。
+
+3. **这轮新增的上游/工具事实（不改既有结论，只补）**
+   - **1.15.2 的 `mods.toml` `loaderVersion` 必须写 `"[31,)"`**（javafml 版本号 = Forge 主版本：
+     1.13.2→25 / 1.14.4→28 / **1.15.2→31** / 1.16.5→36）。错写成 `"[36,)"` ⇒ **mod 预加载阶段 FATAL**
+     （`needs language provider javafml:36 or above`）⇒ 客户端能起来但 mod 生命周期全废、HTTP 桥永不 ready。
+   - **仓库 `validate` 只查「有没有声明 `loaderVersion`」，不查它与目标 Forge 是否匹配**
+     （`mcp-server/src/validate/index.ts:604-608`）⇒ 写错要到 mod 预加载才炸（本轮已列为**未修**缺口）。
+   - liteloader 1.12.2 档的适配层用的是 **`launchIntegratedServer`**（**不是** `selectLevel` —— 那是 1.15.2 那一档的路）。
+   - **仓外报告**（不在仓库）：`F:\mc-skill-temp\reports\RESULT-modform-openworld-legacy.md`（23 995 B）·
+     `RESULT-modform-openworld-legacy2.md`（40 491 B）；证据根 `F:\mc-skill-temp\modform-openworld-legacy\{forge-1.14.4,forge-1.15.2}` ·
+     `F:\mc-skill-temp\modform-openworld-legacy2\{forge-1.13.2,liteloader-1.12.2}`。
+
 ### 本轮新增坑位（编号 156–164，2026-12-15 · 本机真机实测）
 
 - **156 · mod 形态的**证据契约**与 driver 形态不同（别拿 driver 的判绿口径硬套）**
@@ -1816,4 +1862,66 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   口径变更后**全盘复算**历史绿档，别只复算新增那几档。
   **证据等级**：真机（本轮 289 份 `rounds.jsonl` 全盘扫描 + 修后复算）。
 
-> **本组（143–168）的来源与边界**：来自 2026-12-14 21:19–22:02 与 2026-12-15 的本机真机实测（143–154 = 真机实测；155 = 真 javac 真编译 4/4 + 反向投毒的门脚本定位修复；165–168 = 判读器口径缺陷的真机实证 + 修复后全盘复算）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；**绿必须用工具口径复算**；本组绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。
+- **169 · 1.13+ **只能在标题界面发起切世界**：在已载入世界里调 `launchIntegratedServer`/`selectLevel` 会卡进 MC 自己的等待循环**
+  **真机**：forge 1.13.2 在已有世界时执行 `open_world` ⇒ 客户端不再 tick、`open_world` 报 `PLAYTEST_TIMEOUT`、**存档压根没建**；
+  forge 1.13.2 还额外崩在 `DimensionManager.unloadWorld` → `ArrayIndexOutOfBoundsException: -1`（1.12.2 两档不崩 ⇒ 1.13.2 特有）。
+  **处方**：让 `open_world` 在**标题界面**执行 —— `JAVA_TOOL_OPTIONS=-Dbasemod.autoworld=off`（**不改工程文件**）让实例自带 basemod 不自动进档。
+  **证据等级**：真机。
+
+- **170 · mod 形态的 `mods.toml` `loaderVersion` 必须等于目标 Forge 的 javafml 版本号**
+  **真机**：1.15.2 档 `loaderVersion` 错写 `"[36,)"`（1.16.5 的值）⇒ 客户端起来但
+  `[Render thread/FATAL] Mod File … needs language provider javafml:36 or above to load` ⇒ mod 生命周期全废、
+  **HTTP 桥永不 ready**（驱动只能干等）。javafml 版本号 = Forge 主版本：**1.13.2→25 / 1.14.4→28 / 1.15.2→31 / 1.16.5→36**。
+  **处方**：打包前逐档核对 `META-INF/mods.toml` 的 `loaderVersion`（1.14.4 用 `[28,)`、1.15.2 用 `[31,)`）；
+  仓库 `validate` **只查有没有声明、不查匹配**（`validate/index.ts:604-608`）⇒ 别指望校验兜住。
+  **证据等级**：真机（本轮 1.15.2 首次踩，改后同一档跑绿）。
+
+- **171 · 1.13.2 认 `META-INF/mods.toml`，**不认** `mcmod.info`（只放 mcmod.info ⇒ mod 根本不被加载）**
+  **真机**：forge 1.13.2 只放 `mcmod.info` 时 mod 不加载；**两份都放**才加载。
+  **处方**：1.12.2–1.15.2 一律 `mods.toml` + `mcmod.info` **双份**。
+  **证据等级**：真机。
+
+- **172 · JDK8 的 javac `@argfile` 把 `\` 当转义、且 `-cp` 不能再加引号**
+  **真机**：JDK8 的 `javac @argfile` 里 `C:\path\x.jar` 会被吃掉反斜杠；`-cp` 加了引号会被当字面量 classpath。
+  **处方**：JDK8 档的 argfile 一律用正斜杠路径、`-cp` 不加引号；`javac.exe` 不接受 `-J` 前缀。
+  **证据等级**：真机。
+
+- **173 · javac 的 deprecation 提示走 **stderr** ⇒ PowerShell `$ErrorActionPreference='Stop'` 会把成功编译误判成失败**
+  **真机**：编译成功但 stderr 有 warning 时，PS 5.1 抛异常、退出码看起来像失败。
+  **处方**：编译后以 **javac 的 exit code** 判成败，别看 stderr 有没有文字。
+  **证据等级**：真机。
+
+- **174 · PowerShell 5.1 读无 BOM 的 `.ps1` 用 ANSI ⇒ 中文路径字面量会被读坏**
+  **真机**：`F:\MCskill12临时\…` 这类中文路径写死在无 BOM 的 `.ps1` 里 ⇒ 路径被读成乱码、
+  `Set-Location` 静默失败、后续命令全在错误的 cwd 里跑（本轮踩过：整条门链因 cwd 漂移全部报 MODULE_NOT_FOUND）。
+  **处方**：`.ps1` 一律**不写死中文路径**（动态探测 / 传参 / 交给 Node 驱动）；报告与脚本用 Node 写（UTF-8 无 BOM + LF）。
+  **证据等级**：真机。
+
+- **175 · `jar cf -C` 打包前必须先把 class 拷进目标目录，否则 jar 只有 607 B（空壳）**
+  **真机**：漏拷 class 时 jar 仍生成、只有 607 B，mod 加载后什么也不做。
+  **处方**：打包后**核对 jar 大小与 `jar tf` 清单**再进 `run\mods`。
+  **证据等级**：真机。
+
+- **176 · LiteLoader hybrid 的 LiteMod 必须放 `run\mods\<mcversion>\`（FML 1.12.2 不递归扫 `mods` 子目录）**
+  **真机**：liteloader 1.12.2 档把 jar 放在 `run\mods\` 根下 ⇒ 不会被加载；放 `run\mods\1.12.2\` 才加载。
+  **处方**：liteloader 档的 jar 路径与 forge 档**不同**，撤除时两处都要查。
+  **证据等级**：真机。
+
+- **177 · 多代理并发时 mod 形态的 HTTP 端口会漂 ⇒ `/status` 必须按 platform + mcVersion 过滤**
+  **真机**：两个代理同时起客户端，1.13.2 档拿 38082、1.15.2 档拿 38081（同一份配置默认端口）。
+  **处方**：驱动查状态时**按 platform+mcVersion 匹配**，别只按端口；端口冲突时以实例目录为准。
+  **证据等级**：真机。
+
+- **178 · 残留 `plan.txt` 会被下一个客户端热载开新轮 ⇒ 判「末轮」要按 `rounds.jsonl` 的**行数增量**，不是按文件名**
+  **真机**：forge 1.13.2 的 `rounds.jsonl` **第 1 行 ok=false**（上一轮崩溃遗留的 `plan.txt` 被新客户端热载），
+  末轮才绿；只读「最后一行」会看不出这条历史失败。
+  **处方**：判绿读**末行**（并记录历史行），归档前先确认 `plan.txt` 已删（撤除纪律的一部分，见坑位 142 / 157）。
+  **证据等级**：真机。
+
+- **179 · 「世界切换成功」的日志文案**逐版本不同**，别拿某一档的文案当判据**
+  **真机**：`Loading dimension 0 (<名>)` 只有 **1.12.2** 有；1.13.2 / 1.14.4 / 1.15.2 的等价证据是
+  `Preparing start region for dimension minecraft:overworld` + `Saving chunks for level '<名>'/minecraft:overworld`。
+  **处方**：跨档判「切了世界」用**三件套**：`open_world` 回执 `status=ok` + 新存档目录与 `level.dat` 落盘 + 客户端日志的世界行（**逐档挑该档真有的那行**）。
+  **证据等级**：真机（四档逐档核对）。
+
+> **本组（143–179）的来源与边界**：来自 2026-12-14 21:19–22:02 与 2026-12-15～16 的本机真机实测（143–154 = 真机实测；155 = 真 javac 真编译 4/4 + 反向投毒的门脚本定位修复；165–168 = 判读器口径缺陷的真机实证 + 修复后全盘复算；169–179 = legacy forge 家族 mod 形态 openWorld 运行期闭环的四档真机坑）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；**绿必须用工具口径复算**；本组绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。：来自 2026-12-14 21:19–22:02 与 2026-12-15 的本机真机实测（143–154 = 真机实测；155 = 真 javac 真编译 4/4 + 反向投毒的门脚本定位修复；165–168 = 判读器口径缺陷的真机实证 + 修复后全盘复算）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；**绿必须用工具口径复算**；本组绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。

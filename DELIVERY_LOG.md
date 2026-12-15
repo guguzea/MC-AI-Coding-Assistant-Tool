@@ -6,6 +6,44 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-12-16 · T4f：mod 形态 `openWorld` 运行期闭环扩到 legacy forge 家族四档（维护档）
+
+**第 0 块 · 结论**：上一节（T4d）「未做清单」里那条「**mod 形态 `openWorld` 运行期只闭环 forge 1.12.2；
+1.13.2 / 1.14.4 / 1.15.2 / liteloader-1.12.2 仍是「只编译」** ⇒ **不得**说「legacy forge 家族全闭环」」——
+**本轮全部收口**：这四档都做成**运行期**闭环，同一改动（`newWorldSettings` / 适配层 `openWorld`）在
+**forge 1.12.2 / 1.13.2 / 1.14.4 / 1.15.2 + liteloader 1.12.2** 五档全部跑通
+「HTTP `open_world` → 新存档落盘 → 类型化断言 → 截图 → 收尾」。
+两个执行子代理各跑两档；**主控逐档回磁盘独立复核**（不采信自述）：回执原文、`qa.log`、`rounds.jsonl` 末行、
+`exit-code.txt` 字节、新存档 `level.dat` / `region` / NBT、客户端日志的世界落盘行、玩家状态、撤除后重编译读数。
+**本轮对仓库零改动**（两个代理都只读仓库；仓库的唯一改动仍是 T4e 那三个文件）。
+
+1. **改了哪些文件**
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4f」小节（逐档运行期读数表 + 撤除复核 + 新增上游/工具事实）；新增**坑位 169–179**；坑位组由 143–168 扩为 **143–179**。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`mcp-server/src/**`（本节**一行未动**）· `mcp-server/playtest-mod/**`（Java 载荷）· `PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_VERIFIED_TIER`（11 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）· `data/**` · 门脚本。
+   - **仓外报告**（不在仓库）：`F:\mc-skill-temp\reports\RESULT-modform-openworld-legacy.md`（23 995 B）· `RESULT-modform-openworld-legacy2.md`（40 491 B）。
+   - **证据根**（仓外）：`F:\mc-skill-temp\modform-openworld-legacy\{forge-1.14.4,forge-1.15.2}` · `F:\mc-skill-temp\modform-openworld-legacy2\{forge-1.13.2,liteloader-1.12.2}`。
+
+3. **验证台账**（as-of 2026-12-16，主控独立复核）
+   - **逐档判绿三件**：四档的 `exit-code.txt` 字节都是 **`30 0A`**（mod 形态的 `"0\n"`，**不是** driver 形态的 `48 10`）；`qa.log` 都有 `ROUND n DONE ok=true steps=6/7` 且**无 ERROR**；`rounds.jsonl` 末行 `ok=true`（forge 1.13.2 的**第 1 行是 ok=false** —— 上一轮崩溃遗留的 `plan.txt` 被新客户端热载，末轮才绿）。
+   - **新存档落盘硬证据**：forge 1.13.2 = level.dat **20 939 B** / region **4 文件 5 578 752 B**；forge 1.14.4 = **25 073 B** / **3 317 760 B**；forge 1.15.2 = **25 459 B**（+ level.dat_old 25 449 B）/ **3 916 724 B** / playerdata+stats+advancements 齐全；liteloader 1.12.2 = **13 164 B**（raw 62 732）/ **3 244 032 B**。NBT 四档均 `LevelName=<新世界> / GameType=1 / allowCommands=1 / RandomSeed=0 / initialized=1`。
+   - **客户端日志世界行（逐档挑该档真有的那行）**：liteloader 1.12.2 有 **`Loading dimension 0 (qa_modform_ll122)`**；1.13.2 / 1.14.4 / 1.15.2 的等价证据是 `Preparing start region for dimension minecraft:overworld` + `Saving chunks for level '<名>'/minecraft:overworld` + `Unloading dimension …`。
+   - **玩家状态**：1.13.2 Dev (11.5, 72.0, 23.5) hp20；1.14.4 (11.5, 74.0, 40.5) hp20；1.15.2 Dev (17.5, 72.0, 41.5) hp20；liteloader Player62 (44.5, 68.0, 175.5) hp20 —— 全部 creative + cheats=true。
+   - **撤除复核（主控复核四档）**：`run\mods` **0**、`plan.txt` **不存在**、`session.lock` **0**、**无本档残留 MC java 进程**；jar/plan/lock 一律走 `mavis-trash` 可恢复删除；撤除后 `compileJava` **BUILD SUCCESSFUL**（1.14.4 15 s / 1.15.2 11 s，全 exit 0）；`git diff --stat HEAD -- mcp-server/playtest-mod` = **空**。
+   - **并发隔离读数**：两个代理同时起客户端时 HTTP 端口漂移（1.13.2 = 38082、1.15.2 = 38081）⇒ 驱动按 platform+mcVersion 过滤 `/status`（坑位 177）。
+
+5. **未做清单**
+   - **仓库 `validate` 仍不校验 `mods.toml` 的 `loaderVersion` 是否匹配目标 Forge**（`validate/index.ts:604-608` 只查「有没有声明」）⇒ 写错要到 mod 预加载才炸；本轮**未修**（要补一张 per-tier javafml 版本表，超出本轮范围）。
+   - **`/save-all` 在 forge 1.15.2 单人局被服务端拒**（Unknown command）⇒ 1.15.2 的 region 只能靠**优雅退出**落盘（强杀时 region = 0 B）。
+   - **mod 形态 `exit-code.txt` 关停时无条件写 0**（旧问题，坑位 156）⇒ 该形态下 exit-code 判据近乎失效，**本轮未改**。
+   - **`--require` 的既有语义未改**（只有「0 档真跑」才 exit 2，部分档缺件仍 exit 0）。
+   - **4 个此前判绿的目录（T2 fabric-1.21.11 / forge-1.20.1、T4b r2-fabric-1.21.1 / r2-quilt-1.21.1）绿标注未更正** —— 工具口径下读 fail（T4e 节），**待拍板**：重跑一轮全绿 还是 标注为「实质意图全过但含未恢复意图失败」。
+   - **未 push**（远端仍 `435ee0882`）；`dsh-plugin/*` 与 `doc/dsh-plugin-design.md` 属**别会话**改动，本轮未碰、未提交。
+
+6. **自我更正**
+   - **更正 T4d 节的「mod 形态 `openWorld` 运行期只闭环 forge 1.12.2；1.13.2 / 1.14.4 / 1.15.2 / liteloader-1.12.2 仍是「只编译」」**：该状态**本轮已收口** —— 四档都拿到**运行期**闭环读数（见本节第 3 块）。T4d 节按「只追加不改写」保留原文。
+   - **更正「forge 1.13.2 / 1.14.4 / 1.15.2 没有 `Loading dimension 0 (`name>)` 那行 ⇒ 没切世界」的推断**：那行是 **1.12.2 独有文案**；三档的等价证据是 `Preparing start region…` + `Saving chunks for level…` + 新存档落盘（坑位 179）。
+
 ## 2026-12-15 · T4e：判读器假绿 / 假红两处口径缺陷修复 + neoforge 26.1.1 注释回填（维护档）
 
 **第 0 块 · 结论**：查「有没有新问题」查出**两处判读器（工具层）口径缺陷**，都被本轮真机证据实证并**已修**：
