@@ -6,6 +6,42 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-12-15 · T4c 补跑收尾：4 档「从未覆盖」全部转绿 + forge 1.20.4 路线2 转绿（维护档）
+
+**第 0 块 · 结论**：T4b 盘点里列为「从未跑过真机」的 4 档（fabric 26.1.1 / fabric 26.3 / neoforge 26.1.1 / neoforge 26.1.2）**全部补跑完成**，另补上 **forge 1.20.4 的路线2** ⇒ **本轮新增 5 档真机绿**：fabric 26.3、neoforge 26.1.2、forge 1.20.4（路线2）、fabric 26.1.1、neoforge 26.1.1。其中 **neoforge 26.1.1 是本轮新建工程**（此前不存在），且只能用**上游 beta 构件 `26.1.1.15-beta`**（上游对 MC 26.1 / 26.1.1 / 26.3 线**没有正式版**，这是本轮最重要的上游事实）。两个补跑代理各跑完一档；**上一批被配额打断的两个代理其实已在耗尽前跑出 3 档绿**，只是报告没落盘，本轮主控回磁盘复核后补写报告。台账新增「T4c」节 + **坑位 143–154**。本轮**只改文档**（台账 + 本文件），未改任何生成器 / Java 载荷 / 表数据；档数口径不变（解释器真源 54 档 / mod 真机表 11 档 / 文本对齐表 53 档）。
+
+1. **改了哪些文件**
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4c：补跑收尾（2026-12-15）」一节（5 档逐档读数 + 撤除复核 + 口径）；新增**坑位 143–154**（Forge 战利品崩服且规避不持久化 / 树冠出生点使 `find_and_goto` 假 PASS / `cmd` 步 `@s` 解析不了 / 末轮顶层 `ok` 口径 / 证据目录串档 / 每轮须 `stop` 收尾 / `reject-seq` 留 `intent.json` / 夜天首轮全黑 / 世界 DataVersion 跨档不兼容 / `fly off` 语法 / 单轮混账不可判绿 / 26.1 线只有 beta 构件）；T4b 表里那行「未完成 / 未跑」改为「本批次四档全部 absent；后续补跑结果见 T4c 节」；追认 142 的再一例（fabric 26.1.1 再次停在「已装驱动、未撤除」）。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`mcp-server/src/**`（生成器 / 表数据一行未动）· `mcp-server/playtest-mod/**`（Java 载荷）· `doc/playtest-loops.md` · `PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_VERIFIED_TIER`（11 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）· `data/**`。
+   - **仓外报告**（不在仓库）：`F:\mc-skill-temp\reports\RESULT-uncov-6tiers.md`（§7 = fabric 26.3 + neoforge 26.1.2，§8 = fabric 26.1.1；23 296 B）、`RESULT-reeval-route2.md`（§7 = forge 1.20.4 路线2）、`RESULT-neoforge-26.1.1.md`（新建，9 963 B）。
+   - **证据目录**：`F:\mc-skill-playtest\T4b-20261214\{fabric-26.3, neoforge-26.1.2, r2-forge-1.20.4, fabric-26.1.1}` + 新批次根 `F:\mc-skill-playtest\T5-20261215\neoforge-26.1.1\`。
+
+3. **验证台账**（as-of 2026-12-15）
+   - **门链（本轮实跑，全 rc=0）**：`npm --prefix mcp-server run build` rc=0（tsc）；`assert-authoring-lint.mjs` rc=0（`目标 16 件 · J1 技能 13 份 · J2 路径指针 30 枚全在盘 · J3 纯负向现数 0（豁免 2）`）；`assert-community-attribution.mjs` rc=0；`assert-playtest-mod-sync.mjs` rc=0（`core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致`）；`test-core.mjs`（**须在 `mcp-server` 目录跑**）rc=0（`core regression tests passed`）。
+   - **判绿三件（回磁盘实读，非采信自述）**：fabric 26.3 = exit-code 字节 `48 13 10` / qa.log 31 行 DONE 1 ERROR 0 / rounds 1 轮末轮 ok=true(steps=9 done=8 intents=4) · neoforge 26.1.2 = `48 13 10` / 19 行 DONE 1(round 5) ERROR 0 / 5 轮末轮 ok=true(steps=2 done=1 intents=4) · forge 1.20.4 路线2 = `48 13 10` / DONE 1 ERROR 0 / 1 轮末轮 ok=true(steps=6 done=5 intents=5，**5 条 intent 全 ok=true**)，另**六拒绝码齐** · fabric 26.1.1 = `48 13 10` / 32 行 DONE 1 ERROR 0 / 3 轮末轮 ok=true(steps=12 done=11 intents=4，**全 ok=true**) · neoforge 26.1.1 = `48 13 10` / 29 行 DONE 1(round 4) ERROR 0 / 4 轮末轮 ok=true(steps=8 done=7 intents=4，**全 ok=true**)。
+   - **状态变化硬证据**（`walk_to` 的 dist / traveled / min，min 由驱动按目标距离实时算出、**未放宽**）：fabric 26.3 = 2.68 / 3.31 / 2.99 · neoforge 26.1.2 = 2.68 / 3.31 / 2.99 · forge 1.20.4 = 2.27 / 7.58 / 6.85 · fabric 26.1.1 = 2.83 / 3.14 / 2.98 · neoforge 26.1.1 = 2.80 / 1.30 / 1.10。
+   - **官方判读器交叉验证**：fabric 26.1.1 与 neoforge 26.1.1 两档 `inspect_playtest_evidence` → `ok=true, verdict="pass"`。
+   - **截图**：440 270 B / 326 190 B / 283 458 B / 133 367 B / 399 348 B（neoforge 26.1.1 那张由游戏目录归档进证据目录）。
+   - **撤除复核（主控逐档实查）**：5 档 `src` 内 `PlaytestQaDriver` 命中 **0** · `session.lock` **0** · `run\mods` **0** · MC 客户端 JVM **0**；**撤除后复编译全部 BUILD SUCCESSFUL**（fabric 26.1.1 与 neoforge 26.1.1 由代理执行、主控复核日志与残留；fabric 26.3 / neoforge 26.1.2 / forge 1.20.4 由主控上一轮复核）。
+   - **档数口径**：本轮 5 个绿档走**路线1 / 路线2（解释器路线）** ⇒ 真机事实只进台账，**不进** `PLAYTEST_MOD_VERIFIED_TIER`（mod 形态表，11 档），**不得**据此改 `PLAYTEST_VERIFIED_TIER` 的语义（54 档编译覆盖真源）；`PLAYTEST_MOD_GENERATOR_READY` 53 档不变。
+
+5. **未做清单**
+   - **未 push**：本地 `main` 领先远端（远端仍 `435ee0882`），是否推送由用户决定。
+   - **neoforge 26.1.1 只验证到 beta 构件**：`26.1.1.15-beta`（上游无正式版）。仓库 `mcp-server/src/generators/playtest-driver.ts` 里 neoforge 26.1.1 条目原文仍写「未取证同 26.1」，本轮**未回填**（本轮纪律：只改台账与交付日志，不动生成器 / 表数据）⇒ **需合并人拍板是否回填该标注**。
+   - **「真机台账」仍是 `community_knowledge/authored/ingame-playtest-automation.md` 一份**，**未新建独立台账文件** ⇒ **需用户拍板**（此前已提出、未获回复）。
+   - **neoforge 1.21.5 的 movement `delta=1.20 < min=5.00` 仍未定性**；**neoforge 1.20.4 的运行期 `open_world` 仍未闭环**（只证编译期）。
+   - `assert-playtest-driver-compiles` 因 loom 缺件 **4/4 SKIP**（与改动前同基线）；`mcp-server/test-scripts.mjs` 总门链本轮未跑。
+   - 仓库里**另有会话**正在改 `dsh-plugin/*` 与 `doc/dsh-plugin-design.md`；本轮**未碰**这两处，提交时按显式路径只提交本轮两个文件。
+
+6. **自我更正**
+   - **推翻「上一批两个代理失败 ⇒ 那 4 档全无产出」**：它们在配额耗尽前**已跑出 3 档绿**（fabric 26.3 / neoforge 26.1.2 / forge 1.20.4 路线2），只是报告没落盘、收尾被打断；本轮回磁盘逐件复核后补写报告与台账。
+   - **纠正 fabric 26.1.1 上一轮「玩家东面被挡、`walk_to` 超时」的归因**：那一轮的 `rounds.jsonl` 里 `intentLog` 的 `params` 写的是 `testId=t4b-neoforge-26.1.2` ⇒ **那是 neoforge 的意图链写进了 fabric 档的证据目录（串档）**，「东面被挡」是把 neoforge 落点坐标套到 fabric 世界上得出的假结论。已立为坑位 147。
+   - **修正「forge 1.20.4 路线2 未跑」**：第三次尝试已绿（exit-code 0 / 5 条 intent 全 PASS / 六拒绝码齐），报告 §7 已补。
+   - **更正「把 `doMobLoot=false` 写进 level.dat 就能长期规避 Forge 1.20.4 骷髅掉战利品崩溃」**：该改动**没有持久化** —— MC 退出重写 `level.dat` 时 `doMobLoot` 恢复为 `true`（被改过的那份只剩在 `level.dat_old`）⇒ **下次跑同一世界仍可能复现**，必须重新改并当场确认。
+
+---
+
 ## 2026-12-14 · T4b 补跑：7 档新真机绿 + 追认驱动缺陷已修（维护档）
 
 **第 0 块 · 结论**：本轮补跑了「全路线从未跑过任何真机」的 6 档、重评估了此前判定「不要跑」的 3 档、并做路线2 扩面首批 3 档 ⇒ **新增 7 档真机绿**（fabric 1.16.5、fabric 26.1、neoforge 1.20.4、neoforge 1.21.3、neoforge 1.21.5、fabric 1.21.1、quilt 1.21.1），**4 档未完成 / 未跑**（fabric 26.1.1、fabric 26.3、neoforge 26.1.1、neoforge 26.1.2，判绿三件全部 absent）。两个执行子代理在收尾阶段被**账户 Token Plan 用量上限**打断 ⇒ **撤除复核与两份报告由主控补做**（5 档「已装驱动、未撤除」现场已清干净并逐档复编译通过）。台账同时**追认**坑位 125（`goto` 失败路径不复位）与坑位 131（老 forge 适配层 `openWorld` 传 null WorldSettings）**已修**（仓库 commit `1b4f42161`）⇒ T2 那 3 档的「绿」自此不再附带该缺陷。本轮**只改文档**，未改任何生成器 / Java 载荷 / 表数据；档数口径不变（MOD 真机表 11 档、解释器表 54 档、文本对齐表 53 档）。

@@ -1473,7 +1473,7 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 | neoforge 1.21.5 | 路线1 | **真机绿（村庄口径）** | exit-code=0、qa.log 12 行 / DONE 1（round 4, 11 步）/ ERROR 0、rounds 4 轮末轮 ok=true；`cmd-receipt ... result=8`；`assert scan_entities -> PASS :: entities hits=8`。⚠ movement 仍 `delta=1.20 min=5.00` 未达阈值 ⇒ 移动原语**未**判绿 |
 | fabric 1.21.1 | 路线2 | **真机绿** | 官方 `inspect_playtest_evidence` → `verdict=pass`，reasons 四条齐（exit-code=0 / state.json=present / qa.log 含 1 条 DONE 无 ERROR / rounds 末轮 ok=true）；六拒绝码齐；`observe entities hits=2 ... d=2.00`、`inventory slot 0 命中`、截图 213038 B、`walk_to -> PASS` |
 | quilt 1.21.1 | 路线2 | **真机绿** | exit-code=0、qa.log 38 行 / DONE 1 / ERROR 0、rounds 末轮 ok=true（steps=6 done=5）；`goto arrived dist=2.70 @ 54.32,140.91,739.32`；`walk_to -> PASS :: dist=2.27 tol=3.00 traveled=7.58 min=6.85`；`inventory slot 0 命中`；截图 215663 B |
-| fabric 26.1.1 / fabric 26.3 / neoforge 26.1.1 / neoforge 26.1.2 | 路线2（计划） | **未完成 / 未跑** | fabric 26.1.1 的 `walk_to` 失败（卡树叶丛，仅移动 0.2 格）后改「新建世界」重跑时被配额中断；其余三档未起客户端。exit-code / qa.log / rounds **全部 absent**（不是 0） |
+| fabric 26.1.1 / fabric 26.3 / neoforge 26.1.1 / neoforge 26.1.2 | 路线2（计划） | **本批次四档全部 absent**；后续补跑结果见 **T4c 节** | 本批次：fabric 26.1.1 的 `walk_to` 失败（卡树叶丛，仅移动 0.2 格）后改「新建世界」重跑时被配额中断；其余三档未起客户端。exit-code / qa.log / rounds **全部 absent**（不是 0） |
 
 **撤除复核（主控补做）**：本轮 5 档停在「已装驱动、未撤除」状态（quilt 1.21.1、forge 1.20.4、fabric 26.1.1、fabric 26.3、neoforge 26.1.2）⇒ 驱动文件已删、挂载文件按进场备份**逐字节还原**（sha256 与备份一致，还原后 `playtest` 关键字命中 0）、`session.lock` 已删、**撤除后复编译 5/5 BUILD SUCCESSFUL**；MC 客户端 JVM 残留 0、`run\mods` 注入 jar 残留 0。
 
@@ -1518,3 +1518,88 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **证据等级**：真机（本轮主控复核 5 档全部清干净并复编译通过）。
 
 > **本组（136–142）的来源与边界**：来自 2026-12-14 T4b 批次本机真机实测（6 档从未覆盖补跑 + 3 档重评估 + 3 档路线2 扩面）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；本轮绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。
+### 本轮真机复跑 · T4c：补跑收尾（2026-12-15）
+
+**本节新增真机绿档：fabric 26.3、neoforge 26.1.2、forge 1.20.4（路线2）、fabric 26.1.1、neoforge 26.1.1**。证据根有两个：`F:\mc-skill-playtest\T4b-20261214\`（前四档）与 `F:\mc-skill-playtest\T5-20261215\neoforge-26.1.1\`（neoforge 26.1.1 新建批次）；逐档读数与撤除复核见 `F:\mc-skill-temp\reports\RESULT-uncov-6tiers.md` §7–§8、`F:\mc-skill-temp\reports\RESULT-reeval-route2.md` §7、`F:\mc-skill-temp\reports\RESULT-neoforge-26.1.1.md`。
+
+| 档 | 路线 | 判定 | 关键读数（原文） |
+|---|---|---|---|
+| fabric 26.3 | 路线2 | **真机绿** | exit-code=0（`30 0D 0A`）、qa.log 31 行 / DONE 1 / ERROR 0、rounds 末轮 ok=true（steps=9 done=8 intents=4）；`scan: blocks hits=1252 nearest=minecraft:grass_block@-985, 63, -1337 d=0.50`；`scan: blocks hits=131 nearest=minecraft:oak_log@-985, 67, -1349 d=12.50`（最近树干 12.5 格 ⇒ 不在树丛里）；`goto arrived dist=2.80 @ -981.70,64.00,-1336.11`；`walk_to -> PASS :: dist=2.68 tol=3.00 traveled=3.31 min=2.99`；截图 440270 B |
+| neoforge 26.1.2 | 路线2 | **真机绿**（本轮**首次起客户端**） | exit-code=0、qa.log 19 行 / DONE 1（round 5）/ ERROR 0、rounds 5 轮末轮 ok=true（steps=2 done=1 intents=4）；`scan: blocks hits=1139 nearest=minecraft:grass_block@-28, 65, -4 d=0.63`；`goto arrived dist=2.80 @ -30.30,66.00,-3.50`；`walk_to -> PASS :: dist=2.68 tol=3.00 traveled=3.31 min=2.99`；截图 326190 B |
+| forge 1.20.4 | 路线2 | **真机绿** | exit-code=0（`48 13 10`）、qa.log DONE 1 / ERROR 0、rounds 1 轮末轮 ok=true（steps=6 done=5 intents=5，5 条 intent **全 ok=true**）；`scan: entities hits=4 nearest=basemod:example_entity@49.17,140.91,739.48 d=2.00`；`goto arrived dist=2.70 @ 54.32,140.91,739.32`；`walk_to -> PASS :: dist=2.27 tol=3.00 traveled=7.58 min=6.85`；`inventory -> PASS :: slot 0 expect=basemod:example_item got=basemod:example_item`；**六拒绝码齐**；截图 283458 B |
+| fabric 26.1.1 | 路线2 | **真机绿**（此前判未绿，重跑转绿） | exit-code=0（`48 13 10`）、qa.log 32 行 / DONE 1 / ERROR 0、rounds 3 轮末轮 ok=true（steps=12 done=11 intents=4，**4 条 intent 全 ok=true**）；`observe -> PASS :: entities=n/a blocks=hit`；`goto x=4.4 z=8.5 tol=3` → `walk_to -> PASS :: dist=2.83 tol=3.00 traveled=3.14 min=2.98`；`stop -> PASS :: stop requested`；官方 `inspect_playtest_evidence` → `ok=true, verdict="pass"`；截图 `2026-12-15_11.43.28.png` 133367 B |
+| neoforge 26.1.1 | 路线2 | **真机绿**（上游仅 beta 构件 `26.1.1.15-beta`） | exit-code=0（`48 13 10`）、qa.log 29 行 / DONE 1（round 4）/ ERROR 0、rounds 4 轮末轮 ok=true（steps=8 done=7 intents=4，**4 条 intent 全 ok=true**）；round 4 前置 `fly on=true` → `goto arrived dist=0.91 @ 6.10,67.96,8.64` → `fly on=false` → `land y=68.00`；`scan: blocks hits=834 nearest=minecraft:grass_block@7, 66, 7 d=1.55`；`goto arrived dist=2.92 @ 6.22,67.77,7.90` → `walk_to -> PASS :: dist=2.80 tol=3.00 traveled=1.30 min=1.10`；官方 `inspect_playtest_evidence` → `ok=true, verdict="pass"`；截图 `2026-12-15_12.10.23.png` 399348 B |
+
+⚠ **三档都是路线1 / 路线2（解释器路线）** ⇒ 真机事实只进本台账；**不进** `PLAYTEST_MOD_VERIFIED_TIER`（那是 mod 形态表），**不得**据此改 `PLAYTEST_VERIFIED_TIER` 的语义（那张表是 54 档编译覆盖真源）。
+
+### 本轮新增坑位（编号 143–146，2026-12-15 · 本机真机实测）
+
+- **143 · Forge 1.20.4：世界里原版骷髅摔死掉战利品会触发 Forge 断言崩服（与 driver 无关）**
+  **真机**：forge 1.20.4 路线2 前两次尝试客户端崩服，崩溃原文：
+  ```
+  java.lang.IllegalStateException: Can not retrieve LootModifierManager until resources have loaded once.
+    at net.minecraftforge.common.ForgeInternalHandler.getLootModifierManager(ForgeInternalHandler.java:110)
+    at net.minecraft.world.entity.monster.Skeleton.tick(Skeleton.java:64)
+  Entity Type: minecraft:skeleton (net.minecraft.world.entity.monster.Skeleton)
+  ```
+  **处方**：崩的是 **Forge 自己的 loot 管线**，不是 driver 坏；可把该世界 `level.dat` 的游戏规则 `doMobLoot` 置 `false` 规避。
+  ⚠ **该规避不持久化（坑中坑）**：改过的那份只留在 `level.dat_old`（`doMobLoot=false`），MC 退出时重写的 `level.dat` 读出的是 `doMobLoot=true` ⇒ **下次跑同一世界仍可能复现**，必须重新改并当场确认生效。
+  **证据等级**：真机（两份崩溃报告 + 第三次绿档）。
+
+- **144 · 26.x 档出生点可能落在树冠上；`find_and_goto` 回 PASS 也可能没把人挪走**
+  **真机**：neoforge 26.1.2 玩家出生在 `(-21.5, 69.0, -3.5)`，脚下是 y=68 的 `oak_leaves`；`find_and_goto{block=minecraft:grass_block, tol=1, fly=0}` 回 `found=true at=minecraft:grass_block dist=1.00 onGround=true`，**但玩家没动**（扫到的最近 grass_block 恰在树冠正下方，`goto` 一步就「arrived dist=1.00」）。
+  **处方**：`find_and_goto` 的 PASS **不等于「站到实地上了」** —— 要看落点 y 与脚下方块；树冠上要先走/落到地面再 `walk_to`。
+  **证据等级**：真机。
+
+- **145 · `cmd` 步的服务端回执用合成命令源 ⇒ `@s` 解析不了（strict_survival 档不能靠 `cmd` 做位移）**
+  **真机**：neoforge 26.1.2 的 `cmd tp @s -25.5 67 -3.5` 回执 `{"success":false,"errorType":"parse","executedAs":"server_player"}` ⇒ 玩家仍在树冠。
+  **根因**：driver `cmd` 步用 `sp.createCommandSourceStack().withSource(sink)` **合成命令源**，该源里 `@s` 选择器解析不了。
+  **处方**：位移走 plan 级 `goto`（走客户端聊天通道那条 `tp=1` 会固定 tp 到 y=140，生存档会摔死）；**别把 `cmd` 的 parse 失败当成驱动缺陷**。
+  **证据等级**：真机（上游缺陷，已定位）。
+
+- **146 · 判绿口径：`rounds.jsonl` 顶层 `ok=true` 不等于该轮绿**
+  **真机**：fabric 26.1.1 上一轮末轮顶层写 `ok=true`，但 `intentLog` 里 `walk_to` 是 `"ok": false, "failure": "goto_timeout"` ⇒ **该档仍不判绿**。
+  **处方**：判绿要**同时**校验末轮**每条 intent 的 `ok`**；顶层 `ok` 只代表「本轮跑完了」。
+  **证据等级**：真机（本轮据此把 fabric 26.1.1 从「绿」改判为未绿并重跑）。
+
+- **147 · 证据目录可能被**别档会话**写串 ⇒ 判读前必须核对 `intentLog` 里的 `testId` / `params`**
+  **真机**：fabric 26.1.1 目录里 2026-12-14 21:57 那轮的 `rounds.jsonl`，`intentLog` 的 `params` 写的是 `testId=t4b-neoforge-26.1.2` ⇒ **那轮跑的是 neoforge 的意图链**，落进了 fabric 档的证据目录（早前据此得出的「fabric 玩家东面被挡」结论其实是把 neoforge 落点坐标套到了 fabric 世界上）。
+  **处方**：判绿前逐轮核对 `intentLog[].params` 里的 `testId` 与本档一致；发现串档就**归档旧件**（本轮做法：整目录移到 `old\prev-20261214-2157\`）再重跑，别拿串档读数当本档结论。
+  **证据等级**：真机（本轮实查 `old\prev-20261214-2157\rounds.jsonl` 确认）。
+
+- **148 · `WATCH_PLAN=true` 时每轮必须以 `stop` 意图收尾，否则停在 `waitintent` 到 max tick 判红**
+  **真机**：热载剧本的路线2 档，若一轮走完 4 条意图后不发 `stop`，驱动会一直守在 `waitintent`，到 max tick 判红。
+  **处方**：每个 round 的收尾固定是 `stop`；轮次之间用「上一轮 `stop` → 热载新 plan → 下一轮」的方式切。
+  **证据等级**：真机。
+
+- **149 · `reject-seq` 类脚本会在证据目录里留下 `intent.json` ⇒ 判读前必须清**
+  **真机**：跑六拒绝码序列时，脚本在证据目录写下 `intent.json`（`06a` 那一步），判读前不清会把无关件混进证据目录。
+  **处方**：拒绝码测试**放到判读之后**做，或做完立刻删掉残留 `intent.json`；另外 `reject-seq.mjs` 的路径是**硬编码别档**的，要用得先另存副本改路径。
+  **证据等级**：真机。
+
+- **150 · 客户端夜天出生 ⇒ 首轮截图全黑（看起来像「画面卡死」）**
+  **真机**：fabric 26.1.1 首轮出生在夜里，截图几乎全黑。
+  **处方**：侦察地形前先把时间设成白天（`cmd time set day`，注意 `cmd` 步的 `@s` 限制见坑位 145）或等天亮再 `screenshot`；**别把黑屏当失焦/渲染故障**。
+  **证据等级**：真机。
+- **151 · 世界 DataVersion 跨档不兼容：高版本世界低版本客户端直接拒开**
+  **真机**：neoforge 26.1.1 档工程里的 `playtest_demo` 是 **26.1.2** 建的（DataVersion **4790**），而 MC 26.1.1 对应 **4788** ⇒ 客户端拒开该世界。逐档实测：26.1=4786 / **26.1.1=4788** / 26.1.2=4790。
+  **处方**：跨档复用存档前**先比 DataVersion**；低版本档要用**同版本建的存档**（本轮解法：换成 fabric-26.1.1 档建的 4788 存档）。别把「客户端起不来 / 进不去世界」误判成驱动或构件问题。
+  **证据等级**：真机（NBT 实读 + 客户端拒开）。
+
+- **152 · driver 的 `fly` 步只认 `on=0/1`，写 `fly off` 会落回缺省 1（仍是开）**
+  **真机**：neoforge 26.1.1 档写 `fly off` 后，后续 `land` 一直等到超时判红（round 2 即如此）。
+  **处方**：关飞行必须写 **`fly on=0`**（`fly on=true` 开）。`off` 不是合法取值，会被当成缺省。
+  **证据等级**：真机。
+
+- **153 · 一轮内只要有 intent 失败，该轮就不可判绿（必须重开一轮全绿）**
+  **真机**：neoforge 26.1.1 的 round 3 里先后有 5 条 intent 失败、后来 `walk_to` 虽 PASS，但该轮 `intentLog` 仍含失败条 ⇒ 该轮不算绿；round 4 重新开一轮、4 条 intent 全 PASS 才判绿。
+  **处方**：**判绿只看「全部 intent 都 ok=true 的那一轮」**；探索轮即使后来成功，也不能拿它当绿（与坑位 146 同源，但这条讲的是轮内混账）。
+  **证据等级**：真机。
+
+- **154 · 26.1 / 26.1.1 / 26.3 线的 NeoForge **上游只有 beta 构件**；`maven.neoforged.net` DNS 污染须走代理**
+  **真机**：本轮实查 maven 元数据 —— 正式版只有 `26.1.2.114` / `26.2.0.88` / `26.3.0.43`；**MC 26.1 ⇒ `26.1.0.19-beta`、MC 26.1.1 ⇒ `26.1.1.15-beta`、MC 26.3 ⇒ `26.3.0.43-beta`（全为 beta，上游无正式版）**。MC 26.1.1 的构件 `neoforge-26.1.1.15-beta-universal.jar` 实测 HTTP 200 / 7 496 005 B，其 pom 依赖 `neoform:26.1.1-1`（⇒ MC 26.1.1），运行期日志 `NeoForge mod loading, version 26.1.1.15-beta, for MC 26.1.1`。
+  **处方**：这三条线的档**只能用 beta 构件**，台账/报告里要写明「beta 构件」这一证据等级边界（不等于上游正式版）；取构件时 `maven.neoforged.net` 直连会 21 s 超时，**须走代理 `127.0.0.1:7897`**（Mojang 侧反而可直连）。
+  **证据等级**：真机（构件下载 + 运行期加载日志 + maven 元数据实查）。
+> **追认 142（本组实例）**：本轮开工前实测，fabric 26.1.1 再次停在「已装驱动、未撤除」现场 —— 驱动文件在位、`register()` 行在位、`session.lock` 在位 ⇒ 坑位 142 的「撤除必须独立复核」不是客套话，**每次开工前先扫一遍残留**。
+
+> **本组（143–146）的来源与边界**：来自 2026-12-14 21:19–22:02 与 2026-12-15 的本机真机实测。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；本组绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。
