@@ -6,6 +6,41 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-12-15 · T4d 收尾：把「明确未做」四项全部做掉（维护档）
+
+**第 0 块 · 结论**：上一节列的「明确未做 / 仍未定性」四项**本轮全部收口**：① **neoforge 1.21.5 的移动原语定性 = 可用**（开阔地面 `delta=12.14`，与同机对照 1.21.3 的 `12.15` 逐位一致；此前两次失败是**落点被墙遮挡** + **`fly on=1` 早于 `gamemode creative`**）；② **mod 适配层 `openWorld` 运行期闭环**（**forge 1.12.2** —— 跑的就是 commit `1b4f42161` 修的 `newWorldSettings`）；③ **`assert-playtest-driver-compiles` 的 4 档假 SKIP 收口为真编译 4/4**（仓库改动仅 1 个门脚本，commit `bf0c5a6f1`）；④ **`mcp-server/test-scripts.mjs` 总门链首次取得读数：rc=0**。本轮**只改了 1 个仓库文件**（门脚本定位器）+ 文档；**档数口径不变**（解释器真源 54 档 / mod 真机表 11 档 / 文本对齐表 53 档）。
+
+1. **改了哪些文件**
+   - `mcp-server/scripts/assert-playtest-driver-compiles.mjs`：**定位器修复** —— ① Gradle 根改为 `GRADLE_USER_HOME` → `~/.gradle` → `F:/MOD_TEST` 三处；② loom 缓存根**按平台**取（fabric → `fabric-loom`，quilt → `quilt-loom`）；③ 认**新一代 loom 命名** `minecraft-merged-<ver>-net.fabricmc.yarn…-v2.jar` 并**显式排除 intermediary 件**；④ MC 库件改按该版官方 manifest（`minecraft-info.json`）逐条精确取（旧口径「com.mojang 全量并入」会因 brigadier 多版本而假红）；⑤ javac 加 `-proc:none`、长 classpath 走 `@argfile`。**判定口径与退出码语义一条未放宽**（SKIP 语义原样）。
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4d」小节（① movement 定性 ② mod-form `openWorld` 运行期闭环 ③ driver-compiles 收口 ④ 总门链读数）；新增**坑位 156–164**；坑位组由 143–155 扩为 **143–164**。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`mcp-server/src/**`（生成器 / 表数据一行未动）· `mcp-server/playtest-mod/**`（Java 载荷）· `PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_VERIFIED_TIER`（11 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）· `doc/playtest-loops.md` · `data/**`。
+   - **仓外报告**（不在仓库）：`F:\mc-skill-temp\reports\RESULT-nf1215-movement.md`（13 561 B）· `RESULT-modform-openworld.md`（20 091 B）· `RESULT-driver-compiles-4tiers.md`（29 071 B）。
+   - **证据目录**：`F:\mc-skill-playtest\T6-20261215\{neoforge-1.21.5-move, neoforge-1.21.3-move}` · `F:\mc-skill-temp\modform-openworld\forge-1.12.2\`。
+
+3. **验证台账**（as-of 2026-12-15）
+   - **门链（本轮实跑）**：`node mcp-server/test-scripts.mjs`（**总门链，首次取得读数**）**rc=0**（`script helper regression tests passed`；含 §S18/S19/S20/S25a/S30/S32/S34 新门真跑、§A5/§idx 投毒自检、§S3 数据链、§S4 G1/G2 门、assert-powershell 自检 25 例、assert-java-spawn-cwd、assert-no-yarn-json-slurp、#17–#23、§scratch 分叉清理）；`assert-authoring-lint` / `assert-community-attribution` / `assert-playtest-mod-sync` / `test-core`（在 `mcp-server` 目录）**全 rc=0**；`assert-playtest-driver-compiles` **默认档 4/4 + `--require` 4/4，SKIP=0，两遍 rc=0**（改前 `--require` exit 2）。
+   - **movement 定性读数（min=5.00 未动）**：neoforge 1.21.5 = R1 recon 绿 · R2 对照脚本复刻 FAIL 0.20 · **R3 开阔平原步行 PASS 12.14** · R4/R5/R6 村庄 yaw=0/180/90 FAIL 1.20 / 2.20 / 0.20 · **R7 村庄 yaw=270 PASS 5.20** · R8 `fly on=1` 早于 `gamemode creative` FAIL 0.00 · **R9 同脚本修正顺序 PASS 48.89**；**对照 neoforge 1.21.3**（同机同脚本同阈值同片平原）= **C1 步行 PASS 12.15** · C2 飞行 PASS 19.50。
+   - **差分证据**：1.21.5↔1.21.3 驱动生成物逐行 diff **只差 4 行**（全注释/路径），移动原语字节级一致；vanilla 侧两档采样路径同为 `KeyboardInput.tick()` → `options.keyUp.isDown()` ⇒ 改写表/API/事件栈**均非根因**。
+   - **mod-form `openWorld` 运行期读数（forge 1.12.2）**：HTTP `open_world` 回执 ok ×2 · `[QA] open_world: qa_modform_1122` · 客户端 `Unloading dimension 0 (playtest_demo)` → `Loading dimension 0 (qa_modform_1122)` · 新存档 `level.dat` 12 452 → **13 181 B**、`region\` 4 文件共 **3 309 568 B** · level.dat NBT `LevelName=qa_modform_1122 / GameType=1(creative) / allowCommands=1 / RandomSeed=0 / initialized=1`（**正是 `new WorldSettings(0L, CREATIVE, …).enableCommands()` 的产物**）· 玩家 `(49.5, 65.0, 173.5)` hp 20 onGround 越界 `dimension=overworld` `cheats=true` · 截图 148 677 B + 143 758 B · **客户端日志 `com.bandd.playtest` 栈帧 0**（对照 T3 修复前同动作为 `EXEC_FAILED / NullPointerException`）· `exit-code` 字节 `48 10` · `rounds.jsonl` = `{"round":1,"ok":true,"steps":6,"total":7,"reason":"stop"}`。
+   - **撤除复核（主控复核 3 档）**：neoforge-1.21.5 / neoforge-1.21.3 / forge-1.12.2 —— `src` 内 `PlaytestQaDriver` 命中 **0**、`run\mods` **0**、`session.lock` **0**、挂载文件已还原且 sha256 与进场前逐字节一致、**无残留 MC java 进程**；撤除后复编译 **BUILD SUCCESSFUL**（1.21.5 为真 javac 重跑，20 class）。
+   - **档数口径**：本轮无任何新绿档进表；movement 定性与 mod-form 闭环都**只进台账**，**不改** `PLAYTEST_MOD_VERIFIED_TIER`（11 档），**不得**据此改 `PLAYTEST_VERIFIED_TIER` 的语义（54 档编译覆盖真源）。
+
+5. **未做清单**
+   - **movement 结论的适用范围**：只覆盖「站稳 + 开阔地面 + 步行/飞行」；村内落点的**具体遮挡几何未量化**（只记了四向 delta 分化）。
+   - **mod-form `openWorld` 运行期只闭环 forge 1.12.2**；1.13.2 / 1.14.4 / 1.15.2 / liteloader-1.12.2 **仍是「只编译」** ⇒ 不得说「legacy forge 家族全闭环」。
+   - **neoforge 1.20.4 的驱动形态 `newworld` 本轮未跑**（mod 形态**没有** `newworld` 动词，造世界走 HTTP `open_world`）。
+   - `--require` 的**既有语义未改**：只有「0 档真跑」才 exit 2，**部分档缺件仍 exit 0**（既有逻辑，本轮只报不改）。
+   - 门脚本新增本机路径 `F:/MOD_TEST`（CI 无此根 ⇒ 退回「缺件降级 + 吼未验证」）。
+   - **未 push**（远端仍 `435ee0882`）；`dsh-plugin/*` 与 `doc/dsh-plugin-design.md` 属**别会话**改动，本轮未碰、未提交。
+
+6. **自我更正**
+   - **修正「neoforge 1.20.4 的运行期 `open_world` 未闭环」的归属档位**：被修的 `newWorldSettings` 在 **legacy forge 家族五档**（forge 1.12.2 / 1.13.2 / 1.14.4 / 1.15.2 + liteloader 1.12.2）的 **mod 适配层**，**不在 neoforge-1.20.4** ⇒ 本轮按正确归属改去 forge 1.12.2 闭环（上一节把两者混写成 neoforge 1.20.4）。
+   - **推翻「neoforge 1.21.5 移动原语不可用」的暗示**：差分取证（驱动 diff 只差 4 行 + vanilla 采样路径同形 + 同机对照 12.15）证明**原语可用**；此前 T1c 的 `delta=0.00` 与 T4b 的 `delta=1.20` 分别是**落点遮挡**与**飞行时序**所致。该档「绿是村庄口径」的限定**本轮起解除**（移动原语亦已验证）。
+   - **推翻「T3 的 `FabricAdapter.openWorld:287` 是适配层缺陷」**：根因是 MC 自己的 `SessionLock.create`（目标世界已被占用）IOException，**不是适配层**。
+
+---
+
 ## 2026-12-15 · T4c 补跑收尾：4 档「从未覆盖」全部转绿 + forge 1.20.4 路线2 转绿（维护档）
 
 **第 0 块 · 结论**：T4b 盘点里列为「从未跑过真机」的 4 档（fabric 26.1.1 / fabric 26.3 / neoforge 26.1.1 / neoforge 26.1.2）**全部补跑完成**，另补上 **forge 1.20.4 的路线2** ⇒ **本轮新增 5 档真机绿**：fabric 26.3、neoforge 26.1.2、forge 1.20.4（路线2）、fabric 26.1.1、neoforge 26.1.1。其中 **neoforge 26.1.1 是本轮新建工程**（此前不存在），且只能用**上游 beta 构件 `26.1.1.15-beta`**（上游对 MC 26.1 / 26.1.1 / 26.3 线**没有正式版**，这是本轮最重要的上游事实）。两个补跑代理各跑完一档；**上一批被配额打断的两个代理其实已在耗尽前跑出 3 档绿**，只是报告没落盘，本轮主控回磁盘复核后补写报告。台账新增「T4c」节 + **坑位 143–154**。本轮**只改文档**（台账 + 本文件），未改任何生成器 / Java 载荷 / 表数据；档数口径不变（解释器真源 54 档 / mod 真机表 11 档 / 文本对齐表 53 档）。
