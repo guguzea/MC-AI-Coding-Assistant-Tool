@@ -1532,7 +1532,7 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 
 ⚠ **三档都是路线1 / 路线2（解释器路线）** ⇒ 真机事实只进本台账；**不进** `PLAYTEST_MOD_VERIFIED_TIER`（那是 mod 形态表），**不得**据此改 `PLAYTEST_VERIFIED_TIER` 的语义（那张表是 54 档编译覆盖真源）。
 
-### 本轮新增坑位（编号 143–164，2026-12-15 · 本机真机实测）
+### 本轮新增坑位（编号 143–155，2026-12-15 · 本机真机实测）
 
 - **143 · Forge 1.20.4：世界里原版骷髅摔死掉战利品会触发 Forge 断言崩服（与 driver 无关）**
   **真机**：forge 1.20.4 路线2 前两次尝试客户端崩服，崩溃原文：
@@ -1609,32 +1609,6 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **处方**：① 门脚本**打印它扫的面**（现在会打印 Gradle 根候选 + javac 候选 + 逐档选中的 jar 绝对路径），别让「SKIP」直接等于「没件」；② 选 named jar 时确认**不是 intermediary**；③ 库件按 manifest 精确取，别全量并入；④ 长 classpath 走 `@argfile`（Windows 命令行约 32k 会截断），javac 加 `-proc:none`。
   **验证**：修后默认档与 `--require` **两遍都是 4/4 真编译、SKIP=0、rc=0**（改前 `--require` exit 2）；反向投毒验证：清空 `-cp` 后同 javac 报 `package net.minecraft.client does not exist` ⇒ 绿灯确实依赖真 MC jar。
   **证据等级**：真机（真 javac 真编译 4/4 + 反向投毒）。
-
-- **160 · `fly on=1` 必须**晚于** `cmd gamemode creative`（否则服务端复位 flying，移动断言读 0.00）**
-  **真机**：neoforge 1.21.5 的 R8（`fly on=1` → `teleport` → … → `cmd gamemode creative` → `move key=jump` → `move key=forward` → `assert moved`）读 `delta=0.00 min=5.00` FAIL；R9 把 `gamemode creative` 提到最前，**同一脚本**读 `delta=48.89` PASS。
-  **根因**：`gamemode creative` 之后服务端按 `mayfly` 复位 `flying`；驱动 `move` 步**没有**飞行状态复位检测（只有 `goto` 步有）⇒ 静默按步行走。
-  **处方**：飞行类剧本一律写成 `cmd gamemode creative` → `fly on=1` → …；别把 `delta=0.00` 直接读成「按键 API 不生效」。
-  **证据等级**：真机（1.21.5 R8/R9 逐条同脚本对照）。
-
-- **161 · `land` 只保证 `isOnGround`，**不保证前方无墙** ⇒ 移动断言必须选开阔方向**
-  **真机**：neoforge 1.21.5 同一落点（`land y=119.00`）四向实测：yaw=0 → `delta=1.20`、yaw=180 → `2.20`、yaw=90 → `0.20`、yaw=270（唯一开阔方向）→ `5.20` PASS；截图显示该点是**四面墙围起的暗处空间**。
-  **处方**：移动断言前先 `scan` / `shot` **看清落点四周**，选开阔方向再 `look` + `move`；别拿「某一次 delta 小」给原语定性。
-  **证据等级**：真机（同档四向读数 + 截图）。
-
-- **162 · 判「移动原语可用不可用」不能只看单方向单次读数 —— 要多方向 + 对照档差分**
-  **真机**：本轮正是靠「1.21.5 四向 + 1.21.3 同机对照」才把 T4b 的 `delta=1.20` 拆成「落点遮挡」而不是「原语缺陷」。
-  **处方**：定性流程 = ① 同档多方向（≥3 个 yaw）；② 换到开阔落点复测；③ **同机同脚本跑一个对照档**；④ 比对驱动生成物 diff 与 vanilla 采样路径，把「驱动层」与「环境层」分开。
-  **证据等级**：真机（本轮方法论）。
-
-- **163 · 同一 MC 大版本的构件可能只在**某一个 Gradle 根**下 ⇒ 用错根会去 maven 拉（直连超时 / 代理握手挂死）**
-  **真机**：neoforge 1.21.5 / 1.21.3 钉的 `neoforge-21.5.98` / `21.3.97` userdev jar **只在 `F:\MOD_TEST_T1CA`**；用 `F:\MOD_TEST` 会去 `maven.neoforged.net` 拉 —— 直连 21 s 超时、带代理则握手挂死。
-  **处方**：起旧档前先**实查构件落在哪个 Gradle 根**（`caches\modules-2\files-2.1\net.neoforged\neoforge\`），用 `GRADLE_USER_HOME` 指对 + `--offline` 编译。
-  **证据等级**：真机。
-
-- **164 · 1.21.x 的 dev run **不落 `run\mods`**（走 `build/classes` + `build/moddev/artifacts`）⇒ 撤除重点是删驱动源 + 还原挂载行**
-  **真机**：neoforge 1.21.x / 1.21.5 两档的 `run\mods` 计数恒为 0（与 fabric 档不同）—— mod 以工程类路径加载，不注入 jar。
-  **处方**：撤除复核清单按平台分：1.21.x 重点查**驱动源文件 + 挂载行 + `build/classes` 里的残留 class**；别只查 `run\mods` 就以为干净。
-  **证据等级**：真机。
 > **追认 155 的适用范围**：本条是**门脚本自身**的定位缺口，与「构件不存在」是两回事 —— 报「缺件」前先看脚本扫的是哪个根、认哪种命名。
 ### 本轮真机复跑 · T4d：补齐「明确未做」四项（2026-12-15）
 
@@ -1702,7 +1676,7 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 
 在 `mcp-server` 目录跑 `node test-scripts.mjs` ⇒ **rc=0**（`script helper regression tests passed`）。覆盖段包括：§S18/S19/S20/S25a/S30/S32/S34 新门真跑（逐道 rc=0）、§A5/§idx 投毒自检、§S3 数据链、§S4 G1 归属门 / G2 解析器门、assert-powershell 自检 25 例、assert-java-spawn-cwd（真树 9 个 runJava + 6 个 remapperCli 调用点）、assert-no-yarn-json-slurp、#17 yarn 名存在性门、#18 query_upstream_releases、#19 scriptapi 碰撞/剪枝、#20 scaffold mixin 形状门（112 个 scaffold java / 20 个含注入）、#21 禁令↔示范一致性门、#22 文档缺页断言↔检索实况门、#23 规则树 API 名门（判名 4087 / 队列 1103）、§scratch 分叉清理。
 
-### 本轮新增坑位（编号 156–159，2026-12-15 · 本机真机实测）
+### 本轮新增坑位（编号 156–164，2026-12-15 · 本机真机实测）
 
 - **156 · mod 形态的**证据契约**与 driver 形态不同（别拿 driver 的判绿口径硬套）**
   **真机**：forge 1.12.2 的 mod 形态跑下来：`exit-code.txt` 字节是 **`48 10`（"0\n"）而不是 `48 13 10`（"0\r\n"）**，且**关停时无条件写 0**（所以必须在杀客户端**之前**取值）；`qa.log` 用的是 **`[QA] ROUND 1 DONE ok=true steps=6/7 reason=stop`**，**没有**字面 `[QA] DONE` / `[QA] ERROR`；`rounds.jsonl` 的 `steps` **不含**终止步（`steps=6, total=7`）。
@@ -1723,5 +1697,31 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **真机**：T3（修复前）`client-fabric-1.20.1.log` 里 `FabricAdapter.openWorld:287` 的异常，根因是 **MC 自己的 `SessionLock.create` 抛 IOException**（目标世界已被另一个客户端开着），**不是适配层缺陷**。
   **处方**：造世界前确认目标世界**没被别的客户端占用**；别把「世界已开着」读成「适配层写错」。
   **证据等级**：真机（T3 旧日志 + 本轮对照）。
+
+- **160 · `fly on=1` 必须**晚于** `cmd gamemode creative`（否则服务端复位 flying，移动断言读 0.00）**
+  **真机**：neoforge 1.21.5 的 R8（`fly on=1` → `teleport` → … → `cmd gamemode creative` → `move key=jump` → `move key=forward` → `assert moved`）读 `delta=0.00 min=5.00` FAIL；R9 把 `gamemode creative` 提到最前，**同一脚本**读 `delta=48.89` PASS。
+  **根因**：`gamemode creative` 之后服务端按 `mayfly` 复位 `flying`；驱动 `move` 步**没有**飞行状态复位检测（只有 `goto` 步有）⇒ 静默按步行走。
+  **处方**：飞行类剧本一律写成 `cmd gamemode creative` → `fly on=1` → …；别把 `delta=0.00` 直接读成「按键 API 不生效」。
+  **证据等级**：真机（1.21.5 R8/R9 逐条同脚本对照）。
+
+- **161 · `land` 只保证 `isOnGround`，**不保证前方无墙** ⇒ 移动断言必须选开阔方向**
+  **真机**：neoforge 1.21.5 同一落点（`land y=119.00`）四向实测：yaw=0 → `delta=1.20`、yaw=180 → `2.20`、yaw=90 → `0.20`、yaw=270（唯一开阔方向）→ `5.20` PASS；截图显示该点是**四面墙围起的暗处空间**。
+  **处方**：移动断言前先 `scan` / `shot` **看清落点四周**，选开阔方向再 `look` + `move`；别拿「某一次 delta 小」给原语定性。
+  **证据等级**：真机（同档四向读数 + 截图）。
+
+- **162 · 判「移动原语可用不可用」不能只看单方向单次读数 —— 要多方向 + 对照档差分**
+  **真机**：本轮正是靠「1.21.5 四向 + 1.21.3 同机对照」才把 T4b 的 `delta=1.20` 拆成「落点遮挡」而不是「原语缺陷」。
+  **处方**：定性流程 = ① 同档多方向（≥3 个 yaw）；② 换到开阔落点复测；③ **同机同脚本跑一个对照档**；④ 比对驱动生成物 diff 与 vanilla 采样路径，把「驱动层」与「环境层」分开。
+  **证据等级**：真机（本轮方法论）。
+
+- **163 · 同一 MC 大版本的构件可能只在**某一个 Gradle 根**下 ⇒ 用错根会去 maven 拉（直连超时 / 代理握手挂死）**
+  **真机**：neoforge 1.21.5 / 1.21.3 钉的 `neoforge-21.5.98` / `21.3.97` userdev jar **只在 `F:\MOD_TEST_T1CA`**；用 `F:\MOD_TEST` 会去 `maven.neoforged.net` 拉 —— 直连 21 s 超时、带代理则握手挂死。
+  **处方**：起旧档前先**实查构件落在哪个 Gradle 根**（`caches\modules-2\files-2.1\net.neoforged\neoforge\`），用 `GRADLE_USER_HOME` 指对 + `--offline` 编译。
+  **证据等级**：真机。
+
+- **164 · 1.21.x 的 dev run **不落 `run\mods`**（走 `build/classes` + `build/moddev/artifacts`）⇒ 撤除重点是删驱动源 + 还原挂载行**
+  **真机**：neoforge 1.21.x / 1.21.5 两档的 `run\mods` 计数恒为 0（与 fabric 档不同）—— mod 以工程类路径加载，不注入 jar。
+  **处方**：撤除复核清单按平台分：1.21.x 重点查**驱动源文件 + 挂载行 + `build/classes` 里的残留 class**；别只查 `run\mods` 就以为干净。
+  **证据等级**：真机。
 
 > **本组（143–164）的来源与边界**：来自 2026-12-14 21:19–22:02 与 2026-12-15 的本机真机实测（143–154 = 真机实测；155 = 真 javac 真编译 4/4 + 反向投毒的门脚本定位修复）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；本组绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。
