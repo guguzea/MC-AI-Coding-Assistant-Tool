@@ -4,6 +4,8 @@ MC AI Coding Assistant 的 **DSH 原生插件**。装上以后，DSH 会按你**
 
 只读知识库仓库，不写盘、不跑 Gradle、不拷 jar。
 
+**兼容性**：`engines.dsh` 声明为 `^0.2.0 || ^0.3.0-0`，覆盖 DSH 0.2.x 与 0.3.x 全系列（含 0.3 的 alpha / beta / rc 预发布；不含 0.4）。已按 DSH `0.3.0-rc.2` 的 `skills` provider 异步契约与 `Agent.inject` 的 `UserMessage` 结构适配。
+
 ## 它解决什么
 
 MC_skill 仓库里有 57 个平台档、每档约 35 个技能，同名技能（`mc-block` / `mc-registry` …）在各档都有一份。把这些平铺给 AI，会同时踩两个坑：同名撞车，以及要把上千份镜像拷进你的工程。
@@ -25,6 +27,8 @@ MC_skill 仓库里有 57 个平台档、每档约 35 个技能，同名技能（
 ## 安装
 
 **前提**：知识库仓库已编译 —— `cd <仓库根>/mcp-server && npm ci && npm run build`（插件复用的是 `dist/platform-pack/*`）。
+
+> DSH 0.3.x 也可以在 **Plugins → Add plugin** 里选择本目录（插件管理器会把本地目录装进 profile）；装完同样要按第 3 步改 `repoRoot`。
 
 1. 把本目录拷进你的 profile 的 `node_modules`：
 
@@ -77,14 +81,16 @@ MC_skill 仓库里有 57 个平台档、每档约 35 个技能，同名技能（
 |---|---|
 | `lib/index.js` | 插件入口：`name` / `inject` / `apply`，注册 provider、规则段落、命令、工具 |
 | `lib/pack.js` | 桥接层：预加载 `mcp-server/dist/platform-pack/*`，定档与取数（全同步） |
-| `lib/provider.js` | skill provider：按 cwd 定档，把档内技能映射成 DSH 候选 |
+| `lib/provider.js` | skill provider：按 cwd 定档，把档内技能映射成 DSH 候选（`list` / `get` 按 0.3.x 契约返回 Promise） |
 | `lib/rules.js` | 规则段落：底座 `00/01/09` + 会话话题，按档重算 |
 | `lib/docs.js` | 文档检索桥：进程内复用 `mcp-server/dist/docs-platform`，给 `/mc-skill doc` 用 |
 
-## 两条硬约束（改代码前先读）
+## 四条硬约束（改代码前先读）
 
 1. **`systemPrompt.section` 的 `text` 必须同步返回字符串。** DSH 的组装是 `section.text(context)` 直接取值，返回 Promise 会被静默丢弃（不报错、规则永远不出现）。所以 `pack.js` 的取数接口全是同步的，异步只在 `apply()` 里做一次预加载。
-2. **tool 的 `output.schema` 里 `required` 是对象级数组**，不能写成属性上的 `required: true`（那是 `defineTool` 的 author 方言）。写成属性级会被 `assertSupportedJsonSchema` 拒绝，整个插件不激活。
+2. **skill provider 的 `list` / `get` 必须返回 Promise。** DSH 0.3.x 在传入 `signal` 时会直接对返回值调用 `.then`（`dsh-skill` 的 `waitWithAbort`）；同步返回值会让整个 provider 被跳过（日志里只留一行 `skill provider "mc-skill" skipped`）。
+3. **tool 的 `output.schema` 里 `required` 是对象级数组**，不能写成属性上的 `required: true`（那是 `defineTool` 的 author 方言）。写成属性级会被 `assertSupportedJsonSchema` 拒绝，整个插件不激活。
+4. **`agent.inject` 必须传完整 `UserMessage`。** 除 `content` / `source` 外还要有字符串 `id` 与 `role: "user"`；DSH 0.3.x 的 inbox 投影按 `id` 校验消息。
 
 ## 明确不做
 
