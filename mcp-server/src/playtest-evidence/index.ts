@@ -45,6 +45,26 @@ function classifyCmdReceiptLine(line: string): CmdReceiptKind {
   return "failed";
 }
 
+/**
+ * 末轮的一条**意图级失败**（rounds.jsonl 末行 intentLog[] 里 ok=false 的条目）。
+ *
+ * 为什么必须单独建模：邮箱形态（intent.json 驱动）下**后置条件失败不改会话状态**——
+ * 驱动把它记进 intentLog 并继续守候下一条意图（见 playtest-driver 的 failIntent / completeIntent）。
+ * 于是「顶层 ok=true」只表示**收尾意图 stop 成功**，不代表中途失败的动作被翻案：
+ * 实测 fabric-26.1.1 一次 walk_to 超时（goto_timeout）+ stop ⇒ 顶层 ok=true、exit-code=0、
+ * qa.log 只有 [QA] DONE 无 [QA] ERROR ⇒ 只看顶层 ok 的判读器会**判绿**（假绿通道）。
+ * 顶层 ok 与 intent 级 ok 是两套信号，判读器必须都看。
+ */
+export interface IntentFailure {
+  /** 意图名（如 walk_to / observe） */
+  intent: string;
+  /** 失败种类：primitive 失败记在 failure，后置条件失败记在 postcondition */
+  kind: string;
+  detail: string;
+  /** 是否被**同名**意图的后续成功恢复（邮箱形态的「选错→换意图→成功」链） */
+  recovered: boolean;
+}
+
 interface RoundsSummary {
   artifact: Record<string, unknown>;
   state: EvidenceState;
@@ -54,6 +74,43 @@ interface RoundsSummary {
   lastDone: number | null;
   failedRounds: number;
   count: number;
+  /** 末轮 intentLog 里 ok=false 的条目（意图级失败） */
+  intentFailures?: IntentFailure[];
+  /** 其中未被同名后续成功恢复的条数（= 真·未达成） */
+  unrecoveredIntentFailures?: number;
+}
+
+/**
+ * 从末轮对象里解析 intentLog 的意图级失败。
+ * 恢复判定：**同名**意图在失败之后又出现 ok=true 的条目 ⇒ 该失败已被后续动作翻案（记 recovered）。
+ */
+function readIntentFailures(lastObj: Record<string, unknown>): IntentFailure[] {
+  const raw = lastObj.intentLog;
+  if (!Array.isArray(raw)) return [];
+  const entries = raw.filter((e) => e && typeof e === "object") as Record<string, unknown>[];
+  const fails: IntentFailure[] = [];
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (e.ok !== false) continue;
+    const name = typeof e.intent === "string" ? e.intent : "?";
+    const kind =
+      typeof e.failure === "string" && e.failure
+        ? e.failure
+        : typeof e.postcondition === "string" && e.postcondition
+          ? e.postcondition
+          : "";
+    const detail = typeof e.detail === "string" ? e.detail : "";
+    let recovered = false;
+    for (let j = i + 1; j < entries.length; j++) {
+      const later = entries[j];
+      if (later.ok === true && typeof later.intent === "string" && later.intent === name) {
+        recovered = true;
+        break;
+      }
+    }
+    fails.push({ intent: name, kind, detail, recovered });
+  }
+  return fails;
 }
 
 function readRoundsSummary(roundsPath: string): RoundsSummary {
@@ -142,6 +199,8 @@ function readRoundsSummary(roundsPath: string): RoundsSummary {
   const lastSteps = typeof lastObj.steps === "number" ? lastObj.steps : null;
   const lastDone = typeof lastObj.done === "number" ? lastObj.done : null;
   const lastDetail = typeof lastObj.detail === "string" ? lastObj.detail : null;
+  const intentFailures = readIntentFailures(lastObj);
+  const unrecoveredIntentFailures = intentFailures.filter((f) => !f.recovered).length;
 
   return {
     artifact: {
@@ -154,6 +213,8 @@ function readRoundsSummary(roundsPath: string): RoundsSummary {
       ...(lastSteps !== null ? { lastSteps } : {}),
       ...(lastDone !== null ? { lastDone } : {}),
       ...(lastDetail !== null ? { lastDetail } : {}),
+      ...(intentFailures.length > 0 ? { intentFailures } : {}),
+      unrecoveredIntentFailures,
     },
     state: "present",
     lastRound,
@@ -162,6 +223,8 @@ function readRoundsSummary(roundsPath: string): RoundsSummary {
     lastDone,
     failedRounds,
     count: lines.length,
+    intentFailures,
+    unrecoveredIntentFailures,
   };
 }
 
@@ -330,6 +393,28 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
   let hasVerifyAction = false;
   try {
     const logs = readdirSync(dir).filter((n) => /\.log$/i.test(n));
+    // [QA] 段读**哪一份**：优先 canonical `qa.log`（driver 契约：qa.log 只含本轮、轮首截断）；
+    // 缺 qa.log 才退回「目录内 mtime 最新的一份 .log」。
+    // **只读这一份** —— 旧实现把目录内最多 5 份 .log 聚合统计 ⇒ 归档的历史轮次日志
+    // （例：`qa-round3-moved-FAIL.log`）会把当前已绿轮次判成 fail（假红）。
+    // 归档原文仍在目录里；历史失败轮仍由 rounds.jsonl 的 failedRounds 进 warnings ⇒ 不丢信息。
+    let qaFile: string | null = logs.find((n) => n.toLowerCase() === "qa.log") ?? null;
+    if (!qaFile && logs.length > 0) {
+      let best = logs[0];
+      let bestMtime = -1;
+      for (const n of logs) {
+        try {
+          const m = statSync(join(dir, n)).mtimeMs;
+          if (m > bestMtime) {
+            bestMtime = m;
+            best = n;
+          }
+        } catch {
+          /* 读不到 mtime ⇒ 保留当前最优 */
+        }
+      }
+      qaFile = best;
+    }
     let done = 0;
     let error = 0;
     const hits: string[] = [];
@@ -342,7 +427,7 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
     let readableLogs = 0;
     const unreadableLogs: string[] = [];
     let firstUnreadableReason: string | undefined;
-    for (const n of logs.slice(0, 5)) {
+    for (const n of qaFile ? [qaFile] : []) {
       const r = readTextSafe(join(dir, n));
       if (r.state !== "present") {
         if (r.state === "unreadable") {
@@ -400,7 +485,7 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
       qa.reason = firstUnreadableReason ?? `日志文件不可读：${unreadableLogs.join(", ")}`;
     } else {
       qa.state = "present";
-      Object.assign(qa, { logs: logs.slice(0, 5), done, error, errorLines: hits });
+      Object.assign(qa, { file: qaFile, logs: logs.slice(0, 5), done, error, errorLines: hits });
       if (cmdReceipts > 0) {
         Object.assign(qa, {
           cmdReceipts,
@@ -503,6 +588,21 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
   }
   if (roundsSummary.state === "present" && roundsSummary.lastOk === false) {
     failReasons.push(`rounds.jsonl 末轮 ok=false（round ${roundsSummary.lastRound ?? "?"}）`);
+  }
+  // 意图级失败：邮箱形态下后置条件失败只记 intentLog、顶层 ok 仍可为 true ⇒ 顶层 ok 不覆盖意图级失败。
+  // 口径（对齐台账坑位 146 / 153）：**该轮只要有 intent 失败，该轮就不可判绿** —— 已被同名后续
+  // 意图「翻案」的失败也照样判红（只能重开一轮全绿）；区别只在于失败清单里标出来，便于定位重跑面。
+  const intentFails = roundsSummary.intentFailures ?? [];
+  const unrecoveredFails = intentFails.filter((f) => !f.recovered);
+  if (intentFails.length > 0) {
+    failReasons.push(
+      `rounds.jsonl 末轮 intentLog 有 ${intentFails.length} 条意图失败（` +
+        `其中 ${unrecoveredFails.length} 条未被同名后续成功恢复` +
+        (intentFails.length > unrecoveredFails.length ? "，其余已被翻案但本轮仍不可判绿" : "") +
+        "）：" +
+        intentFails.map((f) => `${f.intent}:${f.kind || "?"}${f.recovered ? "(已翻案)" : ""}`).join("、") +
+        "——顶层 ok=true 只表示收尾意图通过，不覆盖意图级失败",
+    );
   }
   if (calls.state === "present" && typeof calls.timeouts === "number" && calls.timeouts > 0) {
     failReasons.push(`calls.jsonl 含 ${calls.timeouts} 次超时（PLAYTEST_TIMEOUT）`);

@@ -132,16 +132,46 @@ function pickStateAt(text: string | undefined): string | null {
   return m ? m[1] : null;
 }
 
-/** 读 rounds.jsonl 最后一行，取轮号与 ok。 */
-function lastRound(p: string): { round: number | null; ok: boolean | null } {
+/**
+ * 读 rounds.jsonl 最后一行，取轮号、顶层 ok 与**意图级失败**。
+ *
+ * 顶层 ok 只表示收尾意图 stop 成功，不覆盖 intentLog 里的 ok=false
+ * （邮箱形态：后置条件失败只记 intentLog 并继续守候下一条意图 ⇒ 只看顶层 ok 会假绿）。
+ * 恢复判定：同名意图在失败之后又出现 ok=true ⇒ 已被翻案（不计未恢复）。
+ */
+function lastRound(p: string): {
+  round: number | null;
+  ok: boolean | null;
+  intentFailures: number;
+  intentFailureNames: string[];
+} {
+  const empty = { round: null, ok: null, intentFailures: 0, intentFailureNames: [] as string[] };
   const r = readTextSafe(p);
-  if (r.state !== "present" || !r.text) return { round: null, ok: null };
+  if (r.state !== "present" || !r.text) return empty;
   const lines = r.text.split(/\r?\n/).filter((l) => l.trim());
   const last = lines[lines.length - 1];
-  if (!last) return { round: null, ok: null };
+  if (!last) return empty;
   const rn = last.match(/"round"\s*:\s*(\d+)/);
   const ok = last.match(/"ok"\s*:\s*(true|false)/);
-  return { round: rn ? Number(rn[1]) : null, ok: ok ? ok[1] === "true" : null };
+  let failures = 0;
+  const names: string[] = [];
+  try {
+    const o = JSON.parse(last) as Record<string, unknown>;
+    const log = Array.isArray(o.intentLog) ? (o.intentLog as Record<string, unknown>[]) : [];
+    for (const e of log) {
+      if (!e || e.ok !== false) continue;
+      failures++;
+      names.push(typeof e.intent === "string" ? e.intent : "?");
+    }
+  } catch {
+    /* 末行不可解析 ⇒ 上层按锚点缺失处理 */
+  }
+  return {
+    round: rn ? Number(rn[1]) : null,
+    ok: ok ? ok[1] === "true" : null,
+    intentFailures: failures,
+    intentFailureNames: names,
+  };
 }
 
 function inspectClient(c: PlaytestMultiClient): PlaytestMultiClientVerdict {
@@ -184,6 +214,13 @@ function inspectClient(c: PlaytestMultiClient): PlaytestMultiClientVerdict {
   const lr = lastRound(join(dir, "rounds.jsonl"));
   if (lr.ok === false) reasons.push(`rounds.jsonl 末轮 ok=false（round ${lr.round ?? "?"}）`);
   if (lr.round === null) reasons.push("rounds.jsonl 末轮读不到轮号（锚点缺失）");
+  if (lr.intentFailures > 0) {
+    reasons.push(
+      `rounds.jsonl 末轮 intentLog 有 ${lr.intentFailures} 条意图失败（` +
+        lr.intentFailureNames.join("、") +
+        "）——顶层 ok=true 不覆盖意图级失败（该轮只要有 intent 失败就不可判绿）",
+    );
+  }
 
   const planPath = join(dir, "plan.txt");
   let planMtimeMs: number | null = null;

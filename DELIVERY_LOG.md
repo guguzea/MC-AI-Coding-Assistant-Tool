@@ -6,6 +6,62 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-12-15 · T4e：判读器假绿 / 假红两处口径缺陷修复 + neoforge 26.1.1 注释回填（维护档）
+
+**第 0 块 · 结论**：查「有没有新问题」查出**两处判读器（工具层）口径缺陷**，都被本轮真机证据实证并**已修**：
+① **假绿通道** —— 判读器只读 `rounds.jsonl` 末行的**顶层** `ok`，**不读 `intentLog` 的 intent 级 `ok`**
+⇒ 邮箱形态下「意图失败 → 换意图 → stop」的一轮会被判成 `verdict=pass`（顶层 `ok=true` 的真实语义只是
+**收尾意图 stop 通过**）；② **假红通道** —— 判读器把证据目录里**所有** `.log` 聚合统计
+⇒ 归档的**历史轮次**失败日志把**当前已绿**轮次判成 `fail`。修复**只收紧不放宽**（与台账坑位 146 / 153 对齐）。
+修后全盘复算：**此前判绿的 4 个目录读 fail**（末轮有 intent 失败）⇒ **绿标注须更正或重跑一轮全绿**（本轮**未**擅自改绿标注，
+已在下面列为待拍板项）。本轮另把 **neoforge 26.1.1 的 mappings 注释回填为 beta 构件实证**（原写「未取证同 26.1」）。
+
+1. **改了哪些文件**
+   - `mcp-server/src/playtest-evidence/index.ts`：**判读器两处口径修复** —— ① `readRoundsSummary` 增解析末行
+     `intentLog[]` ⇒ `intentFailures` / `unrecoveredIntentFailures`，**末轮只要有 intent `ok=false` ⇒ fail**
+     （已被同名后续成功「翻案」的失败照样判红，清单里标 `(已翻案)` 便于定位重跑面）；② `[QA]` 段**优先读 canonical
+     `qa.log`**（缺则退回 mtime 最新的一份 `.log`），**不再聚合目录内全部 `.log`**。
+   - `mcp-server/src/playtest-multi/index.ts`：`lastRound()` 增解析末行 `intentLog[]` ⇒ 未恢复的意图失败进 `reasons`。
+   - `mcp-server/src/generators/playtest-driver.ts`：**只改 neoforge 26.1.1 那条 mappings 注释** —— 「未取证同 26.1」
+     ⇒ 「**已取证（2026-12-15）**：26.1.1 上游只有 beta 件 `neoforge-26.1.1.15-beta`（pom 依赖 `neoform:26.1.1-1`），
+     用该件新建工程真机跑通（运行期日志 `NeoForge mod loading, version 26.1.1.15-beta, for MC 26.1.1`）+
+     「上游对 MC 26.1 / 26.1.1 / 26.3 只有 beta 构件」警示。**档数口径与 `asOf` 一字未动**。
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4e」小节；新增**坑位 165–168**；
+     坑位组由 143–164 扩为 **143–168**。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_VERIFIED_TIER`（11 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）·
+     `mcp-server/playtest-mod/**`（Java 载荷）· `data/**` · 门脚本 · 意图菜单与预算（**未**动 `wait` 的 60 tick 预算 —— 坑位 128「设计如此」）。
+   - **未 push**（远端仍 `435ee0882`）；`dsh-plugin/*` 与 `doc/dsh-plugin-design.md` 属**别会话**改动，本轮未碰、未提交。
+
+3. **验证台账**（as-of 2026-12-15）
+   - **全盘扫描（真机证据）**：`F:\mc-skill-playtest` + `F:\mc-skill-temp\modform-openworld` 下 **289 份 `rounds.jsonl`**；
+     末行不可解析 **0**；末行顶层 `ok=true` **140**；**末轮含 intent 失败（ok=false）的 5 份**。
+   - **假绿实证**：`T4b-20261214\fabric-26.1.1\old\prev-20261214-2157` 第 2 轮 = `walk_to:goto_timeout`（ok=false）+ `stop`（ok=true）
+     ⇒ 顶层 `ok=true` / exit-code=0 / qa.log 有 DONE 无 ERROR ⇒ **修前读 verdict=pass**。
+   - **假红实证**：`T4b-20261214\neoforge-1.21.5\` 下 `qa-round3-moved-FAIL.log`（ERROR=1，历史归档）与 `qa.log`（ERROR=0 / DONE=1）并存
+   - **假红影响面（全盘扫描）**：证据目录里**有 1 份以上 `.log`** 的目录共 **13 个**，其中 **8 个目录的非 `qa.log` 带 `[QA] ERROR`**；修后 **3 个 `qa.log` 自身干净的目录**（`T1a forge-1.12.2`=12 条 / `T1c village-1.21.3`=3 条 / `T4b neoforge-1.21.5`=1 条）改按当前轮读，**另 5 个 `qa.log` 自身有 ERROR ⇒ 仍 fail**。
+     ⇒ **修前读 verdict=fail**；修后只读 canonical `qa.log` ⇒ **verdict=pass**。
+   - **修后复算（10 个目录，同一套 CLI 读数）**：修前读 fail 的 5 个（4 个绿目录 + 1 个归档目录）**修后仍 fail，且理由精确到意图名与失败种类**；
+     对照档 fabric-26.1.1 / neoforge-1.21.5 / neoforge-26.1.1 / neoforge-1.21.5-move / neoforge-26.1.2 **修后仍 pass**。
+   - **门链（本轮实跑，全 rc=0）**：`npm run build`（tsc）rc=0；`test-scripts.mjs` rc=0；`test-core.mjs` rc=0；`test-auto-mode.mjs` rc=0（9 cases passed）；`test-wave-bcd.mjs` rc=0；`assert-authoring-lint.mjs` rc=0（目标 16 件 · J1 技能 13 份 · J2 路径指针 30 枚全在盘 · J3 纯负向现数 0（豁免 2））；`assert-community-attribution.mjs` rc=0；`assert-playtest-mod-sync.mjs` rc=0（core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致）；`assert-playtest-intent-gate.mjs` rc=0（菜单 13 意图 / 禁列 kill+tnt+fill / 矩阵 15 例）；`assert-playtest-driver-compiles.mjs` **默认档 4/4 + `--require` 4/4，SKIP=0，两遍 rc=0**。
+   - **修后判读器复算读数（10 个目录，同一套 CLI + 同一授权环境）**：**5 个含失败意图的目录读 `fail`**（理由精确到意图名与失败种类：`wait:budget_exhausted` / `open_gui:budget_exhausted` / `walk_to:goto_timeout` / `observe:observe_need_scan`）；**5 个对照档读 `pass`**（fabric 26.1.1 · neoforge 1.21.5 · neoforge 26.1.1 · neoforge 1.21.5-move · neoforge 26.1.2）。其中 **neoforge 1.21.5 在修前读 fail**（假红通道），修后读 pass。
+
+5. **未做清单**
+   - **4 个此前判绿的目录绿标注未更正**（T2 fabric-1.21.11 / T2 forge-1.20.1、T4b r2-fabric-1.21.1 / r2-quilt-1.21.1）——
+     工具口径下读 fail（根因：坑位 128 的 `wait` 预算用法 + `open_gui` 100 tick 耗尽 + observe 协议违规后重发）。
+     **本轮未擅自改绿标注，也未擅自重跑** ⇒ 待拍板：**重跑一轮全绿**（恢复绿口径）还是**标注为「实质意图全过但含未恢复意图失败」**。
+   - `wait` 意图的单意图预算（60 tick）**未改** —— 坑位 128 明写「设计如此，不是缺陷」；本轮只记录它的**实际后果**
+     （真机脚本里 `wait ticks=200` 必然失败 ⇒ 邮箱形态下「用 wait 做同步」这条路不可用）。
+   - mod 形态的 `exit-code.txt` **关停时无条件写 0**（旧问题，坑位 156 已记）⇒ 该形态下 exit-code 判据近乎失效，**本轮未改**。
+   - `--require` 的**既有语义未改**（只有「0 档真跑」才 exit 2，部分档缺件仍 exit 0）。
+   - 门脚本新增本机路径 `F:/MOD_TEST`（CI 无此根 ⇒ 退回「缺件降级 + 吼未验证」）。
+   - **未 push**（远端仍 `435ee0882`）。
+
+6. **自我更正**
+   - **更正「此前判绿的 4 档满足绿口径」**：那 4 档我此前是**人读**证据目录判的绿（exit-code=0 + `[QA] DONE` + 无 `[QA] ERROR` + 末轮顶层 ok=true），
+     **没有逐条看 intent 级 `ok`** ⇒ 按坑位 146 / 153（该轮只要有 intent 失败就不判绿）它们**不满足绿口径**。
+     本轮把这条口径**做进工具**（判读器）后，全盘复算才把这 4 档暴露出来 —— 这说明「人读绿」本身不可靠（坑位 168）。
+
 ## 2026-12-15 · T4d 收尾：把「明确未做」四项全部做掉（维护档）
 
 **第 0 块 · 结论**：上一节列的「明确未做 / 仍未定性」四项**本轮全部收口**：① **neoforge 1.21.5 的移动原语定性 = 可用**（开阔地面 `delta=12.14`，与同机对照 1.21.3 的 `12.15` 逐位一致；此前两次失败是**落点被墙遮挡** + **`fly on=1` 早于 `gamemode creative`**）；② **mod 适配层 `openWorld` 运行期闭环**（**forge 1.12.2** —— 跑的就是 commit `1b4f42161` 修的 `newWorldSettings`）；③ **`assert-playtest-driver-compiles` 的 4 档假 SKIP 收口为真编译 4/4**（仓库改动仅 1 个门脚本，commit `bf0c5a6f1`）；④ **`mcp-server/test-scripts.mjs` 总门链首次取得读数：rc=0**。本轮**只改了 1 个仓库文件**（门脚本定位器）+ 文档；**档数口径不变**（解释器真源 54 档 / mod 真机表 11 档 / 文本对齐表 53 档）。
