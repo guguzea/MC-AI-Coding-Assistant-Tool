@@ -2,6 +2,8 @@
 
 > 状态：**部分已实施（v0.2）** —— §8.2 的 1、2 两项（`/mc-skill topic`、`/mc-skill rule`）已落并实测，实现记录见 §8.4；§8.2 的 3–8 项仍未动（见 §8.4「未做」）。2026-10-20 由只读调研产出；所有结论带一手证据（DSH 安装体 asar 内包路径 + 行号，或本机实测）。
 > 触发背景：MC_skill 已把 `dsh` 接成第 9 个写盘宿主（`activate_platform_pack --hosts=dsh` → `AGENTS.md` marker + `.agents/skills/` stub），本件回答「再往前一步、做成 DSH 原生插件，要买什么、值不值、最小切片长什么样」。
+>
+> **2026-12-15 兼容性跟进（DSH 0.3.0-rc.2）**：下文关于 `0.2.1-rc.2` 的表述保留作答题时的历史记录。0.3.x 下本插件已实际修复三处：`engines.dsh` 扩大为 `^0.2.0 || ^0.3.0-0`（覆盖 0.2.x 与 0.3.x 全系列预发布）；skill provider 的 `list` / `get` 改为返回 Promise（0.3.x 的 `waitWithAbort` 在传 `signal` 时直接调用返回值的 `.then`，同步返回会让整个 provider 被跳过）；`/mc-skill rule` 传给 `agent.inject` 的改为完整 `UserMessage`（补 `id` 与 `role: "user"`，`form` 用 0.3.x 已知的 `instructions`）。当前实现与安装说明以 `dsh-plugin/README.md` 为准。
 
 ## 0. 四条决定性事实
 
@@ -46,7 +48,7 @@
 |---|---|
 | `dsh-plugin/package.json` | `type:module`；`main:lib/index.js`；`dsh.bundle.patch:"./cordis.patch.yml"`；`engines.dsh:"^0.2.0"`；peer 只写 `@deepseek-ai/cordis`（**别写 `@deepseek-ai/dsh-*`**，否则多一条版本腿） |
 | `dsh-plugin/cordis.patch.yml` | 一行 `- insert: [{id: mc-skill, name: <pkg>, config:{repoRoot}}]` |
-| `dsh-plugin/lib/index.js` | `name` / `inject(["skills","systemPrompt","commands","workingDirectory","fs"])` + `apply`：注册 provider、一条 `/mc-skill` 命令、（可选）`mc_skill_detect_project` 工具 |
+| `dsh-plugin/lib/index.js` | `name` / `inject(["skills","systemPrompt","commands","workingDirectory","tools"])` + `apply`：注册 provider、一条 `/mc-skill` 命令、（可选）`mc_skill_detect_project` 工具 |
 | `dsh-plugin/lib/pack.js` | 懒 `import(pathToFileURL(<repo>/mcp-server/dist/platform-pack/{detect,catalog}.js))`；导出 `resolveTier(cwd)` 与 `baseRules(packDir, ids)` |
 | `dsh-plugin/lib/provider.js` | `list(options)` → `resolveTier(options.cwd)` → 映射为候选（`rank:700`、`source:"mc-skill:<platform>/<ver>"`）；`get(candidate)` → `wrapSkillBody(...)` + `resourceBase` |
 | `dsh-plugin/lib/rules.js` | `ctx.systemPrompt.section({name:"mc-skill:rules", order:9000, interpolate:false, text:(context)=>…})`，只拼 `00/01/09` |
