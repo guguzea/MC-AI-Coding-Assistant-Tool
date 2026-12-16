@@ -2076,6 +2076,15 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 
 4. **门链（主控实跑，as-of 2026-12-16）**
    - `npm run build` rc=0 · `assert-playtest-mod-sync` rc=0（core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致）· `assert-playtest-driver-compiles` **4 档真 javac 通过 / SKIP=0** · `assert-playtest-intent-gate` rc=0 · `test-core.mjs` rc=0 · `assert-scripts-parse` rc=0（261 脚本）· `assert-test-chain-coverage` rc=0（盘上 10 / 链上 11 / 差集 0）· `assert-script-write-guard` rc=0 · 两个新脚本 `--selftest` 12/12、18/18 · `assert-playtest-mod-sync --selftest` 10/10 · **JDK8 编译 core 21 类 rc=0（49 class）**。
-   - **诚实边界**：两条修复的逻辑生效证据来自**仓库外 JVM 探针 + 双向投毒**（A 报告 §4），**不是**真机客户端跑绿；本机当前存档 `playtest_demo` 正是「玩家已死 + 曾被锁」的坏现场（体检脚本 rc=1 为证），真机绿轮需先清死局 + 解锁。
-   - 未跑：完整 `npm test` 在本机过慢（`test-scripts.mjs` 单条长跑 CPU 数百秒、整链 15 分钟未收尾），本轮以「定向门 + 链门 + 两个 selftest」收口；链内其余条目本轮未改动。**push 未做**（待用户拍板）。
+   - **诚实边界**：**真机绿轮见 §5**（fabric-1.21.11 · driver 形态，判读器 `verdict=pass`）；坑位 182/191 的逻辑生效证据另有**仓库外 JVM 探针 + 双向投毒**（A 报告 §4）。本机 `neoforge-1.21.5` 的 `playtest_demo` 仍是「玩家已死 + 曾被锁」的坏现场（体检脚本 rc=1 为证），那份存档上的绿轮需先清死局 + 解锁。
+   - 未跑：完整 `npm test` 在本机过慢（`test-scripts.mjs` 单条长跑 CPU 数百秒、整链 15 分钟未收尾），本轮以「定向门 + 链门 + 两个 selftest」收口；链内其余条目本轮未改动。**push 按用户「绿后推送」的指示，在真机绿轮之后执行**。
    - **仓外报告**：`F:\mc-skill-temp\t4h\{A-exitcode-and-envdiag.md, B-preflight-and-buildenv.md}`（A 报告落盘后代理即因 Token Plan 用量上限被掐断；改动与报告均已产出并经主控复核）。
+
+5. **真机绿轮（fabric 1.21.11 · driver 形态 `in_jvm_player_agent` · 2026-12-16 20:22 CST）**
+   - 前置体检：`check-playtest-preflight.mjs F:\MOD_TEST\dev\fabric-1.21.11` rc=0（4 项检查全 0 命中）；跑后撤除完再体检 rc=0。
+   - 驱动 / 剧本：`generate_playtest_driver --platform=fabric --version=1.21.11 --driverMode=in_jvm_player_agent`（新 dist，生成物 132025 B，含 `clearStaleExitCode` / `ENV_PLAYER_DEAD` / `ENV_WORLD_NOT_LOADED` / `ENV_WORLD_WAIT_TICKS` / `player.getHealth` 共 15 处命中）；挂载 `BaseModClient.onInitializeClient()`（进场 sha256 `62e8a3df…`）；bootstrap 轮 1 + 热载 round 2；意图链 screenshot / observe（`entities=basemod:example_entity`，实测 nearby d=2）/ wait(40) / walk_to（西向，x=51 z=739）/ inventory（slot 0）/ stop。
+   - **坑位 182 真机命中**：客户端启动日志 `[20:22:19] … [QA] 会话开始：已清掉上一会话遗留的 exit-code.txt…`（客户端日志里中文被 console 编码显示成 `?`，但该行紧邻 `driver registered` 且点名 `exit-code.txt`）；清点前该文件是 T4g 留下的 `30 0D 0A`，清点后 `exit-code.txt` 的 mtime = 20:22:42（轮末照常重写为 `30 0D 0A`）⇒「会话开始删旧件、轮末写新值」在真机成立。
+   - **末轮（round 2）读数**：6/6 intent 全 `ok=true`（walk_to `dist=2.39 tol=3.00 traveled=5.71 min=5.10`）；`rounds.jsonl` 末行 `round=2 ok=true steps=7 done=6 intents=6`；`exit-code.txt` = `30 0D 0A`；`qa.log` 1 条 `[QA] DONE :: [round 2]` + 0 条 `[QA] ERROR`；截图 187391 B（`t4h-fabric-1.21.11_2026-12-16_20.22.31.png`）；判读器 `verdict=pass`，verdictReasons = `exit-code=0` / `state.json=present` / `qa.log 含 1 条 [QA] DONE（无 [QA] ERROR）` / `rounds.jsonl 末轮 ok=true（round 2）`。
+   - **如实保留的红轮**：第 1 次真机（20:19，walkDx=+8 东向）`walk_to -> ok=false failure=goto_timeout`（还差 6.30 格）—— 与坑位 187 同因（东向被墙挡在 x≈60.70），其余 5 条 intent `ok=true`；改西向 x−8 重跑转绿；`rounds.jsonl` 保留该轮，判绿只看末行。
+   - **撤除复核（主控回盘）**：挂载文件逐字节还原（sha256 = `62e8a3df…`，`match=true`）；`src` 内 `PlaytestQaDriver` 命中 0；`run\mods` = 0；`session.lock` = 0；本档客户端 java 进程 0；撤除后 `compileJava` **BUILD SUCCESSFUL**；原 T2 证据目录**未动**（rounds.jsonl 仍 6 行、exit-code `30 0D 0A`），全部证据在副本 `F:\mc-skill-playtest\T4h-20261216\fabric-1.21.11`（rounds 10 行、末行绿）。
+   - **仓外脚本 / 日志**：`F:\mc-skill-temp\t4h\run-t4h\`（`run-dir.mjs` / `launcher.mjs` / `logs\{prep,run,collect,teardown}.log` / `work\logs\t4h-fabric-1.21.11-client.log`）。
