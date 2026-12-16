@@ -9,6 +9,7 @@ import { detectLoader } from "../diagnostics/index.js";
 import { isKnowledgeRepo } from "../platform-pack/write.js";
 import { walkDirBounded, javaSourceRoots } from "../utils/project-files.js";
 import { analyzePortingPathSchema, portProjectSchema } from "./types.js";
+import { inspectApiMigration } from "./api-callsite-migration.js";
 import { parseMinecraftVersion } from "../decompile/version-manager.js";
 import { classifyMinecraftVersion, isExactMcVersionToken, isMcVersionFamily } from "../utils/minecraft-version.js";
 import { versionRequiredAction } from "../utils/actionable.js";
@@ -861,7 +862,9 @@ export async function analyzePortingPath(args: unknown) {
       currentPlatform,
       targetPlatform,
     );
-    return JSON.stringify(e, null, 2);
+    return JSON.stringify(parsed.data.includeApiMigration
+      ? { ...e, apiMigration: { status: "unsupported", reason: "JAVA_LOADER_REQUIRED", callSites: [] } }
+      : e, null, 2);
   }
   const needCrossPlatform =
     currentPlatform !== targetPlatform &&
@@ -986,6 +989,23 @@ export async function analyzePortingPath(args: unknown) {
     },
   };
 
+  if (parsed.data.includeApiMigration) {
+    const apiMigration = !mcVersion || !userTargetVersion
+      ? { status: "invalid", reason: "EXACT_SOURCE_AND_EXPLICIT_TARGET_VERSION_REQUIRED", callSites: [] }
+      : {
+          ...await inspectApiMigration({
+            projectPath: root,
+            sourcePlatform: currentPlatform,
+            sourceVersion: mcVersion,
+            targetPlatform,
+            targetVersion: userTargetVersion,
+            sourceMapping: parsed.data.sourceMapping,
+            targetMapping: parsed.data.targetMapping,
+            maxApiCallSites: parsed.data.maxApiCallSites,
+          }),
+        };
+    return JSON.stringify({ ...output, apiMigration }, null, 2);
+  }
   return JSON.stringify(output, null, 2);
 }
 

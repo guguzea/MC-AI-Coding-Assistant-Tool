@@ -759,6 +759,98 @@ Cursor 主路径是 **tools**；协议层仍注册 Prompt/Resource，工具兜�
 - 完整数据包可通过 GitHub Release 的 `mc-skill-data-full-*.zip` + `SHA256SUMS-*.txt` + `data-manifest.json` 分发。
 - 本地原始包丢失时应重新 fetch，不要跨版本复制改名。
 
+## 给模组作者：工程验收、API 调用点与数据清单
+
+这三项是既有工具的可选模式。对你的模组子工程（不是 MC Skill 知识库或脚手架根目录）运行：
+
+```text
+node mcp-server/dist/cli.js validate_project --workflow=build --projectPath="F:/mods/MyForgeMod" --version=1.20.1
+node mcp-server/dist/cli.js analyze_porting_path --projectPath="F:/mods/MyForgeMod" --targetPlatform=forge --targetVersion=1.20.4 --includeApiMigration
+node mcp-server/dist/cli.js diagnose_data_paths --downloadPlan --projectPath="F:/mods/MyForgeMod" --intent=develop
+node mcp-server/dist/cli.js diagnose_data_paths --downloadPlan --platform=bedrock --version=stable --intent=api
+```
+
+- **工程验收**：`validate_project workflow=build|port|playtest` 复用工程、依赖、配方及适用证据检查。结果的 `checks[].status` 区分 `missing_prerequisite`、`failed`、`unverified`、`passed`、`not_applicable`。CLI 只有总体通过才退出 0。它不安装依赖、不执行构建、不启动游戏。Bedrock 的静态包校验不会冒充实际引擎运行，Java 检查也不用到 Bedrock Script API 上。
+- **已跑过，怎么验收**：先取得结果中的 `project.inputSha256`，在自己的 CI 或终端执行构建或 Playtest。把可信回执和日志放在选定工程内，如 `.mc-skill/verify/`。构建用 `--buildLogPath=.mc-skill/verify/build.log --receiptPath=.mc-skill/verify/build.json`；Playtest 用 `--workflow=playtest --evidenceDir=<已授权证据目录> --receiptPath=.mc-skill/verify/playtest.json`。回执对象共有 `schema:"mc-skill/project-proof@1"`、`workflow`、`platform`、`version`、`projectInputSha256`；构建加实际 `exitCode` 和原始日志的 `logSha256`（小写 SHA-256），Playtest 加已完成证据的 `roundId`。这绑定所提供的证据与当前有界工程输入，不是签名或独立运行记录；没有运行回执不会判绿。
+- **API 调用点**：`includeApiMigration=true` 在迁移路径之外另列文件、行号、参数类型、源/目标签名与证据版本，状态为 `retained`、`changed`、`unknown`。当前只对精确命中的 Java 静态调用下结论；同名重载按字面参数类型分开。实例动态分派、Kotlin、跨映射翻译、缺摘要不会猜，也不会编辑源码。可用 `sourceMapping` / `targetMapping` 指定摘要的字面映射名。调用点静态核验不替代目标工程构建。
+- **按需清单**：`downloadPlan=true` 仅规划，`intent` 可选 `docs`、`api`、`mappings`、`develop`、`playtest`。报告明确标出本地已有文件、缺失、不适用及未核实；本机字节数与 SHA-256 只证明本机文件，远端逐文件下载可用性、校验值和体积未验证。缺必要数据不判绿，不自动联网、不拉全量 ZIP、不安装。Bedrock 的 `stable` 是语料渠道，不是目标引擎版本。
+
+### Windows CI：把真实构建和 Playtest 记录绑定到工程
+
+以下是在 PowerShell 7 **由模组作者或 CI 显式执行**的示例。替换两个目录，使用你信任的工程和已配置的 Gradle；如果构建已有专门的 CI 步骤，就复用那一步刚写出的日志及真实退出码，别拿旧成功日志再生成回执。只有日志时，验收会返回 `unverified`。`validate_project` 自身不会运行 Gradle。
+
+```powershell
+$repo = 'F:\MC-AI-Coding-Assistant-Tool'
+$project = 'F:\mods\MyForgeMod'
+$cli = Join-Path $repo 'mcp-server\dist\cli.js'
+$out = Join-Path $project '.mc-skill\verify'
+New-Item -ItemType Directory -Path $out -Force | Out-Null
+$log = Join-Path $out 'build.log'
+$receipt = Join-Path $out 'build.json'
+
+# 初次只读取输入摘要；没有运行回执，CLI 退出 1 属预期。
+$PSNativeCommandUseErrorActionPreference = $false
+$raw = & node $cli validate_project '--workflow=build' "--projectPath=$project"
+$inputProof = (($raw -join "`n") | ConvertFrom-Json).result.project
+if (-not $inputProof.inputSha256 -or -not $inputProof.platform -or -not $inputProof.version) {
+    throw '无法确定工程输入摘要、平台或版本；先处理验收报告中的前置问题。'
+}
+
+Push-Location -LiteralPath $project
+try {
+    $lines = & .\gradlew.bat --console=plain build 2>&1
+    $buildExit = $LASTEXITCODE
+} finally {
+    Pop-Location
+}
+$lines | ForEach-Object { $_.ToString() } | Set-Content -LiteralPath $log -Encoding utf8NoBOM
+@{
+    schema = 'mc-skill/project-proof@1'
+    workflow = 'build'
+    platform = $inputProof.platform
+    version = $inputProof.version
+    projectInputSha256 = $inputProof.inputSha256
+    logSha256 = (Get-FileHash -LiteralPath $log -Algorithm SHA256).Hash.ToLowerInvariant()
+    exitCode = $buildExit
+} | ConvertTo-Json | Set-Content -LiteralPath $receipt -Encoding utf8NoBOM
+
+& node $cli validate_project '--workflow=build' "--projectPath=$project" "--buildLogPath=$log" "--receiptPath=$receipt"
+exit $LASTEXITCODE
+```
+
+构建回执示例（摘要仅演示格式；实际值由上面命令生成）：
+
+```json
+{
+  "schema": "mc-skill/project-proof@1",
+  "workflow": "build",
+  "platform": "forge",
+  "version": "1.20.1",
+  "projectInputSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "logSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "exitCode": 0
+}
+```
+
+Playtest 用同样方式在执行前保存 `project.inputSha256`，由你运行实际场景。等 `inspect_playtest_evidence` 的 `verdict` 为 `pass` 后，从本次 `round-status.json` 取 `roundId`，写入工程内的 UTF‑8 回执；不使用构建日志摘要和退出码字段。下面的 `roundId` 是示例，不可当作真实证据：
+
+```json
+{
+  "schema": "mc-skill/project-proof@1",
+  "workflow": "playtest",
+  "platform": "forge",
+  "version": "1.20.1",
+  "projectInputSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "roundId": "b24647d1-adb3-4bfb-a4f8-950d770b6f73"
+}
+```
+
+```text
+node mcp-server/dist/cli.js validate_project --workflow=playtest --projectPath="F:/mods/MyForgeMod" --evidenceDir="F:/mods/MyForgeMod/playtest-evidence" --receiptPath=".mc-skill/verify/playtest.json"
+```
+
+证据目录须在已授予 Playtest 权限的根内；切到下一轮、更改源输入或只拷贝旧日志，都不能复用刚才的回执。
+
 ## 目录约定
 
 - 平台按 `平台/版本/` 分目录（如 `forge/1.20.1/`、`fabric/1.20.1/`）
