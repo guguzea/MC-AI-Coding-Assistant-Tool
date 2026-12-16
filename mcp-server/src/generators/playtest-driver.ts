@@ -4435,6 +4435,14 @@ public final class PlaytestQaDriver {
     private static int gotoClimb;
     private static double moveStartX;
     private static double moveStartZ;
+    /** 飞行意图（剧本里 fly on=1 已生效过）—— move 步据此判断「flying 被服务端复位」。 */
+    private static boolean flyIntent;
+    /** 本 episode 内 flying 被复位的次数（move 步）：重申之后仍被复位 ⇒ 判「飞不起来」。 */
+    private static int moveFlyResetCount;
+    /** 重申 fly=true 后仍被服务端复位 ⇒ mayfly 不成立 ⇒ 移动实际按步行执行（必须如实上报）。 */
+    private static boolean moveFlyRejected;
+    /** 「flying 被复位 → 重申 fly=true」这行日志本步是否已打过（避免每 tick 刷屏）。 */
+    private static boolean moveFlyLogged;
     private static volatile String newworldError = "";
     private static int newworldFoundAt;
     private static final StringBuilder QA = new StringBuilder();
@@ -4927,6 +4935,7 @@ ${CMD_RECEIPT_REAL}
                     boolean on = optI(rest, "on", 1) == 1;
                     player.getAbilities().flying = on;
                     player.sendAbilitiesUpdate();
+                    flyIntent = on; // 飞行意图：move 步据此判断 flying 是否被服务端复位（与 goto 的飞行权重申对称）
                     log("[QA] fly on=" + on);
                     next();
                     break;
@@ -4935,11 +4944,40 @@ ${CMD_RECEIPT_REAL}
                     if (stepTicks == 1) {
                         moveStartX = player.getX();
                         moveStartZ = player.getZ();
+                        moveFlyResetCount = 0;
+                        moveFlyRejected = false;
+                        moveFlyLogged = false;
                     }
                     String key = optS(rest, "key", "forward");
                     press(client, key, true);
+                    // 与 goto 对称的飞行权重申（坑位 160）：剧本里 fly on=1 已生效（flyIntent）时，服务端若把
+                    // flying 复位（gamemode 变更后按 mayfly 回滚）⇒ 重申飞行权，否则移动会静默降级成步行。
+                    if (flyIntent) {
+                        if (player.getAbilities().flying) {
+                            // 飞行权稳住了 ⇒ 本 episode 结束（下次再被复位会另打一行日志）
+                            moveFlyResetCount = 0;
+                            moveFlyLogged = false;
+                        } else {
+                            if (moveFlyResetCount > 0 && !moveFlyRejected) {
+                                // 已经重申过还是被复位 ⇒ 服务端不接受（mayfly 不成立 ⇒ 根本飞不起来）
+                                moveFlyRejected = true;
+                                log("[QA] move: 飞行被服务端复位（重申 fly=true 后仍被复位 ⇒ mayfly 不成立，飞不起来）→ 移动按步行执行");
+                            }
+                            moveFlyResetCount++;
+                            player.getAbilities().flying = true;
+                            player.sendAbilitiesUpdate();
+                            if (!moveFlyLogged) {
+                                moveFlyLogged = true;
+                                log("[QA] move: flying 被复位 → 重申 fly=true @ y=" + fmt(player.getY()));
+                            }
+                        }
+                    }
                     if (stepTicks >= optI(rest, "ticks", 40)) {
                         press(client, key, false);
+                        if (moveFlyRejected) {
+                            // 如实说明：这一段位移不是飞行位移（别让读数的人把步行位移读成飞行位移）
+                            log("[QA] move done: key=" + key + " mode=walk（飞行被服务端复位，移动按步行执行）");
+                        }
                         next();
                     }
                     break;
@@ -5017,6 +5055,7 @@ ${CMD_RECEIPT_REAL}
                             //（实测 2026-09-29：y≈141 悬停时 entities 8 只村民 / blocks hits=0 判红）。
                             player.getAbilities().flying = false;
                             player.sendAbilitiesUpdate();
+                            flyIntent = false; // 剧本显式落地 ⇒ 飞行意图结束（否则后续 move 步会把人重新拉起来）
                         }
                         log("[QA] goto arrived dist=" + fmt(dist) + " @ " + fmt(player.getX()) + "," + fmt(player.getY()) + "," + fmt(player.getZ()));
                         gotoArrived = true;
@@ -5502,6 +5541,11 @@ ${CMD_RECEIPT_REAL}
                             }
                         }
                         log("[QA] land y=" + fmt(player.getY()));
+                        // 落地 = 飞行意图结束（与 goto 到达同源）：剧本显式落地 ⇒ 飞行权收工。
+                        // 否则后续 move 步会因 flyIntent 仍为真把人重新拉飞（坑位 160 的对称面）。
+                        player.getAbilities().flying = false;
+                        player.sendAbilitiesUpdate();
+                        flyIntent = false;
                         next();
                         break;
                     }
@@ -6159,6 +6203,11 @@ ${CMD_RECEIPT_REAL}
         newworldError = "";
         newworldFoundAt = 0;
         resetGotoState();
+        // 轮边界重置飞行意图：飞行意图属于本轮剧本（fly on=1 才成立）—— 否则上一轮的 fly 会漏进下一轮。
+        flyIntent = false;
+        moveFlyResetCount = 0;
+        moveFlyRejected = false;
+        moveFlyLogged = false;
         // A19：轮边界重置「破坏 / GUI 观测静态位」——否则第 2 轮起 blockBefore 非空会跳过取基准、
         // guiOpened 等沿用上一轮的值（currentScreen 打开失败时会假绿），证据用的是上一轮的坐标与状态。
         blockPosText = "";
