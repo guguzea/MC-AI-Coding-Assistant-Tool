@@ -11,8 +11,8 @@
  *
  * 判绿口径（fail-closed，三条都要满足）：
  *   ① clients.length ≥ 1（不给客户端 = 没测，不判绿）；
- *   ② 每个客户端 exit-code.txt = `0`、state.json 与 qa.log 都 present 可读；
- *   ③ 若给了 expectMarkers，则每个 marker 都在 `<evidenceRoot>/sync/` 下 present。
+ *   ② 每个客户端按单端判据通过，且 rounds.jsonl 末轮有轮号及 ok=true；
+ *   ③ expectMarkers 要由某个本轮成功客户端写出；若等待端读过此 marker，其回执也须对上本轮写入。
  * 缺件一律读作 `absent` / `unreadable`，**不得**读成「没有失败」。
  *
  * 会合原语在 driver 侧：剧本里 `touch <共享目录绝对路径>/<name>` + `waitfile <同路径> max=<ticks>`。
@@ -21,6 +21,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "fs";
 import { dirname, isAbsolute, join, parse, resolve } from "path";
 import { isInsideReal, nativeReal } from "../utils/project-sandbox.js";
 import { resolvePlaytestAuthRoot } from "../utils/auto-mode.js";
+import { inspectPlaytestEvidence } from "../playtest-evidence/index.js";
 
 /**
  * 多个目录的公共祖先（先按盘符/根分组；跨盘/跨根返回 null）。
@@ -69,12 +70,14 @@ export interface PlaytestMultiClientVerdict {
   exitCode: number | null;
   green: boolean;
   reasons: string[];
+  markerWitnesses?: { path: string; roundId: string }[];
   /** 进场/出场锚（跨轮引用证据必须带它；带不出按未验证处理）。 */
   anchor: {
     stateAt: string | null;
     planMtimeMs: number | null;
     lastRound: number | null;
     lastRoundOk: boolean | null;
+    lastRoundId: string | null;
   };
 }
 
@@ -85,9 +88,10 @@ export interface PlaytestMultiResult {
   clients?: PlaytestMultiClientVerdict[];
   /** 自动发现时**被跳过的**子目录（保留名 `sync`）。显式列出 ⇒ 跳过不是静默的。 */
   autoSkipped?: string[];
-  markers?: { name: string; state: EvidenceState; path: string }[];
+  markers?: { name: string; state: EvidenceState; path: string; verified: boolean; reason?: string }[];
   joint?: {
     allGreen: boolean;
+    verdict: "pass" | "fail" | "inconclusive";
     greenCount: number;
     total: number;
     anchors: Record<string, PlaytestMultiClientVerdict["anchor"]>;
@@ -125,102 +129,31 @@ function authorize(q: PlaytestMultiQuery, dirs: string[]):
   return { ok: true, root };
 }
 
-/** 从 state.json 文本里取 `"at": "..."`（不整体 JSON.parse —— 驱动是手拼 JSON，容错优先）。 */
-function pickStateAt(text: string | undefined): string | null {
-  if (!text) return null;
-  const m = text.match(/"at"\s*:\s*"([^"]*)"/);
-  return m ? m[1] : null;
-}
-
-/**
- * 读 rounds.jsonl 最后一行，取轮号、顶层 ok 与**意图级失败**。
- *
- * 顶层 ok 只表示收尾意图 stop 成功，不覆盖 intentLog 里的 ok=false
- * （邮箱形态：后置条件失败只记 intentLog 并继续守候下一条意图 ⇒ 只看顶层 ok 会假绿）。
- * 恢复判定：同名意图在失败之后又出现 ok=true ⇒ 已被翻案（不计未恢复）。
- */
-function lastRound(p: string): {
-  round: number | null;
-  ok: boolean | null;
-  intentFailures: number;
-  intentFailureNames: string[];
-} {
-  const empty = { round: null, ok: null, intentFailures: 0, intentFailureNames: [] as string[] };
-  const r = readTextSafe(p);
-  if (r.state !== "present" || !r.text) return empty;
-  const lines = r.text.split(/\r?\n/).filter((l) => l.trim());
-  const last = lines[lines.length - 1];
-  if (!last) return empty;
-  const rn = last.match(/"round"\s*:\s*(\d+)/);
-  const ok = last.match(/"ok"\s*:\s*(true|false)/);
-  let failures = 0;
-  const names: string[] = [];
-  try {
-    const o = JSON.parse(last) as Record<string, unknown>;
-    const log = Array.isArray(o.intentLog) ? (o.intentLog as Record<string, unknown>[]) : [];
-    for (const e of log) {
-      if (!e || e.ok !== false) continue;
-      failures++;
-      names.push(typeof e.intent === "string" ? e.intent : "?");
-    }
-  } catch {
-    /* 末行不可解析 ⇒ 上层按锚点缺失处理 */
-  }
-  return {
-    round: rn ? Number(rn[1]) : null,
-    ok: ok ? ok[1] === "true" : null,
-    intentFailures: failures,
-    intentFailureNames: names,
-  };
-}
-
 function inspectClient(c: PlaytestMultiClient): PlaytestMultiClientVerdict {
   const dir = resolve(c.evidenceDir);
   const id = (c.id || dir.split(/[\\/]/).filter(Boolean).pop() || dir).trim();
-  const reasons: string[] = [];
-
-  const exit = readTextSafe(join(dir, "exit-code.txt"));
-  const state = readTextSafe(join(dir, "state.json"));
-
-  // qa.log：约定是「证据目录内任意 .log 尾部」—— 这里取所有 .log 中修改时间最新的一个
-  let qaPath: string | null = null;
-  let qaMtime = -1;
-  try {
-    for (const f of readdirSync(dir)) {
-      if (!f.toLowerCase().endsWith(".log")) continue;
-      const full = join(dir, f);
-      const st = statSync(full);
-      if (st.isFile() && st.mtimeMs > qaMtime) {
-        qaMtime = st.mtimeMs;
-        qaPath = full;
-      }
-    }
-  } catch {
-    /* 目录不可读 ⇒ qa 判 absent/unreadable，下面按路径判 */
-  }
-  const qa: { state: EvidenceState } = qaPath ? readTextSafe(qaPath) : { state: "absent" };
-
-  let exitCode: number | null = null;
-  if (exit.state === "present" && exit.text !== undefined) {
-    const n = Number(exit.text.trim());
-    exitCode = Number.isFinite(n) ? n : null;
-  }
-
-  if (exit.state !== "present") reasons.push(`exit-code.txt=${exit.state}（缺件不得读成通过）`);
-  else if (exitCode !== 0) reasons.push(`exit-code=${exit.text?.trim() ?? "?"}（非 0 或不可解析）`);
-  if (state.state !== "present") reasons.push(`state.json=${state.state}`);
-  if (qa.state !== "present") reasons.push(`qa.log(任意 .log)=${qa.state}`);
-
-  const lr = lastRound(join(dir, "rounds.jsonl"));
-  if (lr.ok === false) reasons.push(`rounds.jsonl 末轮 ok=false（round ${lr.round ?? "?"}）`);
-  if (lr.round === null) reasons.push("rounds.jsonl 末轮读不到轮号（锚点缺失）");
-  if (lr.intentFailures > 0) {
-    reasons.push(
-      `rounds.jsonl 末轮 intentLog 有 ${lr.intentFailures} 条意图失败（` +
-        lr.intentFailureNames.join("、") +
-        "）——顶层 ok=true 不覆盖意图级失败（该轮只要有 intent 失败就不可判绿）",
-    );
-  }
+  const result = inspectPlaytestEvidence({ evidenceDir: dir });
+  const artifacts = (result.artifacts ?? {}) as Record<string, Record<string, unknown>>;
+  const readState = (name: string): EvidenceState => {
+    const state = artifacts[name]?.state;
+    return state === "present" || state === "unreadable" ? state : "absent";
+  };
+  const files = { exitCode: readState("exitCode"), state: readState("stateJson"), qa: readState("qa") };
+  const exitCode = typeof artifacts.exitCode?.value === "number" ? artifacts.exitCode.value : null;
+  const lastRound = typeof artifacts.rounds?.lastRound === "number" ? artifacts.rounds.lastRound : null;
+  const lastRoundOk = typeof artifacts.rounds?.lastOk === "boolean" ? artifacts.rounds.lastOk : null;
+  const data = artifacts.stateJson?.data as Record<string, unknown> | undefined;
+  const stateAt = typeof data?.at === "string" ? data.at : null;
+  const roundId = artifacts.roundStatus?.roundId;
+  const lastRoundId = result.verdict === "pass" && artifacts.roundStatus?.phase === "complete" && typeof roundId === "string" ? roundId : null;
+  const rawWitnesses = artifacts.qa?.markerWitnesses;
+  const markerWitnesses = Array.isArray(rawWitnesses) ? rawWitnesses as { path: string; roundId: string }[] : undefined;
+  const reasons: string[] = result.verdict === "pass"
+    ? []
+    : Array.isArray(result.verdictReasons)
+      ? result.verdictReasons.map(String)
+      : [String(result.message ?? "证据无法读取")];
+  if (lastRound === null || lastRoundOk !== true) reasons.push("rounds.jsonl 末轮缺少轮号/成功锚点");
 
   const planPath = join(dir, "plan.txt");
   let planMtimeMs: number | null = null;
@@ -233,11 +166,12 @@ function inspectClient(c: PlaytestMultiClient): PlaytestMultiClientVerdict {
   return {
     id,
     dir,
-    files: { exitCode: exit.state, state: state.state, qa: qa.state },
+    files,
     exitCode,
     green: reasons.length === 0,
     reasons,
-    anchor: { stateAt: pickStateAt(state.text), planMtimeMs, lastRound: lr.round, lastRoundOk: lr.ok },
+    markerWitnesses,
+    anchor: { stateAt, planMtimeMs, lastRound, lastRoundOk, lastRoundId },
   };
 }
 
@@ -305,18 +239,42 @@ export function inspectPlaytestMulti(query: PlaytestMultiQuery): PlaytestMultiRe
     return { ok: false, code: "DUPLICATE_CLIENT_ID", message: `客户端 id 重复：${[...new Set(dup)].join(", ")}（id 是联合锚的键，必须唯一）` };
   }
 
-  const markers = (query.expectMarkers ?? []).map((name) => {
-    const p = join(evidenceRoot, "sync", name);
-    return { name, state: readTextSafe(p).state as EvidenceState, path: p };
+  const currentRoundIds = new Set(verdicts.filter((v) => v.green && v.anchor.lastRoundId).map((v) => v.anchor.lastRoundId));
+  const syncRoot = resolve(evidenceRoot, "sync");
+  const pathKey = (path: string) => process.platform === "win32" ? resolve(path).toLowerCase() : resolve(path);
+  const markers = (query.expectMarkers ?? []).map((name): NonNullable<PlaytestMultiResult["markers"]>[number] => {
+    const p = resolve(syncRoot, name);
+    const marker = { name, path: p, verified: false };
+    try {
+      if (!isInsideReal(p, syncRoot) || !isInsideReal(p, auth.root) ||
+          (existsSync(p) && !isInsideReal(nativeReal(p), auth.root))) {
+        return { ...marker, state: "unreadable" as const, reason: "marker 路径不在授权会合目录内" };
+      }
+    } catch {
+      return { ...marker, state: "unreadable" as const, reason: "marker 真实路径不可读取" };
+    }
+    const r = readTextSafe(p);
+    if (r.state !== "present") return { ...marker, state: r.state, reason: r.reason ?? "marker 缺失" };
+    const owner = r.text?.match(/(?:^|\s)roundId=([a-f0-9-]{36})(?:\s|$)/)?.[1];
+    if (!owner || !currentRoundIds.has(owner)) {
+      return { ...marker, state: r.state, reason: owner ? "marker 属于旧轮或非本轮参与方" : "marker 没有本轮身份（旧格式不能证明会合）" };
+    }
+    for (const client of verdicts) {
+      const witnesses = client.markerWitnesses?.filter((item) => pathKey(item.path) === pathKey(p)) ?? [];
+      if (witnesses.some((item) => item.roundId !== owner)) {
+        return { ...marker, state: r.state, reason: client.id + " 等待时没见到当前 marker，事后覆盖不算会合" };
+      }
+    }
+    return { ...marker, state: r.state, verified: true };
   });
 
   const allGreen = verdicts.every((v) => v.green);
-  const missingMarkers = markers.filter((m) => m.state !== "present").map((m) => m.name);
+  const unverifiedMarkers = markers.filter((m) => !m.verified);
   const mismatches: string[] = [];
   verdicts.filter((v) => !v.green).forEach((v) => mismatches.push(`${v.id}: ${v.reasons.join("; ")}`));
-  if (missingMarkers.length) mismatches.push(`会合 marker 缺失: ${missingMarkers.join(", ")}（预期根 ${join(evidenceRoot, "sync")}）`);
+  unverifiedMarkers.forEach((m) => mismatches.push(`会合 marker ${m.name}: ${m.reason ?? "未验证"}`));
 
-  const ok = allGreen && missingMarkers.length === 0;
+  const ok = allGreen && unverifiedMarkers.length === 0;
   return {
     ok,
     clients: verdicts,
@@ -324,6 +282,7 @@ export function inspectPlaytestMulti(query: PlaytestMultiQuery): PlaytestMultiRe
     markers: markers.length ? markers : undefined,
     joint: {
       allGreen,
+      verdict: ok ? "pass" : allGreen ? "inconclusive" : "fail",
       greenCount: verdicts.filter((v) => v.green).length,
       total: verdicts.length,
       anchors: Object.fromEntries(verdicts.map((v) => [v.id, v.anchor])),
@@ -332,8 +291,8 @@ export function inspectPlaytestMulti(query: PlaytestMultiQuery): PlaytestMultiRe
     ...(ok
       ? {}
       : {
-          code: allGreen ? "MARKERS_MISSING" : "CLIENT_NOT_GREEN",
-          message: `联合判红：${mismatches.join(" | ") || "（无明细）"}`,
+          code: !allGreen ? "CLIENT_NOT_GREEN" : unverifiedMarkers.some((m) => m.state === "absent") ? "MARKERS_MISSING" : "MARKERS_UNVERIFIED",
+          message: `联合未通过：${mismatches.join(" | ") || "（无明细）"}`,
         }),
   };
 }

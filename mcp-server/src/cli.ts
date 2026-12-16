@@ -965,7 +965,11 @@ async function main(): Promise<void> {
         globals.quiet,
       );
       const { result, isError } = unwrapHandlerResult(raw);
-      const failed = isToolFailure(result, isError, globals.failOnError);
+      // MCP's ok:true means the evidence was read, not that playtest passed.
+      // Shell checks must not go green on fail, inconclusive or missing verdict.
+      const playtestFailed = mappedTool === "inspect_playtest_evidence" &&
+        (result === null || typeof result !== "object" || (result as Record<string, unknown>).verdict !== "pass");
+      const failed = playtestFailed || isToolFailure(result, isError, globals.failOnError);
       if (failed) process.exitCode = 1; // NP-2：先置码再写信封
       printJson(
         { success: !failed, tool: userCmd, result, ...(failed ? { errorKind: "tool_failure" } : {}) },

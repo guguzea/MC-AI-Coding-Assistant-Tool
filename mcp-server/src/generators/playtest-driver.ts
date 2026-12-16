@@ -19,6 +19,7 @@ import { eraUpperBoundError, exactMcVersion, toPascalCase, type GeneratorResult 
 import { isBridgeTarget, hasBridgeTemplate, generateBridgeMod } from "./playtest-bridge-mod.js";
 import { PLAYTEST_MOD_CORE_SOURCES, PLAYTEST_MOD_CORE_CLASSES } from "./playtest-mod-core.js";
 import { PLAYTEST_MOD_ADAPTERS } from "./playtest-mod-adapters.js";
+import { playtestRoundEvidenceJava } from "./playtest-round-evidence.js";
 
 export const PLAYTEST_DRIVER_MODES = ["external_bridge", "in_jvm_player_agent", "temporary_client_tick_driver"] as const;
 export const PLAYTEST_CAPABILITY_PROFILES = ["strict_survival", "operator", "creative"] as const;
@@ -4382,6 +4383,7 @@ public final class PlaytestQaDriver {
     private static String blockBefore = "";
     private static String blockAfter = "";
     private static boolean breakClearedLcc;
+    private static int breakAttackTicks;
     /** 破坏证明的**固定目标坐标**：进相位时定死，之后只复读同一坐标（否则玩家移动会把"换了个位置"误判成"方块被破坏"）。 */
     private static BlockPos targetPos;
     private static boolean guiOpened;
@@ -4410,13 +4412,8 @@ public final class PlaytestQaDriver {
      */
     private static final String PLAN_FILE = EVIDENCE_DIR + "/plan.txt";
     private static final int WATCH_EVERY_TICKS = 20;
-    /**
-     * [T4h / 台账坑位 182] 退出码文件名 —— 轮末**写**它、会话开始**删**它（同一份证据契约的两个对称动作）。
-     *
-     * <p>口径：会话开始必须**删**（不是覆盖成 0）：「0 = 绿」是判读口径，写 0 仍然是绿的读数；
-     * 删掉 ⇒ 判读器读到「缺件」⇒ 缺件不得读成绿（判读器自己的 fail-closed 口径接手）。
-     */
     private static final String EXIT_CODE_FILE = "exit-code.txt";
+${playtestRoundEvidenceJava}
     /**
      * [T4h / 台账坑位 191] 环境问题的**专用失败原因码**（日志与 reason 逐字一致 ⇒ 可 grep）。
      *
@@ -4548,9 +4545,9 @@ ${CMD_RECEIPT_REAL}
         if (registered) {
             return;
         }
-        // [T4h / 台账坑位 182] **会话开始先清掉上一会话留下的 exit-code.txt**（与轮末写它的那一处对称）。
-        // 为什么必须清：新会话还没跑出任何结果时去读盘，会读到**上一会话**的 0 ⇒ 被误判成「本轮绿」。
-        clearStaleExitCode();
+        if (!beginRoundEvidence(Path.of(EVIDENCE_DIR), EXIT_CODE_FILE)) {
+            return;
+        }
         if (USE_INTERPRETER) {
             ClientTickEvents.END_CLIENT_TICK.register(PlaytestQaDriver::onInterpTick);
             ClientReceiveMessageEvents.GAME.register((message, overlay) -> lastGameMessage = message.getString());
@@ -4740,12 +4737,12 @@ ${CMD_RECEIPT_REAL}
                         } catch (Throwable t) {
                             log("[QA] gui proof: click threw " + t);
                         }
-                        client.currentScreen.close();
+                        if (client.currentScreen != null) client.currentScreen.close();
                         guiClosed = client.currentScreen == null;
                         log("[QA] gui proof: class=" + guiClass + " clicked=" + guiClicked + " closed=" + guiClosed);
                     }
-                    if (!guiOpened) {
-                        finish(false, "GUI 证明失败：InventoryScreen 未能打开");
+                    if (!guiOpened || !guiClicked || !guiClosed) {
+                        finish(false, "GUI 证明失败：InventoryScreen 未打开、未消费点击或未关闭");
                         return;
                     }
                     phase = 7;
@@ -4753,18 +4750,21 @@ ${CMD_RECEIPT_REAL}
                 }
                 break;
             case 7:
-                if (ticks >= SCREENSHOT_AFTER) {
+                if (ticks == 1) client.setScreen(null);
+                if (shotRequestMillis == 0 && ticks >= SCREENSHOT_AFTER) {
                     try {
-                        client.setScreen(null);
+                        shotRequestMillis = System.currentTimeMillis();
                         ScreenshotRecorder.saveScreenshot(client.runDirectory, client.getFramebuffer(), t -> {
                         });
                         log("[QA] screenshot requested under " + new File(client.runDirectory, "screenshots"));
                     } catch (Throwable t) {
                         finish(false, "screenshot 失败：" + t);
-                        return;
                     }
+                } else if (shotRequestMillis > 0 && newestShotMillis(client) >= shotRequestMillis) {
                     phase = 8;
                     ticks = 0;
+                } else if (ticks > SCREENSHOT_AFTER + SHOT_WAIT_TICKS) {
+                    finish(false, "screenshot 超时：没有新非空截图");
                 }
                 break;
             case 8:
@@ -4775,7 +4775,7 @@ ${CMD_RECEIPT_REAL}
                 }
                 finish(true, "游玩证明全过：inventory_contains（slot " + EXPECT_SLOT + " = " + observedItem + "）+ 移动 delta=" + fmt(moveDelta)
                     + " + 破方块 " + blockPosText + "：" + blockBefore + " → " + blockAfter
-                    + " + GUI " + guiClass + "（clicked=" + guiClicked + "）+ 截图已请求");
+                    + " + GUI " + guiClass + "（clicked=" + guiClicked + "）+ 新截图已落盘");
                 break;
             default:
                 break;
@@ -4859,18 +4859,22 @@ ${CMD_RECEIPT_REAL}
                 // 标题屏就起跑（newworld 这类步骤需要）⇒ player 可能为 null，绝不能在这里解引用（实测崩过：NPE on getName）
                 log("[QA] client ready（尚未进世界）—— 剧本开跑；需要世界的步骤会自动等世界；PLAN 步数=" + PLAN.length);
             }
-            if (WATCH_PLAN) {
-                loadPlan();
+            if (!startRound()) return;
+            if (WATCH_PLAN && !loadPlan(false)) {
+                finish(false, "plan.txt 无法读取或没有有效步骤；没有运行内置/上一轮剧本");
+                return;
             }
-            startRound();
             writeState(client, player); // 会话起步即发布观测面（player 坐标 / intentState / 菜单）—— LLM 写第一条意图前要读它
             return;
         }
         if (!roundActive) {
             // 空闲：不退出、不空转消耗 —— 每 WATCH_EVERY_TICKS tick 查一次剧本文件
             if (WATCH_PLAN && ticks % WATCH_EVERY_TICKS == 0 && planFileChanged()) {
-                loadPlan();
-                startRound();
+                if (!startRound()) return;
+                if (!loadPlan(true)) {
+                    finish(false, "新 plan.txt 无法读取或没有有效步骤；没有重跑上一轮剧本");
+                    return;
+                }
                 writeState(client, player);
             }
             return;
@@ -4953,7 +4957,7 @@ ${CMD_RECEIPT_REAL}
                         try {
                             Path parent = mp.getParent();
                             Files.createDirectories(parent == null ? Path.of(EVIDENCE_DIR) : parent);
-                            Files.writeString(mp, "round=" + roundNo + " at=" + Instant.now() + nl(), StandardCharsets.UTF_8);
+                            writeSyncMarker(mp, roundNo);
                             log("[QA] touch " + mp);
                         } catch (IOException e) {
                             finish(false, "touch 写失败：" + e);
@@ -4992,6 +4996,7 @@ ${CMD_RECEIPT_REAL}
                         return;
                     }
                     if (Files.exists(mp)) {
+                        log(syncMarkerWitness(mp));
                         log("[QA] waitfile " + mp + " -> OK after " + stepTicks + " tick");
                         next();
                         break;
@@ -5377,11 +5382,16 @@ ${CMD_RECEIPT_REAL}
                     break;
                 }
                 case "break": {
-                    int bt = optI(rest, "ticks", 40);
+                    int bt = Math.max(1, optI(rest, "ticks", 40));
                     if (stepTicks == 1) {
                         client.setScreen(null);
                         player.setPitch(90.0f);
                         breakClearedLcc = false;
+                        breakAttackTicks = 0;
+                        targetPos = null;
+                        blockPosText = "";
+                        blockBefore = "";
+                        blockAfter = "";
                     }
                     if (!player.isOnGround()) {
                         if (stepTicks > 200) {
@@ -5390,7 +5400,7 @@ ${CMD_RECEIPT_REAL}
                         }
                         break;
                     }
-                    if (blockBefore.isEmpty()) {
+                    if (targetPos == null) {
                         targetPos = player.getBlockPos().down();
                         blockPosText = targetPos.toShortString();
                         blockBefore = blockId(client, targetPos);
@@ -5410,8 +5420,7 @@ ${CMD_RECEIPT_REAL}
                         log("[QA] break clear-lcc: 松攻击键 1 tick（leftClickCounter 应归零）");
                         break;
                     }
-                    client.options.attackKey.setPressed(true);
-                    if (stepTicks >= bt) {
+                    if (breakAttackTicks >= bt) {
                         client.options.attackKey.setPressed(false);
                         blockAfter = blockId(client, targetPos);
                         log("[QA] break after=" + blockAfter + "（同坐标 " + blockPosText + " 复读）");
@@ -5420,6 +5429,9 @@ ${CMD_RECEIPT_REAL}
                             return;
                         }
                         next();
+                    } else {
+                        client.options.attackKey.setPressed(true);
+                        breakAttackTicks++;
                     }
                     break;
                 }
@@ -5436,6 +5448,12 @@ ${CMD_RECEIPT_REAL}
                     //   ⚠ 时序：**屏一出现就点**（从第 5 tick 起每 tick 查），不能等到窗口末尾才查 ——
                     //   服务端开的容器可能几秒后就被它自己关掉（本仓探针就在 60 tick 后 closeInventory），
                     //   等到 120 tick 才看就必然看到 null（首版如此，会白跑）。
+                    if (stepTicks == 1) {
+                        guiOpened = false;
+                        guiClicked = false;
+                        guiClosed = false;
+                        guiClass = "";
+                    }
                     if (stepTicks >= 5 && client.currentScreen != null) {
                         guiOpened = true;
                         guiClass = client.currentScreen.getClass().getSimpleName();
@@ -5451,9 +5469,13 @@ ${CMD_RECEIPT_REAL}
                         } catch (Throwable t) {
                             log("[QA] gui click threw " + t);
                         }
-                        client.currentScreen.close();
+                        if (client.currentScreen != null) client.currentScreen.close();
                         guiClosed = client.currentScreen == null;
                         log("[QA] gui class=" + guiClass + " clicked=" + guiClicked + " closed=" + guiClosed);
+                        if (!guiClicked || !guiClosed) {
+                            failIntent(client, player, "gui_failed", "GUI 没有消费点击或未关闭：" + guiClass);
+                            return;
+                        }
                         next();
                         break;
                     }
@@ -6178,7 +6200,7 @@ ${CMD_RECEIPT_REAL}
         long newest = -1;
         if (files != null) {
             for (File f : files) {
-                if (f.getName().endsWith(".png") && f.length() > 0 && f.lastModified() > newest) {
+                if (f.isFile() && f.getName().endsWith(".png") && f.length() > 0 && f.lastModified() > newest) {
                     newest = f.lastModified();
                 }
             }
@@ -6272,7 +6294,11 @@ ${CMD_RECEIPT_REAL}
         return "";
     }
 
-    private static void startRound() {
+    private static boolean startRound() {
+        if (!beginRoundEvidence(Path.of(EVIDENCE_DIR), EXIT_CODE_FILE)) {
+            done = true;
+            return false;
+        }
         roundNo++;
         stepIdx = 0;
         stepTicks = 0;
@@ -6320,6 +6346,7 @@ ${CMD_RECEIPT_REAL}
         guiClosed = false;
         guiClass = "";
         log("[QA] ROUND " + roundNo + " START（steps=" + plan.length + "）");
+        return true;
     }
 
     /** 剧本文件是否存在且 mtime 变了（变了 ⇒ 开新一轮；同一游戏进程内，不重启）。 */
@@ -6336,14 +6363,17 @@ ${CMD_RECEIPT_REAL}
         }
     }
 
-    /** 从剧本文件读步骤（跳过空行与 # 注释）；读不到就沿用内置 PLAN。 */
-    private static boolean loadPlan() {
+    /** 只有初次启动且 plan.txt 不存在才允许使用内置计划。 */
+    private static boolean loadPlan(boolean required) {
         try {
             Path p = Path.of(PLAN_FILE);
-            if (!Files.exists(p)) {
-                warnPlanUnused("文件不存在");
-                return false;
+            if (!required && Files.notExists(p)) {
+                log("[QA] plan.txt 不存在，运行内置计划");
+                return true;
             }
+            // Claim this revision even if its contents are invalid, so watch mode
+            // waits for an edit instead of retrying an unchanged broken file.
+            planMtime = Files.getLastModifiedTime(p).toMillis();
             java.util.List<String> lines = new java.util.ArrayList<>();
             for (String l : Files.readAllLines(p, StandardCharsets.UTF_8)) {
                 String t = l.trim();
@@ -6353,11 +6383,14 @@ ${CMD_RECEIPT_REAL}
                 lines.add(t);
             }
             if (lines.isEmpty()) {
-                warnPlanUnused("文件里没有有效步骤（只剩空行/# 注释）");
+                log("[QA] plan.txt 没有有效步骤（只剩空行/# 注释）");
+                return false;
+            }
+            if (Files.getLastModifiedTime(p).toMillis() != planMtime) {
+                log("[QA] plan.txt 在读取期间已改变；请原子替换后再跑");
                 return false;
             }
             plan = lines.toArray(new String[0]);
-            planMtime = Files.getLastModifiedTime(p).toMillis();
             log("[QA] plan loaded from " + PLAN_FILE + " steps=" + plan.length);
             return true;
         } catch (Exception e) {
@@ -6366,19 +6399,6 @@ ${CMD_RECEIPT_REAL}
         }
     }
 
-    /**
-     * **回落内置剧本时必须出声**（2026-10-05 补）。
-     *
-     * 此前「读不到 plan.txt」的两个分支都**静默** return false，于是驱动照跑内置 smoke 剧本 ——
-     * 表面只表现为某个断言红，极易被误判成「驱动坏了 / goto 坏了 / 世界有问题」。
-     * PLAN_FILE 已改成从 EVIDENCE_DIR 派生（不会再有人单独改错），但**读不到就必须看得见**：
-     * 这一行是那类坑的唯一现场证据。
-     */
-    private static void warnPlanUnused(String why) {
-        log("[QA] WARN plan file unusable (" + why + ") at " + PLAN_FILE
-                + " —— 沿用内置剧本 " + (plan == null ? 0 : plan.length) + " 步；"
-                + "若你本意是跑自定义剧本，请确认 EVIDENCE_DIR 指向正确目录（plan.txt 应在其下）");
-    }
 
     private static MinecraftClient mc;
 
@@ -6570,23 +6590,6 @@ ${CMD_RECEIPT_REAL}
         }
     }
 
-    /**
-     * [T4h / 台账坑位 182] 清掉**上一会话**遗留的 exit-code.txt（会话开始时调一次；与轮末写它的那一处对称）。
-     *
-     * <p>为什么必须**删**而不是覆盖成 0：「0 = 绿」是判读口径 —— 覆盖成 0 仍然是「绿」的读数；
-     * 删掉之后判读器读到的是「缺件」（absent）⇒ 走它自己的 fail-closed 口径（缺件不得读成绿）。
-     * 本会话跑完轮后轮末那一处照常写出正确值（绿 0 / 红 1），本方法只影响「本会话产出之前」的读数。
-     */
-    private static void clearStaleExitCode() {
-        try {
-            Path p = Path.of(EVIDENCE_DIR, EXIT_CODE_FILE);
-            if (Files.deleteIfExists(p)) {
-                log("[QA] 会话开始：已清掉上一会话遗留的 " + EXIT_CODE_FILE + "（本会话尚未产出任何结果 ⇒ 缺件不得读成绿）");
-            }
-        } catch (IOException e) {
-            System.out.println("[QA] ERROR: 清 " + EXIT_CODE_FILE + " 失败：" + e);
-        }
-    }
 
     /**
      * [T4h / 坑位 191] 环境问题的统一提示语（**两种可能都写上**）。
@@ -6606,6 +6609,7 @@ ${CMD_RECEIPT_REAL}
      * 判读口径不变：[QA] DONE / [QA] ERROR 仍会出现（前缀带 round 号），qa.log 追加全量 [QA] 段。
      */
     private static void finish(boolean ok, String detail) {
+        log("[QA] RESULT " + roundId);
         log((ok ? "[QA] DONE :: " : "[QA] ERROR: ") + "[round " + roundNo + "] " + detail);
         releaseAll();
         if (client0Screen() != null) {
@@ -6614,7 +6618,6 @@ ${CMD_RECEIPT_REAL}
         }
         try {
             Files.createDirectories(Path.of(EVIDENCE_DIR));
-            Files.writeString(Path.of(EVIDENCE_DIR, EXIT_CODE_FILE), (ok ? "0" : "1") + nl(), StandardCharsets.UTF_8);
             // 成功轮也要重写 state.json（首版只在断言失败路径写 ⇒ 成功轮留的是上一轮的旧读数，实测 2026-09-29）
             Files.writeString(Path.of(EVIDENCE_DIR, "state.json"), stateJson(), StandardCharsets.UTF_8);
             // 文件名必须是 .log：inspect_playtest_evidence 的 [QA] 段约定 =「证据目录内任意 .log 尾部」（首版写 qa.txt ⇒ 判读报 absent，实测 2026-09-29）
@@ -6624,9 +6627,12 @@ ${CMD_RECEIPT_REAL}
             int outerSteps = activeIntent.isEmpty() ? plan.length : (savedPlan == null ? plan.length : savedPlan.length);
             int outerDone = activeIntent.isEmpty() ? stepIdx : savedStepIdx;
             Files.writeString(Path.of(EVIDENCE_DIR, "rounds.jsonl"),
-                "{\"round\":" + roundNo + ",\"ok\":" + ok + ",\"steps\":" + outerSteps + ",\"done\":" + outerDone
+                "{\"round\":" + roundNo + ",\"roundId\":\"" + roundId + "\",\"ok\":" + ok + ",\"steps\":" + outerSteps + ",\"done\":" + outerDone
                     + ",\"intents\":" + intentsThisRound + ",\"intentLog\":[" + INTENT_LOG + "],\"detail\":\"" + jsonEsc(detail) + "\"}" + nl(),
                 StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            String code = ok ? "0" : "1";
+            writeEvidenceAtomically(Path.of(EVIDENCE_DIR, EXIT_CODE_FILE), code + nl());
+            publishRoundStatus(Path.of(EVIDENCE_DIR), "complete", code);
         } catch (IOException e) {
             System.out.println("[QA] ERROR: 证据写入失败：" + e);
         }
@@ -6794,6 +6800,7 @@ ${CMD_RECEIPT_REAL}
         String q = "\"";
         return "{" + nl()
             + "  " + q + "at" + q + ": " + q + Instant.now() + q + "," + nl()
+            + "  " + q + "roundId" + q + ": " + q + roundId + q + "," + nl()
             + "  " + q + "player" + q + ": " + q + jsonEsc(playerName) + q + "," + nl()
             + "  " + q + "x" + q + ": " + px + ", " + q + "y" + q + ": " + py + ", " + q + "z" + q + ": " + pz + "," + nl()
             + "  " + q + "slot" + q + ": " + EXPECT_SLOT + "," + nl()
@@ -7122,7 +7129,7 @@ ${CMD_RECEIPT_REAL}
           expect: { slot, itemId: expectItem },
           evidence: {
             dir: evidenceDir,
-            files: ["state.json", "exit-code.txt", "qa.log"],
+            files: ["state.json", "exit-code.txt", "qa.log", "round-status.json"],
             screenshots: "<runDirectory>/screenshots/（由截图 API 落盘；判读时传 inspect_playtest_evidence 的 screenshotsDir）",
             markers: ["[QA] driver registered", "[QA] open world requested:", "[QA] entered world as", "[QA] observe slot", "[QA] DONE ::", "[QA] ERROR:"],
           },
@@ -7172,7 +7179,7 @@ ${CMD_RECEIPT_REAL}
 游戏**只起一次**：驱动进世界后进入守候，每 1 秒查一次 \`<evidenceDir>/plan.txt\` 的 mtime，**文件一变就在同一进程内开新一轮**（不重启游戏、不重编译）。
 
 - 换场景：直接覆盖 \`plan.txt\`（每行一步，空行与 \`#\` 注释忽略）。
-- 每轮结束写：\`state.json\` / \`exit-code.txt\` / \`qa.log\`（全量 \`[QA]\` 段），并追加一行 \`rounds.jsonl\`（round / ok / steps / done / detail）。
+- 每轮先作废上一轮退出码，将 \`round-status.json\` 标为 running；收尾写 \`state.json\` / \`qa.log\` / \`rounds.jsonl\` / \`exit-code.txt\`，再原子提交同一 roundId 的 complete 标记。
 - 收工：剧本最后一行写 \`stop\` ⇒ 驱动器停止接新轮；**游戏进程不关**（何时关由人/编排决定）。
 - 判读口径与一次性模式一致：\`[QA] DONE :: [round n] …\` / \`[QA] ERROR: [round n] …\`。
 - **边界（别误解）**：只改**动作/断言**不用重启；改**被测 mod 的 Java 代码**仍要重建 + 重启（JVM 不能热换类）。所以正确姿势是"一批代码改动 → 重启一次 → 在同一次会话里连做多轮场景"。
