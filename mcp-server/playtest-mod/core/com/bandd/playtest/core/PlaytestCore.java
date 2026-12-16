@@ -1,5 +1,7 @@
 package com.bandd.playtest.core;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -40,6 +42,18 @@ public final class PlaytestCore {
     public static final String BOT_KILL = "kill @e[tag=" + BOT_TAG + ",limit=1]";
     private static final String BOT_SELECTOR = "@e[tag=" + BOT_TAG + ",limit=1]";
 
+    /**
+     * [T4h / 台账坑位 191] 环境问题的**专用原因码**（日志与 reason 逐字一致 ⇒ 可 grep）。
+     *
+     * <p>为什么不能沿用 assert_failed / delta=0.00 这类读数：那会把「环境坏了」说成「驱动的断言不成立」，
+     * 排查方向会被带偏（真机踩过：存档里进来玩家就是死的 ⇒ 位移恒 0、飞行权被服务端回滚）。
+     */
+    public static final String ENV_PLAYER_DEAD = "env_player_dead";
+    /** [T4h / 坑位 191] 世界未加载的专用原因码（与驱动形态逐字同义）。 */
+    public static final String ENV_WORLD_NOT_LOADED = "env_world_not_loaded";
+    /** [T4h / 坑位 191] 环境问题巡检的间隔（tick）：20 tick ≈ 1 s @20tps（环境状态不会比这更快变）。 */
+    private static final int ENV_CHECK_EVERY_TICKS = 20;
+
     private final GameBridge bridge;
     private final Arbitration arb = new Arbitration();
     private final ActionQueue queue = new ActionQueue();
@@ -67,6 +81,8 @@ public final class PlaytestCore {
     private final long started = System.currentTimeMillis();
     private volatile int port = 0;
     private int requests = 0;
+    /** [T4h / 坑位 191] 最近一次判定的环境问题原因码（null = 环境正常）。 */
+    private String envProblem = null;
     // ---- [T35] drop_item 的「落地校验」（跨 tick；不许同一 tick 下结论）----
     /** 点击后**最少等几个客户端 tick**再复读该格（≈5 tick ≈ 250ms @20TPS）。 */
     static final int DROP_VERIFY_MIN_TICKS = 5;
@@ -100,7 +116,31 @@ public final class PlaytestCore {
         // 状态器下一轮 startScan 就用新值（不需要任何「同步」代码）。见 GameStateService#config()。
         this.state = new GameStateService(bridge, settings == null ? new StateConfig() : settings.config());
         if (settings != null) settings.config().sanitize();
+        // [T4h / 台账坑位 182] **会话开始先清掉上一会话留下的 exit-code.txt**（与 onShutdown 写它的那一处对称）。
+        clearStaleExitCode(evidenceDir);
         logSettings();
+    }
+
+    /**
+     * [T4h / 台账坑位 182] 清掉**上一会话**遗留的 {@code exit-code.txt}（会话开始时调一次；与 {@link #onShutdown()} 对称）。
+     *
+     * <p>为什么必须**删**而不是覆盖成 0：「0 = 绿」是判读口径 —— 覆盖成 0 仍然是「绿」的读数；
+     * 删掉之后判读器读到的是「缺件」（absent）⇒ 走它自己的 fail-closed 口径（缺件不得读成绿）。
+     * 本会话跑完轮后 {@code PlanInterpreter} 仍会照常写出 0 / 1（绿 / 红），本方法只影响「本会话产出之前」的读数。
+     */
+    private static void clearStaleExitCode(Path evidenceDir) {
+        if (evidenceDir == null) {
+            return;
+        }
+        try {
+            Path p = evidenceDir.resolve("exit-code.txt");
+            if (Files.deleteIfExists(p)) {
+                System.out.println("[QA] 会话开始：已清掉上一会话遗留的 exit-code.txt"
+                        + "（本会话尚未产出任何结果 ⇒ 缺件不得读成绿）");
+            }
+        } catch (IOException e) {
+            System.err.println("[QA] 会话开始：清 exit-code.txt 失败：" + e);
+        }
     }
 
     public GameBridge bridge() { return bridge; }
@@ -697,11 +737,96 @@ public final class PlaytestCore {
         bridge.tick();   // 让适配层有机会做「跨 tick 的持续动作」（如挖矿进度）
         state.tick();    // 状态器：**分帧**推进地图扫描（每 tick 只扫几格，绝不全扫）
         queue.drain(this);   // 先排空队列：这一 tick 可能**刚登记**一个 walk_to 会话
+        // [T4h / 坑位 191] 环境问题巡检（玩家已死 / 世界未加载）—— 每 20 tick 一次（≈1 s @20tps）。
+        if (tickCount % ENV_CHECK_EVERY_TICKS == 0) {
+            checkEnvProblem();
+        }
         checkAutoYield();    // [T41] 走动前先查 AUTO 让位：真人在本 tick 介入时不覆盖真人键
         tickWalks();         // [T39] 再推进进行中的 walk_to（顺序反了会白等一整 tick）
         plan.tick(this);
         botFollowStep();
         checkAutoYield();    // 本 tick 动作之后再核一次 AUTO 让位
+    }
+
+    /**
+     * [T4h / 坑位 191] 环境问题的统一提示语（**两种可能都写上**；与驱动形态逐字同义）。
+     *
+     * <p>为什么两种都写：现场到底是哪一个不重要 —— 重要的是「**这不是驱动的 bug**」，
+     * 排查方向从「改驱动」改成「查存档 / 查上一个会话是不是还开着」。
+     */
+    static String envProblemHint(String code, String detail) {
+        return "驱动判红，根因在**环境**不在断言 —— 原因码 " + code
+                + "；两种可能：① 玩家已死亡（存档里进来就是死的，界面是 GuiGameOver / GameOverScreen）"
+                + "；② 世界未加载（存档被上一个会话锁住：Failed to read level … 另一个程序已锁定文件的一部分）。"
+                + " 细节：" + detail;
+    }
+
+    /**
+     * [T4h / 坑位 191] 判一次环境问题（玩家已死 / 世界未加载），返回**专用原因码**；判不出来回 null。
+     *
+     * <p>判据只取**版本无关**的 {@link GameBridge#playerStateJson()}（present / health）——
+     * core 不碰 {@code net.minecraft.*}，不引入任何新的 MC 类型依赖（保持 Java 8）。
+     *
+     * <p>纪律（宁可少判）：读不到玩家状态 / 本档不报血量 / 拿不准 ⇒ **不判**，
+     * 绝不拿环境问题冒充断言失败。
+     */
+    private String envProblemCode() {
+        String raw;
+        try {
+            raw = bridge.playerStateJson();
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> st;
+        try {
+            st = Json.parseObject(raw);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (st == null) {
+            return null;
+        }
+        if (!Boolean.TRUE.equals(st.get("present"))) {
+            // 没有本地玩家：可能只是「还没进世界」（正常），也可能是「世界没加载出来」（环境问题）。
+            // 只有适配层明确说「已在世界里」（clientPhase 非 menu）才判 ⇒ 其余一律不判（宁可少判）。
+            String phase = bridge.clientPhase();
+            if (phase != null && !"menu".equals(phase)) {
+                return ENV_WORLD_NOT_LOADED;
+            }
+            return null;
+        }
+        double hp = numOf(st.get("health"), Double.NaN);
+        if (Double.isNaN(hp)) {
+            return null;   // 本档不报血量 ⇒ 不判
+        }
+        if (hp <= 0.0) {
+            return ENV_PLAYER_DEAD;
+        }
+        return null;
+    }
+
+    /**
+     * [T4h / 坑位 191] 环境问题巡检：判到就**打一行明确的日志** + 停掉正在走的会话。
+     *
+     * <p>为什么要有：玩家已死 / 世界没加载这两种**环境问题**原本伪装成「位移断言失败（delta=0.00）」，
+     * 排查成本极高。这一行是那类坑的唯一现场证据。
+     */
+    private void checkEnvProblem() {
+        String code = envProblemCode();
+        if (code == null) {
+            envProblem = null;
+            return;
+        }
+        if (code.equals(envProblem)) {
+            return;   // 同一个问题不重复刷屏（本方法按 tick 间隔反复调）
+        }
+        envProblem = code;
+        evidence.log("[QA] 环境问题：" + envProblemHint(code, "core 巡检到本地玩家状态异常"));
+        // 正在走的会话立刻停手（别让「走了但没动」这种含糊读数继续流出去）。
+        abortActiveWalks(code, "环境问题（" + code + "）⇒ 已停走");
     }
 
     public void onShutdown() {
@@ -1696,6 +1821,16 @@ public final class PlaytestCore {
                                 + "allow=[\"water\"]（默认只许水）；minHp=10；plan_only=false");
                     }
                     evidence.log("[QA] walk_to: " + wp.error + " -- " + wp.errorMessage);
+                    return e;
+                }
+                // [T4h / 坑位 191] 环境问题优先：玩家已死 / 世界没加载 ⇒ 位移类动作**根本不成立**，
+                //   给**专用原因码**（别让调用方读成「走了但没动」这种含糊的失败）。
+                String envCode = envProblemCode();
+                if (envCode != null) {
+                    String envNote = envProblemHint(envCode, "walk_to 请求时环境已坏");
+                    evidence.log("[QA] walk_to: " + envCode + " -- " + envNote);
+                    Map<String, Object> e = error(envCode, envNote);
+                    e.put("envProblem", Boolean.TRUE);
                     return e;
                 }
                 // 读玩家当前位置（读不到就如实拒，不猜）
