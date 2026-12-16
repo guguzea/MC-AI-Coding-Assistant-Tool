@@ -448,7 +448,7 @@ MCP 宿主里工具全不可调 ⇒ 多半是 `dist/` 未编译或宿主未重�
 | `npm ci` | 安装依赖 | 首次 clone（仓库/Release 不含 `node_modules`） |
 | `npm test` | 全量门链（构建 + 单测 + 各 `assert-*.mjs` 门） | 提交前 |
 | `npm run test:core` | 核心单测（含规则加载 / 兼容注释钉子） | 改了 core / 规则加载 |
-| `npm run test:cli` | CLI 契约单测（参数解析 + 信封 + 退出码） | 改了 CLI 入口 / 信封 / 退出码 |
+| `npm run test:cli` | CLI 回归：参数解析、真实进程失败通道、入口测试（隔离缓存，AT 用自建 JAR） | 改了 CLI 入口 / 信封 / 退出码 |
 | `npm run test:cli:quick` / `test:cli:full` | CLI 快档（已进默认门链）/ 全量档（不默认跑，权威名单跑时现取） | 改了 CLI |
 | `npm run test:scripts` | `mcp-server/scripts/**` 门链 | 改了脚本 / 门（**收口必跑**） |
 | `npm run test:audit` | 数据审计单测 | 改了 `data/` 或审计器 |
@@ -752,6 +752,10 @@ Cursor 主路径是 **tools**；协议层仍注册 Prompt/Resource，工具兜�
 
 - 只从脚本声明的官方来源重建数据。
 - 运行 `cd mcp-server && npm run audit:data`；任何 `ERROR` 表示数据包不宜发布。
+
+  - 全量验收使用 `npm run audit:data:fail-on-error`。JSON 的 `coverage` 列出已扫目录、要求的基础语料、缺件以及逐语料的索引、正文和可读页数。缺失的已发布语料会出错；指定版本时，不属于该版本轴的语料标为 `not_applicable`。
+  - Bedrock 分开验教程与固定 npm 版本的 Script API 摘录。Paper 教程、`paper-api` 签名和 `spigot` 签名分开验，不能互相补位。ModLoader 验仓内历史 API 节点及版本引用，不要求 Java 映射或 `raw/`。本门检查磁盘语料与出处引用的一致性，不访问上游，也不是游戏运行或语义索引召回测试。
+  - 可用 `npm run audit:data -- --platform=bedrock --version=stable` 单验稳定版；`--platform=paper`、`paper-api`、`spigot`、`modloader` 分别选择对应语料。默认读本仓 `data/`；`MC_SKILL_DATA` 可替换它，`--data-root` 优先。
 - 完整数据包可通过 GitHub Release 的 `mc-skill-data-full-*.zip` + `SHA256SUMS-*.txt` + `data-manifest.json` 分发。
 - 本地原始包丢失时应重新 fetch，不要跨版本复制改名。
 

@@ -18,13 +18,17 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fixtureClass, writeCliFixtureJar } from "./scripts/_lib/cli-jar-fixture.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = join(REPO, "mcp-server", "dist", "cli.js");
+const tmp = mkdtempSync(join(tmpdir(), "mc-skill-failure-channel-"));
 const ENV = {
   ...process.env,
-  MC_SKILL_DATA: join(REPO, "data"),
+  MC_SKILL_DATA: process.env.MC_SKILL_DATA || join(REPO, "data"),
+  MC_SKILL_CACHE: join(tmp, "empty-cache"),
   MC_SKILL_SKIP_DOWNLOAD: "1",
+  MC_SKILL_SKIP_DATA_DOWNLOAD: "1",
 };
 
 function run(args) {
@@ -48,8 +52,8 @@ function expectResult(label, args, check) {
   check(r, `${label}: rc=${r.rc} payload=${JSON.stringify(r.payload).slice(0, 400)}`);
 }
 
-const tmp = mkdtempSync(join(tmpdir(), "mc-skill-failure-channel-"));
 try {
+  const fixtureJar = writeCliFixtureJar(join(tmp, "cli-fixture-mojmap.jar"));
   const emptyLogs = join(tmp, "logs");
   mkdirSync(emptyLogs, { recursive: true });
   const bedrock = join(tmp, "bedrock");
@@ -163,9 +167,22 @@ try {
     assert.equal(r.payload.action?.code, "VERSION_FALLBACK", msg);
     assert.equal(r.payload.versionFallback, true, msg);
   });
-  expectResult("validate_at 内容不合法", ["validate_at", "--version=1.20.1", "--atContent=public net.minecraft.world.item.Item"], (r, msg) => {
-    // ok:true + valid:false = 工具跑成功、AT 内容不合法；不得抬成传输层故障
+  expectResult("validate_at reports an empty cache", ["validate_at", "--version=1.20.1", "--atContent=public " + fixtureClass], (r, msg) => {
+    assert.equal(r.rc, 1, msg);
+    assert.equal(r.json.success, false, msg);
+    assert.equal(r.payload.action?.code, "CACHE_MISS", msg);
+  });
+  const at = ["validate_at", "--version=1.20.1", "--jarPath=" + fixtureJar];
+  expectResult("validate_at checks a real field", [...at, "--atContent=public " + fixtureClass + " fixtureValue"], (r, msg) => {
     assert.equal(r.rc, 0, msg);
+    assert.equal(r.json.success, true, msg);
+    assert.equal(r.payload.ok, true, msg);
+    assert.equal(r.payload.valid, true, msg);
+    assert.equal(r.payload.jarPath, fixtureJar, msg);
+  });
+  expectResult("validate_at diagnoses a missing field without failing the invocation", [...at, "--atContent=public " + fixtureClass + " missingField"], (r, msg) => {
+    assert.equal(r.rc, 0, msg);
+    assert.equal(r.json.success, true, msg);
     assert.equal(r.payload.ok, true, msg);
     assert.equal(r.payload.valid, false, msg);
   });

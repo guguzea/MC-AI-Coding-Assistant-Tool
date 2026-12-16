@@ -29,7 +29,7 @@
  *      get_doc_full 只认 L0；正文在盘但缺 L0 条目则不可检索).
  *
  * CLI:
- *   --platform=forge|fabric|neoforge|quilt|liteloader|rift|all        (default: all)
+ *   --platform=forge|fabric|neoforge|quilt|liteloader|rift|bedrock|paper|paper-api|spigot|modloader|all (default: all)
  *   --version=<mcVersion>|<platform_mcver/subdir> (default: all)
  *       - "1.20.1" → MC version match
  *       - "forge_1.20.1/fabric-docs" → exact index record
@@ -44,8 +44,10 @@ import path from "node:path";
 import process from "node:process";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import { auditExtraCorpus, EXTRA_PLATFORMS, EXPECTED_EXTRA_ROOTS, parseExtraCorpusRoot } from "./_lib/audit-extra-doc-corpora.mjs";
 
-const PLATFORMS = ["forge", "fabric", "neoforge", "quilt", "liteloader", "rift"];
+const LEGACY_PLATFORMS = ["forge", "fabric", "neoforge", "quilt", "liteloader", "rift"];
+const PLATFORMS = [...LEGACY_PLATFORMS, ...EXTRA_PLATFORMS];
 const RAW_VERSION_RX = />\s*版本：\s*(\S+)/;
 const RAW_FRONTMATTER_VERSION_RX = /^version:\s*"([^"]+)"/m;
 const NEO_VERSION_RX = /^version:\s*"([^"]+)"/m;
@@ -158,7 +160,7 @@ function printHelp() {
       "Usage: node scripts/audit-data-consistency.mjs [options]",
       "",
       "Options:",
-      "  --platform=forge|fabric|neoforge|quilt|liteloader|rift|all   (default: all)",
+      "  --platform=" + PLATFORMS.join("|") + "|all (default: all)",
       "  --version=<mcVersion>|<platform>/<subdir>",
       "         e.g. --version=1.20.1",
       "              --version=forge_1.20.1/fabric-docs",
@@ -193,7 +195,9 @@ function listDataRoot(dataRoot) {
 const VERSION_TAIL = /^(\d+(?:\.\d+){0,3})$/;
 
 function parseIndexName(name) {
-  for (const p of PLATFORMS) {
+  const extra = parseExtraCorpusRoot(name);
+  if (extra) return extra;
+  for (const p of LEGACY_PLATFORMS) {
     const prefix = `${p}_`;
     if (!name.startsWith(prefix)) continue;
     const tail = name.slice(prefix.length);
@@ -854,7 +858,7 @@ function main() {
   // 手搓 replace 会得到不存在的编码路径 → 默认 data-root 失效。必须 fileURLToPath。
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
   const repoRoot = path.resolve(scriptDir, "..", "..");
-  const dataRoot = path.resolve(opts.dataRoot ?? path.join(repoRoot, "data"));
+  const dataRoot = path.resolve(opts.dataRoot ?? (process.env.MC_SKILL_DATA?.trim() || path.join(repoRoot, "data")));
   const versionArg = opts.version ? { value: opts.version, form: opts.form } : null;
   const targets = resolveTargets(dataRoot, opts.platform, versionArg);
   if (versionArg && versionArg.form === "index") {
@@ -879,8 +883,42 @@ function main() {
       `COLLECTOR_RETURNED_ZERO：scanned=0（platform=${opts.platform}${opts.version ? ` version=${opts.version}` : ""}）⇒ 数据根缺失或过滤器无命中，本审计对本档 0 覆盖，禁止把它当「查过且干净」`,
     ));
   }
-  const reports = targets.map((t) => ({ index: t, issues: auditIndex(dataRoot, t) }));
+  const fullAcceptance = !versionArg && opts.platform === "all";
+  const requestedPlatforms = selectPlatforms(opts.platform, PLATFORMS);
+  const reports = targets.map(index => ({
+    index,
+    ...(EXTRA_PLATFORMS.includes(index.platform)
+      ? auditExtraCorpus(dataRoot, index)
+      : { issues: auditIndex(dataRoot, index), coverage: [] }),
+  }));
   for (const r of reports) all.push(...r.issues);
+  const coverage = requestedPlatforms.map(platform => {
+    const group = reports.filter(r => r.index.platform === platform);
+    const expected = (EXPECTED_EXTRA_ROOTS[platform] ?? []).filter(name =>
+      !versionArg || (versionArg.form === "index"
+        ? name === versionArg.value.split("/")[0]
+        : name.endsWith("_" + versionArg.value)));
+    const actual = new Set(group.map(r => r.index.name));
+    const missing = expected.filter(name => !actual.has(name));
+    // Keep the single Z-scanned-zero error when the entire filter misses.
+    if (targets.length) {
+      for (const name of missing) all.push(rec("X-expected-root", "ERROR", path.join(dataRoot, name), "published corpus", "missing"));
+      if (fullAcceptance && !group.length && !missing.length) {
+        all.push(rec("X-platform-unavailable", "ERROR", dataRoot, "data for " + platform, "missing"));
+      }
+    }
+    const unavailable = !group.length && (fullAcceptance || opts.platform !== "all");
+    return {
+      platform,
+      status: missing.length || unavailable ? "missing"
+        : !group.length ? "not_applicable"
+          : group.some(r => r.issues.some(x => x.level === "ERROR")) ? "failed" : "checked",
+      rootsScanned: group.length,
+      expectedRoots: expected,
+      missingRoots: missing,
+      corpora: group.flatMap(r => r.coverage),
+    };
+  });
 
   const counts = summarize(all);
   const code = counts.ERROR > 0 ? 1 : 0;
@@ -890,6 +928,7 @@ function main() {
     dataRoot,
     filter: { platform: opts.platform, version: opts.version ?? "all", form: versionArg?.form ?? "all" },
     scanned: targets.map((t) => ({ name: t.name, platform: t.platform, version: t.version, subdir: t.subdir ?? null })),
+    coverage,
     summary: { ...counts, total: all.length },
     issues: all,
   };
