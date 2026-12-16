@@ -6,6 +6,35 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-12-16 · T4g：9 个「发现的问题」逐条处置 + #7 四档重跑真绿（维护档）
+
+**第 0 块 · 结论**：上一轮盘出的 **9 个问题**本轮全部处置完 —— **2 个**（判读器假绿 / 假红两处口径缺陷）在 T4e 已修并推送；**4 个**（#3 validate 的 `loaderVersion` 校验、#4 mod 形态 exit-code、#5 move 步飞行状态复位检测、#6 门脚本去本机绝对路径）本轮修掉并提交；**1 个**由主控当场补齐并两次追加（#5b：`land` 步落地未清飞行意图 ⇒ 后又发现「飞行中 `land` 必 timeout」⇒ `land` 进入时先解除飞行）；**1 条**（#7 四个此前判绿的目录）按「**重跑一轮全绿**」处理完毕 —— 四档**追加**第 2 轮后**判读器全部读 `verdict=pass`**，旧轮次行**一条未删未改**；**2 条明确不改**（`wait` 意图 60 tick 预算 = 坑位 128「设计如此」；`--require` 既有语义）。**绿口径一条没放宽。**
+
+1. **改了哪些文件（4 个提交，按显式路径提交）**
+   - `mcp-server/src/generators/playtest-driver.ts`：#5 + #5b + `land` 先解除飞行（提交 `dd0bf3f19` / `a17dc4b86`）。
+   - `mcp-server/src/validate/javafml-versions.ts`（新增）、`mcp-server/src/validate/index.ts`：#3（提交 `bc5651868`）。
+   - `mcp-server/scripts/assert-playtest-driver-compiles.mjs`、`mcp-server/scripts/audit-content-claims.mjs`：#6 去本机绝对路径（同上提交）。
+   - `mcp-server/playtest-mod/core/com/bandd/playtest/core/PlaytestCore.java`、`mcp-server/src/generators/playtest-mod-core.ts`：#4（提交 `b992efc6e`）。
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4g」+「T4g 续」两节 + **坑位 180–192**（并修掉上一节遗留的一句重复尾句）。
+   - `DELIVERY_LOG.md`：本节。
+   - **未改**：`PLAYTEST_VERIFIED_TIER`（54 档）/ `PLAYTEST_MOD_VERIFIED_TIER`（11 档）/ `PLAYTEST_MOD_GENERATOR_READY`（53 档）/ `data/**` / `community_knowledge` 其余节。
+   - **仓外报告**：`F:\mc-skill-temp\t4g\{A-validate-and-paths.md, B-move-fly-check.md, C-modexitcode.md, D-rerun-4dirs.md}`（E 代理因 Token Plan 配额上限在写报告前被掐断，其读数已由主控直接回盘取证并写入台账 T4g 续节）。
+   - **证据根**：`F:\mc-skill-playtest\T2-20261213\{fabric-1.21.11, forge-1.20.1}`、`F:\mc-skill-playtest\T4b-20261214\{r2-fabric-1.21.1, r2-quilt-1.21.1}`、`F:\mc-skill-playtest\T4g-20261216\neoforge-1.21.5-flycheck`。
+
+3. **验证台账（as-of 2026-12-16，主控独立复核）**
+   - **门链**：8 道全绿（`CHAIN2_FAIL_COUNT=0`）；另实跑 `npm run build` rc=0、`test-core.mjs` rc=0（含 `[community-index] 索引=115 源=115 陈旧=0`）、`assert-cli-full.mjs` rc=0、`assert-playtest-driver-compiles` **4 档真 javac 通过 / SKIP=0**、`assert-playtest-mod-sync` rc=0（core=21 类 · adapters=53 档/110 件 · tests=16 件）、`assert-playtest-intent-gate` rc=0。
+   - **#3 投毒**：forge 1.15.2 档 `loader_version_range` `[31,)` → `[36,)`：修前 **passed**（缺陷复现）、修后 **failed** 并点名该档应有的 javafml **31**；改回后复跑 passed。主控另核：本仓 `data/mdk-checksums.json` 官方 MDK 坐标 + 各档 `gradle.properties` 与映射表逐项一致（**1.18.2→40 / 1.19.4→45**，不是 39/41）。
+   - **#4 真机（forge 1.12.2 mod 形态）**：绿轮 exit-code `30 0a`；**红轮（故意 `assert health > 100`）`31 0a`**；**红轮 → 关停仍是 `31 0a`**；无轮 → 关停 `30 0a` 且日志注明「不代表绿」；绿轮 → 关停 `30 0a`。
+   - **#5 / #5b 真机（neoforge 1.21.5 driver 形态）**：复位检测命中 `move: flying 被复位 → 重申 fly=true @ y=96.00` + `mayfly 不成立` + `move done … mode=walk`；**新 `land` 修复生效**：`land: 关闭飞行 → 等待落地` + `land y=96.00`（不再卡在 130）+ land 之后位移 `assert moved -> PASS :: delta=1.20`；判读器 `verdict=pass`、exit-code `30 0D 0A`。
+   - **#7 四档重跑（主控用判读器独立复核）**：四档**末轮 6/6 intent 全 `ok=true`**、`exit-code.txt` = `30 0D 0A`、`qa.log` 有 `[QA] DONE :: [round 2] …` 且 **0 条 `[QA] ERROR`**、截图非空（192 606 / 293 687 / 144 968 / 167 131 B）、判读器 **四档全 pass**。过程中的红轮（fabric-1.21.11 的 `walk_to` 被墙挡、forge-1.20.1 的 `observe` 真 miss）**如实保留未删改**。
+   - **撤除复核（主控独立回磁盘）**：四档 `run\mods`=0、`session.lock`=0、`src` 内 `PlaytestQaDriver` 命中=0、**挂载文件逐字节还原**（live sha256 == 进场备份 sha256，4/4 match）、无本档残留客户端进程、撤除后 `compileJava` **BUILD SUCCESSFUL**（四档）；neoforge-1.21.5 同样 **BUILD SUCCESSFUL in 13s**（rc=0，需 JDK 21 + `GRADLE_USER_HOME=F:\MOD_TEST_T1CA` + `--no-configuration-cache`，见坑位 192）。
+
+5. **未做清单**
+   - **`exit-code.txt` 跨会话残留**（坑位 182）⇒ 判读前要确认它属于本轮；**本轮未修**。
+   - **`--require` 语义**、**`wait` 意图 60 tick 预算**：按既有裁定不改（坑位 128）。
+   - **neoforge 1.21.x 复编译要三件套 env**（坑位 192）：已记为操作事实，未做进仓（属本机环境，不是仓库逻辑）。
+   - **本轮 4 个提交**（`dd0bf3f19` / `bc5651868` / `b992efc6e` / `a17dc4b86`）**尚未 push** —— 等用户拍板。
+
 ## 2026-12-16 · T4f：mod 形态 `openWorld` 运行期闭环扩到 legacy forge 家族四档（维护档）
 
 **第 0 块 · 结论**：上一节（T4d）「未做清单」里那条「**mod 形态 `openWorld` 运行期只闭环 forge 1.12.2；

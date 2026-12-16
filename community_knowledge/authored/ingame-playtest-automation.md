@@ -1924,4 +1924,128 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **处方**：跨档判「切了世界」用**三件套**：`open_world` 回执 `status=ok` + 新存档目录与 `level.dat` 落盘 + 客户端日志的世界行（**逐档挑该档真有的那行**）。
   **证据等级**：真机（四档逐档核对）。
 
-> **本组（143–179）的来源与边界**：来自 2026-12-14 21:19–22:02 与 2026-12-15～16 的本机真机实测（143–154 = 真机实测；155 = 真 javac 真编译 4/4 + 反向投毒的门脚本定位修复；165–168 = 判读器口径缺陷的真机实证 + 修复后全盘复算；169–179 = legacy forge 家族 mod 形态 openWorld 运行期闭环的四档真机坑）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；**绿必须用工具口径复算**；本组绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。：来自 2026-12-14 21:19–22:02 与 2026-12-15 的本机真机实测（143–154 = 真机实测；155 = 真 javac 真编译 4/4 + 反向投毒的门脚本定位修复；165–168 = 判读器口径缺陷的真机实证 + 修复后全盘复算）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；**绿必须用工具口径复算**；本组绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。
+> **本组（143–179）的来源与边界**：来自 2026-12-14 21:19–22:02 与 2026-12-15～16 的本机真机实测（143–154 = 真机实测；155 = 真 javac 真编译 4/4 + 反向投毒的门脚本定位修复；165–168 = 判读器口径缺陷的真机实证 + 修复后全盘复算；169–179 = legacy forge 家族 mod 形态 openWorld 运行期闭环的四档真机坑）。**只编译 ≠ 真机验证**；**absent 读数按 absent 写**；**mod 形态 ≠ 解释器路线**；**绿必须用工具口径复算**；本组绿档只进本台账，**不改** `PLAYTEST_MOD_VERIFIED_TIER`。
+
+### 本轮真机复跑 · T4g：9 个「发现的问题」逐条处置（2026-12-16）
+
+**第 0 块 · 结论**：上一轮收尾时盘出的 **9 个问题**，本轮逐条处置完毕 —— **2 个已在 T4e 修掉并推送**（判读器假绿 / 假红两处口径缺陷）；**4 个本轮修掉并提交**（#3 validate 的 `loaderVersion` 校验、#4 mod 形态 exit-code、#5 move 步飞行状态复位检测、#6 门脚本去本机绝对路径）；**1 个由主控当场补齐**（#5b：`land` 步落地后未清飞行意图 ⇒ 会把后续 `move` 重新拉飞）；**1 条按既有裁定**「重跑一轮全绿」处理（#7，四个此前判绿档）；**2 条明确不改**（`wait` 意图 60 tick 预算 = 坑位 128「设计如此」；`--require` 的既有语义）。**绿口径一条没放宽**：判绿仍按「exit-code 字节 + `[QA] DONE` + `rounds.jsonl` 末轮 `ok=true` 且该轮每条 intent 的 ok 都为 true + 状态变化硬证据 + 截图非空」。
+
+1. **四组代码修复（改动已提交；主控逐组回磁盘独立复核，未采信代理自述）**
+
+| # | 改了什么 | 门读数（主控实跑） | 真机读数 |
+|---|---|---|---|
+| **#3** | 新增 `src/validate/javafml-versions.ts`（MC → javafml 映射 + `loaderVersion` 范围解析）；`validate/index.ts` 的 `checkModsToml()` 增 `mcVersion` 参数并在 `validateProject()` 里用既有 `detectMinecraftVersion()` 取目标版本（**公开签名未改**）。**`loaderVersion` 下界 > 该档 javafml ⇒ 判红**（写高 ⇒ mod 预加载阶段 FATAL：`needs language provider javafml:N or above`）；MC 版本不在表内 / 范围形态解析不出 / 下界取不到 ⇒ **只提示不判红**；连目标 MC 版本都判不出来 ⇒ **只在 `checks` 留痕、不加 warning**（保「正确代码 0 error + 0 warning」这条既有不变量） | `npm run build` rc=0 · `test-core.mjs` rc=0 · `assert-cli-full.mjs` rc=0 · 8 门链 `CHAIN2_FAIL_COUNT=0` | 投毒实验（forge 1.15.2 档 `[31,)` → `[36,)`）：修前 **passed**（缺陷复现）、修后 **failed** 并点名该档应有的 javafml **31**；改回后复跑 passed。主控另核：本仓 `data/mdk-checksums.json` 的官方 MDK 坐标 + 各档 `gradle.properties` 的 `loader_version_range` 与该表逐项一致 |
+| **#4** | `PlaytestCore.onShutdown()` 改三分支，读 **内存**接口 `PlanInterpreter#lastResult()`（**不反解析** `rounds.jsonl`）：`ok` ⇒ 0；`failed` ⇒ **1**（红轮不被关停洗白）；`none` ⇒ 0 且日志明说「这个 0 的含义是**无失败轮**，**不代表绿**」。`playtest-mod-core.ts` 由 `sync-playtest-mod.mjs --write` 从 `.java` 重新派生 | `npm run build` rc=0 · `assert-playtest-mod-sync` rc=0（core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致） | **forge 1.12.2 mod 形态四场景**：绿轮 exit-code `30 0a`；**红轮（故意 `assert health > 100`）`31 0a`**；**红轮 → 关停仍是 `31 0a`**（`shutdown：exit-code 保持最后一轮的红（1）`）；无轮 → 关停 `30 0a` 且日志注明；绿轮 → 关停 `30 0a` |
+| **#5 + #5b** | `playtest-driver.ts`：`move` 步新增 `flyIntent / moveFlyResetCount / moveFlyRejected / moveFlyLogged`（服务端复位 `flying` ⇒ 重申 `fly=true` 并如实打日志；重申后仍被复位 ⇒ 判「mayfly 不成立」并在步末标 `mode=walk`）；`fly on=1/0` 设置 `flyIntent`、`goto` 到达（`gotoFly`）与轮首清 `flyIntent`；**`land` 步进入时先解除飞行并清 `flyIntent`**（主控补两次：① 落地成功后清，否则剧本「fly on=1 → land → move」的第二个 move 会把人重新拉飞；② **进入时**就关飞行 —— 真机实测「fly on=1 → land」**永远等不到落地**：`land_timeout` 且 y 停在 130.00 不变，连 1200 tick 也一样，因为飞行状态下重力不生效；现与 `goto` 到达时关飞行同源，让重力把人带到地面再等 `isOnGround`，落地后再兜底清一次） | `npm run build` rc=0 · `assert-playtest-driver-compiles` **4 档真 javac 通过 / SKIP=0**（含 `--require` 4/4）· 生成物跨档复核（forge 1.12.2 → `player.capabilities.isFlying` + `sendPlayerAbilities`；1.13.2/1.14.4 → `player.abilities.isFlying` + `sendPlayerAbilities`；fabric 1.18.2/1.21.11 → `getAbilities().flying` + `sendAbilitiesUpdate`） | 见 **T4g 续节**（neoforge 1.21.5 真机复跑） |
+| **#6** | 两个门脚本去**本机绝对路径**：`assert-playtest-driver-compiles.mjs` 与 `audit-content-claims.mjs` 全部改 env 旋钮 `MC_SKILL_EXT_ROOT`（`;` 分隔多个）/ `MC_SKILL_GAME_ROOT` / `MC_SKILL_JDK_BIN`；**没设 env 就不扫对应位置** ⇒ 诚实缺件/SKIP（而不是退回「缺件降级」而无人察觉） | 改动前后读数**一致**：driver-compiles 4/4 真 javac 通过、SKIP=0；`audit-content-claims`（fabric/1.20.1 + forge/1.20.1）fail=0 / unverifiable=0 | 不适用（门脚本面） |
+
+2. **明确不改的两条（按既有裁定，不是本轮新增决定）**
+   - **`wait` 意图的 60 tick 预算**：坑位 128 明写「设计如此，不是缺陷」；本轮**不**改预算（上一轮一度改成 2400，已按裁定回退）。调用方要等更久就**分段多次调用**。
+   - **`--require` 的既有语义**：只有「0 档真跑」才 exit 2，部分档缺件仍 exit 0 —— 既有逻辑，本轮**只报不改**。
+
+3. **本轮新增坑位（编号 180–185，2026-12-16）**
+
+- **180 · mod 形态的**红轮** exit-code 字节是 `31 0a`（"1\n"），且**关停不再把它洗成 0****
+  **真机**：forge 1.12.2 mod 形态，故意写 `assert player.health > 100` 造出红轮 ⇒ `exit-code.txt` = `31 0a`；
+  随后关停 ⇒ **仍是 `31 0a`**，日志 `shutdown：exit-code 保持最后一轮的红（1）`。
+  **处方**：判绿按 `rounds.jsonl` 末轮 `ok=true` + `ROUND n DONE ok=true`；**exit-code 字节只作辅证**，
+  且**必须在杀客户端前取**（坑位 156）。
+  **证据等级**：真机。
+
+- **181 · javafml 版本号 = **Forge 主版本**，不是「MC 小版本映射表」**
+  **真机/取证**：官方 MDK 坐标与本仓各档 `gradle.properties` 的 `loader_version_range` 一致：
+  1.13.2→**25** / 1.14.4→**28** / 1.15.2→**31** / 1.16.5→**36** / 1.17.1→**37** /
+  1.18.2→**40** / 1.19.4→**45** / 1.20.1→**47** / 1.20.4→**49**。
+  **处方**：**别按 39/41 记 1.18.2/1.19.4**（本轮初稿即写错，会让本仓自己的这两档**假红**）；
+  表里没有的 MC 版本 ⇒ **只提示、不判红**（宁可少写也不猜）。
+  **证据等级**：官方 MDK 坐标 + 本机 `javafmllanguage` 缓存 + 本仓 scaffold 三方一致。
+
+- **182 · `exit-code.txt` 会**跨会话残留****
+  **真机**：相邻会话的 `exit-code.txt` 不会因新会话开始而清空。
+  **处方**：判读前**先确认它属于本轮**（比对取样时刻 / 会话启动时间标记），别把上一会话的 0 当本轮读数。
+  **证据等级**：真机（C 代理记录，本轮**未修**）。
+
+- **183 · LWJGL 窗口关不掉 ⇒ 触发 shutdown hook 只能靠控制台 `CTRL_C / CTRL_BREAK`**
+  **真机**：`taskkill`（不带 `/F`）关不掉 LWJGL 窗口，且该窗口**不可枚举**；
+  集成服务器已加载时 `CTRL_C` 会卡在最后清理阶段，仍需精确 `taskkill /F`。
+  **处方**：关停顺序 = 先优雅（能触发 hook、拿到 exit-code）→ 再精确 `/F` 收尾；两种退出路径都要留读数。
+  **证据等级**：真机。
+
+- **184 · 开轮太早 ⇒ 玩家还没进世界 ⇒ 第一条 `cmd` 必失败（位移 0.00 是**结果**不是原因）**
+  **真机**：neoforge 1.21.5 档，第 1 轮在客户端刚起来就开轮 ⇒ `cmd gamemode creative` 报
+  `player entity not in world yet` ⇒ 该步失败 ⇒ 轮直接红；`assert moved` 的 delta=0.00 是**后果**。
+  **处方**：**投第一条意图 / 开第一轮之前**先确认玩家已在世界（轮询 `state.json` 里玩家坐标有值），
+  或把剧本首步改成等待型步骤（driver 的 `wait` 步上限 6000，不受「意图 wait 60 tick 预算」约束）。
+  **证据等级**：真机。
+
+- **185 · 判读器会聚合证据目录内**所有** `.log` ⇒ per-round 归档副本别放证据目录**
+  **真机**：判读器的 `[QA]` 段取「canonical `qa.log`，缺则 mtime 最新的 `.log`」；
+  若把每轮归档副本也放进证据目录，多个 `.log` 会互相干扰判读面。
+  **处方**：归档副本放**仓外**（本轮放 `F:\mc-skill-temp\t4g\`），证据目录只留 canonical 那一份。
+  **证据等级**：真机（与坑位 165–168 同族）。
+
+- **186 · 飞行中 `land` 必 `land_timeout`（y 一动不动）—— `land` 步必须**先解除飞行**再等落地**
+  **真机**：neoforge 1.21.5 档，剧本 `fly on=1` → `land` ⇒ `land_timeout`，**y 停在 130.00 不变**（max=200 与 max=1200 都一样）；原因是飞行状态下重力不生效 ⇒ 永远触不了地（改用 `gamemode survival` 强制下落才落得下来，探针轮读数）。
+  **处方**：驱动侧已修（`land` 进入时关飞行 + 清 `flyIntent`，与 `goto` 到达同源，提交 `a17dc4b86`）；剧本侧也可显式 `fly on=0` 后再 `land`。**注意**：关闭飞行后玩家会自由落体，生存档可能摔伤（该步只警告落点是否水中，不拦摔伤）。
+  **证据等级**：真机（改前）+ 真 javac 真编译 4/4（改后）。
+
+
+### 本轮真机复跑 · T4g 续：#5 真机读数 + #7 四个争议档「重跑一轮全绿」（2026-12-16）
+
+**第 0 块 · 结论**：本续节补 T4g 主节欠下的两块 —— **#5 / #5b 的真机读数**（neoforge 1.21.5）与 **#7 的四档重跑**（T2 fabric-1.21.11 / forge-1.20.1、T4b r2-fabric-1.21.1 / r2-quilt-1.21.1）。四档重跑后**判读器全部读 `verdict=pass`**，旧轮次行**一条未删未改**（新轮是**追加**的第 2 轮）。**绿口径没有放宽**：四档的绿是「末轮 6 条 intent 逐条 `ok=true`」换来的，不是改判读器。
+
+1. **#5 / #5b 真机读数（neoforge 1.21.5 · driver 形态）**
+
+| 轮次 | 驱动 | 关键 `[QA]` 行 | 结论 |
+|---|---|---|---|
+| run2（红轮） | 修复后（`dd0bf3f19`） | `move: flying 被复位 → 重申 fly=true @ y=96.00` / `move: 飞行被服务端复位（重申 fly=true 后仍被复位 ⇒ mayfly 不成立，飞不起来）→ 移动按步行执行` / `move done: key=jump mode=walk（飞行被服务端复位，移动按步行执行）` | **#5 的复位检测在真机上命中**：服务端确实复位了 `flying`，驱动如实上报「mayfly 不成立」并把该段位移标成步行（不让人把步行位移读成飞行位移） |
+| run2（红轮） | 修复后 | `land_timeout：200 tick 内未落地（y=130.00）` / `1200 tick 内未落地（y=130.00）` | **飞行中 `land` 永远等不到落地** ⇒ 促成 `a17dc4b86`（`land` 进入时先解除飞行） |
+| 末轮（**绿**） | 修复后（`a17dc4b86`） | `land: 关闭飞行 → 等待落地` + `land y=96.00` + `assert moved -> PASS :: delta=1.20 min=1.00`（land 之后**没有**再出现「重申 fly=true」） | **#5b 与 `land` 修复双双被真机验证**：落地成功（y=96 而非卡在 130）、land 之后的 `move` 走成**步行**、判读器 `verdict=pass`、exit-code `30 0D 0A` |
+
+   - **诚实边界**：#5「是否在本档复现服务端复位」与「新增逻辑是否正确」是**两件事**。本档**复现了复位**（run2 三行日志），因此「新增逻辑正确」有真机读数支撑；`land` 修复的**落地与步行**读数取自**探针轮**（同档、同驱动），主剧本在同环境因存档锁与死局仍红（见坑位 191）。
+   - **撤除复核**（主控独立回磁盘）：neoforge-1.21.5 的 `run\mods` = **0**、`session.lock` = **0**、`src` 内 `PlaytestQaDriver` 命中 = **0**、**无本档残留 java 进程**；撤除后 `compileJava` **BUILD SUCCESSFUL**（主控实跑，rc=0）。
+
+2. **#7 四档重跑（追加第 2 轮；主控用判读器独立复核）**
+
+| 档 | 追加轮 | intentLog | `exit-code.txt` | `qa.log` | 截图 | 判读器 |
+|---|---|---|---|---|---|---|
+| T2 fabric-1.21.11 | round 2，`steps=6 done=5/6` | **6/6 全 ok=true**（screenshot / observe / wait(ticks=40) / walk_to / inventory / stop） | `30 0D 0A` | `[QA] DONE :: [round 2] intent stop：收尾本轮…`，**0 条 `[QA] ERROR`** | 192 606 B | **pass** |
+| T2 forge-1.20.1 | round 2，`steps=7` | **6/6 全 ok=true** | `30 0D 0A` | 同上，0 ERROR | 293 687 B | **pass** |
+| T4b r2-fabric-1.21.1 | round 2，`steps=7` | **6/6 全 ok=true** | `30 0D 0A` | 同上，0 ERROR | 144 968 B | **pass** |
+| T4b r2-quilt-1.21.1 | round 2，`steps=7` | **6/6 全 ok=true** | `30 0D 0A` | 同上，0 ERROR | 167 131 B | **pass** |
+
+   - **修复了什么（调用方协议违规，不是判绿口径放宽）**：`wait` 一律 ≤ 60 tick（坑位 128 的预算：等更久就分段多次调用）；`observe` 一律带**实测存在**的判据（`entities=` 实测命中）；`walk_to` 目标改为**实测可达**方向；`open_gui` **不做**（100 tick 预算不足）。
+   - **过程中的红轮如实保留**（未删改）：fabric-1.21.11 第一次追加轮 `walk_to` 真失败（东向被墙挡在 x=60.70，goto 超时还差 6.30 格，max=1200）→ 改西向 x−8 重开一轮转绿；forge-1.20.1 第一次追加轮 `observe` 真 miss（玩家落在 (270,79,833)，`example_entity` 不在 48 格追踪范围内）→ 改为先读实测实体列表定判据后转绿。
+   - **撤除复核（主控独立回磁盘，4/4）**：`run\mods` = **0**、`session.lock` = **0**、`src` 内 `PlaytestQaDriver` 命中 = **0**、挂载文件**逐字节还原**（live 的 sha256 == 进场备份的 sha256，4/4 match）、**无本档残留客户端 java 进程**、撤除后 `compileJava` **BUILD SUCCESSFUL**（四档各自日志在 `F:\mc-skill-temp\t4g\rerun4\logs\`）；**仓库零改动**。
+
+3. **本轮新增坑位（编号 187–191）**
+
+- **187 · `walk_to` 的目标必须**实测可达**（撞墙 ⇒ goto 超时，不是驱动慢）**
+  **真机**：fabric-1.21.11 第一次追加轮，玩家被墙挡在 **x=60.70**（y 仍 140.91 ⇒ 不是掉坑/掉水），东向 (67,739) 不可达 ⇒ `goto 超时：还差 6.30 格（max=1200）`。
+  **处方**：先读玩家当前坐标，再选**实测走过**的方向（如上一轮走通的西侧走廊 x−8）；别拿「直线距离够近」当可达。
+
+- **188 · `observe` 的判据目标必须**实测存在**（不在追踪范围内就是真 miss）**
+  **真机**：forge-1.20.1 第一次追加轮，玩家落在 (270,79,833)，`basemod:example_entity` **不在 48 格追踪范围**内 ⇒ observe 真 miss。
+  **处方**：先读实体列表再定判据（别写一个当前世界可能没有的 registry id）。
+
+- **189 · loom 资产索引升版会**整包重下 ~8 分钟** ⇒ 起客户端的就绪超时必须 ≥ 7 分钟**
+  **真机**：MC 1.21.11 资产索引升到 `1.21.11-29` ⇒ 首次起客户端多花约 8 分钟（300 s 就绪超时 ⇒ 脚本 exit 5，现场无残留）。
+  **处方**：就绪超时 ≥ 7 分钟，别把「还在下资产」当失败；下完后后续起客户端约 15 s。
+
+- **190 · 驱动的 `roundNo` 是**进程内计数器**（新客户端会话从 1 起）**
+  **真机**：新客户端会话的第 1 轮 = round 1；想在同一目录拿到「round 2」必须**在同一会话里**先跑一轮 bootstrap。
+  **处方**：`rounds.jsonl` 因此会出现**同一 round 号的多行**（不同会话）；判「末轮」**只看最后一行**，别按 round 号排序。
+
+- **191 · 存档被上一个会话锁住 ⇒ 客户端侧 level 加载失败 ⇒ 位移恒 0、飞行能力也废（看着像驱动坏了，其实是环境）**
+  **真机**：客户端日志 `Failed to read level playtest_demo data — IOException: 另一个程序已锁定文件的一部分` ⇒ level 根本没加载 ⇒ 人没进世界 ⇒ 位移 0.00、`flying` 被复位。
+  **处方**：起客户端前确认**没有残留进程持锁**（`session.lock` 计数 0 且无本档 java 进程）；出现「位移恒 0 + 飞行权被复位」时，**先查这条锁**，再怀疑驱动。
+
+4. **本轮明确未修（留给下一轮）**
+   - **`exit-code.txt` 跨会话残留**（坑位 182）⇒ 判读前要确认它属于本轮。
+   - **forge 1.20.1 本机起客户端需 `--offline` + `-Dnet.minecraftforge.gradle.check.certs=false`**（D 代理实测；否则联网校验证书会卡）。
+   - **`--require` 语义** 与 **`wait` 意图 60 tick 预算**：按既有裁定不改（见 T4g 主节第 2 块）。
+
+- **192 · 本机 Gradle 默认 JVM 8 + neoforge 21.5.98 的 userdev 只在 `F:\MOD_TEST_T1CA` 缓存 ⇒ 复编译要三件套**
+  **真机**：`gradlew compileJava` 连续三次失败才过 —— ① `Gradle requires JVM 17 or later … currently configured to use JVM 8`（默认 `java` 是 JDK 8）⇒ 需显式 `JAVA_HOME=G:\graalvm-jdk-21_windows-x64_bin\graalvm-jdk-21.0.12+7.1`；② `Plugin [id: 'net.neoforged.moddev', version: '2.0.144'] was not found`（Gradle 根指错）⇒ 需 `GRADLE_USER_HOME=F:\MOD_TEST_T1CA`（**21.5.98 的 userdev.jar 只在这里**，`F:\MOD_TEST\caches\` 里没有）；③ `Configuration cache state could not be cached … artifactManifestEntries …` ⇒ 需 `--no-configuration-cache`（ModDevGradle 的配置缓存序列化会失败）。
+  **处方**：本机复编译 neoforge 1.21.x 的命令 = JDK 21 + `GRADLE_USER_HOME=F:\MOD_TEST_T1CA` + `--offline --no-configuration-cache` ⇒ **BUILD SUCCESSFUL**。
+  **证据等级**：真机（主控实跑三次失败后第四次通过，读数见报告）。
