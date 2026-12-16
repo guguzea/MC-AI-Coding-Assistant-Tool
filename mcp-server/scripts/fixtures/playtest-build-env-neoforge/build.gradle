@@ -1,0 +1,11 @@
+// 夹具：neoforge 档的 build.gradle（只读夹具）
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.144'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+}
