@@ -5,7 +5,9 @@
  * 口径（别再外推）：
  *   - **真构件 = Minecraft 侧**：从本机 Gradle 缓存取 **yarn-named** merged jar（loom 产物），
  *     用真 `javac -encoding UTF-8` 把 `generate_playtest_driver` 的产物编一遍。
- *   - **构件从哪找**（2026-12-15 修）：Gradle 根 = `GRADLE_USER_HOME` → `~/.gradle` → `F:/MOD_TEST`；
+ *   - **构件从哪找**（2026-12-15 修；2026-12-16 T4g 再改 env 化）：Gradle 根 =
+ *     `GRADLE_USER_HOME` → `~/.gradle` → **env `MC_SKILL_EXT_ROOT` 给的外部根**（`;` 分隔多个；
+ *     **没设 env 就不扫外部根** ⇒ 诚实缺件/SKIP，代码里不留任何本机绝对路径）；
  *     loom 缓存根按平台取（fabric → `fabric-loom`，quilt → `quilt-loom`）；
  *     named jar 认**新一代 loom 命名**（`minecraft-merged-<ver>-net.fabricmc.yarn…-v2.jar`，
  *     ⚠ 排除 `…-intermediary-…` 件）；库件按该 MC 版的官方 manifest（`minecraft-info.json`）逐条精确取。
@@ -40,18 +42,30 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findJavacs, pickJavac } from "./_lib/find-javac.mjs";
+import { findJavacs, javacMajor, pickJavac } from "./_lib/find-javac.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MCP = path.resolve(HERE, "..");
 const REPO = path.resolve(MCP, "..");
 // 2026-12-15：真构件在**哪个 Gradle 根**下，此前只认 `~/.gradle/caches` 一处 ——
-// 而本机真正的 loom 缓存在 `F:\MOD_TEST\caches\{fabric-loom,quilt-loom}`，`~/.gradle/caches` **没有** loom 缓存
+// 而本机真正的 loom 缓存在**外部根**的 `caches\{fabric-loom,quilt-loom}` 下，`~/.gradle/caches` **没有** loom 缓存
 // ⇒ 本门 4 档恒 SKIP(缺件)（实测 2026-12-15：`jar=ABSENT javac=ok`）。
-// 现按 Gradle 官方环境变量 `GRADLE_USER_HOME` → 缺省 `~/.gradle` → 本仓库存量外部根 `F:/MOD_TEST` 三处找
-// （与 `audit-content-claims.mjs` 的 `GRADLE_HOME` / `EXTERNAL_ROOT` 同口径，不引入新的硬编码风格）。
+//
+// 2026-12-16（T4g / 缺陷 #9）：外部根此前是**写死的本机绝对路径**（`F:/MOD_TEST`）——
+// 换机器 / CI 上该根不存在 ⇒ 要么整门断，要么退回「缺件降级」而无人察觉（SKIP 的打印长得像「没毛病」）。
+// 现按 Gradle 官方环境变量 `GRADLE_USER_HOME` → 缺省 `~/.gradle` → **env `MC_SKILL_EXT_ROOT` 给的外部根**
+// 三处找（与 `audit-content-claims.mjs` 的 `MC_SKILL_EXT_ROOT` 同口径）。**没设 env 就不扫外部根**
+// ⇒ 诚实缺件 / SKIP，不再硬编回退到任何本机绝对路径。
+const EXT_ROOTS = String(process.env.MC_SKILL_EXT_ROOT || "")
+  .split(";")
+  .map((s) => s.trim())
+  .filter(Boolean);
 const GRADLE_HOMES = [
-  ...new Set([process.env.GRADLE_USER_HOME, path.join(os.homedir(), ".gradle"), "F:/MOD_TEST"].filter(Boolean)),
+  ...new Set([
+    process.env.GRADLE_USER_HOME,
+    path.join(os.homedir(), ".gradle"),
+    ...EXT_ROOTS,
+  ].filter(Boolean)),
 ];
 
 /**
@@ -63,7 +77,26 @@ const LOOM_DIRS = { fabric: ["fabric-loom", "quilt-loom"], quilt: ["quilt-loom",
 // 2026-10-30（R2 审计 WP8）：JDK 定位与 `assert-playtest-server-driver-compiles.mjs` 合并到
 // `scripts/_lib/find-javac.mjs`（JAVA_HOME → PATH → 已知安装根）。原来的硬写 `G:\…` 三条路径
 // 换机器恒 SKIP —— 而 SKIP 的打印长得像「没毛病」。`--require` 已接进 release workflow 兜底。
-const JAVACS = findJavacs();
+// 2026-12-16（T4g / #9）：再补一个 env 旋钮 `MC_SKILL_JDK_BIN`（JDK 的 bin 目录）——
+// 与 `audit-content-claims.mjs` 的 JDK env 同名，两道门用同一个旋钮；没设 env 时行为不变。
+const JAVACS = collectJavacs();
+
+/**
+ * 本机 javac 候选：`find-javac.mjs` 的 env 驱动口径（`JAVA_HOME` → `PATH` →
+ * `MC_SKILL_JDK_ROOTS` → 已知安装根）**外加** env `MC_SKILL_JDK_BIN` 指定的 bin 目录。
+ * 选哪一档仍由 `pickJavac(该档 jdk)` 决定（本门各档要 `--release 17`）。
+ */
+function collectJavacs() {
+  const list = findJavacs();
+  const bin = String(process.env.MC_SKILL_JDK_BIN || "").trim();
+  if (!bin) return list;
+  const exe = path.join(bin, process.platform === "win32" ? "javac.exe" : "javac");
+  if (!fs.existsSync(exe)) return list;
+  if (list.some((j) => j.path.toLowerCase() === exe.toLowerCase())) return list;
+  const major = javacMajor(exe);
+  if (!major) return list;
+  return [...list, { path: exe, major }].sort((a, b) => b.major - a.major);
+}
 
 /** 参与编译腿的档。`jdk` = 该档运行期 JVM（与生成器 `applyJava8LibSwaps` 的判据同源）。 */
 const TIERS = [
@@ -328,6 +361,9 @@ let ran = 0;
 const skipped = [];
 // 定位器的可核读数：真构件到哪个 Gradle 根下找（SKIP 时看这一行就知道是「扫描面塌了」还是「本机没这个件」）。
 console.log("（Gradle 根候选：" + GRADLE_HOMES.join(" | ") + "）");
+if (!EXT_ROOTS.length) {
+  console.log("（未设 MC_SKILL_EXT_ROOT ⇒ 不扫外部根；本机的外部 loom 缓存请用 MC_SKILL_EXT_ROOT 指过去）");
+}
 // 定位器的可核读数：SKIP 时看这一行就知道是「本机没这个 major」还是「扫描面塌了」。
 console.log("（本机 javac: " + (JAVACS.map((j) => j.major + "@" + j.path).join(" / ") || "无") + "）");
 

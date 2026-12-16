@@ -66,10 +66,30 @@ const GRADLE_HOME = process.env.GRADLE_USER_HOME || path.join(os.homedir(), ".gr
 const CACHE_MODULES = path.join(GRADLE_HOME, "caches/modules-2/files-2.1").replace(/\\/g, "/");
 const MODULES = CACHE_MODULES;
 const LOOM = path.join(GRADLE_HOME, "caches/fabric-loom/minecraftMaven/net/minecraft").replace(/\\/g, "/");
-const EXTERNAL_ROOT = "F:/MOD_TEST";
-const JDK_BIN = "G:/graalvm-jdk-21_windows-x64_bin/graalvm-jdk-21.0.12+7.1/bin";
-const JAVAP = fs.existsSync(path.join(JDK_BIN, "javap.exe")) ? path.join(JDK_BIN, "javap.exe") : "javap";
-const JAVAC = fs.existsSync(path.join(JDK_BIN, "javac.exe")) ? path.join(JDK_BIN, "javac.exe") : "javac";
+// 2026-12-16（T4g / 缺陷 #9）：本机资产定位此前**写死本机绝对路径**
+// （`F:/MOD_TEST`、`F:/MC_GAME`、`G:/graalvm-jdk-21…`）—— 换机器 / CI 上这些路径不存在
+// ⇒ 要么整段断，要么退回「缺件降级」而无人察觉（缺件的打印长得像「没毛病」）。
+// 现改为三个 env 旋钮，**代码里不再留任何本机绝对路径**；**没设 env 就不扫对应位置**（诚实缺件）：
+//   · `MC_SKILL_EXT_ROOT`  —— 外部工程根，`;` 分隔多个（此前 = `F:/MOD_TEST`）
+//   · `MC_SKILL_GAME_ROOT` —— 本机游戏/基准工程根（loom-cache remapped 产物、_oracle-jars；此前 = `F:/MC_GAME`）
+//   · `MC_SKILL_JDK_BIN`   —— JDK 的 bin 目录；没设就用 PATH 里的 javap/javac
+const EXT_ROOTS = String(process.env.MC_SKILL_EXT_ROOT || "")
+  .split(";")
+  .map((s) => s.trim())
+  .filter(Boolean);
+const GAME_ROOT = String(process.env.MC_SKILL_GAME_ROOT || "").trim();
+const JDK_BIN = String(process.env.MC_SKILL_JDK_BIN || "").trim();
+const JDK_EXE = process.platform === "win32" ? ".exe" : "";
+const JAVAP =
+  JDK_BIN && fs.existsSync(path.join(JDK_BIN, "javap" + JDK_EXE))
+    ? path.join(JDK_BIN, "javap" + JDK_EXE)
+    : "javap";
+const JAVAC =
+  JDK_BIN && fs.existsSync(path.join(JDK_BIN, "javac" + JDK_EXE))
+    ? path.join(JDK_BIN, "javac" + JDK_EXE)
+    : "javac";
+/** 外部工程根下的 `dev` 目录（每个根一个）；此前 = `F:/MOD_TEST/dev`。 */
+const EXT_DEV_DIRS = EXT_ROOTS.map((r) => path.join(r, "dev"));
 
 const JDK_COMMON = new Set([
   "String", "Object", "Class", "System", "Math", "Integer", "Long", "Short", "Byte", "Float", "Double",
@@ -587,14 +607,14 @@ function findMerged(ver, prefix) {
   }
   // 老档没有落进 loom 全局缓存时，用本机 _oracle-jars 里已 remap 到 Yarn 的合并 jar。
   if (prefix === "net.fabricmc.yarn") {
-    const oracle = "F:/MC_GAME/_oracle-jars/mc";
-    if (fs.existsSync(oracle)) {
+    const oracle = GAME_ROOT ? path.join(GAME_ROOT, "_oracle-jars", "mc") : null;
+    if (oracle && fs.existsSync(oracle)) {
       const hit = fs.readdirSync(oracle).find((f) => f.startsWith(`minecraft-${ver}-yarn`) && f.endsWith(".jar") && !f.includes("sources"));
       if (hit) return path.join(oracle, hit);
     }
     // 基准工程自己的 loom-cache 里可能留着 `minecraft-project-@-mapped.jar`（1.17.1 只有这一份）。
-    const proj = path.join("F:/MC_GAME", `fabric-${ver}`, ".gradle", "loom-cache", ver);
-    if (fs.existsSync(proj)) {
+    const proj = GAME_ROOT ? path.join(GAME_ROOT, `fabric-${ver}`, ".gradle", "loom-cache", ver) : null;
+    if (proj && fs.existsSync(proj)) {
       const out = [];
       walk(proj, 6, out, (n) => /minecraft.*mapped\.jar$/.test(n) && !n.includes("sources"));
       if (out.length) return out.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
@@ -605,8 +625,10 @@ function findMerged(ver, prefix) {
 
 // 26.x 已去混淆：Fabric 基准工程里留下的是 mojmap 合并 jar（不再有 Yarn 层）。
 function findDeobfMerged(ver) {
-  const base = path.join("F:/MC_GAME", `fabric-${ver}`, ".gradle", "loom-cache", "minecraftMaven");
-  if (!fs.existsSync(base)) return null;
+  const base = GAME_ROOT
+    ? path.join(GAME_ROOT, `fabric-${ver}`, ".gradle", "loom-cache", "minecraftMaven")
+    : null;
+  if (!base || !fs.existsSync(base)) return null;
   const out = [];
   walk(base, 6, out, (n) => /merged.*\.jar$/.test(n) && !n.includes("sources"));
   return out.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null;
@@ -617,7 +639,6 @@ function findDeobfMerged(ver) {
 // snapshot=mcp）；neoforge = MDG 的 *-merged.jar；老 Forge/LiteLoader = mappings 里的 MCP 类名表。
 
 const FORGE_REPO = path.join(GRADLE_HOME, "caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge");
-const NEO_DEV = "F:/MOD_TEST/dev";
 
 function newestJarIn(dir) {
   if (!fs.existsSync(dir)) return null;
@@ -672,12 +693,16 @@ function findForgeSupportJars(version) {
 }
 
 function findNeoMerged(version) {
-  const dir = path.join(NEO_DEV, "neoforge-" + version, "build", "moddev", "artifacts");
-  if (!fs.existsSync(dir)) return null;
-  return fs.readdirSync(dir)
-    .map((f) => path.join(dir, f))
-    .filter((f) => /merged\.jar$/.test(f) && !f.includes("sources"))
-    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null;
+  for (const dev of EXT_DEV_DIRS) {
+    const dir = path.join(dev, "neoforge-" + version, "build", "moddev", "artifacts");
+    if (!fs.existsSync(dir)) continue;
+    const hit = fs.readdirSync(dir)
+      .map((f) => path.join(dir, f))
+      .filter((f) => /merged\.jar$/.test(f) && !f.includes("sources"))
+      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+    if (hit) return hit;
+  }
+  return null;
 }
 
 function loadMcpNames(platform, version) {
@@ -782,8 +807,9 @@ function collectJars() {
   const fapi = [];
   walk(path.join(MODULES, "net.fabricmc.fabric-api"), 5, fapi, (n) => n.endsWith(".jar") && !n.includes("-sources"));
   const external = [];
-  if (fs.existsSync(EXTERNAL_ROOT)) {
-    walk(EXTERNAL_ROOT, 2, external, (n) => /\.jar$/.test(n) && !n.includes("-sources") && /(cloth|rei)/i.test(n));
+  for (const root of EXT_ROOTS) {
+    if (!fs.existsSync(root)) continue;
+    walk(root, 2, external, (n) => /\.jar$/.test(n) && !n.includes("-sources") && /(cloth|rei)/i.test(n));
   }
   const shedaniel = path.join(MODULES, "me.shedaniel");
   if (fs.existsSync(shedaniel)) walk(shedaniel, 6, external, (n) => n.endsWith(".jar") && !n.includes("-sources"));
@@ -2634,7 +2660,7 @@ function neoForgeFieldJarCandidates() {
   const out = [];
   const roots = [
     path.join(CACHE_MODULES, "net.neoforged", "neoforge"),
-    "F:/MOD_TEST/dev",
+    ...EXT_DEV_DIRS,
     path.join(REPO, "temp"),
   ];
   for (const root of roots) {
@@ -2746,7 +2772,10 @@ function locateExternal(pack) {
   } catch {}
   if (clothCoord && clothCoord !== "TODO(未核实)") {
     const base = String(clothCoord).replace(/\+fabric$/, "");
-    for (const cand of [`F:/MOD_TEST/cloth-${base}.jar`, "F:/MOD_TEST/cloth-config.jar"]) {
+    for (const cand of EXT_ROOTS.flatMap((r) => [
+      path.join(r, `cloth-${base}.jar`),
+      path.join(r, "cloth-config.jar"),
+    ])) {
       if (fs.existsSync(cand)) { out.push(cand); break; }
     }
   }
@@ -2758,7 +2787,10 @@ function locateExternal(pack) {
     const m = s.match(/RoughlyEnoughItems-fabric:([0-9][\w.+-]*)/);
     if (m) {
       const v = m[1];
-      for (const cand of [`F:/MOD_TEST/rei-${v}.jar`, "F:/MOD_TEST/rei.jar"]) {
+      for (const cand of EXT_ROOTS.flatMap((r) => [
+        path.join(r, `rei-${v}.jar`),
+        path.join(r, "rei.jar"),
+      ])) {
         if (fs.existsSync(cand)) { out.push(cand); break; }
       }
     }
@@ -2800,10 +2832,16 @@ function exactApiJars(platform, version) {
   // 基准工程里 Loom 已把该档 FAPI 整套 remap 到本档 Yarn：版本精确、模块成套。
   // 全局 modules-2 缓存混着多个 MC 版本的 FAPI，拿来做类路径会张冠李戴。
   const roots = [
-    path.join(EXTERNAL_ROOT, "dev", `${platform}-${version}`, "build", "loom-cache", "remapped_working"),
-    path.join("F:/MC_GAME", `${platform}-${version}`, "build", "loom-cache", "remapped_working"),
-    path.join(EXTERNAL_ROOT, "dev", `${platform}-${version}`, ".gradle", "loom-cache", "remapped_mods"),
-    path.join("F:/MC_GAME", `${platform}-${version}`, ".gradle", "loom-cache", "remapped_mods"),
+    ...EXT_ROOTS.flatMap((r) => [
+      path.join(r, "dev", `${platform}-${version}`, "build", "loom-cache", "remapped_working"),
+      path.join(r, "dev", `${platform}-${version}`, ".gradle", "loom-cache", "remapped_mods"),
+    ]),
+    ...(GAME_ROOT
+      ? [
+          path.join(GAME_ROOT, `${platform}-${version}`, "build", "loom-cache", "remapped_working"),
+          path.join(GAME_ROOT, `${platform}-${version}`, ".gradle", "loom-cache", "remapped_mods"),
+        ]
+      : []),
   ];
   const all = [];
   for (const root of roots) {
