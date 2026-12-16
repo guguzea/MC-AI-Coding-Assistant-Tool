@@ -1964,6 +1964,7 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **真机**：相邻会话的 `exit-code.txt` 不会因新会话开始而清空。
   **处方**：判读前**先确认它属于本轮**（比对取样时刻 / 会话启动时间标记），别把上一会话的 0 当本轮读数。
   **证据等级**：真机（C 代理记录，本轮**未修**）。
+  **T4h 已闭环**（提交 `e5a2a28c6`）：会话开始删陈旧件（不是覆盖成 0）；见 T4h 节。
 
 - **183 · LWJGL 窗口关不掉 ⇒ 触发 shutdown hook 只能靠控制台 `CTRL_C / CTRL_BREAK`**
   **真机**：`taskkill`（不带 `/F`）关不掉 LWJGL 窗口，且该窗口**不可枚举**；
@@ -2039,6 +2040,7 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
 - **191 · 存档被上一个会话锁住 ⇒ 客户端侧 level 加载失败 ⇒ 位移恒 0、飞行能力也废（看着像驱动坏了，其实是环境）**
   **真机**：客户端日志 `Failed to read level playtest_demo data — IOException: 另一个程序已锁定文件的一部分` ⇒ level 根本没加载 ⇒ 人没进世界 ⇒ 位移 0.00、`flying` 被复位。
   **处方**：起客户端前确认**没有残留进程持锁**（`session.lock` 计数 0 且无本档 java 进程）；出现「位移恒 0 + 飞行权被复位」时，**先查这条锁**，再怀疑驱动。
+  **T4h 已闭环**（提交 `e5a2a28c6` / `cfe44e729`）：专用原因码 `env_player_dead` / `env_world_not_loaded` + `check-playtest-preflight.mjs`；见 T4h 节。
 
 4. **本轮明确未修（留给下一轮）**
    - **`exit-code.txt` 跨会话残留**（坑位 182）⇒ 判读前要确认它属于本轮。
@@ -2049,3 +2051,31 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **真机**：`gradlew compileJava` 连续三次失败才过 —— ① `Gradle requires JVM 17 or later … currently configured to use JVM 8`（默认 `java` 是 JDK 8）⇒ 需显式 `JAVA_HOME=G:\graalvm-jdk-21_windows-x64_bin\graalvm-jdk-21.0.12+7.1`；② `Plugin [id: 'net.neoforged.moddev', version: '2.0.144'] was not found`（Gradle 根指错）⇒ 需 `GRADLE_USER_HOME=F:\MOD_TEST_T1CA`（**21.5.98 的 userdev.jar 只在这里**，`F:\MOD_TEST\caches\` 里没有）；③ `Configuration cache state could not be cached … artifactManifestEntries …` ⇒ 需 `--no-configuration-cache`（ModDevGradle 的配置缓存序列化会失败）。
   **处方**：本机复编译 neoforge 1.21.x 的命令 = JDK 21 + `GRADLE_USER_HOME=F:\MOD_TEST_T1CA` + `--offline --no-configuration-cache` ⇒ **BUILD SUCCESSFUL**。
   **证据等级**：真机（主控实跑三次失败后第四次通过，读数见报告）。
+  **T4h 已闭环**（提交 `cfe44e729`）：`scripts/playtest-build-env.mjs`；见 T4h 节。
+
+
+### 本轮真机复跑 · T4h：三条遗留未修项收口（坑位 182 / 191 / 192，2026-12-16）
+
+**第 0 块 · 结论**：T4g 末尾「本轮明确未修」里的三条本轮全部做掉并提交（`e5a2a28c6` / `cfe44e729`）：**坑位 182**（`exit-code.txt` 跨会话残留）改为**会话开始删陈旧件**（不是覆盖成 0）；**坑位 191**（玩家已死 / 世界未加载伪装成 `delta=0.00`）加**专用失败原因码** `env_player_dead` / `env_world_not_loaded` + `[QA] 环境问题：…` 日志行 + 起客户端前置只读体检脚本；**坑位 192**（本机 Gradle 复编译三件套 env）做成 `playtest-build-env.mjs`（按档判 JDK 大版本、逐件核 Gradle 根构件、给 flags）。**判绿口径一条没放宽**；tier 计数 54 / 11 / 53 未动；两个新脚本**代码里没有本机绝对路径**。
+
+1. **坑位 182 · `exit-code.txt` 跨会话残留（提交 `e5a2a28c6`）**
+   - driver 形态：`register()`（会话/进程开始）调 `clearStaleExitCode()` → `Files.deleteIfExists(EVIDENCE_DIR/exit-code.txt)`；轮末写出点改用同一常量 `EXIT_CODE_FILE`。**必须删不是写 0**：0 本身是判绿读数，删掉后判读器读到「缺件」走它自己的 fail-closed 口径。
+   - mod 形态：`PlaytestCore` 构造器末尾 `clearStaleExitCode(evidenceDir)`；`onShutdown()` 三分支逐字未动。
+   - 验证（仓库外副本抽生成物逐字跑 JVM 探针）：清点 ⇒ `CLEARED(缺件)`；投毒 B（把删除改成写 0）⇒ `STALE_STILL_THERE(旧值仍可被读成绿)`（复现原坑）；还原后 `CLEARED`。
+
+2. **坑位 191 · 环境问题 fail-loud（提交 `e5a2a28c6`）+ 前置体检（提交 `cfe44e729`）**
+   - driver 形态：`ENV_PLAYER_DEAD="env_player_dead"` / `ENV_WORLD_NOT_LOADED="env_world_not_loaded"` / `ENV_WORLD_WAIT_TICKS=900`（≈45 s，仅 `WORLD` 非空启用；人手动进世界不误伤）。每步（非 `worldIndependent` 动词）`player.getHealth() <= 0f` ⇒ 日志 `[QA] 环境问题：…` + `finish(false, env_player_dead …)`；无世界/无玩家等满 900 tick ⇒ `env_world_not_loaded`；两处 `createIntegratedServerLoader().start(...)` 抛异常同样归到 `env_world_not_loaded`；轮边界清零 `worldWaitTicks`。
+   - mod 形态：`PlaytestCore` 每 20 tick 巡检 `bridge.playerStateJson()`（只读、core 不碰 `net.minecraft.*`，保持 Java 8）；`health<=0` ⇒ `env_player_dead`；`present!=true` 且 `clientPhase` 非 `menu` ⇒ `env_world_not_loaded`（宁可少判：读不到血量不判）；判到打日志 + `abortActiveWalks` 停走；`walk_to` 请求时也先判一次并回 `envProblem:true`。
+   - 新增 `scripts/check-playtest-preflight.mjs`（只读）：四项（`session.lock` / 本档客户端 java 进程 / `run\mods` 与 `src` 内 `PlaytestQaDriver` 注入物 / 日志 `Failed to read level` 信号），rc 0 干净 / 1 有残留 / 2 用法错、`--json`，**绝不删不杀**，只给 `mavis-trash` / `taskkill /PID` 建议。
+   - 验证（主控独立回盘）：真档 `F:\MOD_TEST\dev\neoforge-1.21.5` 体检 rc=1 且捞出本轮真事故原文 `Failed to read level playtest_demo data`（其余三项 0 命中）；脏夹具 rc=1、干净夹具 rc=0；`--selftest` 12/12。driver 生成物跨 8 档复查（`client.world` / `client.level` 逐档落形、`player.getHealth()` 各档一致）；JVM 探针 `env 0 ⇒ RED:env_player_dead`、`noworld 900 ⇒ RED:env_world_not_loaded`、`env 20 ⇒ 无判定`、`noworld 0 ⇒ 无判定`；投毒 A（`<= 0f` 改 `< 0f`）⇒ 血量 0 不再判（判据承重、非恒真）。
+
+3. **坑位 192 · 本机 Gradle 复编译 env 进仓（提交 `cfe44e729`）**
+   - 新增 `scripts/playtest-build-env.mjs`：按档判 JDK 大版本（1.12.2→8；1.13.2–1.16.5→8 或 17；1.17.1+/fabric 1.18+→17；neoforge 1.21.x/26.x→21；wrapper<5 收窄到 8）；JDK 候选只认 env（`MC_SKILL_JDK_BIN` / `JAVA_HOME` / `PATH` / `MC_SKILL_JDK_ROOTS`，区分完整 JDK 与 JRE）；Gradle 根按 `GRADLE_USER_HOME` → `MC_SKILL_EXT_ROOT` 派生 → `MC_SKILL_GRADLE_HOMES` → `~/.gradle`，逐件核 `net.neoforged:neoforge:<ver>:userdev` 等构件，缺件点名哪个根哪个件；给出 `--no-configuration-cache`（neoforge）、forge 1.20.1 的 `-Dnet.minecraftforge.gradle.check.certs=false`、构件齐才建议 `--offline`；`--print` / `--check` / `--run`；`--selftest` 18/18。
+   - `package.json`：两个 `--selftest` 挂进 `npm test` 链（`--run` 不进链，按 driver-compiles 范式）；夹具 `scripts/fixtures/playtest-preflight-{clean,dirty}/`、`playtest-build-env-{legacy,neoforge}/`（嵌套 `.gitignore` 放行）。
+   - 验证：主控实跑 neoforge 1.21.5 `gradlew compileJava --offline --no-configuration-cache`（JDK 21 + `GRADLE_USER_HOME=F:\MOD_TEST_T1CA`）**BUILD SUCCESSFUL in 13s**（T4g 已记；本轮脚本 `--check` 判定与该三件套一致）。
+
+4. **门链（主控实跑，as-of 2026-12-16）**
+   - `npm run build` rc=0 · `assert-playtest-mod-sync` rc=0（core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致）· `assert-playtest-driver-compiles` **4 档真 javac 通过 / SKIP=0** · `assert-playtest-intent-gate` rc=0 · `test-core.mjs` rc=0 · `assert-scripts-parse` rc=0（261 脚本）· `assert-test-chain-coverage` rc=0（盘上 10 / 链上 11 / 差集 0）· `assert-script-write-guard` rc=0 · 两个新脚本 `--selftest` 12/12、18/18 · `assert-playtest-mod-sync --selftest` 10/10 · **JDK8 编译 core 21 类 rc=0（49 class）**。
+   - **诚实边界**：两条修复的逻辑生效证据来自**仓库外 JVM 探针 + 双向投毒**（A 报告 §4），**不是**真机客户端跑绿；本机当前存档 `playtest_demo` 正是「玩家已死 + 曾被锁」的坏现场（体检脚本 rc=1 为证），真机绿轮需先清死局 + 解锁。
+   - 未跑：完整 `npm test` 在本机过慢（`test-scripts.mjs` 单条长跑 CPU 数百秒、整链 15 分钟未收尾），本轮以「定向门 + 链门 + 两个 selftest」收口；链内其余条目本轮未改动。**push 未做**（待用户拍板）。
+   - **仓外报告**：`F:\mc-skill-temp\t4h\{A-exitcode-and-envdiag.md, B-preflight-and-buildenv.md}`（A 报告落盘后代理即因 Token Plan 用量上限被掐断；改动与报告均已产出并经主控复核）。

@@ -6,6 +6,23 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-12-16 · T4h：三条遗留未修项收口（坑位 182 / 191 / 192）（维护档）
+
+**第 0 块 · 结论**：T4g 末尾「本轮明确未修」的三条本轮全部做掉并提交（`e5a2a28c6` / `cfe44e729`）：**坑位 182**（`exit-code.txt` 跨会话残留 ⇒ 会话开始**删**陈旧件，不是覆盖成 0）；**坑位 191**（玩家已死 / 世界未加载 ⇒ 专用原因码 `env_player_dead` / `env_world_not_loaded` + `[QA] 环境问题：…` 日志 + 只读前置体检脚本 `check-playtest-preflight.mjs`）；**坑位 192**（本机 Gradle 复编译三件套 env ⇒ `playtest-build-env.mjs`）。**判绿口径一条没放宽**；tier 计数 54/11/53 未动；两个新脚本无本机绝对路径。
+
+1. **改了哪些文件（2 个提交，按显式路径提交）**
+   - `mcp-server/src/generators/playtest-driver.ts`、`mcp-server/playtest-mod/core/com/bandd/playtest/core/PlaytestCore.java`、`mcp-server/src/generators/playtest-mod-core.ts`：坑位 182 + 191（`e5a2a28c6`）。
+   - `mcp-server/scripts/check-playtest-preflight.mjs`（新）、`mcp-server/scripts/playtest-build-env.mjs`（新）、`mcp-server/scripts/fixtures/playtest-preflight-{clean,dirty}/**`、`mcp-server/scripts/fixtures/playtest-build-env-{legacy,neoforge}/**`、`mcp-server/package.json`（两个 `--selftest` 挂进 `npm test` 链）：坑位 191 体检 + 192（`cfe44e729`）。
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「T4h」节 + 坑位 182/191/192 闭环标记；`DELIVERY_LOG.md`：本节。
+   - **未改**：`PLAYTEST_VERIFIED_TIER`（54）/ `PLAYTEST_MOD_VERIFIED_TIER`（11）/ `PLAYTEST_MOD_GENERATOR_READY`（53）/ 判读器 `src/playtest-evidence/**`、`src/playtest-multi/**` / `data/**`。
+   - **仓外报告**：`F:\mc-skill-temp\t4h\{A-exitcode-and-envdiag.md, B-preflight-and-buildenv.md}`。
+
+3. **验证台账（as-of 2026-12-16，主控独立复核）**
+   - **门链**：`npm run build` rc=0；`assert-playtest-mod-sync` rc=0（core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致）；`assert-playtest-driver-compiles` **4 档真 javac 通过 / SKIP=0**；`assert-playtest-intent-gate` rc=0；`test-core.mjs` rc=0；`assert-scripts-parse` rc=0（261 脚本）；`assert-test-chain-coverage` rc=0（盘上 10 / 链上 11 / 差集 0）；`assert-script-write-guard` rc=0；`check-playtest-preflight --selftest` 12/12；`playtest-build-env --selftest` 18/18；`assert-playtest-mod-sync --selftest` 10/10；**JDK8 编译 core 21 类 rc=0（49 class）**。
+   - **体检脚本真档**：`F:\MOD_TEST\dev\neoforge-1.21.5` rc=1（捞出 `run\logs\latest.log` 的 `Failed to read level playtest_demo data`，其余三项 0 命中）；脏夹具 rc=1 / 干净夹具 rc=0；脚本只读不改盘。
+   - **逻辑生效证据（仓库外 JVM 探针 + 双向投毒，A 报告 §4）**：clear ⇒ `CLEARED(缺件)`；投毒 B（删改写成 0）⇒ `STALE_STILL_THERE`（复现坑位 182）；env 0 ⇒ `RED:env_player_dead`；noworld 900 ⇒ `RED:env_world_not_loaded`；env 20 / noworld 0 ⇒ 无判定；投毒 A（`<=0f` 改 `<0f`）⇒ 血量 0 不再判。
+   - **诚实边界**：本轮**未做**真机客户端跑绿（本机 `playtest_demo` 存档正是「玩家已死 + 曾被锁」坏现场，体检 rc=1）；完整 `npm test` 单机过慢未跑完（`test-scripts.mjs` 单条 CPU 数百秒），以定向门 + 链门收口。**push 未做**（待用户拍板）。
+
 ## 2026-12-16 · T4g：9 个「发现的问题」逐条处置 + #7 四档重跑真绿（维护档）
 
 **第 0 块 · 结论**：上一轮盘出的 **9 个问题**本轮全部处置完 —— **2 个**（判读器假绿 / 假红两处口径缺陷）在 T4e 已修并推送；**4 个**（#3 validate 的 `loaderVersion` 校验、#4 mod 形态 exit-code、#5 move 步飞行状态复位检测、#6 门脚本去本机绝对路径）本轮修掉并提交；**1 个**由主控当场补齐并两次追加（#5b：`land` 步落地未清飞行意图 ⇒ 后又发现「飞行中 `land` 必 timeout」⇒ `land` 进入时先解除飞行）；**1 条**（#7 四个此前判绿的目录）按「**重跑一轮全绿**」处理完毕 —— 四档**追加**第 2 轮后**判读器全部读 `verdict=pass`**，旧轮次行**一条未删未改**；**2 条明确不改**（`wait` 意图 60 tick 预算 = 坑位 128「设计如此」；`--require` 既有语义）。**绿口径一条没放宽。**
