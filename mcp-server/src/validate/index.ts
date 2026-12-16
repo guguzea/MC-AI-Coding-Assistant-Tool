@@ -39,6 +39,11 @@ import {
   validateNeoForge,
 } from "./loaders.js";
 import { resolveGradlePlaceholder } from "./placeholder.js";
+import {
+  expectedJavafmlVersion,
+  loaderVersionMinimum,
+  parseLoaderVersionRange,
+} from "./javafml-versions.js";
 
 export interface ValidateQuery {
   /** mods.toml 文件内容 */
@@ -589,6 +594,93 @@ function checkDuplicateRegistryNames(
 }
 
 /**
+ * T4g / 缺陷 #3：`loaderVersion` 的**下界**必须 ≤ 该档提供的 javafml 版本。
+ *
+ * 背景：Forge 的 `loaderVersion` 写的是 javafml（FML 语言提供者）版本，编号 = 该档
+ * Forge 的**主版本号**（官方 MDK 每升一版 MC 抬一次）。写高了**构建期不报错**，而是
+ * mod 预加载阶段 FATAL：
+ *   `Mod File … needs language provider javafml:36 or above to load`
+ * ⇒ mod 生命周期全废、HTTP 桥永不 ready。此前本模块只查「有没有声明 loaderVersion」，
+ * 写错要到运行时才炸。
+ *
+ * 口径（fail-closed 但不误伤）：
+ *   · 只对 `modLoader="javafml"` 生效（lowcodefml / minecraft 等不适用）；
+ *   · `loaderVersion` 是 Gradle 占位符时按 gradle.properties 解析（与 modId 同口径）；
+ *   · 目标 MC 版本取自 gradle.properties / build.gradle（`detectMinecraftVersion`）；
+ *   · **MC 版本不在映射表里 / 范围形态解析不出来 / 下界取不到** ⇒ 只提示、**不判红**
+ *     （不得把无法判定的工程判死）。
+ *
+ * ⚠ **提示落在哪儿**（2026-12-16 实测踩到）：
+ *   · 「真异常」（占位符解析不出来 / 形态解析不出来 / 没有下界 / **MC 版本已知但不在表内**）
+ *     ⇒ 进 `warnings`；
+ *   · 「连目标 MC 版本都判不出来」（gradle.properties / build.gradle 里没有 minecraft_version）
+ *     ⇒ **只进 `checks` 留痕，不进 `warnings`** —— 仓内既有门 `test-core.mjs` 要求
+ *     「正确代码 0 error + 0 warning」，不得对判不出版本的工程加噪声；
+ *   · 两种「判不出来」都**不判红**。
+ */
+function checkLoaderVersionJavafml(
+  modsToml: string,
+  mcVersion: string | undefined,
+  gradleProperties: string | undefined,
+  errors: string[],
+  warnings: string[],
+): string | undefined {
+  const modLoader =
+    modsToml.match(/modLoader\s*=\s*["']([^"']+)["']/)?.[1] ?? null;
+  if (modLoader !== "javafml") return undefined; // 非 javafml 加载器不适用本判据
+
+  const declaredRaw = modsToml.match(
+    /loaderVersion\s*=\s*["']([^"']+)["']/,
+  )?.[1];
+  if (!declaredRaw) return undefined; // 缺声明已由既有 error 覆盖
+
+  const declared = declaredRaw.trim();
+  const ph = resolveGradlePlaceholder(declared, gradleProperties);
+  if (!ph.resolved) {
+    warnings.push(
+      `mods.toml loaderVersion='${declared}' 是 Gradle 占位符，gradle.properties 未提供同名属性，跳过 javafml 版本匹配校验`,
+    );
+    return "loaderVersion ↔ javafml 版本匹配（跳过：loaderVersion 占位符未解析）";
+  }
+
+  const range = parseLoaderVersionRange(ph.value);
+  if (!range) {
+    warnings.push(
+      `mods.toml loaderVersion='${ph.value}' 形态无法解析（不是 [x,) / [x,y) 这类版本范围），跳过 javafml 版本匹配校验`,
+    );
+    return "loaderVersion ↔ javafml 版本匹配（跳过：loaderVersion 形态无法解析）";
+  }
+  const minimum = loaderVersionMinimum(range);
+  if (minimum === null) {
+    warnings.push(
+      `mods.toml loaderVersion='${ph.value}' 没有下界，无法判定所需 javafml 版本，跳过 javafml 版本匹配校验`,
+    );
+    return "loaderVersion ↔ javafml 版本匹配（跳过：loaderVersion 没有下界）";
+  }
+
+  const mc = String(mcVersion ?? "").trim();
+  const expected = expectedJavafmlVersion(mc);
+  if (expected === null) {
+    if (mc && mc !== "unknown") {
+      // 知道目标版本、但映射表里没有它 ⇒ 真缺口：提示（**不判红**）。
+      warnings.push(
+        `目标 MC 版本 '${mc}' 不在 javafml 版本表内，无法判定该档 javafml 版本 ⇒ 跳过 loaderVersion 匹配校验（不判红）`,
+      );
+      return `loaderVersion ↔ javafml 版本匹配（跳过：MC ${mc} 不在 javafml 版本表内）`;
+    }
+    // 连目标版本都判不出来 ⇒ 只在 checks 留痕，不给「代码正确」的工程加 warning 噪声。
+    return "loaderVersion ↔ javafml 版本匹配（跳过：未能判定目标 MC 版本）";
+  }
+
+  if (minimum > expected) {
+    errors.push(
+      `mods.toml loaderVersion='${ph.value}'（下界 ${minimum}）高于目标 MC ${mc} 提供的 javafml ${expected} ⇒ mod 预加载阶段即 FATAL（needs language provider javafml:${minimum} or above to load）；该档（MC ${mc}）应有的 javafml 版本是 ${expected}（loaderVersion 下界应 ≤ ${expected}），现为 ${minimum}`,
+    );
+  }
+  return `loaderVersion ↔ javafml 版本匹配（已比对：MC ${mc} → javafml ${expected}）`;
+}
+
+/**
  * 通用 mods.toml 检查（原有逻辑增强）
  */
 function checkModsToml(
@@ -596,8 +688,9 @@ function checkModsToml(
   errors: string[],
   warnings: string[],
   gradleProperties?: string,
-): string | null {
-  if (!modsToml) return null;
+  mcVersion?: string,
+): { modId: string | null; note?: string } {
+  if (!modsToml) return { modId: null };
 
   const checks: string[] = [];
 
@@ -637,7 +730,17 @@ function checkModsToml(
     }
   }
 
-  return modId;
+  // T4g / #3：loaderVersion 的下界 vs 该档 javafml 版本（写高 ⇒ 预加载 FATAL）。
+  // 返回值带一条 note（进 checks，说明这腿比了/为什么跳过）。
+  const loaderNote = checkLoaderVersionJavafml(
+    modsToml,
+    mcVersion,
+    gradleProperties,
+    errors,
+    warnings,
+  );
+
+  return { modId, note: loaderNote };
 }
 
 const SKIPPED_LOADERS = new Set<DetectedLoader>([
@@ -807,6 +910,7 @@ export function validateProject(query: ValidateQuery): ValidationResult {
     modsToml,
     javaFiles = [],
     gradleProperties,
+    buildGradle,
     mixinsJson,
     includeCrashAnalysis,
   } = filled.query;
@@ -914,7 +1018,18 @@ export function validateProject(query: ValidateQuery): ValidationResult {
   ];
 
   // 1. mods.toml 基础检查，提取 modId（W4-3：占位符经 gradle.properties 解析）
-  const modsTomlModId = checkModsToml(modsToml, errors, warnings, gradleProperties);
+  // T4g / #3：目标 MC 版本（gradle.properties / build.gradle）——loaderVersion 与该档
+  // javafml 版本的匹配校验要用它；判不出来时该校验只提示、不判红。
+  const targetMcVersion = detectMinecraftVersion({ gradleProperties, buildGradle });
+  const tomlCheck = checkModsToml(
+    modsToml,
+    errors,
+    warnings,
+    gradleProperties,
+    targetMcVersion,
+  );
+  const modsTomlModId = tomlCheck.modId;
+  if (tomlCheck.note) checks.push(tomlCheck.note);
   // F-E203：Forge 工程缺 META-INF/mods.toml 是必然加载失败的坏工程，不得静默 passed。
   // 仅在 projectPath 加载路径（真工程）下报 error；纯内联 javaFiles 查询（无 projectPath 且未传 modsToml）
   // 保持无告警以兼容片段校验。
