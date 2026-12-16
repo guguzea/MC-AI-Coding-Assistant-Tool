@@ -1355,3 +1355,7 @@ Every **external landing spot** this file refers to is listed here (cross-refere
 | mcp-server additional docs (mixin-support / vanilla-registries / registry-data-source / mc-skill-update / prompts-client-compat) | `mcp-server/docs/` | bytecode-verification matrix / registry sources / self-update / prompt compatibility |
 | Human-facing README (multi-IDE sync list, plain-language start) | `README_human.md` | the entry for people; English: `README_human.en.md` |
 | Third-party documentation and mapping licenses | `THIRD_PARTY_NOTICES.md` | distribution / licensing questions |
+
+## Old save compatibility fixtures
+
+Compare before-and-after Java SavedData or block entity fixtures to check preserved fields and explicit ID renames. See [fixture preparation, rules, and CLI/MCP examples](doc/save-compatibility.md).

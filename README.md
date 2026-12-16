@@ -1517,3 +1517,7 @@ node mcp-server/dist/cli.js get_community_doc_summary --id authored/lib-curios
 | mcp-server 补充文档（mixin-support / vanilla-registries / registry-data-source / mc-skill-update / prompts-client-compat） | `mcp-server/docs/` | 字节码校验矩阵 / Registry 数据源 / 自更新 / Prompt 兼容等专题 |
 | 人类读本（多 IDE 同步清单、人话版上手） | `README_human.md` | 给人看的入口；英文版 `README_human.en.md` |
 | 第三方文档与映射的许可说明 | `THIRD_PARTY_NOTICES.md` | 分发 / 许可问题 |
+
+## 旧存档兼容性夹具
+
+用旧版与迁移后的 Java SavedData 或方块实体副本验证关键字段和显式 ID 重命名。见[样本、规则和 CLI/MCP 示例](doc/save-compatibility.md)。

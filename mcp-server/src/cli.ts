@@ -923,6 +923,15 @@ async function main(): Promise<void> {
           cancelActiveStdinRead,
         )
       : {};
+    if (mappedTool === "validate_project") {
+      // These arguments are authorized paths, never CLI @file content.
+      for (const key of ["oldSaveSample", "newSaveSample", "saveRulesPath"]) ctx.rawFields.add(key);
+      const fixtureMode = payload.workflow === "save-compatibility" || Object.entries(rest).some(([key, value]) =>
+        resolveFlagKey(key, ctx.schemaKeys) === "workflow"
+        && (Array.isArray(value) ? value : [value]).includes("save-compatibility"));
+      // Ignore other project/content flags here without allowing generic @file reads.
+      if (fixtureMode) ctx.rawAll = true;
+    }
     applyFileSpecs(rest, globals.file, ctx);
     await withRunBudget(expandFlagFiles(rest, ctx), budget.ms, mappedTool, globals.quiet, cancelActiveStdinRead);
     const shape = schemaObjectShape(schema);

@@ -19,6 +19,7 @@ import { maybeWriteGeneratorResult } from "./generators/write-helper.js";
 import { analyzeCrash } from "./crash/index.js";
 import { validateProject } from "./validate/index.js";
 import { inspectProjectChecklist } from "./validate/project-checklist.js";
+import { inspectSaveCompatibility } from "./validate/save-compatibility.js";
 import { planDataDownload } from "./docs-platform/data-download-plan.js";
 import { resolveLibSkillsSchema, RESOLVE_LIB_SKILLS_DESCRIPTION } from "./lib-skills/index.js";
 import {
@@ -225,6 +226,9 @@ export const crashAnalyzeSchema = z.object({
 });
 
 export const validateProjectSchema = z.object({
+  oldSaveSample: z.string().min(1).optional().describe("旧版 Java .nbt 样本相对路径，仅在 MC_SKILL_SAVE_FIXTURE_ROOT 内"),
+  newSaveSample: z.string().min(1).optional().describe("迁移后 Java .nbt 样本相对路径，仅在 MC_SKILL_SAVE_FIXTURE_ROOT 内"),
+  saveRulesPath: z.string().min(1).optional().describe("规则 .json 相对路径，仅在 MC_SKILL_SAVE_FIXTURE_ROOT 内"),
   modsToml: z.string().optional().describe("mods.toml 文件内容（建议提供以启用 mods.toml 相关检查）"),
   neoModsToml: z.string().optional().describe("neoforge.mods.toml 全文"),
   fabricModJson: z.string().optional().describe("fabric.mod.json 全文"),
@@ -238,7 +242,7 @@ export const validateProjectSchema = z.object({
   mixinsJson: z.string().optional().describe("mixins.json 文件内容（用于 Mixin 配置校验）"),
   projectPath: z.string().optional().describe("模组项目根：扫 mods.toml / gradle / mixins.json / src/main/java（显式正文优先）"),
   includeCrashAnalysis: z.boolean().optional().describe("true 时扫 crash-reports/ 并附崩溃摘要"),
-  workflow: z.enum(["build", "port", "playtest"]).optional().describe("可选工程验收模式。不传则保持原来的结构校验"),
+  workflow: z.enum(["build", "port", "playtest", "save-compatibility"]).optional().describe("可选工程验收模式。不传则保持原来的结构校验"),
   platform: z.string().min(1).optional().describe("验收时可声明期待的当前 loader"),
   version: z.string().min(1).optional().describe("验收时可声明期待的当前 Minecraft 版本，Bedrock 需显式指定运行目标"),
   targetPlatform: z.string().optional().describe("workflow=port 的目标 loader"),
@@ -450,6 +454,7 @@ const GENERATE_DATAGEN_DESC =
   "【边界】默认只返回 Java 模板文本；可选 write+confirmed 走沙箱写盘。不是所有 MC 版本的 DataGen API。Fabric/Quilt 改口文档，不生成 Forge DataGen。";
 
 const VALIDATE_PROJECT_DESC =
+  "workflow=save-compatibility 只比较显式给出的旧/新 Java NBT 样本与 JSON 规则；需设置 MC_SKILL_SAVE_FIXTURE_ROOT，不打开世界、不运行迁移器。" +
   "提供 workflow=build|port|playtest 时切换到面向模组作者的只读工程验收，区分缺前置、实败、未验证、通过；非通过不能作为 CI 绿灯。不运行 Gradle 或游戏。"+
   "校验模组项目结构。Forge：mods.toml / DeferredRegister / @Mod。" +
   "Fabric/Quilt：fabric.mod.json / quilt.mod.json 的 id 与 entrypoint 类；出现 Forge DeferredRegister 仅 WARN。" +
@@ -787,6 +792,10 @@ server.registerTool(
     inputSchema: validateProjectSchema,
   },
   async (args): Promise<CallToolResult> => {
+    if (args.workflow === "save-compatibility") {
+      const result = inspectSaveCompatibility(args);
+      return { isError: !result.valid, content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+    }
     const result = args.workflow ? await inspectProjectChecklist({ ...args, workflow: args.workflow }) : validateProject(args);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
   }
