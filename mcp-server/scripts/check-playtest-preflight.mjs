@@ -8,6 +8,8 @@
  *      现象长得像「驱动不工作」，真因是**环境没清干净**。
  *   ② `playtest_demo` 存档进场时**玩家已经是死的**（GuiGameOver / health 0）⇒ 同样位移恒 0。
  *   两起都拖了好几轮排查。处方 = **起客户端之前先体检**。
+ *   ③ [T4h / 坑位 193] 同一份日志里 `Failed to read level` 之后再出现 `logged in` / `joined the game` / `[QA] DONE`
+ *      ⇒ 多为驱动与 build.gradle 的 quickPlay 重复开档自锁 WARN（存档其实已打开、甚至本轮已跑完）⇒ 降级说明、不计残留。
  *
  * 口径（别外推）：
  *   - 本脚本**只体检**：只读盘、只读进程表；**绝不删文件、绝不杀进程**。
@@ -38,6 +40,11 @@ const PREFIX = "[preflight]";
 const LEVEL_LOCK_MARK = "Failed to read level";
 /** 客户端日志里「玩家已死（GuiGameOver）」的标志串 —— 同样会让位移恒 0。 */
 const DEATH_MARK = "GuiGameOver";
+/**
+ * [T4h / 坑位 193] 「Failed to read level」之后出现这些成功标记 ⇒ 视为重复开档自锁 WARN（不计残留）。
+ * 顺序按日志真实时序：先登录、再加入游戏、最后本轮 DONE。
+ */
+const LOCK_BENIGN_AFTER_MARKS = ["logged in", "joined the game", "[QA] DONE"];
 /** 已核实的客户端主类（命令行里出现即视为客户端 JVM；其余 java 进程只作参考打印）。 */
 const CLIENT_MAIN_CLASSES = [
   "net.minecraft.client.main.Main",
@@ -407,9 +414,24 @@ function checkInjected(projectRoot) {
   };
 }
 
+/**
+ * [T4h / 坑位 193] 判断一段日志里的「Failed to read level」是**真遗留锁**还是**重复开档自锁 WARN**。
+ *
+ * 判据：同一份日志里该标记**之后**出现成功进档/完成标记（joined the game / logged in / [QA] DONE）
+ * ⇒ 存档其实已正常打开、甚至本轮已跑完 ⇒ 不计残留（只降级说明）。
+ * 没有后续成功标记 ⇒ 仍按上一会话持锁 / world 没加载的残留信号处理（fail-closed）。
+ */
+export function judgeLevelLockText(text) {
+  if (!text.includes(LEVEL_LOCK_MARK)) return { lock: false, hit: false, successMark: "" };
+  const after = text.slice(text.indexOf(LEVEL_LOCK_MARK) + LEVEL_LOCK_MARK.length);
+  const successMark = LOCK_BENIGN_AFTER_MARKS.find((m) => after.includes(m)) || "";
+  return { lock: true, hit: successMark === "", successMark };
+}
+
 /** 检查 4：存档锁的补充信号（证据目录 qa.log + 客户端日志 latest.log）。 */
 function checkLockSignals(projectRoot, evidenceDirs) {
   const hits = [];
+  const downgraded = [];
   const scanned = [];
   const tooBig = [];
   for (const dir of evidenceDirs) {
@@ -420,12 +442,24 @@ function checkLockSignals(projectRoot, evidenceDirs) {
       const read = readTailText(qa);
       if (read.truncated) tooBig.push(qa);
       const text = read.text;
-      if (text.includes(LEVEL_LOCK_MARK)) {
+      const lockJudge = judgeLevelLockText(text);
+      if (lockJudge.lock && lockJudge.hit) {
         hits.push({
           kind: "qa.log",
           path: qa,
           mark: LEVEL_LOCK_MARK,
           detail: "证据日志里出现「Failed to read level」⇒ 上一会话持锁/world 没加载",
+        });
+      } else if (lockJudge.lock) {
+        downgraded.push({
+          kind: "qa.log",
+          path: qa,
+          mark: LEVEL_LOCK_MARK,
+          successMark: lockJudge.successMark,
+          detail:
+            "证据日志里有「Failed to read level」，但后文出现成功标记「" +
+            lockJudge.successMark +
+            "」⇒ 多为重复开档自锁 WARN，不是上一会话持锁（不计残留）",
         });
       }
       if (text.includes(DEATH_MARK)) {
@@ -444,12 +478,24 @@ function checkLockSignals(projectRoot, evidenceDirs) {
     const read = readTailText(latest);
     if (read.truncated) tooBig.push(latest);
     const text = read.text;
-    if (text.includes(LEVEL_LOCK_MARK)) {
+    const lockJudge = judgeLevelLockText(text);
+    if (lockJudge.lock && lockJudge.hit) {
       hits.push({
         kind: "客户端日志",
         path: latest,
         mark: LEVEL_LOCK_MARK,
         detail: "客户端日志里出现「Failed to read level」⇒ 存档被上一会话锁住",
+      });
+    } else if (lockJudge.lock) {
+      downgraded.push({
+        kind: "客户端日志",
+        path: latest,
+        mark: LEVEL_LOCK_MARK,
+        successMark: lockJudge.successMark,
+        detail:
+          "客户端日志里有「Failed to read level」，但同一日志后文有「" +
+          lockJudge.successMark +
+          "」⇒ 多为驱动与 quickPlay 重复开档的自锁 WARN，不是上一会话持锁（不计残留）",
       });
     }
     if (text.includes(DEATH_MARK)) {
@@ -465,6 +511,7 @@ function checkLockSignals(projectRoot, evidenceDirs) {
     id: "lock-signal",
     title: "存档锁 / 玩家已死 的补充信号",
     hits,
+    downgraded,
     scanned,
     tooBig,
     // 日志信号是**上一轮留下的现场**（历史痕迹），不是此刻还活着的阻塞 ⇒ 记「残留」而不是「阻塞」：
@@ -474,6 +521,9 @@ function checkLockSignals(projectRoot, evidenceDirs) {
       (hits.length
         ? "日志里有上一轮留下的失败信号 ⇒ 这类失败长得像驱动坏了，其实是环境问题；先核因再起"
         : "日志里没有上一轮留下的失败信号") +
+      (downgraded.length
+        ? "；另有 " + downgraded.length + " 条 Failed to read level 已按同日志成功标记降级（不计残留）"
+        : "") +
       (tooBig.length ? " ⚠ 有日志太大没扫（" + tooBig.join(" | ") + "）⇒ 「没有信号」只覆盖扫过的那部分" : ""),
   };
 }
@@ -566,6 +616,12 @@ export function printResult(res, { json = false } = {}) {
     }
     if (c.id === "lock-signal" && c.scanned.length) {
       L("  扫过的日志: " + c.scanned.join(" | "));
+      for (const d of c.downgraded || []) {
+        L(
+          "  降级（不计残留） " + d.kind + " 标记=" + d.mark + " 后续成功标记=" + d.successMark +
+            " 路径=" + d.path + " ⇒ " + d.detail,
+        );
+      }
       if (c.tooBig && c.tooBig.length) L("  ⚠ 太大没扫: " + c.tooBig.join(" | "));
     }
     L("  判读: " + c.detail);
@@ -639,6 +695,21 @@ function selftest() {
   cases.push(["脏夹具：qa.log 含 Failed to read level ⇒ 命中", dSig.hits.length >= 1]);
   cases.push(["脏夹具：BLOCKER ≥ 1", dirtyRes.summary.blockers >= 1]);
   cases.push(["脏夹具：退出码 1", dirtyRes.summary.exitCode === 1]);
+
+  // 存档锁信号消歧（坑位 193）：同日志后文有成功标记 ⇒ 降级不计命中；没有则仍命中
+  const benignLock = judgeLevelLockText(
+    "[QA] Failed to read level playtest_demo data\n" +
+      "Dev[local:E:abc] logged in with entity id 1 at (0, 64, 0)\n" +
+      "Dev joined the game\n" +
+      "[QA] DONE :: [round 2]",
+  );
+  cases.push([
+    "消歧：Failed to read level 后文有 joined the game ⇒ 不算命中",
+    benignLock.lock && !benignLock.hit && benignLock.successMark === "logged in",
+  ]);
+  const realLock = judgeLevelLockText("[QA] Failed to read level playtest_demo data\nIOException: locked\nstate present:false");
+  cases.push(["消歧：无后续成功标记 ⇒ 仍算命中", realLock.lock && realLock.hit]);
+  cases.push(["消歧：日志里没该标记 ⇒ lock=false", !judgeLevelLockText("all good").lock]);
 
   const cleanRes = checkProject({ projectRoot: clean });
   cases.push(["净夹具：无 session.lock", cleanRes.checks.find((c) => c.id === "session-lock").hits.length === 0]);

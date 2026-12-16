@@ -4520,6 +4520,9 @@ ${CMD_RECEIPT_REAL}
     private static boolean intentScanWantedEntity;
     private static boolean intentScanWantedBlock;
     private static String intentShotTestId = "";
+    /** wait 意图的请求 tick 与实际等到的 tick（判定时 stepTicks 已归零 ⇒ 单独留读数）。 */
+    private static int intentWaitRequested;
+    private static int intentWaitElapsed;
     private static double scanNearestX;
     private static double scanNearestY;
     private static double scanNearestZ;
@@ -4560,6 +4563,24 @@ ${CMD_RECEIPT_REAL}
         log("[QA] driver registered expect=" + EXPECT_ITEM + " slot=" + EXPECT_SLOT);
     }
 
+    /**
+     * [T4h / 坑位 193] 自动进世界的闸门：只在**标题屏**才由驱动开档。
+     *
+     * <p>为什么要这层闸门：build.gradle 若已配 vanilla quick play（{@code --quickPlaySingleplayer <存档>}），
+     * 客户端会自己直接进档；此时屏幕是加载屏（或已在世界里），驱动若照旧再调
+     * {@code start(WORLD)} / {@code openWorld(WORLD)} 会去抢同一份存档的 session.lock
+     * （实测 neoforge 1.21.5：日志出现 {@code Failed to read level … 另一个程序已锁定文件的一部分}，
+     * 而同一份日志随后玩家正常登录、rounds 也绿 —— 一条假的「坏现场」）。
+     * 标题屏类名：1.14+ 为 {@code TitleScreen}，1.7.10–1.12.2 为 {@code GuiMainMenu} ⇒ 两个都认。
+     */
+    private static boolean atTitleScreen(MinecraftClient client) {
+        if (client.currentScreen == null) {
+            return false;
+        }
+        String screenName = client.currentScreen.getClass().getSimpleName();
+        return screenName.contains("Title") || screenName.contains("MainMenu");
+    }
+
     private static void onEndTick(MinecraftClient client) {
         if (done) {
             return;
@@ -4583,15 +4604,23 @@ ${CMD_RECEIPT_REAL}
                     return; // 让客户端先过启动期
                 }
                 if (!WORLD.isEmpty() && !openRequested) {
-                    openRequested = true;
-                    log("[QA] open world requested: " + WORLD);
-                    try {
-                        client.createIntegratedServerLoader().start(WORLD, () -> log("[QA] open world cancelled"));
-                    } catch (Throwable t) {
-                        // [T4h / 坑位 191] 同上：进世界失败 = 环境问题（env_world_not_loaded），不是断言失败。
-                        log(envProblemHint(ENV_WORLD_NOT_LOADED, "自动进世界失败：" + t));
-                        finish(false, ENV_WORLD_NOT_LOADED + " :: 自动进世界失败：" + t);
-                        return;
+                    // [T4h / 坑位 193] 只在**标题屏**才由驱动开档：build.gradle 已配 quickPlay 时客户端会自己直接进档，
+                    // 此时屏幕是加载屏/已在世界里，再调 start(WORLD) 会撞同一存档的 session.lock（假「坏现场」）。
+                    if (player != null && client.world != null) {
+                        openRequested = true; // quickPlay / 人工已进世界 ⇒ 不重复开档
+                    } else if (!atTitleScreen(client)) {
+                        return; // 还没到标题屏（quickPlay 正在进档 / 启动加载中）⇒ 等，别抢着开档
+                    } else {
+                        openRequested = true;
+                        log("[QA] open world requested: " + WORLD);
+                        try {
+                            client.createIntegratedServerLoader().start(WORLD, () -> log("[QA] open world cancelled"));
+                        } catch (Throwable t) {
+                            // [T4h / 坑位 191] 同上：进世界失败 = 环境问题（env_world_not_loaded），不是断言失败。
+                            log(envProblemHint(ENV_WORLD_NOT_LOADED, "自动进世界失败：" + t));
+                            finish(false, ENV_WORLD_NOT_LOADED + " :: 自动进世界失败：" + t);
+                            return;
+                        }
                     }
                 }
                 phase = 1;
@@ -4789,7 +4818,8 @@ ${CMD_RECEIPT_REAL}
         ClientPlayerEntity player = client.player;
         // 自动进世界（一次性；**与剧本是否起跑无关**）：剧本可在标题屏就开跑（newworld 等世界无关步骤），
         // 进世界必须独立于剧本 —— 放进 !planStarted 分支会因剧本先起跑而永不执行（实测 2026-09-29 forge 1.20.1）。
-        if (ticks >= 20 && !WORLD.isEmpty() && !openRequested && client.currentScreen != null) {
+        // [T4h / 坑位 193] 只在标题屏且还没进世界时才自动开档（避免与 build.gradle 的 quickPlay 重复开档 ⇒ session.lock 自锁）。
+        if (ticks >= 20 && !WORLD.isEmpty() && !openRequested && client.player == null && client.world == null && atTitleScreen(client)) {
             openRequested = true;
             // 预检 level.dat：存档不存在（或只剩上次失败残留的半成品目录）时**不要**调 loadLevel —— 实测会抛
             // IllegalStateException: Failed to load data pack config 并打穿 tick 处理器（2026-09-29 forge 1.20.1）。
@@ -4897,6 +4927,7 @@ ${CMD_RECEIPT_REAL}
             switch (verb) {
                 case "wait":
                     if (stepTicks >= intOf(rest, 20)) {
+                        intentWaitElapsed = stepTicks;
                         next();
                     }
                     break;
@@ -5755,6 +5786,8 @@ ${CMD_RECEIPT_REAL}
         activeIntentFromMailbox = intentFromMailbox;
         intentStartMillis = System.currentTimeMillis();
         shotRequestMillis = 0;
+        intentWaitRequested = 0;
+        intentWaitElapsed = 0;
         String[] steps = expandIntent(client, player, name, opts);
         if (steps == null) {
             activeIntent = "";
@@ -5930,7 +5963,8 @@ ${CMD_RECEIPT_REAL}
                 failIntent(client, player, "wait_until_unimplemented", "wait until= 形态（chunk/daylight）未实现（v1 只支持 ticks=）—— 换 wait{ticks} / observe");
                 return null;
             }
-            return new String[] { "wait " + optI(o, "ticks", 20) };
+            intentWaitRequested = optI(o, "ticks", 20);
+            return new String[] { "wait " + intentWaitRequested };
         }
         if (name.equals("tp")) {
             if (!CAPABILITY_PROFILE.equals("operator") && !CAPABILITY_PROFILE.equals("creative")) {
@@ -6122,7 +6156,7 @@ ${CMD_RECEIPT_REAL}
             v.detail = "file=" + fn + " bytes=" + sz + " ageMs=" + (System.currentTimeMillis() - newest) + " testId=" + intentShotTestId;
         } else if (intentPostMode.equals("wait")) {
             v.ok = true;
-            v.detail = "ticks=" + stepTicks;
+            v.detail = "requested=" + intentWaitRequested + " elapsed=" + intentWaitElapsed;
         } else if (intentPostMode.equals("tp")) {
             double d = dist2(player.getX(), player.getZ(), intentTargetX, intentTargetZ);
             v.ok = d <= intentTol + 1.0;
@@ -6765,9 +6799,10 @@ ${CMD_RECEIPT_REAL}
             + "  " + q + "slot" + q + ": " + EXPECT_SLOT + "," + nl()
             + "  " + q + "itemId" + q + ": " + q + jsonEsc(observedItem) + q + "," + nl()
             + "  " + q + "expect" + q + ": " + q + jsonEsc(EXPECT_ITEM) + q + "," + nl()
-            + "  " + q + "move" + q + ": {" + q + "delta" + q + ": " + moveDelta + ", " + q + "min" + q + ": " + MOVE_MIN_HORIZONTAL + ", " + q + "dir" + q + ": " + q + DIR_NAMES[Math.min(dirIdx, DIR_NAMES.length - 1)] + q + "}," + nl()
-            + "  " + q + "block" + q + ": {" + q + "pos" + q + ": " + q + jsonEsc(blockPosText) + q + ", " + q + "before" + q + ": " + q + jsonEsc(blockBefore) + q + ", " + q + "after" + q + ": " + q + jsonEsc(blockAfter) + q + "}," + nl()
-            + "  " + q + "gui" + q + ": {" + q + "opened" + q + ": " + guiOpened + ", " + q + "class" + q + ": " + q + jsonEsc(guiClass) + q + ", " + q + "clicked" + q + ": " + guiClicked + ", " + q + "closed" + q + ": " + guiClosed + "}," + nl()
+            // [T4h / 坑位 193] 解释器模式不跑旧探针相位机 ⇒ 这三块恒是默认值，写 null 免得被误读成「没移动/没开 GUI」（实际读数看 intents/lastIntent）。
+            + "  " + q + "move" + q + ": " + (USE_INTERPRETER ? "null" : "{" + q + "delta" + q + ": " + moveDelta + ", " + q + "min" + q + ": " + MOVE_MIN_HORIZONTAL + ", " + q + "dir" + q + ": " + q + DIR_NAMES[Math.min(dirIdx, DIR_NAMES.length - 1)] + q + "}") + "," + nl()
+            + "  " + q + "block" + q + ": " + (USE_INTERPRETER ? "null" : "{" + q + "pos" + q + ": " + q + jsonEsc(blockPosText) + q + ", " + q + "before" + q + ": " + q + jsonEsc(blockBefore) + q + ", " + q + "after" + q + ": " + q + jsonEsc(blockAfter) + q + "}") + "," + nl()
+            + "  " + q + "gui" + q + ": " + (USE_INTERPRETER ? "null" : "{" + q + "opened" + q + ": " + guiOpened + ", " + q + "class" + q + ": " + q + jsonEsc(guiClass) + q + ", " + q + "clicked" + q + ": " + guiClicked + ", " + q + "closed" + q + ": " + guiClosed + "}") + "," + nl()
             + "  " + q + "plan" + q + ": {" + q + "steps" + q + ": " + (plan == null ? PLAN.length : plan.length) + ", " + q + "done" + q + ": " + stepIdx + "}," + nl()
             // A1：最近一次 cmd 步的**回执**（null = 本轮没有 cmd 步）。判读侧 playtest-evidence 读它 ——
             // errorType=unobserved 表示「投递了但没观测」，**不得**读成通过。
