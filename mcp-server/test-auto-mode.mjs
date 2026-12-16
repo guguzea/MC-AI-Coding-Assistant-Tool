@@ -17,6 +17,7 @@
  *   7. 运行时注入面：getWorkflowTemplate / registerPrompt / session / get_server_status 在 MC_SKILL_AUTO_MODE=1 时切到沙箱全自动指引。
  */
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -40,6 +41,7 @@ const { playtestIntent } = await import(dist("playtest-intent/index.js"));
 const { getWorkflowTemplate } = await import(dist("prompts/templates.js"));
 const { getAutoModeStatus } = await import(dist("utils/auto-mode.js"));
 const { generatePlaytestDriver } = await import(dist("generators/playtest-driver.js"));
+const { generatePlaytestServerDriver } = await import(dist("generators/playtest-server-driver.js"));
 const { toolHandlers } = await import(dist("tool-handlers.js"));
 await import(dist("tool-registry.js"));
 
@@ -626,7 +628,7 @@ try {
     const bridgePassDir = mkEv("bridge-pass", {
       "exit-code.txt": "0\n",
       "state.json": '{"ok":true}\n',
-      "calls.jsonl": '{"action":"query_player_state","observed":true}\n',
+      "calls.jsonl": '{"action":"query_player_state","status":"success","data":{"health":20}}\n',
     });
     const rBridgePass = inspectPlaytestEvidence({ evidenceDir: bridgePassDir });
     assert.equal(rBridgePass.ok, true);
@@ -640,6 +642,210 @@ try {
     const rBridgeUnobs = inspectPlaytestEvidence({ evidenceDir: bridgeUnobsDir });
     assert.equal(rBridgeUnobs.ok, true);
     assert.equal(rBridgeUnobs.verdict, "inconclusive", JSON.stringify(rBridgeUnobs));
+
+    // Regression cases run the registered MCP tool, not a copy of its logic.
+    const invoke = async (name, input) => {
+      const handler = toolHandlers.get(name);
+      assert.ok(handler, name);
+      return JSON.parse((await handler.handler(input)).content[0].text);
+    };
+    const base = {
+      "exit-code.txt": "0\n",
+      "state.json": '{"plan":{"steps":2,"done":2}}\n',
+      "qa.log": "[QA] ROUND 1 START\n[QA] assert world_count -> PASS\n[QA] DONE :: [round 1] done\n",
+      "rounds.jsonl": '{"round":1,"ok":true,"steps":2,"done":2}\n',
+    };
+    for (const [name, patch, expected] of [
+      ["empty-exit", { "exit-code.txt": " \n" }, "fail"],
+      ["partial-exit", { "exit-code.txt": "0e" }, "fail"],
+      ["non-decimal-exit", { "exit-code.txt": "0x0" }, "fail"],
+      ["legacy-round-mismatch", { "state.json": '{"plan":{"steps":3,"done":0}}\n' }, "inconclusive"],
+      ["nested-done-text", { "qa.log": "[12:30] [QA] mark: previous line was [QA] DONE\n" }, "inconclusive"],
+      ["non-json-state", { "state.json": '{"at":"stamp"' }, "fail"],
+      ["sole-bridge-failure", {
+        "qa.log": "",
+        "calls.jsonl": '{"action":"query_player_state","status":"failure","data":{"health":20}}\n',
+      }, "fail"],
+      ["bridge-failure-with-done", {
+        "calls.jsonl": '{"action":"query_player_state","status":"failure"}\n',
+      }, "fail"],
+      ["partial-bridge", { "qa.log": "", "calls.jsonl": '{"action":"que' }, "inconclusive"],
+      ["ready-only", { "qa.log": "", "calls.jsonl": '{"action":"await","matched":true,"condition":"ready"}\n' }, "inconclusive"],
+      ["legacy-positive-receipt", {
+        "qa.log": "", "calls.jsonl": '{"action":"query_player_state","observed":true}\n',
+      }, "pass"],
+      ["matched-query", {
+        "qa.log": "",
+        "calls.jsonl": '{"action":"await","matched":true,"condition":"health_above","last":{"detail":{"health":20}}}\n',
+      }, "pass"],
+      ["capped", {
+        "qa.log": "",
+        "calls.jsonl": '{"action":"query_player_state","status":"success","observed":true}\n{"note":"CALLS_CAPPED"}\n',
+      }, "inconclusive"],
+      ["unobserved-driver-command", {
+        "qa.log": '[QA] cmd-receipt {"observed":false,"errorType":"unobserved","success":false}\n[QA] DONE\n',
+      }, "inconclusive"],
+      ["unobserved-with-assert", {
+        "qa.log": '[QA] cmd-receipt {"observed":false,"errorType":"unobserved","success":false}\n[QA] assert pos -> PASS :: observed\n[QA] DONE\n',
+      }, "pass"],
+    ]) {
+      const evidenceDir = mkEv(name, { ...base, ...patch });
+      const result = await invoke("inspect_playtest_evidence", { evidenceDir });
+      assert.equal(result.verdict, expected, JSON.stringify({ name, result }));
+      assert.equal((await invoke("inspect_playtest_multi", { clients: [{ evidenceDir }] })).ok,
+        expected === "pass", name);
+    }
+
+    const emptyShotDir = mkEv("empty-screenshot", base);
+    mkdirSync(join(emptyShotDir, "screenshots"));
+    writeFileSync(join(emptyShotDir, "screenshots", "empty.png"), "");
+    assert.equal((await invoke("inspect_playtest_evidence", { evidenceDir: emptyShotDir })).artifacts.screenshots.state, "absent");
+
+    const roundId = "b7a2171e-6062-4b23-9af1-f27a14912de9";
+    const completeStatus = JSON.stringify({ phase: "complete", roundId, exitCode: 0 });
+    const complete = {
+      ...base,
+      "round-status.json": completeStatus,
+      "state.json": JSON.stringify({ roundId, plan: { steps: 2, done: 2 } }),
+      "rounds.jsonl": JSON.stringify({ roundId, round: 1, ok: true, steps: 2, done: 2 }) + "\n",
+      "qa.log": base["qa.log"] + "[QA] RESULT " + roundId + "\n",
+    };
+    for (const [name, patch, expected] of [
+      ["complete-round", {}, "pass"],
+      ["starting-round", { "round-status.json": JSON.stringify({ phase: "running", roundId: "next" }) }, "inconclusive"],
+      ["wrong-state-id", { "state.json": '{"roundId":"old","plan":{"steps":2,"done":2}}' }, "inconclusive"],
+      ["old-qa", { "qa.log": base["qa.log"] }, "inconclusive"],
+      ["old-rounds", { "rounds.jsonl": base["rounds.jsonl"] }, "inconclusive"],
+      ["bad-marker", { "round-status.json": '{"phase":"complete"' }, "inconclusive"],
+      ["finished-failure", {
+        "round-status.json": JSON.stringify({ phase: "complete", roundId, exitCode: 1 }),
+        "exit-code.txt": "1\n",
+        "rounds.jsonl": JSON.stringify({ roundId, round: 1, ok: false, steps: 2, done: 1 }) + "\n",
+        "qa.log": "[QA] RESULT " + roundId + "\n[QA] ERROR: [round 1] fail\n",
+      }, "fail"],
+    ]) {
+      const evidenceDir = mkEv(name, { ...complete, ...patch });
+      const result = await invoke("inspect_playtest_evidence", { evidenceDir });
+      assert.equal(result.verdict, expected, JSON.stringify({ name, result }));
+      assert.equal((await invoke("inspect_playtest_multi", { clients: [{ evidenceDir }] })).ok, expected === "pass", name);
+      if (name === "complete-round" || name === "starting-round" || name === "finished-failure") {
+        const cli = spawnSync(process.execPath, [join(SERVER, "dist", "cli.js"), "inspect_playtest_evidence",
+          "--evidenceDir=" + evidenceDir], { encoding: "utf8", env: process.env, timeout: 30_000 });
+        assert.equal(cli.error, undefined);
+        const body = JSON.parse(cli.stdout);
+        assert.equal(body.result.verdict, expected, name);
+        assert.equal(body.result.ok, true, name);
+        assert.equal(body.success, expected === "pass", name);
+        assert.equal(cli.status, expected === "pass" ? 0 : 1, cli.stderr);
+      }
+    }
+  });
+
+  await runCase("playtest-multi-requires-current-marker-and-witness", async () => {
+    const root = mkdtempSync(join(tmpBase, "joint-root-"));
+    process.env.MC_SKILL_AUTO_MODE = "1";
+    process.env.MC_SKILL_PLAYTEST_ROOT = root;
+    const id = "27b3fb83-9593-4977-835c-aba82c325baa";
+    const participant = "b468bf57-8225-44ef-ba60-48ee3bec4527";
+    const stale = "7cdbc8d9-5e07-4554-9e9f-9343481b5565";
+    const file = join(root, "sync", "ready");
+    mkdirSync(join(root, "sync"));
+    const clients = [id, participant].map((roundId, i) => {
+      const evidenceDir = join(root, "client-" + i);
+      mkdirSync(evidenceDir);
+      writeFileSync(join(evidenceDir, "state.json"), JSON.stringify({ roundId }));
+      writeFileSync(join(evidenceDir, "qa.log"), "[QA] RESULT " + roundId + "\n[QA] DONE\n");
+      writeFileSync(join(evidenceDir, "rounds.jsonl"), JSON.stringify({ round: 1, roundId, ok: true, steps: 1, done: 1 }));
+      writeFileSync(join(evidenceDir, "exit-code.txt"), "0\n");
+      writeFileSync(join(evidenceDir, "round-status.json"), JSON.stringify({ roundId, phase: "complete", exitCode: 0 }));
+      return { evidenceDir };
+    });
+    for (const [name, content, witness, expected] of [
+      ["stale-previous-run", "round=1 roundId=" + stale, stale, "inconclusive"],
+      ["anonymous-legacy-marker", "round=1 at=2026-01-01", "", "inconclusive"],
+      ["anonymous-legacy-witness", "round=1 roundId=" + id, "", "inconclusive"],
+      ["overwritten-after-old-wait", "round=1 roundId=" + id, stale, "inconclusive"],
+      ["current-marker-and-wait", "round=1 roundId=" + id, id, "pass"],
+    ]) {
+      writeFileSync(file, content);
+      writeFileSync(join(clients[1].evidenceDir, "qa.log"),
+        "[QA] WAITFILE_WITNESS " + JSON.stringify({ path: file, roundId: witness }) +
+        "\n[QA] RESULT " + participant + "\n[QA] DONE\n");
+      const input = { evidenceRoot: root, expectMarkers: ["ready"] };
+      const handler = toolHandlers.get("inspect_playtest_multi");
+      assert.ok(handler);
+      const result = JSON.parse((await handler.handler(input)).content[0].text);
+      assert.equal(result.joint.allGreen, true, name);
+      assert.equal(result.joint.verdict, expected, name);
+      assert.equal(result.markers[0].verified, expected === "pass", name);
+      const cli = spawnSync(process.execPath, [join(SERVER, "dist", "cli.js"), "inspect_playtest_multi",
+        "--evidenceRoot=" + root, '--expectMarkers=["ready"]'], { encoding: "utf8", env: process.env, timeout: 30_000 });
+      assert.equal(cli.error, undefined);
+      const body = JSON.parse(cli.stdout);
+      assert.equal(body.result.joint?.verdict, expected, JSON.stringify({ name, body, stderr: cli.stderr }));
+      assert.equal(cli.status, expected === "pass" ? 0 : 1, name);
+    }
+  });
+
+  await runCase("playtest-bridge-await-requires-successful-query", async () => {
+    const playRoot = mkdtempSync(join(tmpBase, "await-root-"));
+    process.env.MC_SKILL_AUTO_MODE = "1";
+    process.env.MC_SKILL_PLAYTEST_ROOT = playRoot;
+    const previousFetch = globalThis.fetch;
+    let status = "failure";
+    let data = { health: 20 };
+    globalThis.fetch = async (url) => new Response(JSON.stringify(
+      String(url).endsWith("/status")
+        ? { status: "success", platform: "fabric", httpPort: 39999, actions: ["query_player_state"] }
+        : { status, data },
+    ));
+    try {
+      const call = () => callPlaytestBridge({
+        action: "await", condition: "health_above", params: { health: 10 }, timeoutMs: 500,
+        pollIntervalMs: 50, port: 39999,
+      });
+      assert.equal((await call()).matched, false, "failure with plausible data must not match");
+      status = "success";
+      assert.equal((await call()).matched, true);
+      data = { health: null };
+      const missingHealth = await callPlaytestBridge({
+        action: "await", condition: "health_below", params: { health: 10 }, timeoutMs: 500,
+        pollIntervalMs: 50, port: 39999,
+      });
+      assert.equal(missingHealth.matched, false, "null health is not zero health");
+    } finally {
+      globalThis.fetch = previousFetch;
+    }
+  });
+
+  await runCase("generated-client-and-server-share-round-publication-contract", async () => {
+    const client = generatePlaytestDriver({
+      modId: "testmod", platform: "forge", version: "1.12.2", driverMode: "temporary_client_tick_driver",
+    });
+    const server = generatePlaytestServerDriver({ packageName: "org.example", evidenceDir: tmpBase });
+    for (const generated of [client, server]) {
+      const java = Object.values(generated.files ?? {}).find((source) => source.includes("private static void finish(boolean ok"));
+      assert.ok(java, JSON.stringify(generated.errors ?? []));
+      assert.match(java, /publishRoundStatus\(dir, "running", null\)/);
+      assert.match(java, /Files\.deleteIfExists\(dir\.resolve\(exitFile\)\)/);
+      assert.match(java, /StandardCopyOption\.ATOMIC_MOVE/);
+      const finish = java.slice(java.indexOf("private static void finish(boolean ok"));
+      assert.ok(finish.indexOf('publishRoundStatus(') > finish.indexOf('writeEvidenceAtomically('));
+    }
+  });
+
+  await runCase("gui-primitive-checks-click-and-close-before-success", async () => {
+    const result = generatePlaytestDriver({
+      modId: "testmod", platform: "fabric", version: "1.21.1", driverMode: "temporary_client_tick_driver",
+    });
+    const java = result.files?.["playtest/PlaytestQaDriver.java"];
+    assert.ok(java);
+    const guiStep = java.slice(java.indexOf('case "gui":'), java.indexOf('case "newworld":', java.indexOf('case "gui":')));
+    assert.match(guiStep, /if \(!guiClicked \|\| !guiClosed\) \{[\s\S]*?failIntent[\s\S]*?return;[\s\S]*?\}/);
+    assert.match(guiStep, /guiClicked = false;/);
+    assert.match(java, /if \(!loadPlan\(true\)\) \{[\s\S]*?finish\(false,[^\n]*\n\s+return;/);
+    assert.match(java, /newestShotMillis\(client\) >= shotRequestMillis\) \{\s*phase = 8;/);
+    assert.match(java, /finish\(false, "screenshot 超时：没有新非空截图"\)/);
   });
 
   // 9) T1a / T1b playtest-driver 修复与跨版本兼容性回归

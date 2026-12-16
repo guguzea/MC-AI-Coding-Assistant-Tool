@@ -512,18 +512,23 @@ export async function callPlaytestBridge(query: PlaytestBridgeQuery): Promise<Re
     //    重试可能把同一副作用施加两次。掉线自愈只给**只读**的 status 与 await 探针。
     const r = await callBridge(resolved.bridge.probedPort, "/execute", body, DEFAULT_TIMEOUT_MS);
     if (!r.ok) {
+      appendCall(auth.root, query.evidenceDir, {
+        id, action: cmd.action, status: "failure", message: r.message,
+        code: r.timeout ? "PLAYTEST_TIMEOUT" : r.code,
+      });
       return bridgeFailure(r.code ?? "BRIDGE_UNREACHABLE", r.message ?? `连不上桥 ${HOST}`, {
         bridge: bridgeBlock(resolved.bridge),
       });
     }
     const resp = responseOf(r.json);
+    if (r.httpStatus === undefined || r.httpStatus < 200 || r.httpStatus >= 300) resp.status = "failure";
     const timeout = resp.status === "failure" && /^Timeout after \d+ms$/.test(resp.message ?? "");
     // A1：把回执三态写进 calls.jsonl（observed:false 也要落盘 —— 否则 evidence 侧只能看到 "success"）。
     const receipt = receiptOf(resp.data);
     appendCall(auth.root, query.evidenceDir, {
       id,
       action: cmd.action,
-      status: resp.status,
+      status: resp.status ?? "failure",
       message: resp.message,
       // P2-R4-10：execute 超时分支此前不落任何标记 ⇒ evidence 的 PLAYTEST_TIMEOUT 计数恒 0。
       ...(timeout ? { code: "PLAYTEST_TIMEOUT" } : {}),
@@ -585,7 +590,8 @@ export async function callPlaytestBridge(query: PlaytestBridgeQuery): Promise<Re
       const r = await callBridge(port, "/status", undefined, DEFAULT_TIMEOUT_MS);
       if (!r.ok) return { matched: false, detail: { error: r.message }, unreachable: true };
       const j = (r.json ?? {}) as Record<string, unknown>;
-      return { matched: j.ready === true, detail: { ready: j.ready === true }, unreachable: false };
+      const ready = r.httpStatus !== undefined && r.httpStatus >= 200 && r.httpStatus < 300 && j.ready === true;
+      return { matched: ready, detail: { ready }, unreachable: false };
     }
     const exec = async (
       action: string,
@@ -594,6 +600,9 @@ export async function callPlaytestBridge(query: PlaytestBridgeQuery): Promise<Re
       const r = await callBridge(port, "/execute", { id: randomUUID(), action, params: p, delay: 0 }, DEFAULT_TIMEOUT_MS);
       if (!r.ok) return { matched: false, detail: { error: r.message }, unreachable: true };
       const resp = responseOf(r.json);
+      if (r.httpStatus === undefined || r.httpStatus < 200 || r.httpStatus >= 300 || resp.status !== "success") {
+        return { matched: false, detail: { error: resp.message ?? "桥查询未成功", status: resp.status ?? null }, unreachable: false };
+      }
       const data = (resp.data ?? {}) as Record<string, unknown>;
       if (condition === "inventory_contains") {
         const want = String(params.itemId ?? "");
@@ -601,8 +610,8 @@ export async function callPlaytestBridge(query: PlaytestBridgeQuery): Promise<Re
         return { matched: Boolean(want) && got === want, detail: { itemId: got || null }, unreachable: false };
       }
       if (condition === "health_below" || condition === "health_above") {
-        const hp = Number(data.health);
-        const bound = Number(params.health);
+        const hp = typeof data.health === "number" ? data.health : NaN;
+        const bound = params.health === null || params.health === undefined || params.health === "" ? NaN : Number(params.health);
         if (!Number.isFinite(hp) || !Number.isFinite(bound)) return { matched: false, detail: { health: data.health ?? null }, unreachable: false };
         return { matched: condition === "health_below" ? hp < bound : hp > bound, detail: { health: hp }, unreachable: false };
       }

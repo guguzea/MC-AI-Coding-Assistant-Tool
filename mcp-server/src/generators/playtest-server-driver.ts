@@ -45,6 +45,7 @@
  */
 
 import type { GeneratorResult } from "./common.js";
+import { playtestRoundEvidenceJava } from "./playtest-round-evidence.js";
 
 /** 服务端侧**可实现**的 verb（每个都只依赖上面核过的 API）。 */
 export const SERVER_PLAN_VERBS = [
@@ -111,6 +112,7 @@ public final class PlaytestQaServerDriver {
     private static final String EXIT_CODE = "exit-code.txt";
     private static final String STATE = "state.json";
     private static final String ROUNDS = "rounds.jsonl";
+${playtestRoundEvidenceJava}
 
     private static final char BS = (char) 92;
     private static final char QT = (char) 34;
@@ -135,10 +137,13 @@ public final class PlaytestQaServerDriver {
         stepTicks = 0;
         lastStep = "";
         lastCmdJson = "";
+        if (!beginRoundEvidence(EVIDENCE_DIR, EXIT_CODE)) {
+            return;
+        }
         try {
-            Files.createDirectories(EVIDENCE_DIR);
+            writeEvidenceAtomically(EVIDENCE_DIR.resolve(QA_LOG), "");
         } catch (IOException e) {
-            log("[QA] ERROR 证据目录建不出来: " + e);
+            plugin.getLogger().warning("[QA] ERROR cannot start qa.log: " + e);
             return;
         }
         log("[QA] ROUND " + roundNo + " START (server driver)");
@@ -219,7 +224,7 @@ public final class PlaytestQaServerDriver {
             if (parent != null) {
                 Files.createDirectories(parent);
             }
-            Files.write(mp, ("round=" + roundNo + " at=" + Instant.now()).getBytes(StandardCharsets.UTF_8));
+            writeSyncMarker(mp, roundNo);
             log("[QA] touch " + mp);
             next();
             return;
@@ -248,6 +253,7 @@ public final class PlaytestQaServerDriver {
                 return;
             }
             if (Files.exists(mp)) {
+                log(syncMarkerWitness(mp));
                 log("[QA] waitfile " + mp + " -> OK after " + stepTicks + " tick");
                 next();
                 return;
@@ -400,13 +406,14 @@ public final class PlaytestQaServerDriver {
         return dflt;
     }
 
-    private static void writeState() {
+    private static String stateJson() {
         StringBuilder b = new StringBuilder();
         String q = String.valueOf(QT);
         b.append("{").append(nl());
         b.append("  ").append(q).append("at").append(q).append(": ").append(q).append(Instant.now()).append(q).append(",").append(nl());
         b.append("  ").append(q).append("driverKind").append(q).append(": ").append(q).append("server").append(q).append(",").append(nl());
         b.append("  ").append(q).append("round").append(q).append(": ").append(roundNo).append(",").append(nl());
+        b.append("  ").append(q).append("roundId").append(q).append(": ").append(q).append(roundId).append(q).append(",").append(nl());
         b.append("  ").append(q).append("plan").append(q).append(": {").append(q).append("steps").append(q).append(": ").append(plan.size())
                 .append(", ").append(q).append("done").append(q).append(": ").append(stepIdx).append("},").append(nl());
         b.append("  ").append(q).append("lastStep").append(q).append(": ").append(q).append(jsonEsc(lastStep)).append(q).append(",").append(nl());
@@ -417,8 +424,12 @@ public final class PlaytestQaServerDriver {
                 .append(", ").append(q).append("worlds").append(q).append(": ").append(Bukkit.getWorlds().size())
                 .append("}").append(nl());
         b.append("}").append(nl());
+        return b.toString();
+    }
+
+    private static void writeState() {
         try {
-            Files.write(EVIDENCE_DIR.resolve(STATE), b.toString().getBytes(StandardCharsets.UTF_8));
+            writeEvidenceAtomically(EVIDENCE_DIR.resolve(STATE), stateJson());
         } catch (IOException e) {
             log("[QA] ERROR 写 state.json 失败: " + e);
         }
@@ -451,23 +462,27 @@ public final class PlaytestQaServerDriver {
     }
 
     private static void finish(boolean ok, String detail) {
-        writeState();
         String code = ok ? "0" : "1";
+        String terminal = ok ? "[QA] DONE " + detail : "[QA] ERROR " + detail;
         try {
-            Files.write(EVIDENCE_DIR.resolve(EXIT_CODE), code.getBytes(StandardCharsets.UTF_8));
+            writeEvidenceAtomically(EVIDENCE_DIR.resolve(STATE), stateJson());
             StringBuilder rb = new StringBuilder();
             rb.append("{").append(String.valueOf(QT)).append("round").append(String.valueOf(QT)).append(": ").append(roundNo)
+                    .append(", ").append(QT).append("roundId").append(QT).append(": ").append(QT).append(roundId).append(QT)
                     .append(", ").append(String.valueOf(QT)).append("ok").append(String.valueOf(QT)).append(": ").append(ok)
                     .append(", ").append(String.valueOf(QT)).append("steps").append(String.valueOf(QT)).append(": ").append(plan.size())
                     .append(", ").append(String.valueOf(QT)).append("done").append(String.valueOf(QT)).append(": ").append(stepIdx)
                     .append(", ").append(String.valueOf(QT)).append("detail").append(String.valueOf(QT)).append(": ")
                     .append(String.valueOf(QT)).append(jsonEsc(detail)).append(String.valueOf(QT)).append("}").append(nl());
-            Files.write(EVIDENCE_DIR.resolve(ROUNDS), rb.toString().getBytes(StandardCharsets.UTF_8));
+            writeEvidenceAtomically(EVIDENCE_DIR.resolve(ROUNDS), rb.toString());
+            Files.write(EVIDENCE_DIR.resolve(QA_LOG), ("[QA] RESULT " + roundId + nl() + terminal + nl()).getBytes(StandardCharsets.UTF_8),
+                    java.nio.file.StandardOpenOption.APPEND);
+            writeEvidenceAtomically(EVIDENCE_DIR.resolve(EXIT_CODE), code + nl());
+            publishRoundStatus(EVIDENCE_DIR, "complete", code);
+            plugin.getLogger().info(terminal);
         } catch (IOException e) {
             log("[QA] ERROR 写证据文件失败: " + e);
         }
-        // 判读器按 (char) 总统计这两个标记 ⇒ 必须打，且 qa.log 必须是 .log 后缀
-        log(ok ? "[QA] DONE " + detail : "[QA] ERROR " + detail);
         if (task != null) {
             task.cancel();
             task = null;
