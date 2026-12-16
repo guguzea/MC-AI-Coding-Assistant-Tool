@@ -1,3 +1,4 @@
+import { injectGuiTransfer } from "./playtest-gui-transfer.js";
 /**
  * generate_playtest_driver —— 游玩自测骨架生成（只吐文本；默认 driverMode=external_bridge）。
  *
@@ -4901,7 +4902,7 @@ ${CMD_RECEIPT_REAL}
         // 等待期间 stepTicks 不推进、但 ticks（预算）照走 ⇒ 超时仍是 fail-closed 判红，不静默。
         boolean worldIndependent = verb.equals("wait") || verb.equals("newworld") || verb.equals("cmd")
             || verb.equals("mark") || verb.equals("stop")
-            || verb.equals("touch") || verb.equals("waitfile");
+            || verb.equals("touch") || verb.equals("waitfile") || verb.equals("gui_transfer");
         if (!worldIndependent && (player == null || client.world == null)) {
             // [T4h / 坑位 191] 「世界一直没来」：驱动自己要进世界（WORLD 非空）却等够耐心仍无世界/无玩家
             //   ⇒ 判 env_world_not_loaded（而不是 budget 超时那种含糊的红）。WORLD 为空（人手动进世界）时**不判**。
@@ -6626,9 +6627,17 @@ ${CMD_RECEIPT_REAL}
             // steps/done 记「外层计划」的进度（意图子计划跑一半时判红也要能读懂整轮进度）
             int outerSteps = activeIntent.isEmpty() ? plan.length : (savedPlan == null ? plan.length : savedPlan.length);
             int outerDone = activeIntent.isEmpty() ? stepIdx : savedStepIdx;
+            String[] evidencePlan = activeIntent.isEmpty() || savedPlan == null ? plan : savedPlan;
+            StringBuilder guiTransferStepIds = new StringBuilder();
+            for (int index = 0; index < evidencePlan.length; index++) {
+                String step = evidencePlan[index].trim();
+                if (!step.equals("gui_transfer") && !step.startsWith("gui_transfer ")) continue;
+                if (guiTransferStepIds.length() > 0) guiTransferStepIds.append(",");
+                guiTransferStepIds.append("\"").append(String.format(java.util.Locale.ROOT, "step-%03d", index + 1)).append("\"");
+            }
             Files.writeString(Path.of(EVIDENCE_DIR, "rounds.jsonl"),
                 "{\"round\":" + roundNo + ",\"roundId\":\"" + roundId + "\",\"ok\":" + ok + ",\"steps\":" + outerSteps + ",\"done\":" + outerDone
-                    + ",\"intents\":" + intentsThisRound + ",\"intentLog\":[" + INTENT_LOG + "],\"detail\":\"" + jsonEsc(detail) + "\"}" + nl(),
+                    + ",\"guiTransferStepIds\":[" + guiTransferStepIds + "],\"intents\":" + intentsThisRound + ",\"intentLog\":[" + INTENT_LOG + "],\"detail\":\"" + jsonEsc(detail) + "\"}" + nl(),
                 StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
             String code = ok ? "0" : "1";
             writeEvidenceAtomically(Path.of(EVIDENCE_DIR, EXIT_CODE_FILE), code + nl());
@@ -6935,7 +6944,7 @@ ${CMD_RECEIPT_REAL}
       platform,
       version,
     );
-    files["playtest/PlaytestQaDriver.java"] = javadocSafe(emittedJava);
+    files["playtest/PlaytestQaDriver.java"] = javadocSafe(injectGuiTransfer(emittedJava, platform, version, mode));
 
     if (useRift113Table) {
       warnings.push(

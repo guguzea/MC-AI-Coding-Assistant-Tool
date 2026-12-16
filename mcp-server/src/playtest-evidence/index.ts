@@ -14,6 +14,7 @@ import { isAbsolute, join, resolve } from "path";
 import { inspectRuntime } from "../runtime-inspect/index.js";
 import { isInsideReal, nativeReal } from "../utils/project-sandbox.js";
 import { resolvePlaytestAuthRoot } from "../utils/auto-mode.js";
+import { collectGuiTransferEvidence, GUI_TRANSFER_EVIDENCE_LIMIT } from "./gui-transfer.js";
 
 export type EvidenceState = "present" | "absent" | "unreadable";
 export type PlaytestVerdict = "pass" | "fail" | "inconclusive";
@@ -216,6 +217,7 @@ function readRoundsSummary(roundsPath: string): RoundsSummary {
       ...(lastSteps !== null ? { lastSteps } : {}),
       ...(lastDone !== null ? { lastDone } : {}),
       ...(lastDetail !== null ? { lastDetail } : {}),
+      ...(Object.hasOwn(lastObj, "guiTransferStepIds") ? { guiTransferStepIds: lastObj.guiTransferStepIds } : {}),
       ...(intentFailures.length > 0 ? { intentFailures } : {}),
       unrecoveredIntentFailures,
     },
@@ -428,6 +430,8 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
   let hasIndependentObservation = false;
   let qaRound: number | null = null;
   let qaRoundId: string | null = null;
+  const guiTransferLines: string[] = [];
+  let guiTransferLinesCapped = false;
   const markerWitnesses: { path: string; roundId: string }[] = [];
   try {
     const logs = readdirSync(dir).filter((n) => /\.log$/i.test(n));
@@ -481,6 +485,10 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
         // Keep optional framework log prefixes, but do not interpret message
         // text containing a second "[QA]" as another result or assertion.
         const line = raw.slice(markerOffset);
+        if (line.startsWith("[QA] gui_transfer ")) {
+          if (guiTransferLines.length < GUI_TRANSFER_EVIDENCE_LIMIT) guiTransferLines.push(line.slice(0, 320));
+          else guiTransferLinesCapped = true;
+        }
         if (line.startsWith("[QA] WAITFILE_WITNESS ")) {
           try {
             const witness = evidenceObject(JSON.parse(line.slice("[QA] WAITFILE_WITNESS ".length)));
@@ -663,6 +671,20 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
 
   const failures = typeof (exitCode as { failures?: unknown }).failures === "number" ? (exitCode as { failures: number }).failures : null;
   const qaError = typeof qa.error === "number" ? qa.error : null;
+  const guiRoundBound = stableRoundStatus && roundStatus?.phase === "complete"
+    && roundStatus.roundId === stateData?.roundId && roundStatus.roundId === roundsSummary.lastRoundId
+    && roundStatus.roundId === qaRoundId && qa.file === "qa.log" && roundStatus.exitCode === failures
+    && roundsSummary.lastOk === (roundStatus.exitCode === 0);
+  const guiTransfers = collectGuiTransferEvidence({
+    lines: guiTransferLines, capped: guiTransferLinesCapped, declaredIds: roundsSummary.artifact.guiTransferStepIds,
+    completeRoundId: guiRoundBound ? roundStatus!.roundId : undefined, exitCode: failures,
+    terminalDetail: roundsSummary.artifact.lastDetail, qaError,
+    firstQaError: Array.isArray(qa.errorLines) ? qa.errorLines[0] : undefined,
+  });
+  if (guiTransfers.records.some(event => event.status === "passed")) {
+    hasIndependentObservation = true;
+    hasVerifyAction = true;
+  }
 
   // 综合判读（fail-closed）：任一明确失败信号 ⇒ "fail"；无失败信号但证据不足 ⇒ "inconclusive"；全部成立 ⇒ "pass"。
   const failReasons: string[] = [];
@@ -673,10 +695,10 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
   if (roundsSummary.state === "unreadable") {
     failReasons.push(`rounds.jsonl 不可读：${String(roundsSummary.artifact.reason ?? "unreadable")}`);
   }
-  if (exitCode.state === "present" && failures !== 0) {
+  if (exitCode.state === "present" && failures !== 0 && !guiTransfers.terminalUnverified) {
     failReasons.push(`exit-code=${String(failures)}（非 0）`);
   }
-  if (qa.state === "present" && qaError !== null && qaError > 0) {
+  if (qa.state === "present" && qaError !== null && qaError > 0 && !guiTransfers.terminalUnverified) {
     failReasons.push(`qa.log 含 ${qaError} 条 [QA] ERROR`);
   }
   if (typeof qa.cmdFailed === "number" && qa.cmdFailed > 0) {
@@ -689,7 +711,7 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
   ) {
     failReasons.push(`state.json lastCommand 命令失败（errorType=${commandReceipt.errorType}）`);
   }
-  if (roundsSummary.state === "present" && roundsSummary.lastOk === false) {
+  if (roundsSummary.state === "present" && roundsSummary.lastOk === false && !guiTransfers.terminalUnverified) {
     failReasons.push(`rounds.jsonl 末轮 ok=false（round ${roundsSummary.lastRound ?? "?"}）`);
   }
   // 意图级失败：邮箱形态下后置条件失败只记 intentLog、顶层 ok 仍可为 true ⇒ 顶层 ok 不覆盖意图级失败。
@@ -717,6 +739,10 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
   if (stateData?.ok === false) failReasons.push("state.json 明确记录 ok=false");
 
   const inconclusiveReasons: string[] = [];
+  if (guiTransfers.issue) inconclusiveReasons.push(guiTransfers.issue);
+  for (const row of guiTransfers.records) {
+    if (row.status === "failed") failReasons.push("GUI transfer " + row.stepId + ": " + row.code);
+  }
   const bridgeSubstantiveValid =
     !statusProtocol && calls.state === "present" &&
     typeof calls.observed === "number" && calls.observed > 0 &&
@@ -842,6 +868,7 @@ export function inspectPlaytestEvidence(query: PlaytestEvidenceQuery): Record<st
       stateJson,
       qa,
       calls,
+      ...(guiTransfers.state !== "absent" ? { guiTransfers } : {}),
       rounds: roundsSummary.artifact,
       // A1：命令回执（driver 的 cmd 步）——「命令发出去了」与「效果发生了」在这里分开报。
       commandReceipt,
