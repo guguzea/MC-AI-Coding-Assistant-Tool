@@ -6,6 +6,29 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-12-16 · T4h 续：neoforge-1.21.5 真机绿轮 + 新发现 7 条处置（坑位 193）（维护档）
+
+**第 0 块 · 结论**：子代理完成 neoforge-1.21.5 现场核查/清理与真机绿轮（**实测玩家没死 Health=20.0f，未改 level.dat；只归档旧 latest.log**），证据目录 `F:\mc-skill-playtest\T4h-20261216\neoforge-1.21.5` 末轮 6/6 intent 全 `ok=true`、`exit-code.txt` `30 0D 0A`、`qa.log` 1 DONE / 0 ERROR、判读器 `verdict=pass`；主控回盘复核撤除/复编译/体检全过。子代理报告 7 条新发现：**#1/#3/#4/#5 已修**（坑位 193），**#2 核实非 bug（未改存档）**，**#6/#7 记为口径**；判绿口径一条未放宽、tier 计数 54/11/53 未动。
+
+1. **改了哪些文件（按显式路径提交）**
+   - `mcp-server/src/generators/playtest-driver.ts`：坑位 193 —— 自动开世界加 `atTitleScreen` 闸门（解释器 + 相位机两条路，避免与 quickPlay 重复开档自锁）；`wait` 意图 detail 用 `requested/elapsed`；解释器模式 `state.json` 的 `move/block/gui` 输出 `null`。
+   - `mcp-server/scripts/check-playtest-preflight.mjs`：`judgeLevelLockText()` 消歧（同日志后文有 `logged in`/`joined the game`/`[QA] DONE` ⇒ 降级 `downgraded`，不计 residue）；selftest 15/15。
+   - `mcp-server/scripts/playtest-build-env.mjs`：`artifactsReady()` 只按必需件判 `--offline`（提示件缺失不挡）；文案改为按实测；selftest 21/21。
+   - `community_knowledge/authored/ingame-playtest-automation.md`：T4h 节补 §6 neoforge 真机读数 + §7 新发现处置 + 坑位 193 条目；`DELIVERY_LOG.md`：本节。
+   - **未改**：`PLAYTEST_VERIFIED_TIER`（54）/ `PLAYTEST_MOD_VERIFIED_TIER`（11）/ `PLAYTEST_MOD_GENERATOR_READY`（53）/ 判读器 / `level.dat`（未复活）。
+   - **仓外报告**：`F:\mc-skill-temp\t4h\C-neoforge-run.md`。
+
+3. **真机绿轮（neoforge 1.21.5 · driver 形态 · 2026-12-16 20:42 CST；子代理执行 + 主控回盘）**
+   - 现场：`level.dat` 实测 `Player.Health=20.0f`（未死，复活 no-op）、三个存档无 `session.lock`；体检 rc=1 来源为旧 `run\logs\latest.log` 的重复开档自锁 WARN（同日志后文有 `Dev joined the game` / `[QA] RESULT ok=true`），归档后体检 rc=0。
+   - 绿轮：新证据目录 `F:\mc-skill-playtest\T4h-20261216\neoforge-1.21.5`（bootstrap 轮 1 + 热载 round 2）；6/6 intent 全 `ok=true`（screenshot 234690 B / observe / wait / walk_to `dist=2.73 traveled=1.80 min=1.53` / inventory / stop）；`rounds.jsonl` 末行 `ok=true steps=7 done=6 intents=6`；`exit-code.txt` `30 0D 0A`；`qa.log` 1 DONE / 0 ERROR；截图 234690 B；判读器 `verdict=pass`。
+   - 撤除复核（主控回盘）：`BaseModClient.java` sha256 还原 `7296ac9e…`、无 driver 残留、`run\mods`=0、`session.lock`=0、复编译 BUILD SUCCESSFUL、体检 rc=0；旧证据未动。
+
+4. **门链（修后主控实跑，as-of 2026-12-16）**
+   - `npm run build` rc=0；`assert-playtest-mod-sync` rc=0；`assert-playtest-driver-compiles` 4 档真 javac 通过/SKIP=0；`assert-playtest-intent-gate` rc=0；`test-core.mjs` rc=0；`check-playtest-preflight --selftest` 15/15；`playtest-build-env --selftest` 21/21；`assert-scripts-parse` rc=0（263）；`assert-test-chain-coverage` rc=0；`assert-script-write-guard` rc=0；文档门全 0。真档复核：neoforge-1.21.5 体检 rc=0；build-env `--check` rc=0 且建议 `--offline`。
+
+5. **诚实边界**
+   - 新证据目录原本无旧 `exit-code.txt` ⇒ 「会话开始已清掉…」日志未出现；`env_player_dead` / `env_world_not_loaded` 判红路径本轮未触发；#2/#6/#7 未改代码只记口径；完整 `npm test` 未跑（以定向门 + 链门收口）；因 Token Plan/敲字限制未再做一轮新驱动真机复跑（改动经 4 档真 javac 编译门 + 生成物逐项抽查）。
+
 ## 2026-12-16 · T4h：三条遗留未修项收口（坑位 182 / 191 / 192）（维护档）
 
 **第 0 块 · 结论**：T4g 末尾「本轮明确未修」的三条本轮全部做掉并提交（`e5a2a28c6` / `cfe44e729`）：**坑位 182**（`exit-code.txt` 跨会话残留 ⇒ 会话开始**删**陈旧件，不是覆盖成 0）；**坑位 191**（玩家已死 / 世界未加载 ⇒ 专用原因码 `env_player_dead` / `env_world_not_loaded` + `[QA] 环境问题：…` 日志 + 只读前置体检脚本 `check-playtest-preflight.mjs`）；**坑位 192**（本机 Gradle 复编译三件套 env ⇒ `playtest-build-env.mjs`）。**判绿口径一条没放宽**；tier 计数 54/11/53 未动；两个新脚本无本机绝对路径。**真机绿轮（fabric 1.21.11）判读器 `verdict=pass`，按用户「绿后推送」指示推送。**

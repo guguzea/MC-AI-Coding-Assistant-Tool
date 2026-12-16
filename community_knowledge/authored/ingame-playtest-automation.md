@@ -2053,6 +2053,11 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
   **证据等级**：真机（主控实跑三次失败后第四次通过，读数见报告）。
   **T4h 已闭环**（提交 `cfe44e729`）：`scripts/playtest-build-env.mjs`；见 T4h 节。
 
+- **193 · 驱动自动开档与 build.gradle 的 quickPlay 重复开档 ⇒ 同 JVM 自锁 WARN 被体检误判成「坏现场」；附带 build-env 的 `--offline` 判反、wait detail 恒 0、state.json 旧探针字段误导**
+  **真机**：neoforge 1.21.5 旧轮日志 `Failed to read level playtest_demo data — IOException: 另一个程序已锁定文件的一部分` 的栈指向 `PlaytestQaDriver` 自己再调 `openWorld`（同日志 25.808 quickPlay 服务器已启动 → 27.690 驱动重复开档失败 → 27.741 玩家照常登录），**同日志后文有 `Dev joined the game` / `[QA] RESULT ok=true`**，旧证据 rounds 也绿；`level.dat` 实测 `Health=20.0f`（玩家并没有死）。同时 `playtest-build-env.mjs --check` 因插件标记件不在缓存里说「`--offline` 不建议加」，实测该档 `--offline` 两次都成功；`wait ticks=40` 判 PASS 但 detail 写 `ticks=0`（结算时 `stepTicks` 已归零）；解释器模式 `state.json` 仍带旧探针默认值 `move.delta=0` / `gui.opened=false`。
+  **处方**：驱动只在**标题屏**（`TitleScreen` / `GuiMainMenu`）且尚未进世界才自动开档（`atTitleScreen`）；体检对 `Failed to read level` 做上下文消歧（同日志后文有成功标记 ⇒ 降级不计残留，无则仍 fail-closed）；build-env 的 `--offline` 只按必需件判定；wait detail 记 `requested/elapsed`；解释器模式 `move/block/gui` 输出 `null`。
+  **T4h 已闭环**：见 T4h 节 §6/§7；`assert-playtest-driver-compiles` 4 档编译通过。
+
 
 ### 本轮真机复跑 · T4h：三条遗留未修项收口（坑位 182 / 191 / 192，2026-12-16）
 
@@ -2088,3 +2093,19 @@ NeoForge 1.20.1 无官方 MDK pin（原返回 `MDK_NOT_PINNED`）⇒ 按**兼容
    - **如实保留的红轮**：第 1 次真机（20:19，walkDx=+8 东向）`walk_to -> ok=false failure=goto_timeout`（还差 6.30 格）—— 与坑位 187 同因（东向被墙挡在 x≈60.70），其余 5 条 intent `ok=true`；改西向 x−8 重跑转绿；`rounds.jsonl` 保留该轮，判绿只看末行。
    - **撤除复核（主控回盘）**：挂载文件逐字节还原（sha256 = `62e8a3df…`，`match=true`）；`src` 内 `PlaytestQaDriver` 命中 0；`run\mods` = 0；`session.lock` = 0；本档客户端 java 进程 0；撤除后 `compileJava` **BUILD SUCCESSFUL**；原 T2 证据目录**未动**（rounds.jsonl 仍 6 行、exit-code `30 0D 0A`），全部证据在副本 `F:\mc-skill-playtest\T4h-20261216\fabric-1.21.11`（rounds 10 行、末行绿）。
    - **仓外脚本 / 日志**：`F:\mc-skill-temp\t4h\run-t4h\`（`run-dir.mjs` / `launcher.mjs` / `logs\{prep,run,collect,teardown}.log` / `work\logs\t4h-fabric-1.21.11-client.log`）。
+
+6. **真机绿轮（neoforge 1.21.5 · driver 形态 · 2026-12-16 20:42 CST；子代理执行 + 主控回盘复核）**
+   - **现场清理（先核后动）**：实测 `playtest_demo\level.dat` 的 `Data.Player.Health=20.0f`、`DeathTime=0`、`HurtTime=0`、`Pos=[4768.5,96,4817.5]`、`slot0=basemod:example_item×7`、`mayfly=1` ⇒ **玩家没死，复活为 no-op，未改 level.dat**；备份 `F:\mc-skill-temp\t4h\run-neoforge\backup\level.dat.bak`（2597 B，sha256 `feed02627563defe…`）。三个存档均无 `session.lock`；体检 rc=1 的来源是旧 `run\logs\latest.log` 里的 `Failed to read level` + `另一个程序已锁定文件的一部分`（同日志后文有 `Dev joined the game` 与 `[QA] RESULT ok=true`）—— 归档该日志（`backup\latest.log.archived`，sha256 `6724e8ec…`）后体检 rc=0。
+   - **真机绿轮（新证据目录 `F:\mc-skill-playtest\T4h-20261216\neoforge-1.21.5`，从零 bootstrap 轮 1 + 热载 round 2）**：新 dist 生成物 130108 字符（含 `clearStaleExitCode` / `ENV_PLAYER_DEAD` / `ENV_WORLD_NOT_LOADED`）；挂 `BaseModClient.onClientSetup()`；env `JAVA_HOME=JDK21` + `GRADLE_USER_HOME=F:\MOD_TEST_T1CA` + `--offline --no-configuration-cache`；末轮 6/6 intent 全 `ok=true`（screenshot 234690 B；observe entities=hit `basemod:example_entity` d=2.00；wait；walk_to `dist=2.73 traveled=1.80 min=1.53`；inventory `basemod:example_item`；stop）；`rounds.jsonl` 2 行末行 `ok=true steps=7 done=6 intents=6`；`exit-code.txt` `30 0D 0A`；`qa.log` 1 条 `[QA] DONE :: [round 2]` + 0 ERROR；截图 234690 B；判读器 **`verdict=pass`**。
+   - **诚实边界**：新证据目录原本没有旧 `exit-code.txt`，故「会话开始已清掉…」日志本轮**未出现**（不伪造）；`env_player_dead` / `env_world_not_loaded` 判红路径本轮未实际触发（只验证存在于生成物）；撤除复核（主控回盘）：`BaseModClient.java` sha256 还原 `7296ac9e…`、`src/.../basemod/playtest` 与 `proj/playtest` 不存在、`run\mods`=0、`session.lock`=0、`src` 内 `PlaytestQaDriver` 命中 0、复编译 BUILD SUCCESSFUL、体检 rc=0；旧的 T4g/T2 证据未动。
+
+7. **新发现 7 条逐条处置（坑位 193）**
+   - **#1 驱动与 quickPlay 重复开档自锁（已修）**：`PlaytestQaDriver` 自动开世界加 `atTitleScreen(client)` 闸门（识别 `TitleScreen` / `GuiMainMenu`）并要求 `client.player == null && client.world == null`；相位机 case 0 同样只在标题屏才开档，已由 quickPlay 带进世界则只置 `openRequested=true` 不再开档。`check-playtest-preflight.mjs` 对 `Failed to read level` 做上下文消歧：同日志后文出现 `logged in` / `joined the game` / `[QA] DONE` ⇒ 记 `downgraded`（不计 residue）；无成功标记仍 fail-closed 命中。selftest 12→15 例。
+   - **#3 build-env 的 `--offline` 建议与实测相反（已修）**：`artifactsReady()` 只按**必需件**判定（提示件如 neoforge 插件标记件缺失不挡离线）；neoforge 1.21.5 实测 `--offline` 跑 runClient/compileJava 两次都成功。真档 `--check` 现在输出 `附加参数: --no-configuration-cache --offline`；selftest 18→21 例。
+   - **#4 `wait` 意图 detail 恒 `ticks=0`（已修）**：新增 `intentWaitRequested` / `intentWaitElapsed`，detail 改为 `requested=40 elapsed=40`（判定时 `stepTicks` 已归零，不能再用它）。
+   - **#5 `state.json` 旧探针字段 `move/block/gui` 恒默认值（已修）**：解释器模式（`USE_INTERPRETER=true`）这三块输出 `null`（旧相位机模式保持原样），避免被误读成「没移动 / 没开 GUI」。
+   - **#2 玩家已死前提与实测不符（非 bug，已核实）**：实测 `Health=20.0f`；未改 `level.dat`；本轮不额外引入 level.dat 解析（记台账，preflight 继续以日志信号为准）。
+   - **#6 `qa.log` 只保留末轮（设计取舍，记口径）**：判读器「无 `[QA] ERROR`」只证明末轮；历史错误看 `rounds.jsonl`。本轮不改判读器。
+   - **#7 客户端 stdout 中文变 `?`（环境编码，记口径）**：`qa.log` 本身 UTF-8 正常；判绿/判红用 ASCII 标记（`[QA] DONE` / 原因码）；本轮不改驱动日志编码。
+   - **门链（修后主控实跑）**：`npm run build` rc=0；`assert-playtest-mod-sync` rc=0；`assert-playtest-driver-compiles` 4 档真 javac 通过/SKIP=0；`assert-playtest-intent-gate` rc=0（执行器 134231 字符）；`test-core.mjs` rc=0；`check-playtest-preflight --selftest` 15/15；`playtest-build-env --selftest` 21/21；`assert-scripts-parse` rc=0（263）；`assert-test-chain-coverage` rc=0；`assert-script-write-guard` rc=0；文档门（authoring-lint / rule-internal-refs / lint-skill-verified-api / doc-cache-bounds / skill-mirrors）全 0。真档复核：neoforge-1.21.5 体检 rc=0；build-env `--check` rc=0 且建议 `--offline`。
+   - **仓外报告**：`F:\mc-skill-temp\t4h\C-neoforge-run.md`。

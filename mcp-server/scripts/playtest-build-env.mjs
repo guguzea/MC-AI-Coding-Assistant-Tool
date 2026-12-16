@@ -496,14 +496,25 @@ export function gradleArgs(profile, { artifactsOk }) {
   }
   if (artifactsOk) {
     args.push("--offline");
-    notes.push("--offline：构件全在缓存里 ⇒ 建议加（避免联网抖动；缺件时加了必挂，所以只在构件齐时才建议）");
+    notes.push("--offline：**必需构件**全在缓存里 ⇒ 建议加（避免联网抖动；提示件如插件标记件缺失通常不挡离线，若离线解析报 Plugin not found 再去掉）");
   } else {
-    notes.push("--offline：**不建议加**（有构件没在缓存里 ⇒ 加了必挂；离线模式连插件标记件都要在缓存里）");
+    notes.push("--offline：**暂不建议加**（有必需构件没在缓存里 ⇒ 加了会挂）；若实际构件已齐（缓存布局不同）可去掉 --offline 先跑一次，按实测结果决定");
   }
   return { args, notes };
 }
 
 // ── 计划（打印 / 体检） ────────────────────────────────────────────────────
+
+/**
+ * [T4h / 坑位 193] 构件齐不齐 = **只按必需件**判定。
+ *
+ * <p>为什么不再把提示件（`required:false`，如 neoforge 的插件标记件 net.neoforged.moddev.gradle.plugin）算进去：
+ * 本机 neoforge 1.21.5 实测该标记件不在缓存里，但插件实现已在缓存 ⇒ `--offline` 跑 runClient 与 compileJava **两次都成功**；
+ * 旧口径按「含提示件全在才算齐」把 `--offline` 说成「不建议加」，和实测相反。
+ */
+export function artifactsReady(artifacts) {
+  return artifacts.filter((a) => a.required).every((a) => a.hits.length > 0);
+}
 
 /** 算出这一档的编译计划（纯计算；不执行 gradle）。 */
 export function buildPlan(projectRoot, { env = process.env, jdkOverride = null } = {}) {
@@ -532,10 +543,10 @@ export function buildPlan(projectRoot, { env = process.env, jdkOverride = null }
       desc: a.desc,
       searched: homes.map((h) => h.path),
     }));
-  // --offline 只在**所有**构件（含提示件）都在缓存里时才建议：
-  // 插件标记件常是联网现拉的，缓存里没有它时加 --offline 会直接报「Plugin … was not found」。
-  const notCached = artifacts.filter((a) => a.hits.length === 0).map((a) => a.id);
-  const artifactsOk = notCached.length === 0;
+  // [T4h / 坑位 193] --offline 只按**必需件**判定（提示件缺失不挡离线 —— neoforge 1.21.5 实测两次 --offline 都成功）；
+  // 旧口径把提示件缺失也算「不齐」，把 --offline 说成「不建议加」，与实际相反。
+  const notCached = required.filter((a) => a.hits.length === 0).map((a) => a.id);
+  const artifactsOk = artifactsReady(artifacts);
   const { args, notes } = gradleArgs(profile, { artifactsOk });
 
   const problems = [];
@@ -761,6 +772,24 @@ function selftest() {
   const args = gradleArgs({ platform: "neoforge", mcVersion: "1.21.5" }, { artifactsOk: false });
   cases.push(["neoforge：带 --no-configuration-cache", args.args.includes("--no-configuration-cache")]);
   cases.push(["构件不齐 ⇒ 不加 --offline", !args.args.includes("--offline")]);
+  cases.push([
+    "构件判定：仅必需件齐全（提示件缺失）⇒ 仍算齐",
+    artifactsReady([
+      { id: "req", required: true, hits: [{ root: "x" }] },
+      { id: "opt", required: false, hits: [] },
+    ]),
+  ]);
+  cases.push([
+    "构件判定：必需件缺失 ⇒ 不算齐",
+    !artifactsReady([
+      { id: "req", required: true, hits: [] },
+      { id: "opt", required: false, hits: [{ root: "x" }] },
+    ]),
+  ]);
+  cases.push([
+    "构件齐（仅必需件判定）⇒ neoforge 建议加 --offline",
+    gradleArgs({ platform: "neoforge", mcVersion: "1.21.5" }, { artifactsOk: artifactsReady([{ id: "req", required: true, hits: [{ root: "x" }] }, { id: "opt", required: false, hits: [] }]) }).args.includes("--offline"),
+  ]);
   const args2 = gradleArgs({ platform: "forge", mcVersion: "1.20.1" }, { artifactsOk: true });
   cases.push([
     "forge 1.20.1：--offline + -Dnet.minecraftforge.gradle.check.certs=false",
