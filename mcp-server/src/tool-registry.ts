@@ -18,6 +18,8 @@ import { generateDatagen } from "./datagen/index.js";
 import { maybeWriteGeneratorResult } from "./generators/write-helper.js";
 import { analyzeCrash } from "./crash/index.js";
 import { validateProject } from "./validate/index.js";
+import { inspectProjectChecklist } from "./validate/project-checklist.js";
+import { planDataDownload } from "./docs-platform/data-download-plan.js";
 import { resolveLibSkillsSchema, RESOLVE_LIB_SKILLS_DESCRIPTION } from "./lib-skills/index.js";
 import {
   // 旧 Forge 别名（向后兼容）
@@ -236,14 +238,34 @@ export const validateProjectSchema = z.object({
   mixinsJson: z.string().optional().describe("mixins.json 文件内容（用于 Mixin 配置校验）"),
   projectPath: z.string().optional().describe("模组项目根：扫 mods.toml / gradle / mixins.json / src/main/java（显式正文优先）"),
   includeCrashAnalysis: z.boolean().optional().describe("true 时扫 crash-reports/ 并附崩溃摘要"),
+  workflow: z.enum(["build", "port", "playtest"]).optional().describe("可选工程验收模式。不传则保持原来的结构校验"),
+  platform: z.string().min(1).optional().describe("验收时可声明期待的当前 loader"),
+  version: z.string().min(1).optional().describe("验收时可声明期待的当前 Minecraft 版本，Bedrock 需显式指定运行目标"),
+  targetPlatform: z.string().optional().describe("workflow=port 的目标 loader"),
+  targetVersion: z.string().optional().describe("workflow=port 的精确目标 MC 版本"),
+  sourceMapping: z.string().optional().describe("workflow=port 的源映射"),
+  targetMapping: z.string().optional().describe("workflow=port 的目标映射"),
+  buildLogPath: z.string().optional().describe("workflow=build 的工程内真实 Gradle 日志"),
+  evidenceDir: z.string().optional().describe("workflow=playtest 的已授权证据目录"),
+  receiptPath: z.string().optional().describe("工程内的 mc-skill/project-proof@1 CI 回执，绑定当前工程输入、版本与构建/Playtest 结果"),
 });
 
-export const diagnoseDataPathsSchema = z.object({});
+export const diagnoseDataPathsSchema = z.object({
+  downloadPlan: z.boolean().optional().describe("true 仅规划缺失的文件和功能，严格离线，不会下载或安装"),
+  projectPath: z.string().optional().describe("用于识别模组工程目标；或显式指定 platform + version"),
+  platform: z.string().optional().describe("语料 loader，例如 forge、fabric、bedrock、paper-api"),
+  version: z.string().optional().describe("精确语料版本；Bedrock 为 stable 渠道，不是引擎版本承诺"),
+  intent: z.enum(["docs", "api", "mappings", "develop", "playtest"]).optional().describe("本次需要哪类数据"),
+});
 
 export const analyzePortingPathSchema = z.object({
   projectPath: z.string().describe("项目根目录（绝对或相对路径）"),
   targetPlatform: z.enum(["fabric", "neoforge", "forge", "quilt", "liteloader", "rift", "modloader", "bedrock"]).optional().describe("目标平台（可选，未指定则自动推断）"),
   targetVersion: z.string().optional().describe("目标 MC 版本（如 1.20.4）"),
+  includeApiMigration: z.boolean().optional().describe("true 时另附已定位 Java 调用点的本地摘要证据；不改源码、不编译"),
+  sourceMapping: z.string().min(1).optional().describe("可选，源摘要字面命名空间，例如 mcp、mojmap、yarn；不猜跨映射"),
+  targetMapping: z.string().min(1).optional().describe("可选，目标摘要字面命名空间；不传则回显命中数据的映射"),
+  maxApiCallSites: z.number().int().min(1).max(200).optional().describe("返回调用点上限；截断按未完整核对"),
 });
 
 export const portProjectSchema = z.object({
@@ -428,6 +450,7 @@ const GENERATE_DATAGEN_DESC =
   "【边界】默认只返回 Java 模板文本；可选 write+confirmed 走沙箱写盘。不是所有 MC 版本的 DataGen API。Fabric/Quilt 改口文档，不生成 Forge DataGen。";
 
 const VALIDATE_PROJECT_DESC =
+  "提供 workflow=build|port|playtest 时切换到面向模组作者的只读工程验收，区分缺前置、实败、未验证、通过；非通过不能作为 CI 绿灯。不运行 Gradle 或游戏。"+
   "校验模组项目结构。Forge：mods.toml / DeferredRegister / @Mod。" +
   "Fabric/Quilt：fabric.mod.json / quilt.mod.json 的 id 与 entrypoint 类；出现 Forge DeferredRegister 仅 WARN。" +
   "NeoForge：neoforge.mods.toml、@Mod + IEventBus 构造；RegistryObject 不推荐；禁止 SimpleChannel。" +
@@ -493,6 +516,7 @@ const SEARCH_DOCS_DESC =
   "Quilt 问 QSL 时禁止把 Fabric Registry 当命中。基岩请用 search_bedrock_docs。语义索引过期时 warning 含 stale。";
 
 const ANALYZE_PORTING_PATH_DESC =
+  "includeApiMigration=true 时，另给出 Java 静态调用点的具体源/目标签名证据；未知仍是未知，不自动改代码。"+
   "分析 Minecraft Mod 项目，生成跨平台/跨版本移植路线图。" +
   "扫描 build.gradle、mods.toml、fabric.mod.json 和源码，识别当前平台、版本、" +
   "Mappings、是否使用 Architectury，并输出风险评估、动态 routeSteps、" +
@@ -763,7 +787,7 @@ server.registerTool(
     inputSchema: validateProjectSchema,
   },
   async (args): Promise<CallToolResult> => {
-    const result = validateProject(args);
+    const result = args.workflow ? await inspectProjectChecklist({ ...args, workflow: args.workflow }) : validateProject(args);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
   }
 );
@@ -1198,14 +1222,15 @@ server.registerTool(
 server.registerTool(
   "diagnose_data_paths",
   {
-    title: "Diagnose Data Path Configuration",
+    title: "Diagnose Data Paths or Plan a Mod Data Slice",
     description:
       "诊断数据目录配置（高级排障用）。返回各平台数据目录的可用性状态。" +
       "诊断 MC_SKILL_DATA / MC_SKILL_COMMUNITY 解析结果，以及 forge/fabric/neoforge/quilt/liteloader/rift/modloader/bedrock/community 是 found / empty / not_found。",
     inputSchema: diagnoseDataPathsSchema,
   },
-  async (): Promise<CallToolResult> => {
-    const result = diagnoseDataPaths();
+  async (args): Promise<CallToolResult> => {
+    const wantsPlan = args.downloadPlan === true || !!(args.projectPath || args.platform || args.version || args.intent);
+    const result = wantsPlan ? planDataDownload(args) : diagnoseDataPaths();
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
   }
 );
