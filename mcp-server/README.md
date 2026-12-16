@@ -616,3 +616,7 @@ A: 改用含 `$` 的 FQCN（如 `Outer$Inner`）。
 ## Java 旧存档兼容性夹具
 
 `validate_project --workflow=save-compatibility` 对比旧版与迁移后的 NBT 小样本，不执行迁移。见[夹具约定与 CLI/MCP 调用](../doc/save-compatibility.md)。
+
+## 游玩测试步骤合同
+
+`generate_playtest_driver --preflightOnly` 校验计划，不运行游戏。见[步骤预检、CLI/MCP 和 GUI 转移](../doc/playtest-step-contract.md)。

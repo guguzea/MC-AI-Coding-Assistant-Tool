@@ -1521,3 +1521,7 @@ node mcp-server/dist/cli.js get_community_doc_summary --id authored/lib-curios
 ## 旧存档兼容性夹具
 
 用旧版与迁移后的 Java SavedData 或方块实体副本验证关键字段和显式 ID 重命名。见[样本、规则和 CLI/MCP 示例](doc/save-compatibility.md)。
+
+## 游玩测试步骤和 GUI 结果
+
+[步骤预检与真实 GUI 转移验证](doc/playtest-step-contract.md)：包含 CLI/MCP 示例，以及与原有 GUI 冒烟检查的区别。

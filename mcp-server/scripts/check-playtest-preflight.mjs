@@ -69,6 +69,7 @@ function parseArgs(argv) {
     json: false,
     allowInjected: false,
     psFile: "",
+    stepContract: undefined,
     selftest: false,
   };
   for (const a of argv) {
@@ -76,6 +77,7 @@ function parseArgs(argv) {
     else if (a === "--allow-injected") opts.allowInjected = true;
     else if (a === "--selftest") opts.selftest = true;
     else if (a.startsWith("--evidence=")) opts.evidence = a.slice("--evidence=".length);
+    else if (a.startsWith("--step-contract=")) opts.stepContract = a.slice("--step-contract=".length);
     else if (a.startsWith("--ps-file=")) opts.psFile = a.slice("--ps-file=".length);
     else if (a.startsWith("-")) throw new Error("未知参数：" + a);
     else if (!opts.project) opts.project = a;
@@ -733,14 +735,82 @@ function selftest() {
 
 // ── 入口 ──────────────────────────────────────────────────────────────────
 
-function main() {
+async function checkStepContract(project, file) {
+  let result;
+  const limit = 1024 * 1024;
+  const fail = (code, message) => ({ ok: false, code, message, stepIds: [] });
+  try {
+    const parts = file.split(/[\\/]/);
+    if (parts.some(p => !p || p === "." || p === ".." || /[:\x00-\x1f]|[. ]$/.test(p))) {
+      throw new Error("Expected a project-relative file without traversal");
+    }
+    const root = fs.realpathSync.native(project);
+    let current = root;
+    for (let i = 0; i < parts.length; ++i) {
+      current = path.join(current, parts[i]);
+      const st = fs.lstatSync(current);
+      if (st.isSymbolicLink() || (i === parts.length - 1 ? !st.isFile() || st.nlink !== 1 : !st.isDirectory())) {
+        throw new Error("Expected a regular file without links");
+      }
+    }
+    const inside = () => {
+      const rel = path.relative(root, fs.realpathSync.native(current));
+      return rel && rel !== ".." && !rel.startsWith(".." + path.sep) && !path.isAbsolute(rel);
+    };
+    if (!inside()) throw new Error("Step contract escapes the project");
+    const before = fs.lstatSync(current);
+    if (before.size > limit) throw new Error("Step contract exceeds 1 MiB");
+    const fd = fs.openSync(current, fs.constants.O_RDONLY | (process.platform === "win32" ? 0 : (fs.constants.O_NOFOLLOW ?? 0)));
+    let bytes;
+    try {
+      const opened = fs.fstatSync(fd);
+      if (!opened.isFile() || opened.nlink !== 1 || opened.size > limit || !inside() ||
+          opened.dev !== before.dev || opened.ino !== before.ino || opened.size !== before.size) {
+        throw new Error("Step contract changed before reading");
+      }
+      bytes = Buffer.alloc(opened.size + 1);
+      let n = 0;
+      while (n < bytes.length) {
+        const count = fs.readSync(fd, bytes, n, bytes.length - n, n);
+        if (!count) break;
+        n += count;
+      }
+      const after = fs.fstatSync(fd);
+      if (n !== opened.size || after.mtimeMs !== opened.mtimeMs || after.ctimeMs !== opened.ctimeMs) {
+        throw new Error("Step contract changed while reading");
+      }
+      bytes = bytes.subarray(0, n);
+    } finally {
+      fs.closeSync(fd);
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    } catch {
+      result = fail("STEP_CONTRACT_JSON", "Invalid UTF-8 JSON step contract");
+    }
+    if (!result) {
+      try {
+        const { verifyPlaytestStepContract } = await import("../dist/playtest-steps/index.js");
+        result = verifyPlaytestStepContract(parsed);
+      } catch {
+        result = fail("STEP_CONTRACT_VERIFIER_UNAVAILABLE", "Build the MCP server before checking a step contract");
+      }
+    }
+  } catch (err) {
+    result = fail("STEP_CONTRACT_FILE", err.code === "ENOENT" ? "Step contract file does not exist" : err.message);
+  }
+  return { id: "step-contract", title: "Playtest step contract", hits: [], severity: result.ok ? "ok" : "blocker", detail: result.message, ...result };
+}
+
+async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.selftest) {
     selftest();
     return;
   }
   if (!opts.project) {
-    console.error("用法：node scripts/check-playtest-preflight.mjs <工程目录> [--evidence=<目录>] [--json] [--allow-injected]");
+    console.error("用法：node scripts/check-playtest-preflight.mjs <工程目录> [--evidence=<目录>] [--json] [--allow-injected] [--step-contract=<project-relative JSON>]");
     process.exit(2);
   }
   if (!fs.existsSync(opts.project)) {
@@ -761,8 +831,17 @@ function main() {
     allowInjected: opts.allowInjected,
     psExtra,
   });
+  if (opts.stepContract !== undefined) {
+    const check = await checkStepContract(res.project, opts.stepContract);
+    res.checks.push(check);
+    if (!check.ok) {
+      res.summary.blockers++;
+      res.summary.verdict = "脏污";
+      res.summary.exitCode = 1;
+    }
+  }
   printResult(res, { json: opts.json });
   process.exit(res.summary.exitCode);
 }
 
-main();
+await main();
