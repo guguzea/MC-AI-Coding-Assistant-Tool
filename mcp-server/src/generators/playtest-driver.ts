@@ -5531,6 +5531,15 @@ ${CMD_RECEIPT_REAL}
                     break;
                 }
                 case "land": {
+                    // 落地 = 飞行意图结束（与 goto 到达同源）：**先解除飞行** ⇒ 重力把人带到地面，再等触地。
+                    // 飞行中直接 land 会永远悬停（真机实测 2026-12-16：fly on=1 → land ⇒ land_timeout，y 停在 130 不变）。
+                    // 剧本显式落地 ⇒ 飞行权收工（否则后续 move 步会因 flyIntent 仍为真把人重新拉飞）。
+                    if (flyIntent || player.getAbilities().flying) {
+                        player.getAbilities().flying = false;
+                        player.sendAbilitiesUpdate();
+                        flyIntent = false;
+                        log("[QA] land: 关闭飞行 → 等待落地");
+                    }
                     if (player.isOnGround()) {
                         String footId = blockId(client, player.getBlockPos());
                         if (footId.equals("minecraft:water") || footId.contains("water")) {
