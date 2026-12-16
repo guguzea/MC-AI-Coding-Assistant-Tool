@@ -4410,8 +4410,32 @@ public final class PlaytestQaDriver {
      */
     private static final String PLAN_FILE = EVIDENCE_DIR + "/plan.txt";
     private static final int WATCH_EVERY_TICKS = 20;
+    /**
+     * [T4h / 台账坑位 182] 退出码文件名 —— 轮末**写**它、会话开始**删**它（同一份证据契约的两个对称动作）。
+     *
+     * <p>口径：会话开始必须**删**（不是覆盖成 0）：「0 = 绿」是判读口径，写 0 仍然是绿的读数；
+     * 删掉 ⇒ 判读器读到「缺件」⇒ 缺件不得读成绿（判读器自己的 fail-closed 口径接手）。
+     */
+    private static final String EXIT_CODE_FILE = "exit-code.txt";
+    /**
+     * [T4h / 台账坑位 191] 环境问题的**专用失败原因码**（日志与 reason 逐字一致 ⇒ 可 grep）。
+     *
+     * <p>为什么不能沿用 assert_failed：那会把「环境坏了」说成「驱动的断言不成立」，排查方向会被带偏
+     * （真机踩过：玩家已死 / 世界没加载 ⇒ 位移恒 0 ⇒ 报成 assert_failed + delta=0.00）。
+     */
+    private static final String ENV_PLAYER_DEAD = "env_player_dead";
+    private static final String ENV_WORLD_NOT_LOADED = "env_world_not_loaded";
+    /**
+     * [T4h / 坑位 191] 「世界一直没来」的耐心：连续多少 tick 仍无世界/无玩家 ⇒ 判 env_world_not_loaded。
+     *
+     * <p>900 tick ≈ 45 s @20tps（正常读档十几秒 ⇒ 留 3 倍余量）。只在**驱动自己要进世界**（WORLD 非空）时用 ——
+     * 「人手动进世界」的老用法不该被这条误伤。
+     */
+    private static final int ENV_WORLD_WAIT_TICKS = 900;
 
     private static boolean planStarted;
+    /** [T4h / 坑位 191] 连续「等世界」的 tick 数（只在世界相关步骤上累加；拿到世界即清零）。 */
+    private static int worldWaitTicks;
     private static boolean roundActive;
     private static int roundNo;
     private static long planMtime = -1L;
@@ -4521,6 +4545,9 @@ ${CMD_RECEIPT_REAL}
         if (registered) {
             return;
         }
+        // [T4h / 台账坑位 182] **会话开始先清掉上一会话留下的 exit-code.txt**（与轮末写它的那一处对称）。
+        // 为什么必须清：新会话还没跑出任何结果时去读盘，会读到**上一会话**的 0 ⇒ 被误判成「本轮绿」。
+        clearStaleExitCode();
         if (USE_INTERPRETER) {
             ClientTickEvents.END_CLIENT_TICK.register(PlaytestQaDriver::onInterpTick);
             ClientReceiveMessageEvents.GAME.register((message, overlay) -> lastGameMessage = message.getString());
@@ -4561,7 +4588,9 @@ ${CMD_RECEIPT_REAL}
                     try {
                         client.createIntegratedServerLoader().start(WORLD, () -> log("[QA] open world cancelled"));
                     } catch (Throwable t) {
-                        finish(false, "open world failed：" + t);
+                        // [T4h / 坑位 191] 同上：进世界失败 = 环境问题（env_world_not_loaded），不是断言失败。
+                        log(envProblemHint(ENV_WORLD_NOT_LOADED, "自动进世界失败：" + t));
+                        finish(false, ENV_WORLD_NOT_LOADED + " :: 自动进世界失败：" + t);
                         return;
                     }
                 }
@@ -4771,7 +4800,11 @@ ${CMD_RECEIPT_REAL}
                 try {
                     client.createIntegratedServerLoader().start(WORLD, () -> log("[QA] open world cancelled"));
                 } catch (Throwable t) {
-                    finish(false, "open world failed：" + t);
+                    // [T4h / 坑位 191] 进世界失败（典型：存档被上一个会话锁住 ⇒ Failed to read level … 另一个程序已锁定文件的一部分）
+                    //   ⇒ 归到**环境问题**这一类并给专用原因码，别读成「驱动的断言不成立」。
+                    log(envProblemHint(ENV_WORLD_NOT_LOADED, "自动进世界失败：" + t));
+                    finish(false, ENV_WORLD_NOT_LOADED + " :: 自动进世界失败：" + t);
+                    return;
                 }
             }
         }
@@ -4836,7 +4869,29 @@ ${CMD_RECEIPT_REAL}
             || verb.equals("mark") || verb.equals("stop")
             || verb.equals("touch") || verb.equals("waitfile");
         if (!worldIndependent && (player == null || client.world == null)) {
+            // [T4h / 坑位 191] 「世界一直没来」：驱动自己要进世界（WORLD 非空）却等够耐心仍无世界/无玩家
+            //   ⇒ 判 env_world_not_loaded（而不是 budget 超时那种含糊的红）。WORLD 为空（人手动进世界）时**不判**。
+            if (!WORLD.isEmpty() && worldWaitTicks >= ENV_WORLD_WAIT_TICKS) {
+                log(envProblemHint(ENV_WORLD_NOT_LOADED, "已等 " + worldWaitTicks + " tick 仍无世界/无玩家（客户端的世界对象="
+                        + (client.world == null ? "null" : "有") + "）"));
+                finish(false, ENV_WORLD_NOT_LOADED + " :: 等了 " + worldWaitTicks
+                        + " tick 仍未进世界（存档被上一个会话锁住 / 读档失败）⇒ 位移类断言不成立是环境问题，不是驱动或模组的 bug");
+                return;
+            }
+            worldWaitTicks++;
             return;
+        }
+        worldWaitTicks = 0;
+        // [T4h / 坑位 191] 玩家已死 ⇒ 立刻判红（别让「位移恒 0」这条断言背这口锅）。
+        // 读不到血量就不判（宁可少判），绝不拿环境问题冒充断言失败。
+        if (!worldIndependent && player != null) {
+            float envHp = player.getHealth();
+            if (envHp <= 0.0f) {
+                log(envProblemHint(ENV_PLAYER_DEAD, "玩家血量=" + fmt(envHp) + "（≤0 ⇒ 已死亡）"));
+                finish(false, ENV_PLAYER_DEAD + " :: 玩家已死亡（血量=" + fmt(envHp)
+                        + "）⇒ 位移恒 0 是环境问题，不是驱动或模组的 bug");
+                return;
+            }
         }
         try {
             switch (verb) {
@@ -6199,6 +6254,8 @@ ${CMD_RECEIPT_REAL}
         intentFromMailbox = false;
         activeIntentFromMailbox = false;
         stateSeeded = false;
+        // [T4h / 坑位 191] 轮边界清「等世界」的计数（新一轮重新计）。
+        worldWaitTicks = 0;
         lastIntentName = "";
         lastIntentOk = false;
         lastIntentPost = "";
@@ -6480,6 +6537,37 @@ ${CMD_RECEIPT_REAL}
     }
 
     /**
+     * [T4h / 台账坑位 182] 清掉**上一会话**遗留的 exit-code.txt（会话开始时调一次；与轮末写它的那一处对称）。
+     *
+     * <p>为什么必须**删**而不是覆盖成 0：「0 = 绿」是判读口径 —— 覆盖成 0 仍然是「绿」的读数；
+     * 删掉之后判读器读到的是「缺件」（absent）⇒ 走它自己的 fail-closed 口径（缺件不得读成绿）。
+     * 本会话跑完轮后轮末那一处照常写出正确值（绿 0 / 红 1），本方法只影响「本会话产出之前」的读数。
+     */
+    private static void clearStaleExitCode() {
+        try {
+            Path p = Path.of(EVIDENCE_DIR, EXIT_CODE_FILE);
+            if (Files.deleteIfExists(p)) {
+                log("[QA] 会话开始：已清掉上一会话遗留的 " + EXIT_CODE_FILE + "（本会话尚未产出任何结果 ⇒ 缺件不得读成绿）");
+            }
+        } catch (IOException e) {
+            System.out.println("[QA] ERROR: 清 " + EXIT_CODE_FILE + " 失败：" + e);
+        }
+    }
+
+    /**
+     * [T4h / 坑位 191] 环境问题的统一提示语（**两种可能都写上**）。
+     *
+     * <p>为什么两种都写：现场到底是哪一个不重要 —— 重要的是「**这不是驱动的 bug**」，
+     * 排查方向从「改驱动」改成「查存档 / 查上一个会话是不是还开着」。
+     */
+    private static String envProblemHint(String code, String detail) {
+        return "[QA] 环境问题：驱动判红，根因在**环境**不在断言 —— 原因码 " + code
+            + "；两种可能：① 玩家已死亡（存档里进来就是死的，界面是 GuiGameOver / GameOverScreen）"
+            + "；② 世界未加载（存档被上一个会话锁住：Failed to read level … 另一个程序已锁定文件的一部分）。"
+            + " 细节：" + detail;
+    }
+
+    /**
      * 结束**本轮**（不是结束游戏）：写证据 + 松键；长驻模式下继续守候下一次剧本变更。
      * 判读口径不变：[QA] DONE / [QA] ERROR 仍会出现（前缀带 round 号），qa.log 追加全量 [QA] 段。
      */
@@ -6492,7 +6580,7 @@ ${CMD_RECEIPT_REAL}
         }
         try {
             Files.createDirectories(Path.of(EVIDENCE_DIR));
-            Files.writeString(Path.of(EVIDENCE_DIR, "exit-code.txt"), (ok ? "0" : "1") + nl(), StandardCharsets.UTF_8);
+            Files.writeString(Path.of(EVIDENCE_DIR, EXIT_CODE_FILE), (ok ? "0" : "1") + nl(), StandardCharsets.UTF_8);
             // 成功轮也要重写 state.json（首版只在断言失败路径写 ⇒ 成功轮留的是上一轮的旧读数，实测 2026-09-29）
             Files.writeString(Path.of(EVIDENCE_DIR, "state.json"), stateJson(), StandardCharsets.UTF_8);
             // 文件名必须是 .log：inspect_playtest_evidence 的 [QA] 段约定 =「证据目录内任意 .log 尾部」（首版写 qa.txt ⇒ 判读报 absent，实测 2026-09-29）
