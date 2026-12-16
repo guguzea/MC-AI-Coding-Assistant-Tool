@@ -708,7 +708,25 @@ public final class PlaytestCore {
         abortActiveWalks("SHUTDOWN", "会话关闭，已停走并释放 AI 移动键");
         arb.releaseOwned(bridge);
         evidence.log("[QA] shutdown：已释放 AI 按下的全部键");
-        evidence.exitCode(0);
+        // [T4g] 关停**不得**把轮次写对的 exit-code 覆盖成 0（坑位 156：mod 形态下「exit-code=0」近乎失效）。
+        // 口径（两条**同时**成立）：
+        //   ① 本会话**跑完过**轮 ⇒ exit-code 保持**最后一轮**的 ok（0 / 1）—— 红轮不许被关停洗白；
+        //   ② **从未跑完过任何轮**（无 rounds）⇒ 才写 0，并在日志里明说这个 0 的含义是「无失败轮」而不是「绿」。
+        // 读数来源：{@link PlanInterpreter#lastResult()}（"none" / "ok" / "failed"）—— 只读内存里的**轮次结论**，
+        // **不反解析 rounds.jsonl**（关停时那个文件可能还在写）。
+        // 语义上**不引入**「关停即判红」：没跑过轮的会话仍然以 0 收尾 ⇒ 既有绿档不受影响。
+        String last = plan.lastResult();
+        if ("ok".equals(last)) {
+            evidence.exitCode(0);
+            evidence.log("[QA] shutdown：exit-code 保持最后一轮的绿（0）");
+        } else if ("failed".equals(last)) {
+            evidence.exitCode(1);
+            evidence.log("[QA] shutdown：exit-code 保持最后一轮的红（1）");
+        } else {
+            evidence.exitCode(0);
+            evidence.log("[QA] shutdown：本会话没有跑完过任何轮（round=" + plan.round()
+                    + "）⇒ exit-code=0 的含义是「无失败轮」，**不代表绿**");
+        }
     }
 
     public Map<String, Object> status() {
