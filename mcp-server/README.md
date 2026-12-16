@@ -612,3 +612,7 @@ A: jar 须含 `.java`。纯 class 先 `decompile_mod_jar` 再 ingest。解析失
 
 **Q: `AMBIGUOUS`？**  
 A: 改用含 `$` 的 FQCN（如 `Outer$Inner`）。
+
+## Java 旧存档兼容性夹具
+
+`validate_project --workflow=save-compatibility` 对比旧版与迁移后的 NBT 小样本，不执行迁移。见[夹具约定与 CLI/MCP 调用](../doc/save-compatibility.md)。
