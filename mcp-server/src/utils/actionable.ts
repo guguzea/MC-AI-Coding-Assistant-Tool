@@ -10,8 +10,8 @@
  * 1) **带内（in-band）失败：`ok:false` + `action`（本模块）** —— 默认且压倒性多数。
  *    实测口径（**一律排除本文件自身**：合同散文里就写着 `ok: false` 字面量，计入即自指；
  *    `test-wave-bcd.mjs` 的 A-27 门按同一口径当场复算，数字脱节就翻红）：
- *    · `grep -rn "ok: false" src/ --include='*.ts' | grep -v actionable.ts | wc -l` = **369** 行 / **53** 个文件（按行计）；
- *    · 按出现次数计（含 `ok:false` 无空格与同行多次）= **392** 处 / **60** 个文件。
+ *    · `grep -rn "ok: false" src/ --include='*.ts' | grep -v actionable.ts | wc -l` = **376** 行 / **57** 个文件（按行计）；
+ *    · 按出现次数计（含 `ok:false` 无空格与同行多次）= **399** 处 / **63** 个文件。
  *      （2026-11-18 沙箱全自动模式复算刷新：原写 375/52 与 397/58；将 playtest 四模块鉴权收拢进 `utils/auto-mode.ts` 与 `utils/project-sandbox.ts` 后，实测净变为 369/53 与 392/60。）
  *      （2026-11-04 P0 复算刷新：原写 374/52 与 396/58。+1 行 / +1 处来自 `runtime-inspect/index.ts` 新增的日志游标 fail-closed 拒绝位点；同轮 playtest 侧新增的 unobserved 分支未新增 `ok: false` 字面量。）
  *      （2026-10-30 R2 审计复算刷新：原写 371/52 与 393/58。三处新增来自 WP3「四个 related 工具统一为对象」
@@ -34,7 +34,7 @@
  *    这类返回 **一律不置 isError**，MCP 层看到的是一次成功调用，模型必须去读 `action.nextSteps`。
  *
  * 2) **协议层失败：`isError: true`** —— 全仓库只有 **1 处**，在 `src/tool-registry.ts` 的
- *    `get_server_status`「`warmup=true` 但没传 version（VERSION_REQUIRED）」那条注册层前置拒绝分支里。
+ *    `rejectToolPreflight`；只供缺版本的预热和已知无法执行的 Playtest 拒绝复用，不用于普通工具结果。
  *    · **锚的形式（2026-09-30 落地，台账 `L3`/B8）**：锚 = **needle 片段**，**不再写死行号** ——
  *      `versionRequiredAction()` ＋ `warmupApi(` ＋ `ok: false`（同处邻近窗口内三者齐）。
  *      为什么换：这条位点曾漂移 13 跳（424→…→605），每跳都得人手改本注释，而且**没有任何门会提醒**。
