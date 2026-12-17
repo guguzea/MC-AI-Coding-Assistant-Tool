@@ -57,7 +57,7 @@ test("Playtest step contracts through Node CLI and MCP stdio", {timeout:120_000}
     assert.ok(contract.issues.length>0);
   }
   assert.equal(cli({...preflight,driverMode:"in_jvm_player_agent"},false).planContract.status,"unsupported");
-  const legacyForge = {...preflight,platform:"forge",version:"1.20.1"};
+  const legacyForge = {...preflight,platform:"forge",version:"1.21.1"};
   assert.equal(cli(legacyForge,false).planContract.status,"unsupported");
   assert.equal(cli({...preflight,plan:["mark old:case","gui"]},true).planContract.status,"ready");
 
@@ -82,10 +82,10 @@ test("Playtest step contracts through Node CLI and MCP stdio", {timeout:120_000}
     compat.set(version,planned);
   }
   const unsupported = [
-    {...preflight,version:"1.21.8"},
+    {...preflight,version:"1.21.5"},
     {...preflight,version:"1.21.1",driverMode:"in_jvm_player_agent"},
     {...preflight,version:"1.21.1",driverMode:"external_bridge"},
-    {...preflight,platform:"neoforge",version:"1.21.1"},
+    {...preflight,platform:"neoforge",version:"1.20.5"},
   ];
   for (const args of unsupported) {
     const refused = cli(args,false);

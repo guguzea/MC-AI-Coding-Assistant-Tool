@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { GUI_TRANSFER_TARGETS, isGuiTransferSupported } from "../generators/playtest-gui-transfer.js";
+import { isGuiTransferSupported } from "../generators/playtest-gui-transfer.js";
 import { PLAYTEST_CAPABILITY_PROFILES, PLAYTEST_DRIVER_MODES, PLAYTEST_VERIFIED_TIER } from "../generators/playtest-driver.js";
 
 const SCHEMA = "mc-skill/playtest-steps@1";
@@ -119,7 +119,7 @@ export function compilePlaytestSteps(lines: readonly string[], input: InputTarge
       steps.push(step);
       executablePlan.push(lowerTransfer(step));
       if (!isGuiTransferSupported(target.platform, target.version, target.driverMode)) {
-        issues.push({ code: "GUI_TRANSFER_UNSUPPORTED", stepId: id, sourceLine, message: "GUI transfer requires temporary_client_tick_driver on one of: " + GUI_TRANSFER_TARGETS.map(t => t.platform + " " + t.version).join(", ") + "." });
+        issues.push({ code: "GUI_TRANSFER_UNSUPPORTED", stepId: id, sourceLine, message: "GUI transfer is unavailable for " + target.platform + " " + target.version + " / " + target.driverMode + ". Use an exact supported temporary client target; see guiCoverageOnly." });
         unsupported = true;
       }
     } else if (LEGACY_ACTIONS.has(action)) {

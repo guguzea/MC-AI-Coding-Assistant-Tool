@@ -923,6 +923,7 @@ async function main(): Promise<void> {
           cancelActiveStdinRead,
         )
       : {};
+    if (mappedTool === "playtest_live") ctx.rawAll = true;
     if (mappedTool === "validate_project") {
       // These arguments are authorized paths, never CLI @file content.
       for (const key of ["oldSaveSample", "newSaveSample", "saveRulesPath"]) ctx.rawFields.add(key);
