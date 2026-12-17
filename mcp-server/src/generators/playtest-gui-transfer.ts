@@ -1,5 +1,17 @@
+export const GUI_TRANSFER_TARGETS = [
+  { platform: "fabric", version: "1.20.1", mode: "temporary_client_tick_driver" },
+  { platform: "fabric", version: "1.21.1", mode: "temporary_client_tick_driver" },
+  { platform: "fabric", version: "1.21.3", mode: "temporary_client_tick_driver" },
+  { platform: "fabric", version: "1.21.4", mode: "temporary_client_tick_driver" },
+  { platform: "fabric", version: "1.21.11", mode: "temporary_client_tick_driver" },
+] as const;
+
+export function isGuiTransferSupported(platform: string, version: string, mode: string): boolean {
+  return GUI_TRANSFER_TARGETS.some(target => target.platform === platform && target.version === version && target.mode === mode);
+}
+
 export function injectGuiTransfer(source: string, platform: string, version: string, mode: string): string {
-  const supported = platform === "fabric" && version === "1.21.11" && mode === "temporary_client_tick_driver";
+  const supported = isGuiTransferSupported(platform, version, mode);
   const anchor = '                case "land": {';
   if (source.indexOf(anchor) < 0 || source.indexOf(anchor) !== source.lastIndexOf(anchor)) {
     throw new Error("Expected exactly one Playtest extension insertion point");

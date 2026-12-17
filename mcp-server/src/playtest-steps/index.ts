@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { GUI_TRANSFER_TARGETS, isGuiTransferSupported } from "../generators/playtest-gui-transfer.js";
 import { PLAYTEST_CAPABILITY_PROFILES, PLAYTEST_DRIVER_MODES, PLAYTEST_VERIFIED_TIER } from "../generators/playtest-driver.js";
 
 const SCHEMA = "mc-skill/playtest-steps@1";
@@ -42,9 +43,6 @@ function planDigest(target: Target, steps: PlaytestStep[], plan: string[]): stri
 }
 function supportsInterpreter(t: Target): boolean {
   return t.driverMode !== "external_bridge" && PLAYTEST_VERIFIED_TIER.some(x => x.platform === t.platform && x.version === t.version);
-}
-function allowsGuiTransfer(t: Target): boolean {
-  return t.platform === "fabric" && t.version === "1.21.11" && t.driverMode === "temporary_client_tick_driver";
 }
 function transferArgs(s: string): Omit<TransferStep, "id" | "action"> | undefined {
   const options = new Map<string, string>();
@@ -120,8 +118,8 @@ export function compilePlaytestSteps(lines: readonly string[], input: InputTarge
       const step: TransferStep = { id, action, ...parsed };
       steps.push(step);
       executablePlan.push(lowerTransfer(step));
-      if (!allowsGuiTransfer(target)) {
-        issues.push({ code: "GUI_TRANSFER_UNSUPPORTED", stepId: id, sourceLine, message: "GUI transfer observation is only available on Fabric 1.21.11 temporary_client_tick_driver." });
+      if (!isGuiTransferSupported(target.platform, target.version, target.driverMode)) {
+        issues.push({ code: "GUI_TRANSFER_UNSUPPORTED", stepId: id, sourceLine, message: "GUI transfer requires temporary_client_tick_driver on one of: " + GUI_TRANSFER_TARGETS.map(t => t.platform + " " + t.version).join(", ") + "." });
         unsupported = true;
       }
     } else if (LEGACY_ACTIONS.has(action)) {
