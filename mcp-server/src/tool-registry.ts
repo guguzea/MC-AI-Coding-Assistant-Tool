@@ -620,6 +620,24 @@ server.registerTool(
 );
 
 // ── 2b. 服务器状态 / 预热 ───────────────────────────────────────────────────
+async function warmupRequestedVersion(version: string | undefined): Promise<CallToolResult | undefined> {
+  if (missingMcVersion(version)) {
+    const action = versionRequiredAction();
+    action.nextSteps = ["先调用 detect_mod_project 得到精确 minecraftVersion", ...action.nextSteps];
+    action.relatedTools = ["detect_mod_project", ...(action.relatedTools ?? [])];
+    return rejectToolPreflight({ ok: false, action });
+  }
+  await warmupApi([version!.trim()]);
+}
+
+// Serialize only known registration-time rejections, not ordinary tool results.
+function rejectToolPreflight<T extends { ok: false }>(payload: T): CallToolResult {
+  return {
+    content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+    isError: true,
+  };
+}
+
 server.registerTool(
   "get_server_status",
   {
@@ -631,19 +649,8 @@ server.registerTool(
   },
   async ({ version, warmup }): Promise<CallToolResult> => {
     if (warmup === true) {
-      if (missingMcVersion(version)) {
-        const action = versionRequiredAction();
-        action.nextSteps = [
-          "先调用 detect_mod_project 得到精确 minecraftVersion",
-          ...action.nextSteps,
-        ];
-        action.relatedTools = ["detect_mod_project", ...(action.relatedTools ?? [])];
-        return {
-          content: [{ type: "text", text: JSON.stringify({ ok: false, action }, null, 2) }],
-          isError: true,
-        };
-      }
-      await warmupApi([version!.trim()]);
+      const refusal = await warmupRequestedVersion(version);
+      if (refusal) return refusal;
     }
     const focusVersion = String(version ?? "").trim();
     const javaProbe = await probeJava();
@@ -1411,7 +1418,7 @@ server.registerTool(
   },
 );
 
-registerWaveExtensions(server);
+registerWaveExtensions(server, rejectToolPreflight);
 
 // ── 工具 schema 清单（供 CLI list-tools / schema 驱动解析；无副作用）──────────
 // description 需与上方各 registerTool 的 description 保持一致（改动时同步）。

@@ -721,7 +721,10 @@ function jsonResult(obj: unknown): CallToolResult {
   return { content: [{ type: "text", text: JSON.stringify(obj, null, 2) }] };
 }
 
-export function registerWaveExtensions(server: McpServer): void {
+export function registerWaveExtensions(
+  server: McpServer,
+  rejectToolPreflight: <T extends { ok: false }>(payload: T) => CallToolResult,
+): void {
   // ── Wave B: P0 tools ─────────────────────────────────────────────────────
   server.registerTool(
     "query_registry",
@@ -1185,13 +1188,15 @@ export function registerWaveExtensions(server: McpServer): void {
         ? compilePlaytestSteps(a.plan ?? [], a)
         : undefined;
       if (a.preflightOnly || (planContract && !planContract.ok)) {
-        const reply = jsonResult({ ok: planContract?.ok === true, preflightOnly: a.preflightOnly === true, planContract });
-        return { ...reply, isError: planContract?.ok !== true };
+        const details = { preflightOnly: a.preflightOnly === true, planContract };
+        return planContract?.ok === true
+          ? { ...jsonResult({ ok: true, ...details }), isError: false }
+          : rejectToolPreflight({ ok: false, ...details });
       }
       const generated = generatePlaytestDriver({ ...a, plan: planContract?.executablePlan ?? a.plan });
       if (planContract) {
         if (!generated.files?.["playtest/PlaytestQaDriver.java"] || generated.errors?.length) {
-          return { ...jsonResult({ ok: false, errors: generated.errors ?? ["No executable Java driver emitted."], planContract }), isError: true };
+          return rejectToolPreflight({ ok: false, errors: generated.errors ?? ["No executable Java driver emitted."], planContract });
         }
         generated.files["playtest/step-contract.json"] = JSON.stringify(planContract, null, 2) + "\n";
       }

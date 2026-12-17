@@ -118,6 +118,28 @@ test("Playtest step contracts through Node CLI and MCP stdio", {timeout:120_000}
     }
     assert.equal((await mcp({...preflight,plan:invalid[0]},false)).planContract.status,"invalid");
     assert.equal((await mcp(legacyForge,false)).planContract.status,"unsupported");
+
+    // A ready plan still cannot be emitted as an exclusive near-live session.
+    const rejected = await mcp({...base,plan,liveSessionId:"12345678-1234-4321-8765-123456789abc"},false);
+    assert.equal(rejected.ok,false);
+    assert.equal(rejected.planContract.status,"ready");
+    assert.match(rejected.errors[0],/^LIVE_UNSUPPORTED:/);
+    assert.equal(rejected.files,undefined);
+    const generated = await client.callTool({name,arguments:{...base,plan}});
+    assert.equal(generated.isError,undefined);
+    assert.ok(JSON.parse(generated.content[0].text).files["playtest/PlaytestQaDriver.java"]);
+
+    const warmup = await client.callTool({name:"get_server_status",arguments:{warmup:true}});
+    assert.equal(warmup.isError,true);
+    const warmupError = JSON.parse(warmup.content[0].text);
+    assert.equal(warmupError.ok,false);
+    assert.equal(warmupError.action.code,"VERSION_REQUIRED");
+    assert.equal(warmupError.action.relatedTools[0],"detect_mod_project");
+    const lookup = await client.callTool({name:"query_registry",arguments:{query:"minecraft:stone"}});
+    assert.equal(lookup.isError,undefined);
+    const lookupResult = JSON.parse(lookup.content[0].text);
+    assert.equal(lookupResult.found,false);
+    assert.equal(lookupResult.action.code,"VERSION_REQUIRED");
   } finally {
     await transport.close();
   }
