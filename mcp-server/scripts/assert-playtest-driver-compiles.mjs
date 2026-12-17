@@ -43,6 +43,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findJavacs, javacMajor, pickJavac } from "./_lib/find-javac.mjs";
+import { GUI_TRANSFER_TARGETS } from "../dist/generators/playtest-gui-transfer.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MCP = path.resolve(HERE, "..");
@@ -347,9 +348,14 @@ public final class ClientReceiveMessageEvents {
 
 const REQUIRE = process.argv.includes("--require");
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith("-"));
-const tiers = wanted.length ? TIERS.filter((t) => wanted.includes(t.platform + "/" + t.version)) : TIERS;
+const guiTiers = GUI_TRANSFER_TARGETS.map(({ platform, version }) => {
+  const jdk = version === "1.20.1" ? 17 : 21;
+  return { platform, version, jdk, release: jdk, guiTransfer: true };
+});
+const availableTiers = [...TIERS, ...guiTiers];
+const tiers = wanted.length ? availableTiers.filter((t) => wanted.includes(t.platform + "/" + t.version)) : TIERS;
 if (!tiers.length) {
-  console.error("没有匹配的档；可选：" + TIERS.map((t) => t.platform + "/" + t.version).join(", "));
+  console.error("没有匹配的档；可选：" + availableTiers.map((t) => t.platform + "/" + t.version).join(", "));
   process.exit(2);
 }
 
@@ -394,7 +400,7 @@ for (const tier of tiers) {
   try {
     raw = execFileSync(
       "node",
-      ["dist/cli.js", "generate_playtest_driver", "--platform", tier.platform, "--version", tier.version, "--driverMode", "temporary_client_tick_driver", "--json"],
+      ["dist/cli.js", "generate_playtest_driver", "--platform", tier.platform, "--version", tier.version, "--driverMode", "temporary_client_tick_driver", "--json", ...(tier.guiTransfer ? ["--plan="+JSON.stringify(["use ticks=4", "gui_transfer slot=2 item=minecraft:stone slotDelta=-1 inventoryDelta=1 timeout=80"])] : [])],
       { cwd: MCP, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
   } catch (e) {
@@ -406,6 +412,14 @@ for (const tier of tiers) {
   const driver = result.files["playtest/PlaytestQaDriver.java"];
   if (!driver) {
     console.log("FAIL " + tag + " :: 生成物里没有 PlaytestQaDriver.java");
+    fail++;
+    continue;
+  }
+
+  if (tier.guiTransfer && (!driver.includes("private static boolean guiTransferTick(")
+    || !driver.includes("gui_transfer slot=2 item=minecraft:stone")
+    || !result.planContract?.steps?.some((step) => step.action === "gui_transfer"))) {
+    console.log("FAIL " + tag + " :: CLI did not emit runnable GUI transfer plan and adapter");
     fail++;
     continue;
   }
@@ -429,8 +443,6 @@ for (const tier of tiers) {
   fs.writeFileSync(
     argFile,
     [
-      "-J-Duser.language=en",
-      "-J-Duser.country=US",
       "-encoding",
       "UTF-8",
       "-nowarn",
@@ -445,7 +457,7 @@ for (const tier of tiers) {
     ].join("\n"),
     "utf8",
   );
-  const r = spawnSync(javac, ["@" + argFile], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+  const r = spawnSync(javac, ["-J-Duser.language=en", "-J-Duser.country=US", "@" + argFile], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
   ran++;
   if (r.status === 0) {
     const n = fs.readdirSync(path.join(out, pkgDir)).length;

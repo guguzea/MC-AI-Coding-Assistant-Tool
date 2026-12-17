@@ -12,6 +12,7 @@ const transfer = "gui_transfer slot=2 item=example:output slotDelta=-1 inventory
 const plan = ["# comment", "mark old:case", "gui", transfer];
 const base = { platform:"fabric", version:"1.21.11", driverMode:"temporary_client_tick_driver" };
 const preflight = {...base, preflightOnly:true, plan};
+const newFabricVersions = ["1.20.1","1.21.1","1.21.3","1.21.4"];
 const env = {...process.env, MC_SKILL_SKIP_DOWNLOAD:"1", MC_SKILL_SKIP_DATA_DOWNLOAD:"1", NO_UPDATE_NOTIFIER:"1"};
 function cli(args, ok) {
   const run = spawnSync(process.execPath, [join(cwd,"dist","cli.js"), name,
@@ -64,6 +65,35 @@ test("Playtest step contracts through Node CLI and MCP stdio", {timeout:120_000}
   assert.deepEqual(JSON.parse(driver.files["playtest/step-contract.json"]),c);
   const java = Object.entries(driver.files).filter(([p])=>p.endsWith(".java")).map(([,text])=>text).join("\n");
   for (const step of c.executablePlan) assert.ok(java.includes(JSON.stringify(step)),"generated plan lacks "+step);
+  const compat = new Map();
+  for (const version of newFabricVersions) {
+    const args = {...preflight,version};
+    const planned = cli(args,true).planContract;
+    assert.equal(planned.target.version,version);
+    assert.equal(planned.runtimeVerification,"not_run");
+    assert.equal(planned.status,"ready");
+    assert.deepEqual(planned.steps[2],c.steps[2]);
+    const emitted = cli({...base,version,plan},true);
+    assert.deepEqual(JSON.parse(emitted.files["playtest/step-contract.json"]),planned);
+    const java = emitted.files["playtest/PlaytestQaDriver.java"];
+    assert.ok(java.includes("if (guiTransferTick(client, player, rest)) next();"),version+" omitted the Java transfer adapter");
+    assert.ok(java.includes(JSON.stringify(transfer)),version+" did not use the same executable plan");
+    assert.ok(java.includes("guiTransferStepIds"),version+" omitted the round-bound receipt requirement");
+    compat.set(version,planned);
+  }
+  const unsupported = [
+    {...preflight,version:"1.21.8"},
+    {...preflight,version:"1.21.1",driverMode:"in_jvm_player_agent"},
+    {...preflight,version:"1.21.1",driverMode:"external_bridge"},
+    {...preflight,platform:"neoforge",version:"1.21.1"},
+  ];
+  for (const args of unsupported) {
+    const refused = cli(args,false);
+    assert.equal(refused.planContract.status,"unsupported");
+    assert.ok(refused.planContract.issues.some(i=>i.code==="GUI_TRANSFER_UNSUPPORTED"),JSON.stringify(refused.planContract.issues));
+    assert.deepEqual(refused.planContract.executablePlan,[]);
+    assert.equal(refused.files,undefined);
+  }
   const defaults = cli(base,true);
   const defaultJava = Object.entries(defaults.files).filter(([p])=>p.endsWith(".java")).map(([,text])=>text).join("\n");
   for (const step of ["wait 40", "mark smoke:move", "mark smoke:break", "mark smoke:gui", "shot testId=smoke"]) {
@@ -80,6 +110,12 @@ test("Playtest step contracts through Node CLI and MCP stdio", {timeout:120_000}
       return JSON.parse(out.content.find(part=>part.type==="text").text);
     };
     assert.deepEqual((await mcp(preflight,true)).planContract,c);
+    for (const [version,contract] of compat) {
+      assert.deepEqual((await mcp({...preflight,version},true)).planContract,contract);
+    }
+    for (const args of unsupported) {
+      assert.ok((await mcp(args,false)).planContract.issues.some(i=>i.code==="GUI_TRANSFER_UNSUPPORTED"));
+    }
     assert.equal((await mcp({...preflight,plan:invalid[0]},false)).planContract.status,"invalid");
     assert.equal((await mcp(legacyForge,false)).planContract.status,"unsupported");
   } finally {
