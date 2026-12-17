@@ -22,6 +22,7 @@ import {
 } from "../generators/index.js";
 import { maybeWriteGeneratorResult } from "../generators/write-helper.js";
 import { generatePlaytestDriver } from "../generators/playtest-driver.js";
+import { renderLegacyGui125Pilot } from "../generators/playtest-legacy-gui125.js";
 import { compilePlaytestSteps } from "../playtest-steps/index.js";
 import { getGuiCoverage } from "../playtest-steps/gui-coverage.js";
 import { playtestLive } from "../playtest-live/index.js";
@@ -190,6 +191,14 @@ export const getWorkflowTemplateSchema = z.object({
 });
 // ── 游玩自测（playtest）工具面：schema + 描述常量（registerTool 与 waveToolSchemas 共用同串）──
 export const generatePlaytestDriverSchema = z.object({
+  legacyGuiPilot: z.object({
+    roundId: z.string().regex(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/),
+    slot: z.number().int().min(0).max(255),
+    itemId: z.number().int().min(1).max(32767),
+    damage: z.number().int().min(0).max(32767),
+    slotDelta: z.number().int().min(-64).max(-1),
+    inventoryDelta: z.number().int().min(1).max(64),
+  }).strict().optional().describe("仅 ModLoader 1.2.5 独立编译验证的数字 ID+damage GUI 试点，只生成文本，不是已支持的普通 Playtest"),
   guiCoverageOnly: z.boolean().optional().describe("只读列出 Java 客户端 GUI 业务断言的准确版本覆盖，不运行"),
   liveSessionId: z.string().optional().describe("只用于隔离的 Fabric 1.21.11 临时客户端结构化近实时会话；需显式测试 JVM 环境"),
   platform: z
@@ -1160,6 +1169,25 @@ export function registerWaveExtensions(server: McpServer): void {
       inputSchema: generatePlaytestDriverSchema,
     },
     async (a): Promise<CallToolResult> => {
+      if (a.legacyGuiPilot) {
+        const p = a.legacyGuiPilot;
+        if (a.platform !== "modloader" || a.version !== "1.2.5"
+          || (a.driverMode !== undefined && a.driverMode !== "external_bridge")
+          || a.preflightOnly || a.guiCoverageOnly || a.plan !== undefined || !!a.enterWorld || a.watchPlan === true || a.write
+          || p.slotDelta + p.inventoryDelta !== 0) {
+          return { ...jsonResult({ok: false, code: "LEGACY_GUI_PILOT_UNSUPPORTED",
+            message: "Use the standalone, source-only ModLoader 1.2.5 pilot: no write, plan, world auto-entry or mode override; expect balanced slot/inventory deltas.",
+          }), isError: true };
+        }
+        const files = Object.fromEntries(Object.entries(renderLegacyGui125Pilot(p)).map(
+          ([key, contents]) => ["playtest/legacy-gui-pilot/" + key, contents],
+        ));
+        files["playtest/legacy-gui-pilot/contract.json"] = JSON.stringify({
+          schema: "mc-skill/legacy-gui-pilot@1", target: "modloader/1.2.5", ...p,
+          identity: "numeric_item_id_and_damage", mode: "standalone", runtimeVerification: "not_run",
+        }, null, 2) + "\n";
+        return jsonResult({ok: true, pilot: true, runtimeVerification: "not_run", files});
+      }
       if (a.guiCoverageOnly) {
         const coverage = getGuiCoverage();
         return jsonResult({ok: true, count: coverage.length, coverage, runtimeVerification: "not_run"});
