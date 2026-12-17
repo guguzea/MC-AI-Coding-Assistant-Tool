@@ -262,12 +262,13 @@ export const generatePaperPluginSchema = z.object({
   apiVersion: z.string().optional().describe("plugin.yml 的 api-version；不给则留 TODO-未核实"),
 });
 export const playtestLiveSchema = z.object({
-  action: z.enum(["watch", "act", "stop"]),
+  action: z.enum(["watch", "act", "stop", "frame"]),
   sandboxDir: z.string().min(1).max(1024),
   sessionId: z.string().min(1).max(40),
   roundId: z.string().min(1).max(40).optional(),
   confirmed: z.boolean().optional(),
   afterSeq: z.number().int().nonnegative().optional(),
+  afterFrameSeq: z.number().int().nonnegative().optional(),
   timeoutMs: z.number().int().min(20).max(2000).optional(),
   id: z.string().max(80).optional(),
   actionSeq: z.number().int().positive().optional(),
@@ -275,7 +276,7 @@ export const playtestLiveSchema = z.object({
   key: z.enum(["forward", "back", "left", "right"]).optional(),
   ticks: z.number().int().min(1).max(12).optional(),
 });
-const PLAYTEST_LIVE_DESC = "隔离本地 Fabric 1.21.11 近实时 Playtest 会话：watch 给带序号的结构化状态，act 只移动 1–12 tick，只有客户端观察到位移才通过；stop 请求释放本会话按键。需明确 sessionId 和授权沙箱，动作/停止绑本轮 roundId。不控桌面、不截图、不连线上服务器。";
+const PLAYTEST_LIVE_DESC = "隔离本地 Fabric 1.21.11 近实时 Playtest：watch 返回带序号的状态，act 限 1–12 tick 并以观测位移为回执，stop 释放按键。frame 可请求本轮专用 Minecraft 窗口的一张本地小图；MCP 和普通 CLI 只返回帧元数据，不续租、不算动作证据。需明确授权的沙盒、会话和对应轮次。不控桌面、不连接线上服务器。";
 export const playtestBridgeSchema = z.object({
   action: z.enum(["status", "execute", "await"]).describe("status=GET /status；execute=POST /execute；await=条件轮询"),
   command: z

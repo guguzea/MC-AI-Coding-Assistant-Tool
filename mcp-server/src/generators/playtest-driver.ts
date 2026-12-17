@@ -1,5 +1,5 @@
 import { injectGuiTransfer } from "./playtest-gui-transfer.js";
-import { renderPlaytestLiveJava } from "./playtest-live-client.js";
+import { renderPlaytestLiveJava, renderPlaytestLiveFrameMixin } from "./playtest-live-client.js";
 /**
  * generate_playtest_driver —— 游玩自测骨架生成（只吐文本；默认 driverMode=external_bridge）。
  *
@@ -6959,11 +6959,18 @@ ${CMD_RECEIPT_REAL}
     files["playtest/PlaytestQaDriver.java"] = javadocSafe(injectGuiTransfer(emittedJava, platform, version, mode));
     if (liveSessionId) {
       files["playtest/PlaytestLive.java"] = javadocSafe(renderPlaytestLiveJava(pkg + ".playtest"));
+      files["playtest/PlaytestLiveFrameMixin.java"] = renderPlaytestLiveFrameMixin(pkg + ".playtest");
+      files["playtest/mc-skill-playtest-live-frame.mixins.json"] = JSON.stringify({
+        required: false, minVersion: "0.8", package: pkg + ".playtest", compatibilityLevel: "JAVA_21",
+        client: ["PlaytestLiveFrameMixin"], injectors: { defaultRequire: 1 },
+      }, null, 2) + "\n";
       files["playtest/live-session.json"] = JSON.stringify({
         schema: "mc-skill/playtest-live@1", sessionId: liveSessionId, platform, version,
-        transport: "isolated-game-dir-mailbox", observation: "structured", runtimeVerification: "not_run",
+        transport: "isolated-game-dir-mailbox", observation: "structured",
+        frameObservation: { optIn: "MC_SKILL_PLAYTEST_LIVE_FRAME=1", mimeType: "image/jpeg", host: "local-only", perRequest: true },
+        runtimeVerification: "not_run",
       }, null, 2) + "\n";
-      warnings.push("Live mode is opt-in and emits structured observations only; it is not a video or desktop input service.");
+      warnings.push("Live mode is opt-in and emits structured observations; a separately enabled Fabric render hook can provide local, per-request JPEG frames. No video or desktop capture.");
     }
 
     if (useRift113Table) {
