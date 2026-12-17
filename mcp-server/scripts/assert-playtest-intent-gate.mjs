@@ -44,6 +44,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { lexAndParse } from "java-parser";
 
 const SELFTEST = process.argv.includes("--selftest");
 const SERVER = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -129,6 +130,125 @@ export function checkKindCoverage(java, intents, unimplementedNames) {
   return p;
 }
 
+/** Check the emitted Java paths, not adjacency or occurrences in comments. */
+function checkRoundObservation(java) {
+  let parsed;
+  try {
+    parsed = lexAndParse(java);
+  } catch (e) {
+    return ["会话起步观测：无法解析生成的 Java：" + e.message];
+  }
+  const p = [];
+  const child = (node, key) => {
+    const list = node?.children?.[key];
+    return list?.length === 1 ? list[0] : undefined;
+  };
+  const images = (node) => node ? parsed.tokens
+    .filter(t => t.startOffset >= node.location.startOffset && t.endOffset <= node.location.endOffset)
+    .map(t => t.image) : [];
+  const code = (node) => images(node).join("");
+  const statements = (block) => child(block, "blockStatements")?.children.blockStatement ?? [];
+  const blockOf = (statement) => child(child(statement, "statementWithoutTrailingSubstatement"), "block");
+  const unique = (items) => items.length === 1 ? items[0] : undefined;
+  const methods = new Map();
+  function visit(node) {
+    if (!node?.children) return;
+    if (node.name === "methodDeclaration") {
+      const declarator = child(child(node, "methodHeader"), "methodDeclarator");
+      const name = child(declarator, "Identifier")?.image;
+      if (name) methods.set(name, [...(methods.get(name) ?? []), child(child(node, "methodBody"), "block")]);
+      return;
+    }
+    for (const children of Object.values(node.children)) for (const n of children) visit(n);
+  }
+  visit(parsed.cst);
+  const body = (name) => unique(methods.get(name) ?? []);
+  const directIf = (block, condition) => unique(statements(block)
+    .map(s => child(child(s, "statement"), "ifStatement"))
+    .filter(s => code(child(s, "expression")) === condition));
+  const onlyTry = (block) => unique(statements(block)
+    .map(s => child(child(child(s, "statement"), "statementWithoutTrailingSubstatement"), "tryStatement"))
+    .filter(Boolean));
+  const branch = (i) => blockOf(child(i, "statement")); // Reject else branches here.
+  const ready = "writeState(client,player);";
+  const countCall = (tokens, name) => tokens.filter((t, i) => t === name && tokens[i + 1] === "(").length;
+  const isLiteralLog = (statement) => /^log\("(?:[^"\\]|\\.)*"\);$/.test(code(statement));
+
+  function checkPath(block, condition, label) {
+    const list = statements(block);
+    const claim = directIf(block, "!startRound()");
+    const plan = directIf(block, condition);
+    const rejects = statements(branch(plan)).map(code);
+    const startAt = claim ? list.findIndex(s => child(child(s, "statement"), "ifStatement") === claim) : -1;
+    const planAt = plan ? list.findIndex(s => child(child(s, "statement"), "ifStatement") === plan) : -1;
+    const publishAt = list.findIndex(s => code(s) === ready);
+    const tokens = images(block);
+    const guarded = ["return;", "{return;}"].includes(code(child(claim, "statement")));
+    const blockedBeforeClaim = list.slice(0, startAt).some(s => {
+      const i = child(child(s, "statement"), "ifStatement");
+      if (code(child(i, "expression")) === "client.currentScreen==null" &&
+          ["return;", "{return;}"].includes(code(child(i, "statement")))) return false;
+      return images(s).some(t => ["return", "throw", "break", "continue", "startRound", "loadPlan", "finish"].includes(t));
+    });
+    if (!guarded || startAt < 0 || blockedBeforeClaim) p.push(label + "：轮次取得须可达，失败后必须立即退出");
+    if (planAt < 0 || !/^finish\(false,"(?:[^"\\]|\\.)*"\);$/.test(rejects[0] ?? "") ||
+        rejects.length !== 2 || rejects[1] !== "return;") {
+      p.push(label + "：剧本读入失败须记录终态失败并退出，不得发布起步观察");
+    }
+    if (!(startAt >= 0 && startAt < planAt && planAt < publishAt) ||
+        countCall(tokens, "writeState") !== 1 ||
+        tokens.some(t => ["stateJson", "writeString", "writeEvidenceAtomically", "publishRoundStatus", "roundId"].includes(t))) {
+      p.push(label + "：只允许在取得同轮身份并通过剧本检查后发布一次起步观察");
+    } else if (list.slice(startAt + 1, planAt).concat(list.slice(planAt + 1, publishAt)).some(s => !isLiteralLog(s))) {
+      p.push(label + "：轮次检查到起步观察之间出现未证明安全的控制流或操作");
+    }
+  }
+  const tick = body("interpTickBody");
+  checkPath(branch(directIf(tick, "!planStarted")), "WATCH_PLAN&&!loadPlan(false)", "会话起步观测");
+  const idle = branch(directIf(tick, "!roundActive"));
+  checkPath(branch(directIf(idle, "WATCH_PLAN&&ticks%WATCH_EVERY_TICKS==0&&planFileChanged()")),
+    "!loadPlan(true)", "热载起步观测");
+
+  const start = body("startRound");
+  const begin = directIf(start, "!beginRoundEvidence(Path.of(EVIDENCE_DIR),EXIT_CODE_FILE)");
+  const claimed = onlyTry(body("beginRoundEvidence"));
+  const steps = statements(child(claimed, "block")).map(code);
+  const failure = child(child(claimed, "catches"), "catchClause");
+  const fresh = steps.indexOf("roundId=java.util.UUID.randomUUID().toString();");
+  const running = steps.indexOf('publishRoundStatus(dir,"running",null);');
+  if (!begin || child(child(statements(start)[0], "statement"), "ifStatement") !== begin ||
+      statements(branch(begin)).map(code).at(-1) !== "returnfalse;" ||
+      images(start).filter(t => t === "return").length !== 2 ||
+      code(statements(start).at(-1)) !== "returntrue;" || images(start).includes("roundId") ||
+      !(fresh >= 0 && fresh < running && running < steps.length - 1) ||
+      images(child(claimed, "block")).filter(t => t === "roundId").length !== 1 ||
+      images(child(claimed, "block")).filter(t => t === "return").length !== 1 ||
+      images(child(failure, "block")).filter(t => t === "return").length !== 1 ||
+      steps.at(-1) !== "returntrue;" || code(statements(child(failure, "block")).at(-1)) !== "returnfalse;" ||
+      countCall(images(child(failure, "block")), "publishRoundStatus") !== 0) {
+    p.push("起步轮次身份：必须先建立新 roundId 并发布 running，失败不能成为可用轮次");
+  }
+  const identityField = (node, colon) => {
+    const t = images(node), key = t.indexOf('"roundId"');
+    return key >= 0 && key === t.lastIndexOf('"roundId"') &&
+      t.slice(key + 1, key + 11).join("") === '+q+' + colon + '+q+roundId+q';
+  };
+  const stateReturn = unique(statements(body("stateJson")).map(s =>
+    child(child(child(s, "statement"), "statementWithoutTrailingSubstatement"), "returnStatement")).filter(Boolean));
+  const status = body("publishRoundStatus");
+  if (images(body("stateJson")).filter(t => t === "return").length !== 1 ||
+      !identityField(stateReturn, '": "') || !identityField(status, '":"') ||
+      !statements(status).some(s => code(s) === 'writeEvidenceAtomically(dir.resolve("round-status.json"),body);')) {
+    p.push("同轮观察：state.json 与轮次状态必须使用本轮 roundId");
+  }
+  if (images(body("writeState")).some(t => ["return", "throw", "break", "continue"].includes(t)) ||
+      !statements(child(onlyTry(body("writeState")), "block")).some(s =>
+      code(s) === 'Files.writeString(Path.of(EVIDENCE_DIR,"state.json"),stateJson(),StandardCharsets.UTF_8);')) {
+    p.push("会话起步观测：writeState 必须真正写入 state.json");
+  }
+  return p;
+}
+
 // ── 族 B：执行器形状（Java 文本） ───────────────────────────────────────────
 export function checkDriverShape(java, menu) {
   const p = [];
@@ -159,9 +279,6 @@ export function checkDriverShape(java, menu) {
   // 后置条件失败 = 记入 intentLog + 继续守候；脚本形态仍判红停轮（两条都必须在，缺一即语义漂了）。
   if (!has("intent FAIL 已记入 intentLog")) p.push("执行器缺邮箱失败续守候标记（intent FAIL 已记入 intentLog）——失败会杀掉会话，换意图链走不通");
   if (!has('finish(false, "intent 后置条件失败 ')) p.push("执行器缺脚本形态判红停轮（intent 后置条件失败 … finish(false)）");
-  // 观测契约（口径单源「每轮喂给 LLM 的观测契约」）：会话起步与每条意图跑完都要刷新 state.json，
-  // 否则 LLM 拿不到 player 坐标 / lastIntent / nextSteps 的底料。
-  if (!/startRound\(\);\s*writeState\(client, player\);/.test(java)) p.push("会话起步未刷新 state.json（startRound 后缺 writeState——LLM 写第一条意图前无法观测）");
   if (!has("jsonEsc(INTENT_MAILBOX)")) p.push("state.json 的 mailbox 路径未做 JSON 转义（Windows 反斜杠 = 非法转义 ⇒ 整个 state.json 读成 unreadable）");
   if (!has("!stateSeeded && player != null")) p.push("缺进世界后的观测面补种（起步刷新可能早于世界载入，坐标全 0）");
   // 步级失败的意图级出口：goto/land/assert/gui 等在子计划里失败、参数/形态不满足、单意图预算耗尽
@@ -417,6 +534,7 @@ async function main() {
 
     // 族 B：执行器形状
     problems.push(...checkDriverShape(opArt.java, opArt.menu));
+    problems.push(...checkRoundObservation(opArt.java), ...checkRoundObservation(strictArt.java));
     // 族 B′：spec 声明 kind ↔ 实现发射 kind（F1 覆盖对账）
     problems.push(...checkKindCoverage(opArt.java, PLAYTEST_INTENTS, UNIMPLEMENTED_V1));
 
@@ -522,7 +640,40 @@ function runSelftest() {
     R("摘掉未实现 fail-closed", checkDriverShape(java.replace("intent 未实现（v1 白名单外）", ""), menu), "未实现", true); poisons++;
     R("摘掉邮箱失败续守候", checkDriverShape(java.replaceAll("intent FAIL 已记入 intentLog", ""), menu), "已记入 intentLog", true); poisons++;
     R("摘掉脚本形态判红", checkDriverShape(java.replace('finish(false, "intent 后置条件失败 ', 'finish(false, "zzz '), menu), "脚本形态判红停轮", true); poisons++;
-    R("摘掉起步观测刷新", checkDriverShape(java.replace(/startRound\(\);\s*writeState\(client, player\);/g, "startRound();"), menu), "会话起步未刷新", true); poisons++;
+    R("起步和重载观测正对照", checkRoundObservation(java), "", false); controls++;
+    const strictJava = generatePlaytestDriver({
+      platform: "fabric", version: "1.21.11", driverMode: "in_jvm_player_agent", capabilityProfile: "strict_survival",
+    }).files["playtest/PlaytestQaDriver.java"];
+    R("strict_survival 同轮观测正对照", checkRoundObservation(strictJava), "", false); controls++;
+    const change = (from, to) => {
+      const changed = java.replace(from, to);
+      if (changed === java) throw new Error("起步观测自测变体未生成：" + from);
+      return changed;
+    };
+    const opening = "writeState(client, player); // 会话起步";
+    R("成功路径允许独立日志，不依赖邻接", checkRoundObservation(change(opening,
+      'log("diagnostic between validation and observation");\n            ' + opening)), "", false); controls++;
+    R("摘掉起步观测刷新", checkRoundObservation(change(opening, "// 摘掉会话起步")), "会话起步观测", true); poisons++;
+    R("摘掉热载观测刷新", checkRoundObservation(change(
+      /writeState\(client, player\);(?=\s*\}\s*return;\s*\}\s*if \(stepIdx >= plan.length\))/, "")),
+      "热载起步观测", true); poisons++;
+    R("未取得轮次也继续", checkRoundObservation(change("if (!startRound()) return;", "startRound();")),
+      "失败后必须立即退出", true); poisons++;
+    R("起步观察路径被提前返回截断", checkRoundObservation(change("if (!startRound()) return;",
+      "return;\n            if (!startRound()) return;")), "轮次取得须可达", true); poisons++;
+    R("剧本失败分支仍发布观测", checkRoundObservation(change("if (WATCH_PLAN && !loadPlan(false)) {",
+      "if (WATCH_PLAN && !loadPlan(false)) {\n                writeState(client, player);")),
+      "剧本读入失败须记录终态失败并退出", true); poisons++;
+    R("剧本失败分支未退出", checkRoundObservation(change(
+      /(if \(WATCH_PLAN && !loadPlan\(false\)\) \{\s*finish\(false,[^\n]+\);)\s*return;/, "$1")),
+      "剧本读入失败须记录终态失败并退出", true); poisons++;
+    R("观测带错轮身份", checkRoundObservation(change('+ q + "roundId" + q + ": " + q + roundId + q',
+      '+ q + "roundId" + q + ": " + q + "stale-round" + q')), "同轮观察", true); poisons++;
+    R("起步复用旧轮身份", checkRoundObservation(change("roundId = java.util.UUID.randomUUID().toString();",
+      'roundId = "stale-round";')), "起步轮次身份", true); poisons++;
+    R("观测写到了错误文件", checkRoundObservation(change(
+      /(private static void writeState\([^)]*\) \{[\s\S]*?Files\.writeString\(Path\.of\(EVIDENCE_DIR, )"state\.json"/,
+      '$1"other.json"')), "writeState 必须真正写入", true); poisons++;
     R("摘掉状态补种", checkDriverShape(java.replace("!stateSeeded && player != null", "false"), menu), "补种", true); poisons++;
     R("摘掉 writeState 坐标快照", checkDriverShape(java.replace(/px = player\.getX\(\);/g, "// x"), menu), "writeState 未快照玩家坐标", true); poisons++;
     R("摘掉 failIntent 出口", checkDriverShape(java.replace("private static void failIntent(", "private static void zzzIntent("), menu), "failIntent", true); poisons++;
