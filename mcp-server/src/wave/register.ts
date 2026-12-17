@@ -24,6 +24,7 @@ import { maybeWriteGeneratorResult } from "../generators/write-helper.js";
 import { generatePlaytestDriver } from "../generators/playtest-driver.js";
 import { compilePlaytestSteps } from "../playtest-steps/index.js";
 import { getGuiCoverage } from "../playtest-steps/gui-coverage.js";
+import { getLiveCoverage } from "../playtest-live/coverage.js";
 import { playtestLive } from "../playtest-live/index.js";
 import { analyzeBuildLog, analyzeBuildLogSchema } from "../build-log/index.js";
 import { analyzeLog, getMigrationGuide, checkDependencies } from "../diagnostics/index.js";
@@ -190,8 +191,9 @@ export const getWorkflowTemplateSchema = z.object({
 });
 // ── 游玩自测（playtest）工具面：schema + 描述常量（registerTool 与 waveToolSchemas 共用同串）──
 export const generatePlaytestDriverSchema = z.object({
+  liveCoverageOnly: z.boolean().optional().describe("List exact near-live movement and local-frame coverage separately; never launches a client."),
   guiCoverageOnly: z.boolean().optional().describe("只读列出 Java 客户端 GUI 业务断言的准确版本覆盖，不运行"),
-  liveSessionId: z.string().optional().describe("只用于隔离的 Fabric 1.21.11 临时客户端结构化近实时会话；需显式测试 JVM 环境"),
+  liveSessionId: z.string().optional().describe("Dedicated local near-live client session UUID. Check liveCoverageOnly for exact source/compiled/observed capabilities, and start the isolated JVM explicitly."),
   platform: z
     .enum(["forge", "neoforge", "fabric", "quilt", "liteloader", "rift", "modloader"])
     .describe("目标加载器（必填）；须与 generators/playtest-driver.ts 的 PLAYTEST_PLATFORMS 同集"),
@@ -276,7 +278,7 @@ export const playtestLiveSchema = z.object({
   key: z.enum(["forward", "back", "left", "right"]).optional(),
   ticks: z.number().int().min(1).max(12).optional(),
 });
-const PLAYTEST_LIVE_DESC = "隔离本地 Fabric 1.21.11 近实时 Playtest：watch 返回带序号的状态，act 限 1–12 tick 并以观测位移为回执，stop 释放按键。frame 可请求本轮专用 Minecraft 窗口的一张本地小图；MCP 和普通 CLI 只返回帧元数据，不续租、不算动作证据。需明确授权的沙盒、会话和对应轮次。不控桌面、不连接线上服务器。";
+const PLAYTEST_LIVE_DESC = "连接专用本地 Java Minecraft 近实时 Playtest 实例。先通过 generate_playtest_driver 的 liveCoverageOnly 核对精确加载器、版本及控制/画面证据。watch 返回有序状态；act 用 1–12 tick 的可观察位移确认执行；stop 释放输入；frame 仅在适配且启用的游戏窗口请求一张本地缩略图，MCP 和普通 CLI 只返回元数据，不是视频或动作回执。需要明确授权的隔离目录、会话和本轮号；不控制桌面、正式存档、多人游戏或远程服务器。";
 export const playtestBridgeSchema = z.object({
   action: z.enum(["status", "execute", "await"]).describe("status=GET /status；execute=POST /execute；await=条件轮询"),
   command: z
@@ -1161,6 +1163,20 @@ export function registerWaveExtensions(server: McpServer): void {
       inputSchema: generatePlaytestDriverSchema,
     },
     async (a): Promise<CallToolResult> => {
+      if (a.liveCoverageOnly) {
+        const coverage = getLiveCoverage();
+        const summary={
+          movementSource:coverage.filter(r=>r.movement==="source_available").length,
+          frameSource:coverage.filter(r=>r.localFrame==="source_available").length,
+          exactCompiled:coverage.filter(r=>r.recordedOfflineEvidence==="exact_generated_compile").length,
+          historicalLoaderCompiled:coverage.filter(r=>r.recordedOfflineEvidence==="generated_compile_historical_loader").length,
+          nativeMovement:coverage.filter(r=>r.movementEvidence==="dedicated_client_observed").length,
+          nativeFrames:coverage.filter(r=>r.frameEvidence==="dedicated_client_observed").length,
+          nativeHeldStops:coverage.filter(r=>r.heldStopEvidence==="dedicated_client_observed").length,
+          nativeFull:coverage.filter(r=>r.nativeRoundVerified).length,
+        };
+        return jsonResult({ok:true,count:coverage.length,summary,coverage,runtimeVerification:"not_run"});
+      }
       if (a.guiCoverageOnly) {
         const coverage = getGuiCoverage();
         return jsonResult({ok: true, count: coverage.length, coverage, runtimeVerification: "not_run"});

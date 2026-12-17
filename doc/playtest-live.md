@@ -34,7 +34,9 @@ Escape、窗口失焦、打开界面、世界/角色/窗口变化、租约到期
 
 ## 可选的单帧本地画面 / Optional local single frame
 
-只在上面的 Fabric 1.21.11 隔离实例里启用。需要把 `PlaytestLiveFrameMixin.java` 放入测试项目指定 Java 包，将 `mc-skill-playtest-live-frame.mixins.json` 放入客户端资源目录，并在**仅测试客户端**的 `fabric.mod.json` 的 `mixins` 数组加入 `{"config":"mc-skill-playtest-live-frame.mixins.json","environment":"client"}`（保留已有项目条目）。专用游戏进程再设置 `MC_SKILL_PLAYTEST_LIVE_FRAME=1`。没有客户端 Mixin 或没有明确开关时，观察不会报告 `frameOptIn:true`。不将这些文件装入正式模组。
+只在上面的 Fabric 1.21.11 隔离实例里启用。需要把 生成的 `playtest/mixin/PlaytestLiveFrameMixin.java` 放入测试项目指定 Java 包，将 `mc-skill-playtest-live-frame.mixins.json` 放入客户端资源目录，并在**仅测试客户端**的 `fabric.mod.json` 的 `mixins` 数组加入 `{"config":"mc-skill-playtest-live-frame.mixins.json","environment":"client"}`（保留已有项目条目）。专用游戏进程再设置 `MC_SKILL_PLAYTEST_LIVE_FRAME=1`。没有客户端 Mixin 或没有明确开关时，观察不会报告 `frameOptIn:true`。不将这些文件装入正式模组。
+
+保持 Mixin 在生成的 `.playtest.mixin` 子包，普通客户端入口和 `PlaytestLive` 留在父包。Keep the Mixin in the generated `.playtest.mixin` package; do not put the client entrypoint or live bridge inside the Mixin package.
 
 For this exact Fabric test client only: install the generated Java and resource above, merge the client Mixin entry, and opt in via the game process environment. Do not ship the test Mixin. The game must be a focused private integrated world. Wait for `phase: ready` and `frameOptIn:true` in a confirmed `watch`. A frame never creates or renews the five-second lease; continue confirmed watches only while the owner has authorized the session.
 
