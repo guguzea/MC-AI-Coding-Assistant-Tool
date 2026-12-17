@@ -32,6 +32,28 @@ node mcp-server/dist/cli.js generate_playtest_driver --platform=fabric --version
 
 Escape、窗口失焦、打开界面、世界/角色/窗口变化、租约到期或停止请求都会停止并释放方向键。这不是视频流或自动驾驶；不操控桌面、不连接外部多人服、不读取密钥或世界种子。 Escape, focus loss, an open screen, a world/player/window change, expiry, or stop releases movement keys and ends control. No video stream, desktop control, external multiplayer, secrets, or seed reads.
 
+## 可选的单帧本地画面 / Optional local single frame
+
+只在上面的 Fabric 1.21.11 隔离实例里启用。需要把 `PlaytestLiveFrameMixin.java` 放入测试项目指定 Java 包，将 `mc-skill-playtest-live-frame.mixins.json` 放入客户端资源目录，并在**仅测试客户端**的 `fabric.mod.json` 的 `mixins` 数组加入 `{"config":"mc-skill-playtest-live-frame.mixins.json","environment":"client"}`（保留已有项目条目）。专用游戏进程再设置 `MC_SKILL_PLAYTEST_LIVE_FRAME=1`。没有客户端 Mixin 或没有明确开关时，观察不会报告 `frameOptIn:true`。不将这些文件装入正式模组。
+
+For this exact Fabric test client only: install the generated Java and resource above, merge the client Mixin entry, and opt in via the game process environment. Do not ship the test Mixin. The game must be a focused private integrated world. Wait for `phase: ready` and `frameOptIn:true` in a confirmed `watch`. A frame never creates or renews the five-second lease; continue confirmed watches only while the owner has authorized the session.
+
+```json
+{"action":"frame","sandboxDir":"F:/playtest-dev/run","sessionId":"11111111-1111-4111-8111-111111111111","roundId":"22222222-2222-4222-8222-222222222222","confirmed":true,"afterFrameSeq":0}
+```
+
+```powershell
+node mcp-server/dist/cli.js playtest_live --action=frame --sandboxDir=F:/playtest-dev/run --sessionId=11111111-1111-4111-8111-111111111111 --roundId=22222222-2222-4222-8222-222222222222 --confirmed=true
+```
+
+MCP 和普通 CLI 都**仅返回元数据**（轮次、帧序号、tick、尺寸、时间）；不是动作回执或通过证据。不读桌面、不发送 JPEG 到远端或模型、不保存截图历史。一次只处理一帧，最多每 500 毫秒接受一次；帧最多 512×384、96 KiB，最多保留 2 秒，撤销时清除。超时不重用上一帧。意外杀进程可能在私有目录留下单帧；下一次启动前关闭客户端并手动删除旧隔离沙盒即可。 Timing is a limit, not a live latency measurement. Frame bytes stay in the local game mailbox and the optional local viewer; the normal interfaces never return them.
+
+Windows 作者可从自己的终端，**在游戏保持聚焦时**（例如先安排命令再回到测试窗口），请求一次短暂、无抢焦点的本地预览。不要通过远端工具运行显示脚本。路径和 UUID 均为示例，必须替换为实际配置。游戏原来的设备控制仍只用独立的 `act`；按 Escape 或发 `stop` 立即撤销。当帧已失效、不受支持或尚未有实际回执时，不显示旧图。 The optional Windows viewer is local and transient. It displays no image when the matching frame is unobserved or revoked.
+
+```powershell
+node mcp-server/scripts/open-playtest-live-frame.mjs --show-local F:/playtest-dev/run 11111111-1111-4111-8111-111111111111 22222222-2222-4222-8222-222222222222
+```
+
 ## GUI 覆盖矩阵 / GUI coverage matrix
 
 ```powershell

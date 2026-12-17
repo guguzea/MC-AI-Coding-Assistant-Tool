@@ -103,6 +103,7 @@ final class PlaytestLive {
   static void stop() {
     if (heldView != null) heldView.release();
     disabled = true;
+    if (FrameLane.OPTED) FrameLane.invalidate();
   }
   static boolean tick(MinecraftClient client,String sessionId,String roundId) {
     if (disabled) return true;
@@ -130,6 +131,7 @@ final class PlaytestLive {
       Action action=a!=null && required(a,"sessionId","roundId","id","actionSeq","observedSeq","key","ticks") && ticks>=1 && ticks<=12
         ? new Action(a.get("sessionId"),a.get("roundId"),a.get("id"),number(a,"actionSeq"),number(a,"observedSeq"),a.get("key"),(int)ticks) : null;
       Observation o=engine.turn(heldView,action,lease,stop,System.nanoTime());
+      FrameLane.tick(box);
       if (o != null) publish(box,o);
       if (engine.stopped) stop();
     } catch (Exception denied) { stop(); }
@@ -140,8 +142,9 @@ final class PlaytestLive {
   }
   static long number(Map<String,String> fields,String key) {
     String v=fields.get(key);
-    if (v==null || !v.matches("(0|[1-9][0-9]{0,14})")) return -1;
-    return Long.parseLong(v);
+    if (v==null || !v.matches("(0|[1-9][0-9]{0,15})")) return -1;
+    long n=Long.parseLong(v);
+    return n<=9_007_199_254_740_991L ? n : -1;
   }
   static Map<String,String> claim(Path dir) throws IOException {
     Path request=dir.resolve("request.json");
@@ -167,7 +170,7 @@ final class PlaytestLive {
         r.beginObject();
         while(r.hasNext()) {
           String key=r.nextName();
-          boolean numeric=key.equals("seq")||key.equals("actionSeq")||key.equals("observedSeq")||key.equals("ticks");
+          boolean numeric=key.equals("seq")||key.equals("actionSeq")||key.equals("observedSeq")||key.equals("ticks")||key.equals("requestedAt");
           if (r.peek()!=(numeric ? JsonToken.NUMBER : JsonToken.STRING) || out.containsKey(key)) return null;
           out.put(key,r.nextString());
         }
@@ -182,9 +185,205 @@ final class PlaytestLive {
     if (!dir.equals(dir.toRealPath()) || !Files.isDirectory(dir,NOFOLLOW_LINKS)) throw new IOException("mailbox changed");
     Path tmp=Files.createTempFile(dir,".observation-",".tmp");
     try {
-      Files.writeString(tmp, JSON.toJson(o), StandardCharsets.UTF_8, NOFOLLOW_LINKS, StandardOpenOption.WRITE);
+      var observed=JSON.toJsonTree(o).getAsJsonObject();
+      observed.addProperty("frameOptIn",FrameLane.ready());
+      Files.writeString(tmp, JSON.toJson(observed), StandardCharsets.UTF_8, NOFOLLOW_LINKS, StandardOpenOption.WRITE);
       Files.move(tmp,dir.resolve("observation.json"),ATOMIC_MOVE,REPLACE_EXISTING);
     } finally { Files.deleteIfExists(tmp); }
+  }
+  static final class FrameLane {
+    static final boolean OPTED = "1".equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_FRAME"));
+    static final long TTL_MS = 2000, CADENCE = 500_000_000L;
+    static final int MAX_JPEG = 96 * 1024;
+    static final java.util.concurrent.ExecutorService ENCODER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+      Thread t = new Thread(r,"mc-skill-live-frame-encoder");
+      t.setDaemon(true);
+      return t;
+    });
+    record Request(String id,long requestedAt) {}
+    record Frame(String schema,String sessionId,String roundId,String requestId,long frameSeq,long tick,long observedSeq,
+                 long capturedAt,int width,int height,String mimeType,String dataBase64) {}
+    static final class Job {
+      final Request request;
+      final String session, round;
+      final long tick, observedSeq, capturedAt;
+      volatile boolean cancelled, done;
+      volatile String dataBase64;
+      volatile int width, height;
+      Job(Request request,Engine state,long now) {
+        this.request=request; session=state.sessionId; round=state.roundId; tick=state.tick; observedSeq=state.seq; capturedAt=now;
+      }
+    }
+    static boolean seenRender;
+    static Path mailbox;
+    static long lastRequest, publishedAt, publishedRequestedAt, frameSeq;
+    static final Set<String> accepted=new HashSet<>();
+    static Job job;
+    static boolean fresh(long now,long timestamp) { return timestamp>0 && timestamp<=now && now-timestamp<TTL_MS; }
+    static boolean ready() {
+      return OPTED && seenRender && !disabled && engine!=null && heldView!=null && freshEngine() && heldView.safe()
+          && heldView.client.getOverlay()==null && heldView.client.isInSingleplayer() && heldView.client.getServer()!=null
+          && !heldView.client.getServer().isRemote();
+    }
+    static boolean freshEngine() {
+      return !engine.stopped && engine.lastLease>0 && System.nanoTime()-engine.leaseAt<5_000_000_000L
+          && ("ready".equals(engine.phase) || "busy".equals(engine.phase));
+    }
+    static boolean owned(Path box) throws IOException {
+      return box!=null && Files.isDirectory(box,NOFOLLOW_LINKS) && box.equals(box.toRealPath());
+    }
+    static void invalidate() {
+      if (job!=null) job.cancelled=true;
+      clearPublished();
+    }
+    static void clearPublished() {
+      if (publishedAt==0) return;
+      try {
+        if (!owned(mailbox)) return;
+        Files.deleteIfExists(mailbox.resolve("frame.json"));
+        publishedAt=0; publishedRequestedAt=0;
+      } catch (IOException ignored) {}
+    }
+    static void tick(Path box) throws IOException {
+      if (!OPTED) return;
+      if (mailbox==null) {
+        mailbox=box;
+        if (owned(box)) Files.deleteIfExists(box.resolve("frame.json"));
+      }
+      long now=System.currentTimeMillis();
+      if (!ready()) invalidate();
+      else if (publishedAt>0 && (!fresh(now,publishedAt)||!fresh(now,publishedRequestedAt))) clearPublished();
+    }
+    static boolean mailboxAllows(Path box) throws IOException {
+      if (!owned(box)) return false;
+      Map<String,String> stop=read(box.resolve("stop.json"));
+      if (stop!=null && required(stop,"sessionId","roundId") && engine.matches(stop.get("sessionId"),stop.get("roundId"))) return false;
+      Map<String,String> lease=read(box.resolve("lease.json"));
+      return lease!=null && required(lease,"sessionId","roundId","seq")
+          && engine.matches(lease.get("sessionId"),lease.get("roundId")) && number(lease,"seq")>=engine.lastLease;
+    }
+    static Request claimFrame(Path box,long now) throws IOException {
+      Path target=box.resolve("frame-request.json");
+      if (!Files.exists(target,NOFOLLOW_LINKS)) return null;
+      if (!Files.isRegularFile(target,NOFOLLOW_LINKS)) return null;
+      Path local=Files.createTempFile(box,".frame-request-",".tmp");
+      try {
+        try { Files.move(target,local,ATOMIC_MOVE,REPLACE_EXISTING); }
+        catch (NoSuchFileException unavailable) { return null; }
+        Map<String,String> fields=read(local);
+        if (fields==null || !required(fields,"sessionId","roundId","requestId","requestedAt") ||
+            !engine.matches(fields.get("sessionId"),fields.get("roundId"))) return null;
+        long requested=number(fields,"requestedAt");
+        String id=fields.get("requestId");
+        if (!fresh(now,requested) || !id.matches("[0-9a-f]{24}") || accepted.size()>=4096 || !accepted.add(id)) return null;
+        return new Request(id,requested);
+      } finally { Files.deleteIfExists(local); }
+    }
+    static void render(MinecraftClient client) {
+      if (!OPTED) return;
+      seenRender=true;
+      if (mailbox==null) return;
+      try {
+        long wall=System.currentTimeMillis();
+        if (!ready() || heldView.client!=client) { invalidate(); return; }
+        if (publishedAt>0 && (!fresh(wall,publishedAt)||!fresh(wall,publishedRequestedAt))) {
+          clearPublished();
+        }
+        if (job!=null) {
+          if (!fresh(wall,job.capturedAt)||!fresh(wall,job.request.requestedAt)) job.cancelled=true;
+          if (!job.done) return;
+          Job finished=job; job=null;
+          if (!finished.cancelled && finished.dataBase64!=null && engine.matches(finished.session,finished.round)
+              && mailboxAllows(mailbox)) {
+            publishFrame(mailbox,finished);
+          }
+        }
+        long mono=System.nanoTime();
+        if (lastRequest!=0 && mono-lastRequest<CADENCE) return;
+        lastRequest=mono;
+        if (!mailboxAllows(mailbox)) { invalidate(); return; }
+        Request request=claimFrame(mailbox,wall);
+        if (request==null) return;
+        var fb=client.getFramebuffer();
+        if (fb==null || fb.textureWidth<1 || fb.textureHeight<1 ||
+            (long)fb.textureWidth*fb.textureHeight>4_194_304L || fb.getColorAttachment()==null) return;
+        int factor=1;
+        for (int n : new int[] {2,3,4,6,8}) {
+          if (fb.textureWidth%n==0 && fb.textureHeight%n==0 && fb.textureWidth/n>=256 && fb.textureHeight/n>=192) factor=n;
+        }
+        Job pending=new Job(request,engine,wall);
+        job=pending;
+        try { net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(fb,factor,image -> onReadback(client,pending,image)); }
+        catch (RuntimeException rejected) { pending.cancelled=true; pending.done=true; }
+      } catch (IOException | RuntimeException failed) { invalidate(); }
+    }
+    static void onReadback(MinecraftClient client, Job pending,net.minecraft.client.texture.NativeImage image) {
+      boolean handedOff=false;
+      try (image) {
+        if (!client.isOnThread() || pending.cancelled || job!=pending || !ready() || heldView.client!=client ||
+            !engine.matches(pending.session,pending.round) || !mailboxAllows(mailbox) ||
+            !fresh(System.currentTimeMillis(),pending.capturedAt)||!fresh(System.currentTimeMillis(),pending.request.requestedAt)) return;
+        int srcW=image.getWidth(),srcH=image.getHeight();
+        if (srcW<1 || srcH<1 || (long)srcW*srcH>4_194_304L) return;
+        double scale=Math.min(1.0,Math.min(512.0/srcW,384.0/srcH));
+        int w=Math.max(1,(int)Math.floor(srcW*scale)),h=Math.max(1,(int)Math.floor(srcH*scale));
+        int[] pixels=new int[w*h];
+        for(int y=0;y<h;y++) for(int x=0;x<w;x++) pixels[y*w+x]=image.getColorArgb(x*srcW/w,y*srcH/h);
+        ENCODER.execute(() -> encode(pending,pixels,w,h));
+        handedOff=true;
+      } catch (IOException | RuntimeException ignored) {
+        pending.cancelled=true;
+      } finally {
+        if (!handedOff) pending.done=true;
+      }
+    }
+    static void encode(Job pending,int[] pixels,int width,int height) {
+      try {
+        if (pending.cancelled) return;
+        var rgb=new java.awt.image.BufferedImage(width,height,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        rgb.setRGB(0,0,width,height,pixels,0,width);
+        var writers=javax.imageio.ImageIO.getImageWritersByFormatName("jpeg");
+        if (!writers.hasNext()) return;
+        var writer=writers.next();
+        try {
+          for(float quality : new float[] {.72f,.55f,.40f}) {
+            if (pending.cancelled || !fresh(System.currentTimeMillis(),pending.capturedAt)) return;
+            var out=new ByteArrayOutputStream();
+            var params=writer.getDefaultWriteParam();
+            params.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+            params.setCompressionQuality(quality);
+            try (var memory=new javax.imageio.stream.MemoryCacheImageOutputStream(out)) {
+              writer.setOutput(memory);
+              writer.write(null,new javax.imageio.IIOImage(rgb,null,null),params);
+              memory.flush();
+            }
+            if (out.size()>0 && out.size()<=MAX_JPEG) {
+              pending.width=width; pending.height=height; pending.dataBase64=Base64.getEncoder().encodeToString(out.toByteArray());
+              return;
+            }
+            writer.reset();
+          }
+        } finally { writer.dispose(); }
+      } catch (IOException | RuntimeException ignored) {
+        pending.cancelled=true;
+      } finally { pending.done=true; }
+    }
+    static void publishFrame(Path box,Job completed) throws IOException {
+      if (!ready() || !owned(box) || !mailboxAllows(box)) return;
+      long now=System.currentTimeMillis();
+      if (!fresh(now,completed.capturedAt) || !fresh(now,completed.request.requestedAt)) return;
+      Frame f=new Frame("mc-skill/playtest-live-frame@1",completed.session,completed.round,completed.request.id,
+          frameSeq+1,completed.tick,completed.observedSeq,completed.capturedAt,completed.width,completed.height,
+          "image/jpeg",completed.dataBase64);
+      Path tmp=Files.createTempFile(box,".frame-",".tmp");
+      try {
+        Files.writeString(tmp,JSON.toJson(f),StandardCharsets.UTF_8,NOFOLLOW_LINKS,StandardOpenOption.WRITE);
+        now=System.currentTimeMillis();
+        if (!ready() || !mailboxAllows(box) || !fresh(now,completed.capturedAt) || !fresh(now,completed.request.requestedAt)) return;
+        Files.move(tmp,box.resolve("frame.json"),ATOMIC_MOVE,REPLACE_EXISTING);
+        frameSeq++; publishedAt=completed.capturedAt; publishedRequestedAt=completed.request.requestedAt;
+      } finally { Files.deleteIfExists(tmp); }
+    }
   }
   static final class GameView implements View {
     final MinecraftClient client;
@@ -214,6 +413,27 @@ final class PlaytestLive {
       owned=next; owned.setPressed(true); return true;
     }
     public void release() { if (owned!=null) { owned.setPressed(false); owned=null; } }
+  }
+}
+`;
+}
+
+export function renderPlaytestLiveFrameMixin(packageName: string): string {
+  return `package ${packageName};
+
+import net.minecraft.client.MinecraftClient;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(MinecraftClient.class)
+public abstract class PlaytestLiveFrameMixin {
+  @Inject(method="render(Z)V", at=@At(value="INVOKE",
+      target="Lnet/minecraft/client/render/GameRenderer;render(Lnet/minecraft/client/render/RenderTickCounter;Z)V",
+      shift=At.Shift.AFTER), require=1)
+  private void mcSkillCaptureFrame(boolean tick, CallbackInfo ci) {
+    PlaytestLive.FrameLane.render((MinecraftClient)(Object)this);
   }
 }
 `;

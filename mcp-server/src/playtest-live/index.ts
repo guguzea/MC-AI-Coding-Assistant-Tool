@@ -5,20 +5,24 @@ import { performance } from "node:perf_hooks";
 import { resolvePlaytestAuthRoot } from "../utils/auto-mode.js";
 
 export const LIVE_SCHEMA = "mc-skill/playtest-live@1";
+export const LIVE_FRAME_SCHEMA = "mc-skill/playtest-live-frame@1";
+const FRAME_JPEG_MAX = 96 * 1024;
+const FRAME_MAX = 4 * Math.ceil(FRAME_JPEG_MAX / 3) + 2048;
+const FRAME_MS = 2000;
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const ACTION_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const LIMIT_BYTES = 8192;
 const MAX_OBSERVATION_GAP = 8;
-type Action = "watch" | "act" | "stop";
+type Action = "watch" | "act" | "stop" | "frame";
 export type PlaytestLiveInput = {
   action: Action; sandboxDir: string; sessionId: string; roundId?: string; confirmed?: boolean;
-  afterSeq?: number; timeoutMs?: number; id?: string; actionSeq?: number; observedSeq?: number;
+  afterSeq?: number; afterFrameSeq?: number; timeoutMs?: number; id?: string; actionSeq?: number; observedSeq?: number;
   key?: "forward" | "back" | "left" | "right"; ticks?: number;
 };
 type Receipt = { id: string; actionSeq: number; status: "observed" | "failed" | "cancelled"; code?: string; [key: string]: unknown };
 type Observation = {
   schema: typeof LIVE_SCHEMA; sessionId: string; roundId: string; seq: number; tick: number;
-  phase: "waiting" | "ready" | "busy" | "stopped"; nextActionSeq: number; receipt?: Receipt;
+  phase: "waiting" | "ready" | "busy" | "stopped"; nextActionSeq: number; receipt?: Receipt; frameOptIn?: boolean;
   [key: string]: unknown;
 };
 class LiveError extends Error { constructor(readonly code: string, message: string) { super(message); } }
@@ -97,7 +101,7 @@ function readObservation(dir: string, q: PlaytestLiveInput): Observation | undef
   }
 }
 
-function publish(dir: string, file: "lease.json" | "request.json" | "stop.json", payload: object, exclusive = false) {
+function publish(dir: string, file: "lease.json" | "request.json" | "stop.json" | "frame-request.json", payload: object, exclusive = false) {
   const path = join(dir, file);
   const tmp = join(dir, ".mc-skill-live-" + randomBytes(12).toString("hex") + ".tmp");
   try {
@@ -107,7 +111,9 @@ function publish(dir: string, file: "lease.json" | "request.json" | "stop.json",
     else renameSync(tmp, path);
   } catch (e) {
     if (e instanceof LiveError) throw e;
-    if ((e as NodeJS.ErrnoException)?.code === "EEXIST" && exclusive) return error("LIVE_CONFLICT", "One action is already queued. Watch for its receipt before issuing another.");
+    if ((e as NodeJS.ErrnoException)?.code === "EEXIST" && exclusive) return file === "frame-request.json"
+      ? error("LIVE_FRAME_BUSY", "A frame request is already queued. No existing request was replaced.")
+      : error("LIVE_CONFLICT", "One action is already queued. Watch for its receipt before issuing another.");
     return error("LIVE_MAILBOX_WRITE_FAILED", "Could not safely publish to the private game mailbox; no retry was performed.");
   } finally {
     try { unlinkSync(tmp); } catch { /* Atomic rename removes the temporary name. */ }
@@ -139,22 +145,172 @@ async function waitUnchecked(dir: string, q: PlaytestLiveInput, decide: (o: Obse
       let watcher: ReturnType<typeof watch> | undefined;
       const done = () => { clearTimeout(timer); watcher?.close(); resolve(); };
       const timer = setTimeout(done, Math.min(90, left));
-      try { watcher = watch(dir, (_, name) => { if (!name || name.toString() === "observation.json") done(); }); watcher.on("error", done); }
+      try { watcher = watch(dir, (_, name) => { if (!name || name.toString() === "observation.json" || (q.action === "frame" && ["frame.json", "stop.json"].includes(name.toString()))) done(); }); watcher.on("error", done); }
       catch { /* timer fallback */ }
     });
   }
 }
 
 const resp = (code: string, message: string, extra: object = {}) => ({ok: false, code, message, ...extra});
-export async function playtestLive(q: PlaytestLiveInput) {
+type BoxIdentity = {ino: number; dev: number};
+type LocalViewer = (bytes: Buffer, expiresAt: number, stillValid: () => boolean) => void;
+function checkBox(dir: string, identity?: BoxIdentity): BoxIdentity {
+  const s = lstatSync(dir);
+  if (!s.isDirectory() || s.isSymbolicLink() || realpathSync.native(dir) !== dir ||
+      (identity && (identity.ino !== s.ino || identity.dev !== s.dev))) {
+    return error("LIVE_PATH_OUTSIDE", "The authorized frame mailbox changed.");
+  }
+  return s;
+}
+function readFrameMailbox(dir: string, box: BoxIdentity, file: "frame.json" | "stop.json", cap: number): unknown {
+  let fd: number | undefined;
   try {
-    if (!UUID.test(q.sessionId) || (q.roundId && !UUID.test(q.roundId))) return resp("LIVE_SESSION_REQUIRED", "Use the explicit, generated session UUID and, for actions, the observed round UUID.");
-    if (q.action !== "stop" && q.confirmed !== true) return resp("LIVE_CONFIRMATION_REQUIRED", "The user must authorize the dedicated local sandbox; confirmed is required when arming or acting.");
-    if (q.action !== "watch" && !q.roundId) return resp("LIVE_ROUND_REQUIRED", "Watch first, then bind the action to exactly the reported roundId.");
+    checkBox(dir, box);
+    const path = join(dir, file);
+    const before = lstatSync(path);
+    if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size < 2 || before.size > cap ||
+        realpathSync.native(path) !== path) {
+      return error("LIVE_FRAME_INVALID", "The private frame mailbox did not contain a bounded regular file.");
+    }
+    fd = openSync(path, constants.O_RDONLY | (process.platform === "win32" ? 0 : (constants.O_NOFOLLOW ?? 0)));
+    const opened = fstatSync(fd);
+    if (!opened.isFile() || opened.nlink !== 1 || opened.ino !== before.ino || opened.dev !== before.dev ||
+        opened.size !== before.size) return undefined; // atomically replaced, never read from a substituted descriptor
+    checkBox(dir, box);
+    const bytes = Buffer.alloc(opened.size);
+    let i = 0;
+    while (i < bytes.length) {
+      const n = readSync(fd, bytes, i, bytes.length - i, i);
+      if (!n) return undefined;
+      i += n;
+    }
+    checkBox(dir, box);
+    const after = lstatSync(path);
+    if (!after.isFile() || after.isSymbolicLink() || after.nlink !== 1 || after.ino !== opened.ino ||
+        after.dev !== opened.dev || after.size !== opened.size || after.mtimeMs !== opened.mtimeMs) return undefined;
+    return JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes));
+  } catch (e) {
+    if (e instanceof LiveError) throw e;
+    if (fileMissing(e)) return undefined;
+    return error("LIVE_FRAME_INVALID", "The private frame mailbox could not be checked safely.");
+  } finally { if (fd !== undefined) closeSync(fd); }
+}
+function jpegDimensions(image: Buffer): [number, number] | undefined {
+  const n = image.length;
+  if (n < 12 || image.readUInt16BE(0) !== 0xffd8 || image.readUInt16BE(n - 2) !== 0xffd9) return undefined;
+  let i = 2;
+  while (i + 4 <= n) {
+    if (image[i++] !== 0xff) return undefined;
+    while (i < n && image[i] === 0xff) i++;
+    const marker = image[i++];
+    if (i + 2 > n || marker === 0xda || marker === 0xd9) return undefined;
+    const length = image.readUInt16BE(i);
+    if (length < 2 || i + length > n) return undefined;
+    if (marker === 0xc0 || marker === 0xc2) {
+      if (length < 8 || image[i + 2] !== 8) return undefined;
+      return [image.readUInt16BE(i + 5), image.readUInt16BE(i + 3)];
+    }
+    i += length;
+  }
+  return undefined;
+}
+type FrameMetadata = {
+  sessionId: string; roundId: string; frameSeq: number; tick: number; observedSeq: number;
+  capturedAt: number; width: number; height: number; mimeType: "image/jpeg";
+};
+function verifiedFrame(x: unknown, now: Observation, requestId: string, start: number, afterFrameSeq: number) {
+  if (x === undefined) return undefined;
+  if (!object(x)) return error("LIVE_FRAME_INVALID", "Expected a bounded private frame envelope.");
+  // Leftover data or a late response to somebody else's request is not this call's frame.
+  if (x.requestId !== requestId || x.sessionId !== now.sessionId || x.roundId !== now.roundId) return undefined;
+  if (x.schema !== LIVE_FRAME_SCHEMA || !integer(x.frameSeq, 1) || !integer(x.tick) ||
+      !integer(x.observedSeq, 1) || !integer(x.capturedAt, 1) || !integer(x.width, 1) ||
+      !integer(x.height, 1) || x.mimeType !== "image/jpeg" || typeof x.dataBase64 !== "string") {
+    return error("LIVE_FRAME_INVALID", "The matching frame's fields are invalid.");
+  }
+  const frameSeq = x.frameSeq as number, tick = x.tick as number, observedSeq = x.observedSeq as number;
+  const capturedAt = x.capturedAt as number, width = x.width as number, height = x.height as number;
+  const time = Date.now();
+  if (frameSeq <= afterFrameSeq || tick > now.tick || now.tick - tick > 40 || observedSeq > now.seq ||
+      capturedAt < start || capturedAt > time || time - capturedAt >= FRAME_MS || time - start >= FRAME_MS) return undefined;
+  const b64 = x.dataBase64;
+  if (width > 512 || height > 384 || b64.length > 4 * Math.ceil(FRAME_JPEG_MAX / 3) ||
+      b64.length === 0 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) {
+    return error("LIVE_FRAME_INVALID", "The frame exceeds the image bounds or is not valid base64.");
+  }
+  const bytes = Buffer.from(b64, "base64");
+  const dimensions = jpegDimensions(bytes);
+  if (bytes.length > FRAME_JPEG_MAX || bytes.toString("base64") !== b64 ||
+      !dimensions || dimensions[0] !== width || dimensions[1] !== height) {
+    return error("LIVE_FRAME_INVALID", "The frame is not a matching bounded JPEG.");
+  }
+  const frame: FrameMetadata = {sessionId: now.sessionId, roundId: now.roundId, frameSeq, tick, observedSeq, capturedAt, width, height, mimeType: "image/jpeg"};
+  return {frame, bytes};
+}
+function requireFrameScope(dir: string, box: BoxIdentity, current: Observation, initial: boolean) {
+  checkBox(dir, box);
+  const stop = readFrameMailbox(dir, box, "stop.json", LIMIT_BYTES);
+  if (current.phase === "stopped" || (object(stop) && stop.sessionId === current.sessionId && stop.roundId === current.roundId)) {
+    return error("LIVE_FRAME_REVOKED", "This round was stopped. The frame request was not accepted.");
+  }
+  if (current.frameOptIn !== true || (current.phase !== "ready" && current.phase !== "busy")) {
+    return error(initial ? "LIVE_FRAME_NOT_READY" : "LIVE_FRAME_REVOKED",
+      "A focused, opted-in local client with a current lease is required. A frame never renews the lease.");
+  }
+}
+async function getFrame(dir: string, q: PlaytestLiveInput, current: Observation, timeout: number,
+                        showLocalFrame?: LocalViewer) {
+  if (process.env.MC_SKILL_PLAYTEST_ALLOW !== "1") return resp("LIVE_FRAME_CONFIRMATION_REQUIRED", "Explicitly authorize the local Playtest root for framebuffer capture.");
+  if (q.afterFrameSeq !== undefined && !integer(q.afterFrameSeq)) return resp("LIVE_FRAME_INVALID", "afterFrameSeq must be a non-negative frame sequence.");
+  if (relative(q.sandboxDir, realpathSync.native(q.sandboxDir)) !== "" || join(realpathSync.native(q.sandboxDir), "playtest-live") !== dir) return resp("LIVE_PATH_OUTSIDE", "Use the canonical authorized game directory.");
+  const box = checkBox(dir);
+  requireFrameScope(dir, box, current, true);
+  const requestId = randomBytes(12).toString("hex");
+  const started = Date.now();
+  checkBox(dir, box);
+  publish(dir, "frame-request.json", {sessionId: current.sessionId, roundId: current.roundId, requestId, requestedAt: started}, true);
+  let accepted: ReturnType<typeof verifiedFrame>;
+  const after = q.afterFrameSeq ?? 0;
+  const answer = await wait(dir, q, now => {
+    requireFrameScope(dir, box, now, false);
+    const rawFrame = readFrameMailbox(dir, box, "frame.json", FRAME_MAX);
+    // Re-read after checking bounded bytes to reject a round/focus/stop change that raced the read.
+    const latest = readObservation(dir, q);
+    if (!latest || latest.seq < now.seq) return false;
+    requireFrameScope(dir, box, latest, false);
+    accepted = verifiedFrame(rawFrame, latest, requestId, started, after);
+    return !!accepted;
+  }, Math.min(timeout, FRAME_MS));
+  if (!answer || !accepted) return resp("LIVE_FRAME_NOT_OBSERVED", "No fresh matching frame arrived. A frame never counts as action or Playtest evidence.");
+  // MCP and the normal CLI call without this callback: no pixels or path are returned.
+  if (showLocalFrame) {
+    const frameSeq = accepted.frame.frameSeq;
+    const expiresAt = Math.min(started, accepted.frame.capturedAt) + FRAME_MS;
+    showLocalFrame(accepted.bytes, expiresAt, () => {
+      if (Date.now() >= expiresAt) return false;
+      try {
+        const now = readObservation(dir, q);
+        if (!now) return false;
+        requireFrameScope(dir, box, now, false);
+        const value = readFrameMailbox(dir, box, "frame.json", FRAME_MAX);
+        return object(value) && value.sessionId === q.sessionId && value.roundId === q.roundId &&
+          value.requestId === requestId && value.frameSeq === frameSeq;
+      } catch { return false; }
+    });
+  }
+  return {ok: true, code: "LIVE_FRAME", frame: accepted.frame, runtimeVerification: "frame_only"};
+}
+
+export async function playtestLive(q: PlaytestLiveInput, showLocalFrame?: LocalViewer) {
+  try {
+    if (!UUID.test(q.sessionId) || (q.roundId && !UUID.test(q.roundId))) return resp("LIVE_SESSION_REQUIRED", "Use the explicit, generated session UUID and, for actions or a frame, the observed round UUID.");
+    if (q.action !== "stop" && q.confirmed !== true) return resp("LIVE_CONFIRMATION_REQUIRED", "The user must authorize the dedicated local sandbox; confirmed is required to arm, act, or capture.");
+    if (q.action !== "watch" && !q.roundId) return resp("LIVE_ROUND_REQUIRED", "Watch first, then bind this request to exactly the reported roundId.");
     const dir = canonicalControlDir(q.sandboxDir);
     const current = readObservation(dir, q);
     if (!current) return resp("LIVE_CLIENT_NOT_READY", "The isolated client has not published a matching observation.");
     const timeout = Math.max(20, Math.min(2000, q.timeoutMs ?? 1200));
+    if (q.action === "frame") return await getFrame(dir, q, current, timeout, showLocalFrame);
     if (q.action === "stop") {
       if (current.phase !== "stopped") publish(dir, "stop.json", {sessionId: current.sessionId, roundId: current.roundId});
       const stopped = await wait(dir, q, o => o.phase === "stopped", timeout);
