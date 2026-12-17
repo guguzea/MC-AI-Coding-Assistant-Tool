@@ -33,6 +33,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readonlyOpenFd } from "../../scripts/_lib/write-guard.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PREFIX = "[preflight]";
@@ -760,7 +761,7 @@ async function checkStepContract(project, file) {
     if (!inside()) throw new Error("Step contract escapes the project");
     const before = fs.lstatSync(current);
     if (before.size > limit) throw new Error("Step contract exceeds 1 MiB");
-    const fd = fs.openSync(current, fs.constants.O_RDONLY | (process.platform === "win32" ? 0 : (fs.constants.O_NOFOLLOW ?? 0)));
+    const fd = readonlyOpenFd(current);
     let bytes;
     try {
       const opened = fs.fstatSync(fd);

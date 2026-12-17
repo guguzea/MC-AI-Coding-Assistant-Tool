@@ -1,7 +1,25 @@
 // Synthetic offline JVM/JAR test data, not a Minecraft or third-party binary.
 // Class file layout: JVMS §4.1, with one private int field and no executable methods.
 // ZIP records are UTF-8, stored (no compression), with real CRCs and a central directory.
-import { writeFileSync } from "node:fs";
+import { lstatSync, mkdtempSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { scratchWriteNew } from "../../../scripts/_lib/write-guard.mjs";
+
+const ownedRoots = new Map();
+
+export function makeCliFixtureRoot() {
+  const base = realpathSync.native(tmpdir());
+  const root = mkdtempSync(join(base, "mc-skill-cli-fixture-"));
+  const stat = lstatSync(root);
+  if (!stat.isDirectory() || stat.isSymbolicLink() ||
+      dirname(realpathSync.native(root)) !== base ||
+      (process.getuid && (stat.uid !== process.getuid() || (stat.mode & 0o077) !== 0))) {
+    throw new Error("CLI fixture directory is not private");
+  }
+  ownedRoots.set(root, stat);
+  return root;
+}
 import { crc32 } from "node:zlib";
 
 export const fixtureClass = "dev.mcskill.fixture.CliTarget";
@@ -20,7 +38,16 @@ const target = Buffer.concat([
   u2(0), u2(0), // no methods or class attributes.
 ]);
 
-export function writeCliFixtureJar(file) {
+export function writeCliFixtureJar(root) {
+  const created = ownedRoots.get(root);
+  if (!created) throw new Error("CLI fixture directory is not owned by this run");
+  const current = lstatSync(root);
+  if (!current.isDirectory() || current.isSymbolicLink() ||
+      realpathSync.native(root) !== root || current.dev !== created.dev || current.ino !== created.ino ||
+      (process.getuid && (current.uid !== process.getuid() || (current.mode & 0o077) !== 0))) {
+    throw new Error("CLI fixture directory changed");
+  }
+  const file = join(root, "cli-fixture-mojmap.jar");
   const entries = [
     [internal + ".class", target],
     ["fabric.mod.json", Buffer.from(JSON.stringify({ schemaVersion: 1, id: "mc_skill_cli_fixture", version: "1.0.0" }))],
@@ -60,6 +87,6 @@ export function writeCliFixtureJar(file) {
   end.writeUInt16LE(entries.length, 10);
   end.writeUInt32LE(directory.length, 12);
   end.writeUInt32LE(offset, 16);
-  writeFileSync(file, Buffer.concat([...locals, directory, end]));
+  scratchWriteNew(file, Buffer.concat([...locals, directory, end]));
   return file;
 }

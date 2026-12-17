@@ -14,15 +14,14 @@
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fixtureClass, writeCliFixtureJar } from "./scripts/_lib/cli-jar-fixture.mjs";
+import { fixtureClass, makeCliFixtureRoot, writeCliFixtureJar } from "./scripts/_lib/cli-jar-fixture.mjs";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = join(REPO, "mcp-server", "dist", "cli.js");
-const tmp = mkdtempSync(join(tmpdir(), "mc-skill-failure-channel-"));
+const tmp = makeCliFixtureRoot();
 const ENV = {
   ...process.env,
   MC_SKILL_DATA: process.env.MC_SKILL_DATA || join(REPO, "data"),
@@ -53,7 +52,9 @@ function expectResult(label, args, check) {
 }
 
 try {
-  const fixtureJar = writeCliFixtureJar(join(tmp, "cli-fixture-mojmap.jar"));
+  assert.throws(() => writeCliFixtureJar(REPO), /not owned by this run/);
+  const fixtureJar = writeCliFixtureJar(tmp);
+  assert.throws(() => writeCliFixtureJar(tmp), { code: "EEXIST" });
   const emptyLogs = join(tmp, "logs");
   mkdirSync(emptyLogs, { recursive: true });
   const bedrock = join(tmp, "bedrock");

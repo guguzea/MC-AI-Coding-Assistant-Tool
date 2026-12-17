@@ -19,8 +19,8 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { tmpdir } from "node:os";
-import { fixtureClass, writeCliFixtureJar } from "./_lib/cli-jar-fixture.mjs";
+import { fixtureClass, makeCliFixtureRoot, writeCliFixtureJar } from "./_lib/cli-jar-fixture.mjs";
+import { scratchMkdirAll, scratchRemove, scratchWriteText } from "../../scripts/_lib/write-guard.mjs";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -34,21 +34,21 @@ if (process.env.MC_SKILL_CLI_FULL_ENTRY) {
   console.error(`[投毒模式] MC_SKILL_CLI_FULL_ENTRY=${CLI} —— 本档不测真实 CLI，仅作门判据的证伪实验`);
 }
 const PER_TOOL_TIMEOUT_MS = 60_000;
-const sandbox = fs.mkdtempSync(path.join(tmpdir(), "mc-skill-cli-full-"));
-process.once("exit", () => fs.rmSync(sandbox, { recursive: true, force: true }));
-const fixture = writeCliFixtureJar(path.join(sandbox, "cli-fixture-mojmap.jar"));
+const sandbox = makeCliFixtureRoot();
+process.once("exit", () => scratchRemove(sandbox));
+const fixture = writeCliFixtureJar(sandbox);
 const project = path.join(sandbox, "forge-fixture");
 const forgeGradle = "plugins { id 'net.minecraftforge.gradle' version '[6.0,6.2)' }\n" +
   "dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0' }\n";
 const forgeProperties = "minecraft_version=1.20.1\nforge_version=47.4.0\n";
 const meta = path.join(project, "src", "main", "resources", "META-INF");
 const java = path.join(project, "src", "main", "java", "dev", "mcskill", "fixture");
-fs.mkdirSync(meta, { recursive: true });
-fs.mkdirSync(java, { recursive: true });
-fs.writeFileSync(path.join(project, "build.gradle"), forgeGradle);
-fs.writeFileSync(path.join(project, "gradle.properties"), forgeProperties);
-fs.writeFileSync(path.join(meta, "mods.toml"), 'modLoader="javafml"\nloaderVersion="[47,)"\nlicense="MIT"\n[[mods]]\nmodId="cli_fixture"\nversion="1.0.0"\ndisplayName="CLI fixture"\n');
-fs.writeFileSync(path.join(java, "ExampleMod.java"), 'package dev.mcskill.fixture;\nimport net.minecraftforge.fml.common.Mod;\n@Mod("cli_fixture") public class ExampleMod {}\n');
+scratchMkdirAll(meta);
+scratchMkdirAll(java);
+scratchWriteText(path.join(project, "build.gradle"), forgeGradle);
+scratchWriteText(path.join(project, "gradle.properties"), forgeProperties);
+scratchWriteText(path.join(meta, "mods.toml"), 'modLoader="javafml"\nloaderVersion="[47,)"\nlicense="MIT"\n[[mods]]\nmodId="cli_fixture"\nversion="1.0.0"\ndisplayName="CLI fixture"\n');
+scratchWriteText(path.join(java, "ExampleMod.java"), 'package dev.mcskill.fixture;\nimport net.minecraftforge.fml.common.Mod;\n@Mod("cli_fixture") public class ExampleMod {}\n');
 const env = {
   ...process.env,
   MC_SKILL_CACHE: path.join(sandbox, "empty-cache"),

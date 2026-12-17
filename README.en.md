@@ -8,7 +8,7 @@
 
 **Rule packs, official docs, mappings, library knowledge and in-game testing all live locally — the agent stops guessing from memory.**
 
-**[Human README](README_human.en.md) · [Setup](AUTO_SETUP.md) · [Contributing](CONTRIBUTING.md)** · [Platforms](#platforms) · [Tool list](#mcpcli-tools89)
+**[Human README](README_human.en.md) · [Setup](AUTO_SETUP.md) · [Contributing](CONTRIBUTING.md)** · [Platforms](#platforms) · [Tool list](#mcpcli-tools90)
 
 </div>
 
@@ -118,7 +118,7 @@ MC_skill/
 │   ├── batch-decompile.mjs      # batch decompilation (sources → $MC_SKILL_CACHE, not committed)
 │   └── merge-verified-api.mjs   # writes verifiedApi back into the catalog
 │
-├── mcp-server/                  # local stdio MCP Server (89 tools)
+├── mcp-server/                  # local stdio MCP Server (90 tools)
 │   ├── src/                     # tool implementations (api / docs / diagnostics / wave…)
 │   ├── scripts/                 # doc fetching, semantic indexing, data audits; includes build-library-catalog-from-authored.mjs
 │   └── data/                    # MCP-side data shipped with the repo (not MC_SKILL_DATA)
@@ -858,7 +858,7 @@ node common_skill/mc-texture/tools/gif.mjs temp/firework/firework.png out.gif --
 ```
 
 
-## MCP/CLI TOOLS:89
+## MCP/CLI TOOLS:90
 
 Service name: `MC-AI-Coding-Assistant-Tool`.
 
@@ -898,7 +898,7 @@ For tool limits and misreadings, see "Tool boundaries" above.
 | `detect_mod_project` | Read-only detection of a mod project (Quilt is checked before Fabric). `projectPath` (CLI `--project`) takes precedence over `MC_SKILL_PROJECT_ROOT`. The knowledge base root, or a version's `scaffold` → `KNOWLEDGE_REPO_NOT_MOD` (Architectury's version-less `forge/`+`fabric/` with no `pack.meta.json` is not a false positive). No matching rule tree → `PACK_NOT_FOUND`; a neighbouring version's 00–10 is forbidden. |
 | `activate_platform_pack` | `list` / `session` / `write` / `deactivate`. A session writes nothing and does not depend on a project root: rules **00/01/09** by default plus a Skill **index** (`topics`/`task` add to the union; `skillNames` injects bodies, 8 max; see "Rule pack loading" above). `write` is dryRun by default and `hosts` is required. Do not use `includeSkills` any more; use `writeSkillStubs` (default true, stubs only); `includeSkillBodies` writes full bodies. The target must be a user's mod project (the knowledge base root is rejected). You **cannot** toggle an IDE's scanner. |
 
-### 2. Project helpers (7)
+### 2. Project helpers (8)
 
 | Tool                 | What it does                                                                                                                                                                     |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -908,6 +908,7 @@ For tool limits and misreadings, see "Tool boundaries" above.
 | `validate_project` | Forge: mods.toml / DeferredRegister. Fabric/Quilt: `fabric.mod.json` / `quilt.mod.json` + entrypoints. NeoForge: `neoforge.mods.toml`, `@Mod` + `IEventBus`. LiteLoader/Rift/ModLoader/Bedrock are `skipped`. Broken recipes only produce a warning. The Java scan limit is 300 by default (`MC_SKILL_JAVA_SCAN_MAX_FILES`). |
 | `check_publish_ready` | Pre-publish checklist: license/version, whether `build/libs` looks like a real release jar, and it reads the checklist in `community_knowledge/authored/publishing.md` (missing items only produce warnings). It does **not** upload and does not call CurseForge/Modrinth APIs. |
 | `inspect_runtime` | Log-based inspector: it prefers `logsDir`/`crashReportsDir`, otherwise it probes bounded paths such as `run/logs`. Whole-disk scans and JVM attach are forbidden. Reads file tails by default. Supports **byte-cursor incremental reads** (pass back the previous `nextOffset`) and a **bounded wait** (`waitForPattern` + `waitMs`, capped at 60000ms): a truncated/rotated file explicitly returns `rotated:true` + `missed:true` + `reason`, and a wait timeout returns `matched:false` + `waitTimedOut:true` — **gaps and timeouts are always stated, never read as "no new logs"**. |
+| `playtest_live` | Near-live testing: use `generate_playtest_driver --liveCoverageOnly` to check version support. `watch` reads ordered observations, `act` checks execution against game state, `stop` releases input, and `frame` returns only local-frame metadata. Only for authorized isolated single-player test instances; never controls the desktop or launches the game. See [Playtest live](doc/playtest-live.md). |
 | `resolve_lib_skills` | Resolves the `knowledge/libs` library skill sources by platform + exact MC version (§3.6: group mapping + `platforms`/`mcVersions` filtering); it returns the repo-relative `path` and a `versionsJson` ground-truth hint (read the matching MC version slot before writing coordinates for that library). Same core as the CLI's `lib resolve`; it only resolves and never returns bodies — the AI still reads the source file directly (the file is the usable thing). |
 
 ### 3. Forge official docs (5)
@@ -1232,7 +1233,7 @@ These templates are **agent step checklists** (human in the loop): once the crea
 
 > `code-patterns` only covers the forge / fabric / neoforge trees (quilt / liteloader / rift / modloader / bedrock have no `code-patterns/` → 0 for that family); 6 of them are `archived` legacy entries — registered by name, but `read_knowledge_resource` returns `found:false` plus an archive note instead of a body.
 
-### 17. Standalone CLI (`node mcp-server/dist/cli.js`, all 89 tools available)
+### 17. Standalone CLI (`node mcp-server/dist/cli.js`, all 90 tools available)
 
 Flags-only (`--key value` / `--key=value` / bare `--flag` → true), output always wrapped as JSON `{success, tool, result|error}`, exit codes 0 = success / 1 = tool error / 2 = usage error. Global flags (not part of any tool schema): `--help`/`-h`, `--version`/`-V` (printed before the tool name, or when the whole command has no tool name; when `--version` follows the tool name it is the tool's own field, while `-V` in that position is parsed as a boolean `version` ⇒ schema validation fails and it exits 2), `--json` (does not change tool output, kept only for compatibility; it affects how `--help` is rendered in an interactive terminal), `--compact`, `--fail-on-error`, `--quiet` (silences progress lines and heartbeats; errors / warnings / migration hints still print), `--timeout <ms>` (exits 1 on expiry with `errorKind:"timeout"`, and the exit code still stays within 0/1/2), `--project <dir>`, `--file field=path`, `--raw [field]` (that field is passed completely literally; writing it bare disables the global `@` expansion), `--output-format json` (the canonical way to express an output-format intent; the only legal value today, anything else exits 2), `--stdin-json` (reads a whole argument object from stdin as a base, with same-named command-line fields always winning; under a TTY, and when it appears together with `@-` / `=-` / `--file f=-`, it always exits 2); every string field supports file input — `--crashReport @./latest.txt` reads a file, `--crashReport=-` / `@-` reads stdin (once per process), and `--file crashReport=./latest.txt` is equivalent, with single files and `--stdin-json` payloads sharing an ~8MB limit. **With `--fail-on-error`, `found:false` and a non-empty `errors[]` are also promoted to exit code 1**. `--fail-on-error=false` **turns that behaviour off** (do not read writing `=false` as enabling it). Boolean flags only accept `true/false/1/0/yes/no/on/off`; `--flag=junk` is rejected.
 
@@ -1243,7 +1244,7 @@ node mcp-server/dist/cli.js status --version 1.20.1            # server status (
 node mcp-server/dist/cli.js query --className net.minecraft.world.entity.LivingEntity --methodName getMaxHealth --version 1.20.1
 node mcp-server/dist/cli.js convert --from mcp --to mojang --version 1.20.1 --name getHealth --owner net.minecraft.world.entity.LivingEntity '--descriptor=()F'
 node mcp-server/dist/cli.js update --action check
-node mcp-server/dist/cli.js list-tools                          # schemas for all 89 tools
+node mcp-server/dist/cli.js list-tools                          # schemas for all 90 tools
 ```
 
 **Generic dispatch (v0.2+)**: besides the commands above, **any MCP tool name can be called directly** (handlers are collected automatically, and missing arguments return the zod validation message):
@@ -1287,7 +1288,7 @@ The troubleshooting data lives in the dedicated tables below; this section is an
 - **`get_server_status` reports `buildStatus.buildRequired=true`**: `src` is newer than `dist`; rebuild with `npm run build`, then **reload MCP in the host** (compiling dist alone is not enough — the host process still runs the old code).
 - **A decompilation tool returns `TOOLCHAIN_MISSING`**: Java 17+ is required (VineFlower / tiny-remapper); install Temurin 17+ and restart MCP, or set `JAVA_HOME` per the returned instructions.
 - **`search_mod_code` returns `NOT_DECOMPILED`**: the sources have not been decompiled yet (not committed by design); follow the returned instructions to call `decompile_mod_jar` / `get_minecraft_source` first.
-- **No MCP client**: use the standalone CLI `node mcp-server/dist/cli.js <tool> --key=value` (all 89 tools are callable).
+- **No MCP client**: use the standalone CLI `node mcp-server/dist/cli.js <tool> --key=value` (all 90 tools are callable).
 
 ## Glossary
 

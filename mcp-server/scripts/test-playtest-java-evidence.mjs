@@ -5,7 +5,8 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { scratchRemove, scratchWriteText } from "../../scripts/_lib/write-guard.mjs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generatePlaytestDriver } from "../dist/generators/playtest-driver.js";
@@ -110,11 +111,11 @@ const javaBin = (name) => process.env.JAVA_HOME
 const work = mkdtempSync(join(tmpdir(), "mc-playtest-java-"));
 try {
   const file = join(work, "EvidenceHarness.java");
-  writeFileSync(file, java);
+  scratchWriteText(file, java);
   execFileSync(javaBin("javac"), ["--release", "8", "-encoding", "UTF-8", "-d", work, file], { stdio: "inherit" });
   execFileSync(javaBin("java"), ["-cp", work, "EvidenceHarness", work], { stdio: "inherit" });
   assert.equal(JSON.parse(readFileSync(join(work, "round-status.json"), "utf8")).phase, "running");
   console.log("Playtest Java evidence harness passed");
 } finally {
-  rmSync(work, { recursive: true, force: true });
+  scratchRemove(work);
 }

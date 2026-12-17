@@ -38,10 +38,10 @@ async function main() {
   }
 
   console.log(`正在下载 ${MODEL} → ${cacheDir} …（需网络；数分钟）`);
-  const { env, pipeline } = await import("@xenova/transformers");
-  env.cacheDir = cacheDir;
+  const { env, pipeline } = await import("@huggingface/transformers");
   env.allowRemoteModels = true;
   env.allowLocalModels = true;
+  env.cacheDir = cacheDir; // Explicit downloader only: also scopes v4's initial file discovery.
   // 审计 M5（2026-09-17）：pipeline() 不接受 AbortSignal ⇒ 用 watchdog；
   // 超时后 reject 交给 main().catch（打印错误 + 重试提示 + exit 非 0），不把进程挂死。
   let watchdog;
@@ -53,7 +53,9 @@ async function main() {
     watchdog.unref?.();
   });
   try {
-    await Promise.race([pipeline("feature-extraction", MODEL), timeout]);
+    await Promise.race([pipeline("feature-extraction", MODEL, {
+      device: "cpu", dtype: "q8", cache_dir: cacheDir, local_files_only: false,
+    }), timeout]);
   } finally {
     clearTimeout(watchdog);
   }

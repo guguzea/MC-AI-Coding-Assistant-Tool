@@ -177,11 +177,14 @@ export function unwrapZod(schema: z.ZodTypeAny): z.ZodTypeAny {
   let s: z.ZodTypeAny = schema;
   for (let i = 0; i < 8; i++) {
     if (s instanceof z.ZodOptional || s instanceof z.ZodDefault) {
-      s = s._def.innerType as z.ZodTypeAny;
+      const inner = s.unwrap();
+      if (!(inner instanceof z.ZodType)) break;
+      s = inner;
       continue;
     }
-    if (s instanceof z.ZodEffects) {
-      s = s._def.schema as z.ZodTypeAny;
+    if (s instanceof z.ZodPipe) {
+      if (!(s.in instanceof z.ZodType)) break;
+      s = s.in;
       continue;
     }
     break;
@@ -211,10 +214,11 @@ export function schemaPropertyType(schema: z.ZodTypeAny | undefined, key: string
     // W2-04：union 含 number 成员而**不含 string 成员**（如 packFormat: number | [number, number]）时，
     // 纯数字串必须被转成 number，否则 CLI 面数字分支永远不可达（"15" 被 zod 两分支都拒）。
     // 若 union 同时有 string 成员（`string | number`），string 是合法形态 ⇒ 保留 `union`，不提前转 number。
-    const opts = (prop._def as { options?: z.ZodTypeAny[] }).options ?? [];
+    const opts = prop.options;
     let hasNumber = false;
     let hasString = false;
     for (const o of opts) {
+      if (!(o instanceof z.ZodType)) continue;
       const u = unwrapZod(o);
       if (u instanceof z.ZodNumber || u instanceof z.ZodBigInt) hasNumber = true;
       if (u instanceof z.ZodString) hasString = true;
@@ -329,15 +333,14 @@ export function tupleItemType(schema: z.ZodTypeAny | undefined, key: string): st
   const prop = shape?.[key];
   if (!prop) return undefined;
   const inner = unwrapZod(prop);
-  let first: z.ZodTypeAny | undefined;
-  if (inner instanceof z.ZodTuple) {
-    const items = (inner._def as { items?: z.ZodTypeAny[] }).items ?? [];
-    first = items[0] ? unwrapZod(items[0]) : undefined;
-  } else if (inner instanceof z.ZodArray) {
-    const elem = (inner._def as { type?: z.ZodTypeAny }).type;
-    first = elem ? unwrapZod(elem) : undefined;
+  if (inner instanceof z.ZodArray && inner.element instanceof z.ZodType) {
+    const elem = unwrapZod(inner.element);
+    if (elem instanceof z.ZodNumber || elem instanceof z.ZodBigInt) return "number";
   }
-  if (first instanceof z.ZodNumber || first instanceof z.ZodBigInt) return "number";
+  if (inner instanceof z.ZodTuple) {
+    const items = zodToJsonSchema(inner).items;
+    if (Array.isArray(items) && items[0]?.type === "number") return "number";
+  }
   return undefined;
 }
 
@@ -736,70 +739,33 @@ export function isToolFailure(result: unknown, isError: boolean, failOnError: bo
  * 覆盖 string/number/boolean/enum/array/tuple/object/record/union/literal + optional/default。
  */
 export function zodToJsonSchema(schema: z.ZodTypeAny): Record<string, unknown> {
-  const def = schema._def as {
-    description?: string;
-    innerType?: z.ZodTypeAny;
-    schema?: z.ZodTypeAny;
-    type?: z.ZodTypeAny;
-    items?: z.ZodTypeAny[];
-    minLength?: { value: number } | null;
-    maxLength?: { value: number } | null;
-    exactLength?: { value: number } | null;
-    values?: readonly string[] | Record<string, string>;
-    options?: z.ZodTypeAny[];
-    value?: unknown;
-    defaultValue?: unknown;
-  };
-  let out: Record<string, unknown>;
-  if (schema instanceof z.ZodDefault) {
-    out = zodToJsonSchema(def.innerType!);
-    const dv = typeof def.defaultValue === "function" ? (def.defaultValue as () => unknown)() : def.defaultValue;
-    out.default = dv;
-  } else if (schema instanceof z.ZodOptional) {
-    out = zodToJsonSchema(def.innerType!);
-  } else if (schema instanceof z.ZodEffects) {
-    out = zodToJsonSchema(def.schema!);
-  } else if (schema instanceof z.ZodString) {
-    out = { type: "string" };
-  } else if (schema instanceof z.ZodNumber || schema instanceof z.ZodBigInt) {
-    out = { type: "number" };
-  } else if (schema instanceof z.ZodBoolean) {
-    out = { type: "boolean" };
-  } else if (schema instanceof z.ZodEnum) {
-    out = { type: "string", enum: [...(def.values as readonly string[])] };
-  } else if (schema instanceof z.ZodNativeEnum) {
-    out = { type: "string", enum: Object.values(def.values as Record<string, string>).filter((v) => typeof v === "string") };
-  } else if (schema instanceof z.ZodTuple) {
-    const items = (def.items ?? []).map((item) => zodToJsonSchema(item));
-    out = { type: "array", items, minItems: items.length, maxItems: items.length };
-  } else if (schema instanceof z.ZodArray) {
-    out = { type: "array", items: zodToJsonSchema(def.type!) };
-    if (def.exactLength) {
-      out.minItems = def.exactLength.value;
-      out.maxItems = def.exactLength.value;
-    } else {
-      if (def.minLength) out.minItems = def.minLength.value;
-      if (def.maxLength) out.maxItems = def.maxLength.value;
-    }
-  } else if (schema instanceof z.ZodObject) {
-    const shape = (schema as { shape: Record<string, z.ZodTypeAny> }).shape;
-    const props: Record<string, unknown> = {};
-    const required: string[] = [];
-    for (const [k, v] of Object.entries(shape)) {
-      props[k] = zodToJsonSchema(v);
-      if (!(v instanceof z.ZodOptional) && !(v instanceof z.ZodDefault)) required.push(k);
-    }
-    out = { type: "object", properties: props, ...(required.length > 0 ? { required } : {}) };
-  } else if (schema instanceof z.ZodRecord) {
-    out = { type: "object" };
-  } else if (schema instanceof z.ZodUnion) {
-    out = { anyOf: def.options!.map((o) => zodToJsonSchema(o)) };
-  } else if (schema instanceof z.ZodLiteral) {
-    out = { const: def.value };
-  } else {
-    out = {};
+  // Zod's public converter supplies input-side metadata. Preserve the existing
+  // CLI help dialect rather than changing it with Zod's JSON Schema draft.
+  const json = z.toJSONSchema(schema, { io: "input", unrepresentable: "any" });
+  return projectCliSchema(json);
+}
+
+function projectCliSchema(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const src = value as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  if (typeof src.type === "string") out.type = src.type === "integer" ? "number" : src.type;
+  for (const key of ["description", "default", "enum", "const", "minItems", "maxItems"] as const) {
+    if (Object.hasOwn(src,key)) out[key] = src[key];
   }
-  if (def.description) out.description = def.description;
+  const variants = src.anyOf ?? src.oneOf;
+  if (Array.isArray(variants)) out.anyOf = variants.map(projectCliSchema);
+  if (Array.isArray(src.prefixItems)) {
+    out.items = src.prefixItems.map(projectCliSchema);
+    out.minItems ??= src.prefixItems.length;
+    if (!src.items) out.maxItems ??= src.prefixItems.length;
+  } else if (src.items && typeof src.items === "object") {
+    out.items = projectCliSchema(src.items);
+  }
+  if (src.properties && typeof src.properties === "object") {
+    out.properties = Object.fromEntries(Object.entries(src.properties).map(([k, v]) => [k, projectCliSchema(v)]));
+    if (Array.isArray(src.required) && src.required.length) out.required = src.required;
+  }
   return out;
 }
 

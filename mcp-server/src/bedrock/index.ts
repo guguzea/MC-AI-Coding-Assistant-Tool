@@ -808,7 +808,8 @@ export const generateAddonManifestSchema = z.object({
   description: z.string().optional(),
   packType: z.enum(["resources", "data", "both", "script"]).describe("resources=RP data=BP both=各一份 script=BP+script 模块"),
   minEngineVersion: z
-    .array(z.number().int())
+    // Keep the existing MCP wire shape; the actual Zod safe-integer guard stays active.
+    .array(z.number().int().meta({ minimum: undefined, maximum: undefined }))
     .length(3)
     .optional()
     .describe("必须长度为 3 的整数数组；默认 [1, 26, 44]"),

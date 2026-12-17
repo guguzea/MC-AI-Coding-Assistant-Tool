@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash,randomUUID } from "node:crypto";
-import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync } from "node:fs";
+import { closeSync, fstatSync, lstatSync, readSync, realpathSync } from "node:fs";
+import { readonlyOpenFd } from "../../scripts/_lib/write-guard.mjs";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -51,7 +52,7 @@ function readJson(p, file, max){
   const path=join(p,file), st=lstatSync(path);
   assert.ok(st.isFile() && !st.isSymbolicLink() && st.nlink===1 && st.size>=2 && st.size<=max &&
     realpathSync.native(path)===path,"Expected a bounded local test fixture file");
-  const f=openSync(path,constants.O_RDONLY|(process.platform==="win32"?0:(constants.O_NOFOLLOW??0)));
+  const f=readonlyOpenFd(path);
   try {
     const d=fstatSync(f);
     assert.deepEqual([d.dev,d.ino,d.size,d.nlink],[st.dev,st.ino,st.size,1],"Fixture changed before read");

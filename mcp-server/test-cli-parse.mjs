@@ -731,4 +731,31 @@ import {
   assert.deepEqual(badNodes, [], `CLI zodToJsonSchema violations:\n${badNodes.join("\n")}`);
 }
 
+{
+  // Verify the input schema actually instantiated here is native Zod 4 and
+  // that CLI shaping agrees with validation on ordinary JSON/argv inputs.
+  const schema = z.object({
+    mode: z.enum(["build", "port"]).default("build"),
+    versions: z.array(z.string()),
+    mapping: z.record(z.string(), z.string()),
+    runs: z.coerce.number().int(),
+    format: z.union([z.number(), z.tuple([z.number(), z.number()])]),
+  });
+  const options = coerceFlags({
+    versions: '["1.20.1","1.21.1"]',
+    mapping: '{"source":"yarn","target":"mojmap"}',
+    runs: "3",
+    format: "12",
+  }, schema, {});
+  assert.deepEqual(schema.parse(options), {
+    mode: "build", versions: ["1.20.1", "1.21.1"],
+    mapping: { source: "yarn", target: "mojmap" }, runs: 3, format: 12,
+  });
+  const json = zodToJsonSchema(schema);
+  assert.equal(json.properties.mode.default, "build");
+  assert.deepEqual(json.properties.mode.enum, ["build", "port"]);
+  assert.equal(json.properties.mapping.type, "object");
+  assert.throws(() => schema.parse({ ...options, mode: "server" }));
+}
+
 console.log("test-cli-parse: ok");
