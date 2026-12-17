@@ -348,11 +348,69 @@ public final class ClientReceiveMessageEvents {
 
 const REQUIRE = process.argv.includes("--require");
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith("-"));
+const FORGE_GUI_ARTIFACTS = {
+  "1.17.1": "1.17.1-37.1.1_mapped_official_1.17.1",
+  "1.18.2": "1.18.2-40.1.80_mapped_official_1.18.2",
+  "1.19.4": "1.19.4-45.4.0_mapped_parchment_2023.06.26-1.19.4",
+  "1.20.1": "1.20.1-47.4.10_mapped_official_1.20.1",
+  "1.20.4": "1.20.4-49.2.0_mapped_parchment_2024.02.25-1.20.4",
+};
+const FORGE_MCP_GUI_ARTIFACTS = {
+  "1.13.2": "1.13.2-25.0.223_mapped_snapshot_20180921-1.13",
+  "1.14.4": "1.14.4-28.2.26_mapped_snapshot_20190719-1.14.3",
+  "1.15.2": "1.15.2-31.2.50_mapped_official_1.15.2",
+  "1.16.5": "1.16.5-36.2.34_mapped_official_1.16.5",
+};
+function neoRenamedJar(home, version) {
+  const dir = path.join(home, "caches", "neoformruntime", "intermediate_results");
+  if (!fs.existsSync(dir)) return null;
+  for (const file of fs.readdirSync(dir).filter(f => /^rename_[a-f0-9]{40}\.txt$/.test(f)).sort()) {
+    const metadata = fs.readFileSync(path.join(dir, file), "utf8");
+    const nativeJar = path.join(dir, file.replace(/\.txt$/, "_output.jar"));
+    if (metadata.includes("minecraft_" + version + "_version_manifest.json") && fs.existsSync(nativeJar)) return nativeJar;
+  }
+  return null;
+}
+const EARLY_YARN_JARS = {
+  "1.14.4": "1.14.4-mapped-net.fabricmc.yarn-1.14.4+build.18-v2/minecraft-1.14.4-mapped-net.fabricmc.yarn-1.14.4+build.18-v2.jar",
+  "1.16.5": "1.16.5/net.fabricmc.yarn.1_16_5.1.16.5+build.10-v2/minecraft-mapped.jar",
+  "1.17.1": "1.17.1/net.fabricmc.yarn.1_17_1.1.17.1+build.65-v2/minecraft-mapped.jar",
+};
+function findGuiYarnJar(tier) {
+  const exact = tier.platform === "fabric" ? EARLY_YARN_JARS[tier.version] : null;
+  return exact
+    ? GRADLE_HOMES.map(home => path.join(home, "caches", "fabric-loom", exact)).find(fs.existsSync) ?? null
+    : findNamedJar(tier.platform, tier.version)?.jar ?? null;
+}
+function findGuiOfficialJar(tier) {
+  if (tier.platform === "neoforge" && tier.version === "1.20.6" && process.env.MC_SKILL_GUI_MOJMAP_1206_JAR) {
+    const input = path.resolve(process.env.MC_SKILL_GUI_MOJMAP_1206_JAR);
+    if (fs.existsSync(input)) return input;
+  }
+  const forge = FORGE_GUI_ARTIFACTS[tier.version] ?? FORGE_MCP_GUI_ARTIFACTS[tier.version];
+  for (const home of GRADLE_HOMES) {
+    const c = path.join(home, "caches");
+    let jar;
+    if (tier.platform === "liteloader" || tier.platform === "forge" && tier.version === "1.12.2") {
+      jar = path.join(c, "minecraft", "net", "minecraftforge", "forge", "1.12.2-14.23.5.2847", "stable", "39", "forgeBin-1.12.2-14.23.5.2847.jar");
+    } else if (tier.platform === "rift") {
+      jar = path.join(c, "minecraft", "net", "minecraft", "minecraft", "1.13", "snapshot", "20180921", "minecraftBin-1.13.jar");
+    } else if (forge && (tier.platform === "forge" || tier.platform === "neoforge" && tier.version === "1.20.1")) {
+      jar = path.join(c, "forge_gradle", "minecraft_user_repo", "net", "minecraftforge", "forge", forge, "forge-" + forge + ".jar");
+    } else if (tier.version.startsWith("26.")) {
+      jar = path.join(c, "neoformruntime", "artifacts", "minecraft_" + tier.version + "_client.jar");
+    } else if (tier.platform === "neoforge") {
+      jar = neoRenamedJar(home, tier.version);
+    }
+    if (jar && fs.existsSync(jar)) return jar;
+  }
+  return null;
+}
 const guiTiers = GUI_TRANSFER_TARGETS.map(({ platform, version }) => {
-  const jdk = version === "1.20.1" ? 17 : 21;
-  return { platform, version, jdk, release: jdk, guiTransfer: true };
+  const jdk = version.startsWith("26.") ? 25 : ["1.12.2", "1.13", "1.13.2", "1.14.4", "1.15.2", "1.16.5"].includes(version) ? 8 : version === "1.17.1" ? 16 : ["1.18.2", "1.19.4", "1.20.1", "1.20.4"].includes(version) ? 17 : 21;
+  return { platform, version, jdk, release: jdk, guiTransfer: true, helperOnly: !["fabric", "quilt"].includes(platform) || version.startsWith("26.") };
 });
-const availableTiers = [...TIERS, ...guiTiers];
+const availableTiers = [...guiTiers, ...TIERS.filter((t) => !guiTiers.some(g => g.platform === t.platform && g.version === t.version))];
 const tiers = wanted.length ? availableTiers.filter((t) => wanted.includes(t.platform + "/" + t.version)) : TIERS;
 if (!tiers.length) {
   console.error("没有匹配的档；可选：" + availableTiers.map((t) => t.platform + "/" + t.version).join(", "));
@@ -375,7 +433,9 @@ console.log("（本机 javac: " + (JAVACS.map((j) => j.major + "@" + j.path).joi
 
 for (const tier of tiers) {
   const tag = tier.platform + "/" + tier.version;
-  const jar = findNamedJar(tier.platform, tier.version)?.jar ?? null;
+  const jar = tier.helperOnly
+    ? findGuiOfficialJar(tier)
+    : findGuiYarnJar(tier);
   const javac = pickJavac(tier.jdk, { list: JAVACS })?.path ?? null;
   if (!jar || !javac || !fs.existsSync(javac)) {
     console.log("SKIP(缺件) " + tag + " :: jar=" + (jar ?? "ABSENT") + " javac=" + (javac && fs.existsSync(javac) ? "ok" : "ABSENT"));
@@ -425,16 +485,49 @@ for (const tier of tiers) {
   }
 
   const sources = [];
+  let pkgDir = "";
+  if (tier.helperOnly) {
+    const field = driver.indexOf(" transferScreen;");
+    const start = field < 0 ? -1 : driver.lastIndexOf("\n", field) + 1;
+    const end = driver.indexOf("    private static void next() {", start);
+    if (start < 0 || end <= start) {
+      console.log("FAIL " + tag + " :: generated Mojmap adapter is missing");
+      fail++;
+      continue;
+    }
+    const helper = driver.slice(start, end);
+    const [signature, clientType, playerType] = helper.match(/guiTransferFail\((\w+) client, (\w+) player/) ?? [];
+    if (!signature) { fail++; continue; }
+    const imports = [...driver.matchAll(/^import [\w.]+\.(\w+);$/gm)].filter((entry) => [clientType, playerType, "ItemStack"].includes(entry[1])).map((entry) => entry[0]);
+    const probe = [
+      ...imports,
+      "public class GuiTransferCompileProbe {",
+      "  private static String roundId = \"\", activeIntent = \"\";",
+      "  private static int stepIdx, stepTicks;",
+      "  private static void failIntent(" + clientType + " c, " + playerType + " p, String code, String detail) {}",
+      "  private static void log(String text) {}",
+      "  private static int optI(String opts, String name, int fallback) { return fallback; }",
+      "  private static String optS(String opts, String name, String fallback) { return fallback; }",
+      "  private static String firstBadNum(String opts, String... names) { return \"\"; }",
+      helper, "}",
+    ].join("\n");
+    sources.push(put("GuiTransferCompileProbe.java", probe));
+  } else {
   sources.push(put("net/fabricmc/fabric/api/event/Event.java", STUB_EVENT));
   sources.push(put("net/fabricmc/fabric/api/client/event/lifecycle/v1/ClientTickEvents.java", STUB_TICK));
   if (driver.includes("net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents")) {
     sources.push(put("net/fabricmc/fabric/api/client/message/v1/ClientReceiveMessageEvents.java", STUB_MESSAGE));
   }
-  const pkgDir = driver.match(/^package\s+([\w.]+);/m)[1].replace(/\./g, "/");
+  pkgDir = driver.match(/^package\s+([\w.]+);/m)[1].replace(/\./g, "/");
   sources.push(put(pkgDir + "/PlaytestQaDriver.java", driver));
+  }
 
   // 库件按该 MC 版的官方 manifest 精确取（见 collectMcLibJars）
   const libJars = collectMcLibJars(tier.version);
+  const nullness = tier.helperOnly ? findModuleJar("org.jspecify", "jspecify", /^(26\.2|26\.3)$/.test(tier.version) ? "1.0.1" : "1.0.0") : null;
+  if (nullness && !libJars.includes(nullness)) libJars.push(nullness);
+  const fastutil = tier.helperOnly && tier.version.startsWith("26.") ? findModuleJar("it.unimi.dsi", "fastutil", "8.5.18") ?? findModuleJar("it.unimi.dsi", "fastutil", "8.5.15") : null;
+  if (fastutil && !libJars.includes(fastutil)) libJars.push(fastutil);
   // -J-Duser.language=en：javac 在中文 Windows 上把错误行写成「错误:」，会让按词过滤的判读失效（实测 2026-10-14）
   const cp = [jar, ...libJars].join(path.delimiter);
   // classpath 很长（1.18.2 的官方库件就 ~50 个）⇒ 走 @argfile（Windows 命令行上限约 32k，实测会截断）。
@@ -447,8 +540,7 @@ for (const tier of tiers) {
       "UTF-8",
       "-nowarn",
       "-proc:none",
-      "--release",
-      String(tier.release),
+      ...(tier.jdk === 8 ? ["-source", "8", "-target", "8"] : ["--release", String(tier.release)]),
       "-cp",
       quoteArg(cp),
       "-d",
@@ -462,7 +554,7 @@ for (const tier of tiers) {
   if (r.status === 0) {
     const n = fs.readdirSync(path.join(out, pkgDir)).length;
     console.log(
-      "OK   " + tag + " :: " + path.basename(jar) + " + 库件 " + libJars.length + " 个 + FAPI 替身 ⇒ javac 通过（" + n + " 个 class）",
+      "OK   " + tag + " :: " + path.basename(jar) + " + " + libJars.length + " jars; " + (tier.helperOnly ? "GUI helper ABI" : "whole generated driver + FAPI stubs") + "; javac " + n + " classes",
     );
   } else {
     fail++;

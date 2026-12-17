@@ -42,7 +42,7 @@ node mcp-server/scripts/check-playtest-preflight.mjs "F:/mods/MyMod" --step-cont
 
 ## GUI：冒烟与实际转移 / Smoke check versus actual transfer
 
-`gui` 仍是开屏、点击、关屏的冒烟测试。要验证实际转移，仅 Fabric 1.20.1、1.21.1、1.21.3、1.21.4、1.21.11 的临时客户端 tick 驱动支持 `gui_transfer`。作者在自己的可弃用测试环境中先打开非玩家 `HandledScreen`（例如用已有交互步骤打开加工机），并布置对应槽位和有空间的玩家背包。 `gui` remains an open/click/close smoke check. The temporary client tick driver for Fabric 1.20.1, 1.21.1, 1.21.3, 1.21.4, and 1.21.11 is the only supported driver for `gui_transfer`. In a disposable test environment, open a non-player `HandledScreen` first and prepare its slot and a player inventory with room.
+`gui` 仍是开屏、点击、关屏的冒烟测试。要验证实际转移，必须使用实际实现了 GUI 适配的精确加载器 / 点版和临时客户端 tick 驱动，才能运行 `gui_transfer`。作者在自己的可弃用测试环境中先打开非玩家 `HandledScreen`（例如用已有交互步骤打开加工机），并布置对应槽位和有空间的玩家背包。 `gui` remains an open/click/close smoke check. Use a temporary client tick driver for an exact loader/version with an implemented GUI adapter to run `gui_transfer`. In a disposable test environment, open a non-player `HandledScreen` first and prepare its slot and a player inventory with room.
 
 示例 `gui_transfer slot=2 item=example:output slotDelta=-1 inventoryDelta=1 timeout=80` 只发送一次 `QUICK_MOVE`。通过必须观察到该槽位中的指定物品减少 1、玩家物品栏中的同一物品增加 1，且变化连续三个 tick 稳定。用处理器的槽位编号，不是屏幕坐标。超时单位是 Java tick（1–1200；默认 80）。可选用 `watchPlan=false` 和等待步骤给手动打开界面留出时间。 The example sends one `QUICK_MOVE`. It passes only after observing both stable deltas for that item: one fewer in the specified handler slot and one more in the player inventory, for three consecutive ticks. Use the handler slot index, not screen coordinates. The timeout is in Java ticks (1–1200; default 80). Optionally use `watchPlan=false` and a wait step to allow manual setup.
 
@@ -50,7 +50,7 @@ node mcp-server/scripts/check-playtest-preflight.mjs "F:/mods/MyMod" --step-cont
 
 查看本轮 `inspect_playtest_evidence` 输出中的 `artifacts.guiTransfers`。仅同轮同一步的实际差值可作为证据，缺失/上一轮凭证不能用于判通过；客户端观察不是服务端存盘证明。 Read `artifacts.guiTransfers` in the evidence inspector. Only matching actual deltas for that step in the completed round count; this is a client observation, not proof of server-side persistence.
 
-其他 Fabric 点版、其他加载器、外部桥和 JVM 意图模式不能用这一新断言；它们原来的 `gui` 冒烟能力不受影响。Other Fabric releases, other loaders, the external bridge and the JVM intent mode cannot use this assertion. They keep their existing smoke checks where available.
+未实现适配的加载器和点版、外部桥和 JVM 意图模式不能用这一断言；它们原来的 `gui` 冒烟能力不受影响。Targets without an implemented adapter, the external bridge and the JVM intent mode cannot use this assertion. They keep their existing smoke checks where available.
 
 这五档生成源码已用对应 Yarn named Minecraft 构件与 Fabric 回调桩离线编译：1.20.1 用 JDK 17，其余用 JDK 21。编译不证明游戏已启动或发生真实转移。Each generated driver was compiled offline against its matching Yarn-named Minecraft artifact and Fabric callback stubs: JDK 17 for 1.20.1, JDK 21 for the rest. This is not an in-game result.
 
@@ -60,3 +60,5 @@ node mcp-server/scripts/check-playtest-preflight.mjs "F:/mods/MyMod" --step-cont
 npm run build
 node scripts/assert-playtest-driver-compiles.mjs fabric/1.20.1 fabric/1.21.1 fabric/1.21.3 fabric/1.21.4 fabric/1.21.11 --require
 ```
+
+完整精确版本表、验证层级及独立的近实时会话指南见 [Playtest live and GUI coverage](playtest-live.md)。For the exact compatibility matrix, validation levels, and separate near-live mode, see [Playtest live and GUI coverage](playtest-live.md).

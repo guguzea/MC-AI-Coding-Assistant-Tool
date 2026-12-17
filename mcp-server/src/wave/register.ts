@@ -23,6 +23,8 @@ import {
 import { maybeWriteGeneratorResult } from "../generators/write-helper.js";
 import { generatePlaytestDriver } from "../generators/playtest-driver.js";
 import { compilePlaytestSteps } from "../playtest-steps/index.js";
+import { getGuiCoverage } from "../playtest-steps/gui-coverage.js";
+import { playtestLive } from "../playtest-live/index.js";
 import { analyzeBuildLog, analyzeBuildLogSchema } from "../build-log/index.js";
 import { analyzeLog, getMigrationGuide, checkDependencies } from "../diagnostics/index.js";
 import { resolveLibSkills, resolveLibSkillsSchema, RESOLVE_LIB_SKILLS_DESCRIPTION } from "../lib-skills/index.js";
@@ -188,6 +190,8 @@ export const getWorkflowTemplateSchema = z.object({
 });
 // ── 游玩自测（playtest）工具面：schema + 描述常量（registerTool 与 waveToolSchemas 共用同串）──
 export const generatePlaytestDriverSchema = z.object({
+  guiCoverageOnly: z.boolean().optional().describe("只读列出 Java 客户端 GUI 业务断言的准确版本覆盖，不运行"),
+  liveSessionId: z.string().optional().describe("只用于隔离的 Fabric 1.21.11 临时客户端结构化近实时会话；需显式测试 JVM 环境"),
   platform: z
     .enum(["forge", "neoforge", "fabric", "quilt", "liteloader", "rift", "modloader"])
     .describe("目标加载器（必填）；须与 generators/playtest-driver.ts 的 PLAYTEST_PLATFORMS 同集"),
@@ -257,6 +261,21 @@ export const generatePaperPluginSchema = z.object({
   javaToolchain: z.string().optional().describe("JDK 主版本；默认 21（占位，未核实）"),
   apiVersion: z.string().optional().describe("plugin.yml 的 api-version；不给则留 TODO-未核实"),
 });
+export const playtestLiveSchema = z.object({
+  action: z.enum(["watch", "act", "stop"]),
+  sandboxDir: z.string().min(1).max(1024),
+  sessionId: z.string().min(1).max(40),
+  roundId: z.string().min(1).max(40).optional(),
+  confirmed: z.boolean().optional(),
+  afterSeq: z.number().int().nonnegative().optional(),
+  timeoutMs: z.number().int().min(20).max(2000).optional(),
+  id: z.string().max(80).optional(),
+  actionSeq: z.number().int().positive().optional(),
+  observedSeq: z.number().int().positive().optional(),
+  key: z.enum(["forward", "back", "left", "right"]).optional(),
+  ticks: z.number().int().min(1).max(12).optional(),
+});
+const PLAYTEST_LIVE_DESC = "隔离本地 Fabric 1.21.11 近实时 Playtest 会话：watch 给带序号的结构化状态，act 只移动 1–12 tick，只有客户端观察到位移才通过；stop 请求释放本会话按键。需明确 sessionId 和授权沙箱，动作/停止绑本轮 roundId。不控桌面、不截图、不连线上服务器。";
 export const playtestBridgeSchema = z.object({
   action: z.enum(["status", "execute", "await"]).describe("status=GET /status；execute=POST /execute；await=条件轮询"),
   command: z
@@ -1141,6 +1160,10 @@ export function registerWaveExtensions(server: McpServer): void {
       inputSchema: generatePlaytestDriverSchema,
     },
     async (a): Promise<CallToolResult> => {
+      if (a.guiCoverageOnly) {
+        const coverage = getGuiCoverage();
+        return jsonResult({ok: true, count: coverage.length, coverage, runtimeVerification: "not_run"});
+      }
       const planContract = a.preflightOnly || a.plan?.length
         ? compilePlaytestSteps(a.plan ?? [], a)
         : undefined;
@@ -1221,6 +1244,15 @@ export function registerWaveExtensions(server: McpServer): void {
       inputSchema: playtestIntentSchema,
     },
     async (a): Promise<CallToolResult> => jsonResult(playtestIntent(a)),
+  );
+
+  server.registerTool(
+    "playtest_live",
+    {title: "Observe or control one isolated Minecraft test window", description: PLAYTEST_LIVE_DESC, inputSchema: playtestLiveSchema},
+    async (args): Promise<CallToolResult> => {
+      const result = await playtestLive(args);
+      return {...jsonResult(result), isError: !result.ok};
+    },
   );
 
   server.registerTool(
@@ -1344,6 +1376,7 @@ export const waveToolSchemas: Array<{ name: string; description: string; inputSc
   { name: "generate_paper_plugin", description: GENERATE_PAPER_PLUGIN_DESCRIPTION, inputSchema: generatePaperPluginSchema },
   { name: "generate_playtest_server_driver", description: GENERATE_PLAYTEST_SERVER_DRIVER_DESCRIPTION, inputSchema: generatePlaytestServerDriverSchema },
   { name: "playtest_intent", description: PLAYTEST_INTENT_DESCRIPTION, inputSchema: playtestIntentSchema },
+  { name: "playtest_live", description: PLAYTEST_LIVE_DESC, inputSchema: playtestLiveSchema },
   { name: "playtest_bridge", description: PLAYTEST_BRIDGE_DESCRIPTION, inputSchema: playtestBridgeSchema },
   // F-8（2026-10-20）：本工具一直在 wave 面注册，schema 条目却留在 `tool-registry.ts` 的 `indexToolSchemas` 里
   // ⇒ 「index 清单 = index 注册」读代码会数错。移进本表使两表一一对应（42→43 条，与注册次数相等）。

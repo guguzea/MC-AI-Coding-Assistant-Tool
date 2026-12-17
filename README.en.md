@@ -1362,4 +1362,4 @@ Compare before-and-after Java SavedData or block entity fixtures to check preser
 
 ## Playtest steps and GUI outcomes
 
-See [step preflight and GUI transfer verification](doc/playtest-step-contract.md) for CLI/MCP examples and the distinction from the existing GUI smoke check.
+See [step preflight and GUI transfer verification](doc/playtest-step-contract.md) · [Playtest live / GUI matrix](doc/playtest-live.md) for CLI/MCP examples and the distinction from the existing GUI smoke check.

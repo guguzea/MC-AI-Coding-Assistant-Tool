@@ -1,4 +1,5 @@
 import { injectGuiTransfer } from "./playtest-gui-transfer.js";
+import { renderPlaytestLiveJava } from "./playtest-live-client.js";
 /**
  * generate_playtest_driver —— 游玩自测骨架生成（只吐文本；默认 driverMode=external_bridge）。
  *
@@ -34,6 +35,7 @@ export type PlaytestCapabilityProfile = (typeof PLAYTEST_CAPABILITY_PROFILES)[nu
 export type PlaytestPostcondition = (typeof PLAYTEST_POSTCONDITIONS)[number];
 
 export interface PlaytestDriverInput {
+  liveSessionId?: string;
   platform: string;
   version: string;
   modId?: string;
@@ -4094,6 +4096,14 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
     return { code: null, errors: [`未知 capabilityProfile "${profile}"：只支持 ${PLAYTEST_CAPABILITY_PROFILES.join(" | ")}。`], warnings };
   }
 
+  const liveSessionId = input.liveSessionId;
+  if (liveSessionId !== undefined && (
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(liveSessionId)
+    || platform !== "fabric" || version !== "1.21.11" || mode !== "temporary_client_tick_driver"
+    || input.watchPlan === true || input.plan !== undefined || !!input.enterWorld
+  )) {
+    return { code: null, errors: ["LIVE_UNSUPPORTED: provide a lowercase session UUID for Fabric 1.21.11 temporary_client_tick_driver only; do not supply plan, watchPlan=true or enterWorld."], warnings };
+  }
   const modId = sanitizeId(input.modId?.trim() || "") || "examplemod";
   const pkg = `com.example.${javaIdent(modId)}`;
   const cls = toPascalCase(modId) || "ExampleMod";
@@ -4252,7 +4262,7 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
       "shot testId=village",
       `assert inv slot=${slot} item=${expectItem}`,
     ];
-    const planSteps = input.plan?.length ? input.plan : scenario === "village" ? villagePlan : smokePlan;
+    const planSteps = liveSessionId ? ["live_idle"] : input.plan?.length ? input.plan : scenario === "village" ? villagePlan : smokePlan;
     if (!input.plan?.length && mode === "in_jvm_player_agent") {
       // in_jvm：默认剧本 = 一条 waitintent 长驻守候（LLM 每写一条 <evidenceDir>/intent.json 就执行一条，
       // 执行器停在同一步继续守候；LLM 发 {"intent":"stop"} 收本轮）。
@@ -4273,7 +4283,7 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
     /** 引擎选择：解释器（数据驱动，③-a）为默认；置 false 可切回内置 playproof 相位机。 */
     const useInterpreter = true;
     /** 长驻 + 热重载剧本：游戏只起一次，改 plan.txt 即在同一进程内开新一轮（默认开）。 */
-    const watchPlan = input.watchPlan !== false;
+    const watchPlan = !liveSessionId && input.watchPlan !== false;
     const planFileDisplay = `${evidenceDir}/plan.txt`;
     const budgetTicks = Number.isInteger(input.budgetTicks)
       ? Math.max(200, input.budgetTicks as number)
@@ -4784,13 +4794,15 @@ ${CMD_RECEIPT_REAL}
     }
 
     // ─────────────────────────────── 解释器：主循环 ───────────────────────────────
+    ${liveSessionId ? 'private static final String LIVE_ROUND_ID = java.util.UUID.randomUUID().toString();' : ""}
     private static void onInterpTick(MinecraftClient client) {
         // 兜底边界（2026-10-01 质量批）：步骤级 try 只包住 switch；预算 / 自动进世界 / 热重载 / completeIntent
         // 都在它外面 —— 任一处抛异常会打穿 END_CLIENT_TICK ⇒ 客户端崩、本轮无证据（NPE 崩过一先例）。
         // 整段包一层 fail-closed：意外只判红收轮，绝不打穿 tick。
         try {
-            interpTickBody(client);
+            ${liveSessionId ? "PlaytestLive.tick(client, " + JSON.stringify(liveSessionId) + ", LIVE_ROUND_ID);" : "interpTickBody(client);"}
         } catch (Throwable t) {
+            ${liveSessionId ? "PlaytestLive.stop(); if (t != null) { System.out.println(\"[QA] live session stopped on an unexpected error\"); return; }" : ""}
             try {
                 finish(false, "onInterpTick 未捕获异常（fail-closed 兜底）：" + t);
             } catch (Throwable t2) {
@@ -6945,6 +6957,14 @@ ${CMD_RECEIPT_REAL}
       version,
     );
     files["playtest/PlaytestQaDriver.java"] = javadocSafe(injectGuiTransfer(emittedJava, platform, version, mode));
+    if (liveSessionId) {
+      files["playtest/PlaytestLive.java"] = javadocSafe(renderPlaytestLiveJava(pkg + ".playtest"));
+      files["playtest/live-session.json"] = JSON.stringify({
+        schema: "mc-skill/playtest-live@1", sessionId: liveSessionId, platform, version,
+        transport: "isolated-game-dir-mailbox", observation: "structured", runtimeVerification: "not_run",
+      }, null, 2) + "\n";
+      warnings.push("Live mode is opt-in and emits structured observations only; it is not a video or desktop input service.");
+    }
 
     if (useRift113Table) {
       warnings.push(

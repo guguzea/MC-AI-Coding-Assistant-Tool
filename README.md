@@ -1524,4 +1524,4 @@ node mcp-server/dist/cli.js get_community_doc_summary --id authored/lib-curios
 
 ## 游玩测试步骤和 GUI 结果
 
-[步骤预检与真实 GUI 转移验证](doc/playtest-step-contract.md)：包含 CLI/MCP 示例，以及与原有 GUI 冒烟检查的区别。
+[步骤预检与真实 GUI 转移验证](doc/playtest-step-contract.md) · [Playtest live / GUI matrix](doc/playtest-live.md)：包含 CLI/MCP 示例，以及与原有 GUI 冒烟检查的区别。
