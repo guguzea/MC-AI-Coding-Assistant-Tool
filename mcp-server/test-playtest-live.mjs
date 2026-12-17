@@ -51,11 +51,11 @@ async function awaitFile(name) {
   }
   return read(name);
 }
-function cli(q, code, rc) {
+function cli(q, code, rc, envOverride={}) {
   const flags = Object.entries(q).map(([key, value]) => "--" + key + "=" + value);
   return new Promise((yes, no) => {
     execFile(process.execPath, [join(server, "dist", "cli.js"), "playtest_live", ...flags],
-      { cwd: server, env, encoding: "utf8", timeout: 10000, windowsHide: true },
+      { cwd: server, env:{...env, ...envOverride}, encoding: "utf8", timeout: 10000, windowsHide: true },
       (error, stdout, stderr) => {
         try {
           assert.equal(error?.code ?? 0, rc, stdout + "\n" + stderr);
@@ -134,11 +134,17 @@ try {
   assert.equal(read("request.json").id, "second-id");
 
   await Promise.all([
-    cli({ ...common, action: "stop", timeoutMs: 1500 }, "LIVE_STOPPED", 0)
-      .then(result => assert.equal(result.observation.phase, "stopped")),
+    cli({ ...common, action: "stop", timeoutMs: 1500 }, "LIVE_STOPPED", 0,{MC_SKILL_PLAYTEST_LIVE_STOP_DIAGNOSTICS:"1"})
+      .then(result => {
+        assert.equal(result.observation.phase, "stopped");
+        const t=result.stopTiming;
+        assert.equal(t.gameStoppedTick,44);assert.equal(t.gameStoppedAt,result.observation.observedAt);
+        assert.ok(t.publishedAt >= t.enteredAt && t.returnedMs >= t.publishedMs &&
+          t.publishedMs >= t.observationVerifiedMs && t.observationVerifiedMs >= t.sandboxVerifiedMs);
+      }),
     (async () => {
       assert.deepEqual(await awaitFile("stop.json"), { sessionId, roundId });
-      observation({ phase: "stopped", seq: 24, tick: 44, nextActionSeq: 2 });
+      observation({ phase: "stopped", seq: 24, tick: 44, nextActionSeq: 2, observedAt: Date.now() });
     })(),
   ]);
   assert.equal(existsSync(join(outside, "playtest-live", "lease.json")), false);

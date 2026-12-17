@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { constants, closeSync, fstatSync, linkSync, lstatSync, openSync, readSync, realpathSync, renameSync, unlinkSync, watch, writeFileSync } from "node:fs";
+import { constants, closeSync, fstatSync, linkSync, lstatSync, openSync, opendirSync, readSync, realpathSync, renameSync, unlinkSync, watch, writeFileSync } from "node:fs";
 import { isAbsolute, join, parse, relative, sep } from "node:path";
 import { performance } from "node:perf_hooks";
 import { resolvePlaytestAuthRoot } from "../utils/auto-mode.js";
@@ -13,6 +13,7 @@ const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const ACTION_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const LIMIT_BYTES = 8192;
 const MAX_OBSERVATION_GAP = 8;
+const OBSERVATION_SNAPSHOT = /^observation[.]v2[.][0-9]{16}[.]([a-f0-9-]{36})[.]json$/;
 type Action = "watch" | "act" | "stop" | "frame";
 export type PlaytestLiveInput = {
   action: Action; sandboxDir: string; sessionId: string; roundId?: string; confirmed?: boolean;
@@ -59,10 +60,25 @@ function canonicalControlDir(sandbox: string): string {
 }
 const rootLike = (path: string) => parse(path).root === path || (process.platform === "win32" && !/^[a-zA-Z]:[/\\]/.test(path));
 
+function newestObservation(dir: string): {name: string; round?: string} {
+  let current = "", round: string | undefined, count = 0, entries = 0;
+  const handle = opendirSync(dir);
+  try {
+    for (let e; (e = handle.readSync()) !== null;) {
+      if (++entries > 160) return error("LIVE_OBSERVATION_INVALID", "The live mailbox exceeded its bounded entry count.");
+      const m = OBSERVATION_SNAPSHOT.exec(e.name);
+      if (!m) continue;
+      if (++count > 48 || !UUID.test(m[1])) return error("LIVE_OBSERVATION_INVALID", "Invalid or excessive game observation history.");
+      if (e.name > current) { current = e.name; round = m[1]; }
+    }
+  } finally { handle.closeSync(); }
+  return {name: current || "observation.json", round}; // Legacy generated clients remain readable.
+}
 function readObservation(dir: string, q: PlaytestLiveInput): Observation | undefined {
-  const p = join(dir, "observation.json");
   let fd: number | undefined;
   try {
+    const selected = newestObservation(dir);
+    const p = join(dir, selected.name);
     const st = lstatSync(p);
     if (st.isSymbolicLink() || !st.isFile() || st.nlink !== 1 || st.size < 1 || st.size > LIMIT_BYTES || !inside(dir, realpathSync.native(p))) {
       return error("LIVE_OBSERVATION_INVALID", "The game observation is not an authorized regular JSON file.");
@@ -83,8 +99,19 @@ function readObservation(dir: string, q: PlaytestLiveInput): Observation | undef
       || !integer(x.nextActionSeq, 1) || !["waiting", "ready", "busy", "stopped"].includes(String(x.phase))) {
       return error("LIVE_OBSERVATION_INVALID", "The game observation schema is invalid.");
     }
+    if (selected.round && selected.round !== x.roundId) {
+      return error("LIVE_OBSERVATION_INVALID", "The snapshot path and observation round disagree.");
+    }
     if (x.sessionId !== q.sessionId || (q.roundId && x.roundId !== q.roundId)) {
       return error("LIVE_SESSION_MISMATCH", "The observation belongs to a different session or round.");
+    }
+    if (x.observationProtocol === "bounded-worker-v2") {
+      if (!integer(x.observedAt, 1)) return error("LIVE_OBSERVATION_INVALID", "The worker observation lacks a valid sample time.");
+      const age = Date.now() - (x.observedAt as number);
+      if (x.phase !== "stopped" && q.action !== "stop" && (age < 0 || age >= 2000)) {
+        if (scopeRevoked(dir,checkBox(dir),x as Observation)) return error(q.action==="frame" ? "LIVE_FRAME_REVOKED" : "LIVE_SCOPE_REVOKED","The local game scope has ended.");
+        return error("LIVE_OBSERVATION_STALE", "The local client has not published a fresh sample.");
+      }
     }
     if (x.receipt !== undefined && x.receipt !== null && (!object(x.receipt) ||
       typeof x.receipt.id !== "string" || !ACTION_ID.test(x.receipt.id) || !integer(x.receipt.actionSeq, 1)
@@ -101,7 +128,7 @@ function readObservation(dir: string, q: PlaytestLiveInput): Observation | undef
   }
 }
 
-function publish(dir: string, file: "lease.json" | "request.json" | "stop.json" | "frame-request.json", payload: object, exclusive = false) {
+function publish(dir: string, file: "lease.json" | "request.json" | "stop.json" | "frame-request.json" | `lease.v2.${string}.json`, payload: object, exclusive = false) {
   const path = join(dir, file);
   const tmp = join(dir, ".mc-skill-live-" + randomBytes(12).toString("hex") + ".tmp");
   try {
@@ -111,10 +138,14 @@ function publish(dir: string, file: "lease.json" | "request.json" | "stop.json" 
     else renameSync(tmp, path);
   } catch (e) {
     if (e instanceof LiveError) throw e;
-    if ((e as NodeJS.ErrnoException)?.code === "EEXIST" && exclusive) return file === "frame-request.json"
-      ? error("LIVE_FRAME_BUSY", "A frame request is already queued. No existing request was replaced.")
-      : error("LIVE_CONFLICT", "One action is already queued. Watch for its receipt before issuing another.");
-    return error("LIVE_MAILBOX_WRITE_FAILED", "Could not safely publish to the private game mailbox; no retry was performed.");
+    const lease = file.startsWith("lease");
+    if ((e as NodeJS.ErrnoException)?.code === "EEXIST" && exclusive) {
+      if (lease) return error("LIVE_LEASE_CONFLICT", "The same lease nonce was already published; no action was submitted.");
+      if (file === "frame-request.json") return error("LIVE_FRAME_BUSY", "A frame request is already queued. No existing request was replaced.");
+      return error("LIVE_CONFLICT", "One action is already queued. Watch for its receipt before issuing another.");
+    }
+    const kind = lease ? "control lease" : file === "stop.json" ? "stop request" : file === "frame-request.json" ? "frame request" : "action request";
+    return error("LIVE_MAILBOX_WRITE_FAILED", "Could not safely publish the local "+kind+"; no retry was performed.");
   } finally {
     try { unlinkSync(tmp); } catch { /* Atomic rename removes the temporary name. */ }
   }
@@ -124,7 +155,19 @@ function renew(dir: string, now: Observation): void {
   // Distinct across calls and CLI processes; the client only measures time since a new nonce.
   const seq = Math.max(Date.now() * 1024 + (process.pid % 1024), localLeaseSequence + 1);
   localLeaseSequence = seq;
-  publish(dir, "lease.json", {sessionId: now.sessionId, roundId: now.roundId, seq});
+  const body = {sessionId: now.sessionId, roundId: now.roundId, seq};
+  if (now.leaseProtocol !== "immutable-v2") { publish(dir, "lease.json", body); return; }
+  const backlog = opendirSync(dir);
+  try {
+    let count = 0, entries = 0;
+    for (let e; (e = backlog.readSync()) !== null;) {
+      if (++entries > 160 || (/^lease[.]v2[.].*[.]json$/.test(e.name) && ++count >= 64))
+        return error("LIVE_LEASE_LIMIT", "The private lease mailbox has reached its limit; stop or start a fresh test directory.");
+    }
+  } finally { backlog.closeSync(); }
+  if (!Number.isSafeInteger(seq) || seq <= 0) return error("LIVE_LEASE_LIMIT", "Invalid control lease sequence.");
+  const version = String(seq).padStart(16, "0");
+  publish(dir, `lease.v2.${version}.${now.roundId}.json`, body, true);
 }
 let activeWaits = 0;
 async function wait(dir: string, q: PlaytestLiveInput, decide: (o: Observation) => boolean, timeout: number): Promise<Observation | undefined> {
@@ -145,7 +188,7 @@ async function waitUnchecked(dir: string, q: PlaytestLiveInput, decide: (o: Obse
       let watcher: ReturnType<typeof watch> | undefined;
       const done = () => { clearTimeout(timer); watcher?.close(); resolve(); };
       const timer = setTimeout(done, Math.min(90, left));
-      try { watcher = watch(dir, (_, name) => { if (!name || name.toString() === "observation.json" || (q.action === "frame" && ["frame.json", "stop.json"].includes(name.toString()))) done(); }); watcher.on("error", done); }
+      try { watcher = watch(dir, (_, name) => { if (!name || (name.toString() === "observation.json" || OBSERVATION_SNAPSHOT.test(name.toString())) || (q.action === "frame" && ["frame.json", "stop.json"].includes(name.toString()))) done(); }); watcher.on("error", done); }
       catch { /* timer fallback */ }
     });
   }
@@ -162,7 +205,7 @@ function checkBox(dir: string, identity?: BoxIdentity): BoxIdentity {
   }
   return s;
 }
-function readFrameMailbox(dir: string, box: BoxIdentity, file: "frame.json" | "stop.json", cap: number): unknown {
+function readFrameMailbox(dir: string, box: BoxIdentity, file: "frame.json" | "stop.json" | `revoked.v2.${string}.json`, cap: number): unknown {
   let fd: number | undefined;
   try {
     checkBox(dir, box);
@@ -247,10 +290,18 @@ function verifiedFrame(x: unknown, now: Observation, requestId: string, start: n
   const frame: FrameMetadata = {sessionId: now.sessionId, roundId: now.roundId, frameSeq, tick, observedSeq, capturedAt, width, height, mimeType: "image/jpeg"};
   return {frame, bytes};
 }
+function scopeRevoked(dir: string, box: BoxIdentity, current: Observation): boolean {
+  const token = readFrameMailbox(dir, box, `revoked.v2.${current.roundId}.json`, LIMIT_BYTES);
+  if (token === undefined) return false;
+  if (!object(token) || token.roundId !== current.roundId || token.sessionId !== current.sessionId)
+    return error("LIVE_OBSERVATION_INVALID", "The local revocation marker does not match this round.");
+  return true;
+}
 function requireFrameScope(dir: string, box: BoxIdentity, current: Observation, initial: boolean) {
   checkBox(dir, box);
   const stop = readFrameMailbox(dir, box, "stop.json", LIMIT_BYTES);
-  if (current.phase === "stopped" || (object(stop) && stop.sessionId === current.sessionId && stop.roundId === current.roundId)) {
+  if (current.phase === "stopped" || scopeRevoked(dir, box, current) ||
+      (object(stop) && stop.sessionId === current.sessionId && stop.roundId === current.roundId)) {
     return error("LIVE_FRAME_REVOKED", "This round was stopped. The frame request was not accepted.");
   }
   if (current.frameOptIn !== true || (current.phase !== "ready" && current.phase !== "busy")) {
@@ -302,26 +353,46 @@ async function getFrame(dir: string, q: PlaytestLiveInput, current: Observation,
 }
 
 export async function playtestLive(q: PlaytestLiveInput, showLocalFrame?: LocalViewer) {
+  const measuringStop=q.action==="stop" && process.env.MC_SKILL_PLAYTEST_LIVE_STOP_DIAGNOSTICS==="1";
+  const startStopMono=measuringStop ? performance.now() : 0;
+  const stopEnteredAt=measuringStop ? Date.now() : 0;
   try {
     if (!UUID.test(q.sessionId) || (q.roundId && !UUID.test(q.roundId))) return resp("LIVE_SESSION_REQUIRED", "Use the explicit, generated session UUID and, for actions or a frame, the observed round UUID.");
     if (q.action !== "stop" && q.confirmed !== true) return resp("LIVE_CONFIRMATION_REQUIRED", "The user must authorize the dedicated local sandbox; confirmed is required to arm, act, or capture.");
     if (q.action !== "watch" && !q.roundId) return resp("LIVE_ROUND_REQUIRED", "Watch first, then bind this request to exactly the reported roundId.");
     const dir = canonicalControlDir(q.sandboxDir);
+    const stopSandboxMs=measuringStop ? performance.now()-startStopMono : 0;
     const current = readObservation(dir, q);
+    const stopObservationMs=measuringStop ? performance.now()-startStopMono : 0;
     if (!current) return resp("LIVE_CLIENT_NOT_READY", "The isolated client has not published a matching observation.");
     const timeout = Math.max(20, Math.min(2000, q.timeoutMs ?? 1200));
     if (q.action === "frame") return await getFrame(dir, q, current, timeout, showLocalFrame);
     if (q.action === "stop") {
-      if (current.phase !== "stopped") publish(dir, "stop.json", {sessionId: current.sessionId, roundId: current.roundId});
+      const delivered=current.phase!=="stopped";
+      if (delivered) publish(dir, "stop.json", {sessionId: current.sessionId, roundId: current.roundId});
+      const stopPublishedAt=measuringStop && delivered ? Date.now() : null;
+      const stopPublicationMs=measuringStop && delivered ? Math.round(performance.now()-startStopMono) : null;
       const stopped = await wait(dir, q, o => o.phase === "stopped", timeout);
-      return stopped ? {ok: true, code: "LIVE_STOPPED", observation: stopped}
+      const result=stopped ? {ok: true, code: "LIVE_STOPPED", observation: stopped}
         : resp("LIVE_STOP_NOT_OBSERVED", "Stop was requested but has not been observed. Do not issue more actions; use the test window's Escape key if needed.");
+      if (!measuringStop) return result;
+      return {...result,stopTiming:{
+        enteredAt:stopEnteredAt, sandboxVerifiedMs:Math.round(stopSandboxMs),
+        observationVerifiedMs:Math.round(stopObservationMs), publishedMs:stopPublicationMs,
+        publishedAt:stopPublishedAt, returnedMs:Math.round(performance.now()-startStopMono),
+        gameStoppedAt:integer(stopped?.observedAt,1) ? stopped!.observedAt as number : null,
+        gameStoppedTick:stopped?.tick ?? null,
+      }};
     }
     if (q.action === "watch") {
+      if (current.phase !== "stopped" && scopeRevoked(dir, checkBox(dir), current))
+        return resp("LIVE_SCOPE_REVOKED", "The local game scope has ended; no lease was renewed.");
       if (current.phase !== "stopped") renew(dir, current);
       const result = q.afterSeq === undefined || current.seq > q.afterSeq ? current : await wait(dir, q, x => x.seq > q.afterSeq!, timeout);
       return {ok: true, code: result ? "LIVE_OBSERVATION" : "LIVE_NO_NEW_OBSERVATION", observation: result ?? null, runtimeVerification: "observation_only"};
     }
+    if (current.phase !== "stopped" && scopeRevoked(dir, checkBox(dir), current))
+      return resp("LIVE_SCOPE_REVOKED", "The local game scope has ended; no action was submitted.");
     if (!q.id || !ACTION_ID.test(q.id) || !integer(q.actionSeq, 1) || !integer(q.observedSeq, 1)
       || !q.key || !["forward", "back", "left", "right"].includes(q.key) || !integer(q.ticks, 1) || q.ticks! > 12) {
       return resp("LIVE_ACTION_INVALID", "Specify id, actionSeq, observedSeq, a directional key, and 1–12 ticks.");
