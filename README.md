@@ -12,7 +12,7 @@
 
 **规则、官方文档、映射表、库模组、真机自测**
 
-**[人类读本](README_human.md) · [安装说明](AUTO_SETUP.md) · [贡献指南](CONTRIBUTING.md)** · [平台说明](#平台说明) · [工具清单](#mcpcli-tools89)
+**[人类读本](README_human.md) · [安装说明](AUTO_SETUP.md) · [贡献指南](CONTRIBUTING.md)** · [平台说明](#平台说明) · [工具清单](#mcpcli-tools90)
 
 </div>
 
@@ -111,7 +111,7 @@ MC_skill/
 │   ├── batch-decompile.mjs      # 分批反编译（源码 → $MC_SKILL_CACHE，不入库）
 │   └── merge-verified-api.mjs   # 回填 catalog verifiedApi
 │
-├── mcp-server/                  # 本地 stdio MCP Server（89 个工具）
+├── mcp-server/                  # 本地 stdio MCP Server（90 个工具）
 │   ├── src/                     # 工具实现（api / docs / diagnostics / wave…）
 │   ├── scripts/                 # 文档抓取、语义索引、数据审计；含 build-library-catalog-from-authored.mjs
 │   └── data/                    # 随仓分发的 MCP 侧数据（非 MC_SKILL_DATA）
@@ -433,7 +433,7 @@ MC_skill/
 ```bash
 (cd mcp-server && npm ci && npm run build)    # dist/ 不入库，必须自建
 node mcp-server/dist/cli.js --version                    # 应打印版本号（与 `mcp-server/package.json` 的 `version` 一致）
-node mcp-server/dist/cli.js list-tools --names-only      # 应回 89 个工具名
+node mcp-server/dist/cli.js list-tools --names-only      # 应回 90 个工具名
 node mcp-server/dist/cli.js activate_platform_pack --action=list   # 应回本机已建档的平台 / 版本
 node mcp-server/dist/cli.js diagnose_data_paths          # 各平台应为 found；empty / not_found = MC_SKILL_DATA 没指对
 ```
@@ -970,7 +970,7 @@ node common_skill/mc-texture/tools/firework.mjs temp/firework --shape star --fps
 # 转 GIF 预览
 node common_skill/mc-texture/tools/gif.mjs temp/firework/firework.png out.gif --delayCs 8 --scale ，6
 
-## MCP/CLI TOOLS:89
+## MCP/CLI TOOLS:90
 
 服务名：`MC-AI-Coding-Assistant-Tool`。
 
@@ -1015,7 +1015,7 @@ node common_skill/mc-texture/tools/gif.mjs temp/firework/firework.png out.gif --
 | `activate_platform_pack` | `list` / `session` / `write` / `deactivate`。session 不写盘、不依赖项目根：默认规则 **00/01/09** + Skill **索引**（`topics`/`task` 追加并集；`skillNames` 注入正文上限 8；见上文「规则包加载」）。write 默认 dryRun，`hosts` 必填。不要再用 `includeSkills`，改用 `writeSkillStubs`（默认 true，只写 stub）；`includeSkillBodies` 才写全文。目标只能是用户模组工程（拒绝知识库根）。**不能**开关 IDE 扫描器。 |
 
 
-### 2. 工程辅助（7）
+### 2. 工程辅助（8）
 
 
 | 工具                 | 作用                                                                                                                                                                     |
@@ -1026,6 +1026,7 @@ node common_skill/mc-texture/tools/gif.mjs temp/firework/firework.png out.gif --
 | `validate_project` | Forge：mods.toml / DeferredRegister。Fabric/Quilt：`fabric.mod.json` / `quilt.mod.json` + entrypoint。NeoForge：`neoforge.mods.toml`、`@Mod` + `IEventBus`。LiteLoader/Rift/ModLoader/基岩 `skipped`。坏 recipe 只 warning。Java 扫描上限默认 300（`MC_SKILL_JAVA_SCAN_MAX_FILES`）。 |
 | `check_publish_ready` | 发布前清单：license/version、`build/libs` 是否像正式 jar，并读 `community_knowledge/authored/publishing.md` 的清单（缺项只 warning）。**不上传**、不调 Curse/Modrinth API。 |
 | `inspect_runtime` | 日志型 inspector：优先 `logsDir`/`crashReportsDir`；否则有界探测 `run/logs` 等。禁止全盘 / JVM attach。默认读文件尾部。支持**字节游标增量读**（传回上次的 `nextOffset`）与**有界等待**（`waitForPattern` + `waitMs`，封顶 60000ms）：文件被截断/轮换时显式回 `rotated:true` + `missed:true` + `reason`，等待超时回 `matched:false` + `waitTimedOut:true` —— **缺口与超时一律明说，不得读成「没有新日志」**。 |
+| `playtest_live` | 近实时游玩自测：先用 `generate_playtest_driver --liveCoverageOnly` 核对版本能力；`watch` 读有序观察，`act` 用游戏状态确认动作，`stop` 释放输入，`frame` 只返回本地帧元数据。仅限已授权的隔离单人测试实例，不控制桌面、不自动开游戏。详见 [Playtest live](doc/playtest-live.md)。 |
 | `resolve_lib_skills` | 按平台 + 精确 MC 版本解析 `knowledge/libs` 库 skill 源稿（§3.6：组映射 + `platforms`/`mcVersions` 过滤）；返回仓库相对 `path` 与 `versionsJson` 真值提示（带该文件的库写坐标前先读对应 MC 版本 slot）。与 CLI `lib resolve` **同一 core**；只解析、不返回正文 —— AI 仍直接读源稿（文件即用）。 |
 
 
@@ -1400,7 +1401,7 @@ node mcp-server/dist/cli.js status --version 1.20.1            # 服务器状态
 node mcp-server/dist/cli.js query --className net.minecraft.world.entity.LivingEntity --methodName getMaxHealth --version 1.20.1
 node mcp-server/dist/cli.js convert --from mcp --to mojang --version 1.20.1 --name getHealth --owner net.minecraft.world.entity.LivingEntity '--descriptor=()F'
 node mcp-server/dist/cli.js update --action check
-node mcp-server/dist/cli.js list-tools                          # 全部 89 个工具的 schema
+node mcp-server/dist/cli.js list-tools                          # 全部 90 个工具的 schema
 ```
 
 **通用 dispatch（v0.2+）**：除上述命令外，**任意 MCP 工具名可直接调用**（handler 自动收集，缺参时返回 zod 校验提示）：

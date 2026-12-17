@@ -4,7 +4,7 @@
 
 本地 **stdio** MCP Server，把「建工程 → 写代码 → 查文档查 API → 数据生成 → 调构建 → 排崩溃 → 真机游玩自测 → 发布前体检」串成一条闭环，交给任意支持 MCP 的 AI 宿主（Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / DSH 等）驱动。配置格式对照见仓库根 [AUTO_SETUP.md](../AUTO_SETUP.md)，不要默认写成 Cursor 的 `mcp.json`。
 
-**通用 89 个工具，覆盖 8 个平台 + 服务端插件面**：Forge、Fabric、NeoForge、Quilt、LiteLoader、Rift、Risugami's ModLoader、基岩版 Add-On，外加 Paper / Spigot 服务端插件。
+**通用 90 个工具，覆盖 8 个平台 + 服务端插件面**：Forge、Fabric、NeoForge、Quilt、LiteLoader、Rift、Risugami's ModLoader、基岩版 Add-On，外加 Paper / Spigot 服务端插件。
 
 **要求：Node.js >= 22.5**（Yarn 映射使用内置 `node:sqlite`；**22.5–22.12 需加 `--experimental-sqlite` 启动参数或 NODE_OPTIONS，22.13+ 无需**）。
 
@@ -168,13 +168,19 @@ npm install mc-ai-coding-assistant-tool --data
 
 `--data` 由 npm 归一化成环境变量 `npm_config_data=true` 交给安装脚本；**不带它时安装脚本只打印提示、不联网、立即返回**。下载失败也**不会**让 `npm install` 失败 —— 代码包已完整装好，平台数据只是没到位。
 
+### 源码和 GitHub Release 的生产依赖核验
+
+在项目的 `mcp-server/` 或解包后的同名目录运行 `npm ci` 和 `npm audit --omit=dev --audit-level=high`，使用随附的 `package-lock.json`。`java-parser` 尚固定较旧的 Lodash；这里的覆盖只作用于以 `mcp-server` 为安装根的依赖树。若另行发布 npm 包，应在新的宿主项目复查该安装路径，不应把这里的审计当作其结果。
+
+语义查询继续读取 `data/_models/Xenova/all-MiniLM-L6-v2` 的 CPU q8 模型，不会在运行时自动下载。Linux x64 若不使用可选的 CUDA/TensorRT 执行器，可用 `ONNXRUNTIME_NODE_INSTALL=skip npm ci` 安装，仍保留包内的 CPU 原生运行库。
+
 ### 包里有什么、什么要走 Release
 
 npm 包约 **12 MB**（解压约 **154 MB**），内容分两类：
 
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
-| **代码** | `dist/` | MCP Server 本体，89 个工具 |
+| **代码** | `dist/` | MCP Server 本体，90 个工具 |
 | **小体积语料** | `data/`（128 个文件） | `mdk-checksums.json`（MDK 校验链的 pin 表）、`lib-api-summaries/`、`loader-api-summaries/`、`lib-manifests/`、`lib-coords/`、`wrapper-jars.json`、`bedrock-script-api-pin.json` |
 | **平台数据** | **不在包里** | `forge_*` / `fabric_*` / `neoforge_*` / `quilt_*` / `bedrock_*` / `paper_*` 等 73 个平台目录，约 **2.31 GiB / 8.3 万文件** ⇒ 走 **GitHub Release** 的 `mc-skill-data-full-<tag>.zip` |
 

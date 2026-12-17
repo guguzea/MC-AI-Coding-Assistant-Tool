@@ -284,15 +284,15 @@ export const playtestBridgeSchema = z.object({
   command: z
     .object({
       action: z.string().describe("桥动作名（如 query_player_state / screenshot / chat_command）"),
-      // 用 passthrough 空对象替代 z.record(z.unknown())，避免 zod-to-json-schema 发出无 type 的 additionalProperties: {}
-      params: z.object({}).passthrough().optional(),
+      // Keep arbitrary JSON properties; publish the canonical boolean schema to MCP clients.
+      params: z.object({}).passthrough().meta({ additionalProperties: true }).optional(),
       delay: z.number().int().nonnegative().optional().describe("桥侧延迟（ticks）"),
     })
     .optional(),
   condition: z
     .enum(["ready", "inventory_contains", "health_below", "health_above", "entity_nearby", "chat_message_matches"])
     .optional(),
-  params: z.object({}).passthrough().optional().describe("await 条件参数（itemId/slot/health/type/radius/pattern/count）"),
+  params: z.object({}).passthrough().meta({ additionalProperties: true }).optional().describe("await 条件参数（itemId/slot/health/type/radius/pattern/count）"),
   timeoutMs: z.number().int().positive().optional().describe("await 超时，默认 30000，硬顶 120000"),
   pollIntervalMs: z.number().int().positive().optional().describe("轮询间隔，默认 250ms"),
   evidenceDir: z.string().optional().describe("calls.jsonl 落点（须在授权根内；不在根内则忽略）"),
@@ -322,8 +322,8 @@ export const playtestIntentSchema = z.object({
   menuPath: z.string().optional().describe("意图菜单路径；缺省按 <evidenceDir>/intent-menu.json → <evidenceDir>/../playtest/intent-menu.json 顺序找"),
   intent: z.string().optional().describe("write：意图名（必须出现在菜单 intents[] 里；禁列 kill/tnt/fill 直接拒）"),
   params: z
-    // .finite() 使 zod-to-json-schema 走 anyOf 而不是 type: ["string","number","boolean"] 数组形式，兼容严格校验的 LLM API
-    .union([z.record(z.union([z.string(), z.number().finite(), z.boolean()])), z.string()])
+    // Describing one arm retains explicit anyOf in Zod 4 instead of an array-valued type.
+    .union([z.record(z.string(), z.union([z.string(), z.number().finite().describe("Finite JSON number"), z.boolean()])), z.string()])
     .optional()
     .describe("write：意图参数（扁平键值；CLI 可传 JSON 字符串。只许该意图在菜单里声明的参数名，未知键拒写）"),
   overwrite: z.boolean().optional().describe("write：邮箱里已有未消费的 intent.json 时是否覆盖（默认 false = 拒写）"),
@@ -349,15 +349,15 @@ export const localizeModSchema = z.object({
   mode: z.enum(["own", "third_party"]),
   action: z.enum(["diff", "draft_zh", "extract", "pack_draft"]),
   modId: z.string().optional(),
-  sourceJson: z.union([z.string(), z.record(z.string())]).optional()
+  sourceJson: z.union([z.string(), z.record(z.string(), z.string())]).optional()
     .describe("源语言 JSON（优先于 enUsJson）"),
-  enUsJson: z.union([z.string(), z.record(z.string())]).optional()
+  enUsJson: z.union([z.string(), z.record(z.string(), z.string())]).optional()
     .describe("源语言 JSON（兼容名）"),
-  zhCnJson: z.union([z.string(), z.record(z.string())]).optional(),
+  zhCnJson: z.union([z.string(), z.record(z.string(), z.string())]).optional(),
   jarPath: z.string().optional().describe("third_party：本地 jar 绝对路径"),
   namespace: z.string().optional(),
   sourceLocale: z.string().optional().describe("强制源语种，如 en_gb / de_de"),
-  existingZhJson: z.union([z.string(), z.record(z.string())]).optional(),
+  existingZhJson: z.union([z.string(), z.record(z.string(), z.string())]).optional(),
   mcVersion: z.string().optional().describe("用于 pack_format 默认映射"),
 });
 export const listKnowledgeResourcesSchema = z.object({});
@@ -425,7 +425,7 @@ export const generateModelSchema = z.object({
 });
 export const generateLangSchema = z.object({
   modId: z.string(),
-  entries: z.record(z.string()),
+  entries: z.record(z.string(), z.string()),
   version: z.string().describe("必填 MC 版本"),
   ...generateWriteFields,
 });

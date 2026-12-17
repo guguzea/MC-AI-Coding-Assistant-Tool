@@ -1,7 +1,7 @@
 /**
  * 本地语义嵌入（all-MiniLM-L6-v2，384 维，mean pooling + L2 归一化）
  *
- * - 懒加载单例：首次调用才动态 import @xenova/transformers 并建 pipeline
+ * - 懒加载单例：首次调用才动态 import @huggingface/transformers 并建 pipeline
  * - 模型权重缓存于 <dataRoot>/_models（构建脚本与运行时共用）
  * - ⚠️ pooling/normalize 必须在调用时传参；构造时选项会被忽略，
  *   返回 last_hidden_state [1, seq, 384]（已实测验证）
@@ -27,22 +27,27 @@ export function getEmbedder(dataRoot: string): Promise<Embedder> {
   const existing = embedderByRoot.get(key);
   if (existing) return existing;
   const created = (async () => {
-      const { env, pipeline } = await import("@xenova/transformers");
-      env.cacheDir = join(dataRoot, "_models");
+      const { env, pipeline } = await import("@huggingface/transformers");
       // 红线 2：运行时禁止静默联网——模型缺失时直接失败并降级 FTS5，而非从 Hub 静默下载
       env.allowRemoteModels = false;
       env.allowLocalModels = true;
-      const extractor = await pipeline("feature-extraction", EMBEDDING_MODEL);
+      // The v4 pipeline discovers files before forwarding cache_dir; pass the actual local directory.
+      const extractor = await pipeline("feature-extraction", join(key, "_models", EMBEDDING_MODEL), {
+        device: "cpu",
+        dtype: "q8", // existing onnx/model_quantized.onnx
+        cache_dir: join(key, "_models"),
+        local_files_only: true,
+      });
       return {
         async embed(texts: string[]) {
           if (texts.length === 0) return [];
           const out = await extractor(texts, { pooling: "mean", normalize: true });
           const flat = out.data as Float32Array;
           const dims = out.dims as number[];
-          const n = dims[0] ?? 0;
-          const d = dims[1] ?? EMBEDDING_DIM;
-          if (d !== EMBEDDING_DIM) {
-            throw new Error(`嵌入维数 ${d} ≠ ${EMBEDDING_DIM}（all-MiniLM-L6-v2），拒绝使用`);
+          const [n, d] = dims;
+          if (dims.length !== 2 || n !== texts.length || d !== EMBEDDING_DIM ||
+              !(flat instanceof Float32Array) || flat.length !== n * d) {
+            throw new Error("Invalid embedding shape or data (expected float32 [batch, 384])");
           }
           const rows: Float32Array[] = [];
           for (let i = 0; i < n; i++) {
