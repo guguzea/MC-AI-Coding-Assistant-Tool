@@ -178,20 +178,35 @@ async function wait(dir: string, q: PlaytestLiveInput, decide: (o: Observation) 
 }
 async function waitUnchecked(dir: string, q: PlaytestLiveInput, decide: (o: Observation) => boolean, timeout: number): Promise<Observation | undefined> {
   const deadline = performance.now() + timeout;
-  while (true) {
-    const now = readObservation(dir, q);
-    if (now && decide(now)) return now;
-    const left = deadline - performance.now();
-    if (left <= 0) return undefined;
-    // Watch on the directory, whose key survives atomic replacement of observation.json.
-    await new Promise<void>(resolve => {
-      let watcher: ReturnType<typeof watch> | undefined;
-      const done = () => { clearTimeout(timer); watcher?.close(); resolve(); };
-      const timer = setTimeout(done, Math.min(90, left));
-      try { watcher = watch(dir, (_, name) => { if (!name || (name.toString() === "observation.json" || OBSERVATION_SNAPSHOT.test(name.toString())) || (q.action === "frame" && ["frame.json", "stop.json"].includes(name.toString()))) done(); }); watcher.on("error", done); }
-      catch { /* timer fallback */ }
+  let watcher: ReturnType<typeof watch> | undefined;
+  let dirty = false;
+  let wake: (() => void) | undefined;
+  const signal = () => { dirty = true; wake?.(); };
+  // One bounded watcher is registered before the first read. Signals are only hints;
+  // they neither carry data nor bypass the identity, freshness or revocation checks.
+  try {
+    watcher = watch(dir, (_, name) => {
+      const file = name?.toString();
+      if (!file || file === "observation.json" || OBSERVATION_SNAPSHOT.test(file) ||
+          (q.action === "frame" && (file === "frame.json" || file === "stop.json" || file === "revoked.v2."+q.roundId+".json"))) signal();
     });
-  }
+    watcher.on("error", () => { watcher?.close(); watcher = undefined; signal(); });
+  } catch { /* bounded timer fallback */ }
+  try {
+    while (true) {
+      dirty = false;
+      const now = readObservation(dir, q);
+      if (now && decide(now)) return now;
+      const left = deadline - performance.now();
+      if (left <= 0) return undefined;
+      await new Promise<void>(resolve => {
+        const done = () => { clearTimeout(timer); wake = undefined; resolve(); };
+        const timer = setTimeout(done, Math.min(90, left));
+        wake = done;
+        if (dirty) done();
+      });
+    }
+  } finally { watcher?.close(); }
 }
 
 const resp = (code: string, message: string, extra: object = {}) => ({ok: false, code, message, ...extra});
@@ -325,6 +340,7 @@ async function getFrame(dir: string, q: PlaytestLiveInput, current: Observation,
   const answer = await wait(dir, q, now => {
     requireFrameScope(dir, box, now, false);
     const rawFrame = readFrameMailbox(dir, box, "frame.json", FRAME_MAX);
+    if (rawFrame === undefined) return false; // No bytes to verify against a second snapshot yet.
     // Re-read after checking bounded bytes to reject a round/focus/stop change that raced the read.
     const latest = readObservation(dir, q);
     if (!latest || latest.seq < now.seq) return false;

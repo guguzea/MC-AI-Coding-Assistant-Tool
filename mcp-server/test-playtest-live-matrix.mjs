@@ -75,7 +75,8 @@ const sameProof=(rows)=>{
     const legacy=rows.find(r=>r.platform==="modloader"&&r.version===version);
     assert.equal(legacy.movementEvidence,"dedicated_client_observed");
     assert.equal(legacy.heldStopEvidence,"dedicated_client_observed");
-    assert.equal(legacy.localFrame,"adapter_required");
+    assert.equal(legacy.localFrame,"source_available");
+    assert.equal(legacy.frameEvidence,"not_run");
     assert.equal(legacy.nativeRoundVerified,false);
     assert.match(legacy.recordedNativeSummarySha256,/^[a-f0-9]{64}$/);
   }
@@ -119,7 +120,7 @@ test("playtest live matrix through actual CLI/MCP distinguishes source, frame an
     assert.deepEqual(data.coverage,m.data.result.coverage);
     assert.deepEqual(data.summary,m.data.result.summary);
     assert.equal(data.summary.movementSource,58);
-    assert.equal(data.summary.frameSource,54);
+    assert.equal(data.summary.frameSource,58);
     for(const row of data.coverage) {
       const response=await c.callTool({name:"generate_playtest_driver",arguments:{
         platform:row.platform,version:row.version,driverMode:row.clientRoute,liveSessionId:id}});
@@ -247,8 +248,36 @@ test("exact source profiles differ without pretending to frame-test or enabling 
     const legacy=gen("modloader",version);assert.equal(legacy.code,0);
     assert.ok(legacy.data.result.files["playtest/PlaytestLive.java"].includes(network));
     assert.ok(legacy.data.result.files["playtest/PlaytestLive.java"].includes(save));
-    assert.equal(JSON.parse(legacy.data.result.files["playtest/live-session.json"]).frameObservation.supported,false);
+    assert.equal(JSON.parse(legacy.data.result.files["playtest/live-session.json"]).frameObservation.supported,true);
   }
+  for(const [version,proxy] of [["1.2.5","u"],["1.5.2","u"],["1.6.2","p"]]) {
+    const out=gen("modloader",version); assert.equal(out.code,0);
+    const files=out.data.result.files, suffix=version.replaceAll(".","");
+    const helper=files["playtest/GameGlFrameReadback.java"], client=files["playtest/mod_mcskill_live"+suffix+".java"];
+    const state=files["playtest/PlaytestLive.java"];
+    assert.ok(helper.includes("client."+proxy+".getClass()==EntityRendererProxy.class"));
+    assert.match(helper,/GL_READ_FRAMEBUFFER_BINDING\)\s*!=0.+GL_DRAW_FRAMEBUFFER_BINDING\)\s*!=0/);
+    assert.match(helper,/GL_READ_BUFFER\)\s*!=GL_BACK/);
+    assert.match(helper,/GL_SAMPLES\)\s*!=0/);
+    assert.match(helper,/GLContext.getCapabilities\(\).OpenGL32/);
+    assert.match(helper,/glClientWaitSync\(slot.fence,0,0L\)/);
+    assert.doesNotMatch(helper,/glFinish|glReadPixels[^\n]+ByteBuffer|Display.update|Robot/);
+    assert.match(client,/if\(now!=lastTick\).*PlaytestLive.tick/);
+    assert.match(client,/ModLoader\.setInGUIHook\(this,true,false\)/);
+    assert.match(client,/onTickInGUI[\s\S]*PlaytestLive.revokeFromRenderer\(mc\)/);
+    assert.match(state,/static void revokeFromRenderer[\s\S]*markRevoked\(box,engine\)/);
+    assert.match(client,/finally \{[\s\S]*PlaytestLive.renderOptInFrame\(mc\)/);
+    assert.match(state,/pending.cancelled[\s\S]*withinFrameBudget\(pending\)[\s\S]*mailboxAllows\(mailbox\)/);
+    assert.match(state,/!engine.stopped && engine.lastLease>0/);
+  }
+  const f144=gen("fabric","1.14.4"); assert.equal(f144.code,0);
+  const early=f144.data.result.files, mod=JSON.parse(early["playtest/fabric.mod.json"]);
+  assert.equal(mod.depends.fabricloader,"=0.10.5+build.213");
+  assert.equal(mod.environment,"client");
+  assert.deepEqual(mod.mixins,["PlaytestLive-required-mixins.json"]);
+  assert.match(early["playtest/PlaytestLive.java"],/getSaveHandler\(\).getWorldDir\(\)/);
+  assert.match(early["playtest/GameGlFrameReadback.java"],/GLX.isUsingFBOs\(\)/);
+  assert.match(early["playtest/mixin/PlaytestLiveFrameMixin.java"],/Framebuffer;draw\(II\)V/);
   const forge165=gen("forge","1.16.5"); assert.equal(forge165.code,0);
   assert.match(forge165.data.result.files["playtest/PlaytestLive.java"],/server\.getWorldPath\(net\.minecraft\.world\.storage\.FolderName\.ROOT\)/);
   assert.equal(JSON.parse(forge165.data.result.files["playtest/live-session.json"]).frameObservation.supported,true);

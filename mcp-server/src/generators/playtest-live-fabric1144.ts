@@ -1,5 +1,10 @@
 import { renderFabricLive1165, renderFabric1165Entry } from "./playtest-live-fabric1165.js";
 
+export const FABRIC1144_PLAYTEST_LOADER = "0.10.5+build.213";
+export function yarn1144FrameWorld(sessionId: string) {
+  return {schema:"mc-skill/yarn1144-private-frame-world@1",sessionId,world:"mc-skill-live-"+sessionId};
+}
+
 export function renderFabricLive1144(base: string): string {
   let source = renderFabricLive1165(base);
   const replace = (before: string, after: string) => {
@@ -19,6 +24,9 @@ export function renderFabricLive1144(base: string): string {
   replace("client.getWindow().getHandle()", "client.window.getHandle()");
   replace("client.player.getX(),client.player.getY(),client.player.getZ()", "client.player.x,client.player.y,client.player.z");
   replace("YarnOwnedKey1165 keys=new YarnOwnedKey1165()", "YarnOwnedKey1144 keys=new YarnOwnedKey1144()");
+  replace("server.getSavePath(net.minecraft.util.WorldSavePath.ROOT).toRealPath()",
+    "server.getWorld(net.minecraft.world.dimension.DimensionType.OVERWORLD).getSaveHandler().getWorldDir().toPath().toRealPath()");
+  replace("mc-skill/yarn1165-private-frame-world@1","mc-skill/yarn1144-private-frame-world@1");
   replace(String.raw`      if (next.isUnbound()) return false;
       String binding=next.getBoundKeyTranslationKey();
       InputUtil.Key actual=InputUtil.fromTranslationKey(binding);
