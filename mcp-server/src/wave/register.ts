@@ -1182,9 +1182,9 @@ export function registerWaveExtensions(
           || a.preflightOnly || a.guiCoverageOnly || a.liveCoverageOnly || a.liveSessionId !== undefined
           || a.plan !== undefined || !!a.enterWorld || a.watchPlan === true || a.write
           || p.slotDelta + p.inventoryDelta !== 0) {
-          return { ...jsonResult({ok: false, code: "LEGACY_GUI_PILOT_UNSUPPORTED",
+          return rejectToolPreflight({ok: false, code: "LEGACY_GUI_PILOT_UNSUPPORTED",
             message: "Use the standalone, source-only ModLoader 1.2.5 pilot: no write, plan, world auto-entry, near-live or matrix request; expect balanced slot/inventory deltas.",
-          }), isError: true };
+          });
         }
         const files = Object.fromEntries(Object.entries(renderLegacyGui125Pilot(p)).map(
           ([key, contents]) => ["playtest/legacy-gui-pilot/" + key, contents],
