@@ -44,7 +44,6 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { lexAndParse } from "java-parser";
 
 const SELFTEST = process.argv.includes("--selftest");
 const SERVER = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -52,6 +51,7 @@ const dist = (rel) => pathToFileURL(join(SERVER, "dist", rel)).href;
 
 const { generatePlaytestDriver, PLAYTEST_INTENTS, PLAYTEST_VERIFIED_TIER } = await import(dist("generators/playtest-driver.js"));
 const { playtestIntent } = await import(dist("playtest-intent/index.js"));
+const { lexAndParse } = await import(dist("vendor/java-parser.mjs"));
 
 /** 冻结契约（意图空间定稿 v2，2026-10-01 用户审改；真源见 community_knowledge/authored/ingame-playtest-automation.md §意图空间）。 */
 const CONTRACT_INTENTS = [
@@ -130,15 +130,8 @@ export function checkKindCoverage(java, intents, unimplementedNames) {
   return p;
 }
 
-/** Check the emitted Java paths, not adjacency or occurrences in comments. */
-function checkRoundObservation(java) {
-  let parsed;
-  try {
-    parsed = lexAndParse(java);
-  } catch (e) {
-    return ["会话起步观测：无法解析生成的 Java：" + e.message];
-  }
-  const p = [];
+function driverTree(java) {
+  const parsed = lexAndParse(java);
   const child = (node, key) => {
     const list = node?.children?.[key];
     return list?.length === 1 ? list[0] : undefined;
@@ -163,6 +156,19 @@ function checkRoundObservation(java) {
   }
   visit(parsed.cst);
   const body = (name) => unique(methods.get(name) ?? []);
+  return { child, code, images, statements, blockOf, unique, body };
+}
+
+/** Check the emitted Java paths, not adjacency or occurrences in comments. */
+function checkRoundObservation(java) {
+  let tree;
+  try {
+    tree = driverTree(java);
+  } catch (e) {
+    return ["会话起步观察：无法解析生成的 Java：" + e.message];
+  }
+  const { child, code, images, statements, blockOf, unique, body } = tree;
+  const p = [];
   const directIf = (block, condition) => unique(statements(block)
     .map(s => child(child(s, "statement"), "ifStatement"))
     .filter(s => code(child(s, "expression")) === condition));
@@ -250,6 +256,83 @@ function checkRoundObservation(java) {
 }
 
 // ── 族 B：执行器形状（Java 文本） ───────────────────────────────────────────
+function checkScreenshotWait(java) {
+  let tree;
+  try {
+    tree = driverTree(java);
+  } catch (e) {
+    return ["截图落盘：无法解析生成的 Java：" + e.message];
+  }
+  const { child, code, images, statements, blockOf, unique, body } = tree;
+  const p = [];
+  const waitForFile = "newestShotMillis(client)>=shotRequestMillis";
+  const branchAt = (statement) => child(statement, "ifStatement");
+  const ifIn = (statement) => branchAt(child(statement, "statement"));
+  const condition = (statement) => code(child(statement, "expression"));
+  const arms = (statement) => statement?.children.statement ?? [];
+  const thenBlock = (statement) => blockOf(arms(statement)[0]);
+  const elseIf = (statement) => branchAt(arms(statement)[1]);
+  const steps = (block) => statements(block).map(code);
+  const has = (node, required) => code(node).includes(required);
+  function switchCase(method, selector, label) {
+    const matches = [];
+    function visit(node) {
+      if (!node?.children) return;
+      if (node.name === "switchStatement" && condition(node) === selector) matches.push(node);
+      for (const children of Object.values(node.children)) for (const n of children) visit(n);
+    }
+    visit(body(method));
+    const groups = child(unique(matches), "switchBlock")?.children.switchBlockStatementGroup ?? [];
+    return unique(groups.filter(group => code(child(group, "switchLabel")) === label));
+  }
+  const cases = (node) => node?.children.blockStatements?.[0]?.children.blockStatement ?? [];
+  const onlyIf = (list, prefix) => unique(list.map(ifIn).filter(n => condition(n).startsWith(prefix)));
+
+  // Built-in smoke only progresses to the final assertions after a requested new file exists.
+  const smoke = cases(switchCase("onEndTick", "phase", "case7"));
+  const requested = onlyIf(smoke, "shotRequestMillis==0&&ticks>=SCREENSHOT_AFTER");
+  const landed = elseIf(requested);
+  const expired = elseIf(landed);
+  const advance = "phase=8;";
+  if (!has(thenBlock(requested), "shotRequestMillis=System.currentTimeMillis();ScreenshotRecorder.saveScreenshot(") ||
+      condition(landed) !== "shotRequestMillis>0&&" + waitForFile ||
+      steps(thenBlock(landed)).join("") !== advance + "ticks=0;" ||
+      smoke.filter(s => has(s, advance)).length !== 1 ||
+      code(smoke.at(-1)) !== "break;" || smoke.length !== 3 ||
+      images(smoke[0]).includes("phase") ||
+      condition(expired) !== "ticks>SCREENSHOT_AFTER+SHOT_WAIT_TICKS" ||
+      !steps(thenBlock(expired))[0]?.startsWith("finish(false,") || arms(expired).length !== 1 ||
+      [thenBlock(requested), thenBlock(expired)].some(b => has(b, advance) || has(b, "finish(true,"))) {
+    p.push("全局截图落盘：只允许新截图推进 phase 8，超时必须 finish(false)");
+  }
+
+  // Interpreted shot is a separate switch path; only its own fresh file may call next().
+  const wrapped = cases(switchCase("interpTickBody", "verb", 'case"shot"'));
+  const shot = wrapped.length === 1 ? blockOf(child(wrapped[0], "statement")) : undefined;
+  const shotSteps = statements(shot);
+  const shotRequest = onlyIf(shotSteps, "shotRequestMillis==0");
+  const shotReady = onlyIf(shotSteps, "newestShotMillis");
+  const shotExpired = onlyIf(shotSteps, "stepTicks>SHOT_WAIT_TICKS");
+  const indices = [shotRequest, shotReady, shotExpired].map(n => shotSteps.findIndex(s => ifIn(s) === n));
+  const actions = steps(thenBlock(shotRequest));
+  const timeout = steps(thenBlock(shotExpired));
+  const tokens = images(shot);
+  const callsNext = tokens.filter((t, i) => t === "next" && tokens[i + 1] === "(").length;
+  if (!(indices[0] >= 0 && indices[0] < indices[1] && indices[1] < indices[2]) ||
+      condition(shotRequest) !== "shotRequestMillis==0" ||
+      actions[0] !== "shotRequestMillis=System.currentTimeMillis();" ||
+      !actions[1]?.startsWith("ScreenshotRecorder.saveScreenshot(") || arms(shotRequest).length !== 1 ||
+      condition(shotReady) !== waitForFile || arms(shotReady).length !== 1 ||
+      steps(thenBlock(shotReady)).join("") !== "shotRequestMillis=0;next();break;" ||
+      callsNext !== 1 || condition(shotExpired) !== "stepTicks>SHOT_WAIT_TICKS" ||
+      arms(shotExpired).length !== 1 || timeout.length !== 3 || timeout[0] !== "shotRequestMillis=0;" ||
+      !timeout[1].startsWith('failIntent(client,player,"screenshot_timeout",') || timeout[2] !== "return;" ||
+      code(shotSteps.at(-1)) !== "break;" || has(shot, "finish(true,")) {
+    p.push("SHOT 动作落盘：等待本次请求的新截图后才 next()，超时 failIntent(screenshot_timeout) 并返回");
+  }
+  return p;
+}
+
 export function checkDriverShape(java, menu) {
   const p = [];
   const has = (s) => java.includes(s);
@@ -299,7 +382,6 @@ export function checkDriverShape(java, menu) {
   }
   // 截图新鲜度（实测 2026-10-01：目录里 3 小时前的旧图被当本次证据 PASS）。四件：助手 / 步内等落盘 / 判据 / 超时。
   if (!has("private static long newestShotMillis(")) p.push("执行器缺 newestShotMillis（截图新鲜度无从判定，旧图可充新证据）");
-  if (!has("newestShotMillis(client) >= shotRequestMillis")) p.push("shot 步未等待新图落盘（截图异步落盘 ⇒ 后置条件会读到上一条旧图）");
   if (!has("newest >= intentStartMillis - 1500")) p.push("截图后置条件缺新鲜度判据（newest >= intentStartMillis - 1500）——「目录里有 png」会拿旧图充新证据");
   if (!has('"screenshot_timeout"')) p.push("shot 步缺落盘超时判红（screenshot_timeout）");
   {
@@ -535,6 +617,7 @@ async function main() {
     // 族 B：执行器形状
     problems.push(...checkDriverShape(opArt.java, opArt.menu));
     problems.push(...checkRoundObservation(opArt.java), ...checkRoundObservation(strictArt.java));
+    problems.push(...checkScreenshotWait(opArt.java), ...checkScreenshotWait(strictArt.java));
     // 族 B′：spec 声明 kind ↔ 实现发射 kind（F1 覆盖对账）
     problems.push(...checkKindCoverage(opArt.java, PLAYTEST_INTENTS, UNIMPLEMENTED_V1));
 
@@ -681,7 +764,31 @@ function runSelftest() {
     R("goto 未命中回到 finish(false)", checkDriverShape(java.replace('failIntent(client, player, "goto_target_missing"', 'finish(false, "goto nearest'), menu), "goto nearest 未命中未走 failIntent", true); poisons++;
     R("摘掉 JSONL 单行拼接", checkDriverShape(java.replaceAll('? "," : ""', '? "," + nl() : ""'), menu), "单行契约", true); poisons++;
     R("摘掉截图新鲜度判据", checkDriverShape(java.replace("newest >= intentStartMillis - 1500", "true"), menu), "新鲜度", true); poisons++;
-    R("摘掉截图落盘等待", checkDriverShape(java.replace("newestShotMillis(client) >= shotRequestMillis", "false"), menu), "落盘", true); poisons++;
+    R("两个截图落盘路径正照", checkScreenshotWait(java), "", false); controls++;
+    R("strict_survival 截图落盘正照", checkScreenshotWait(strictJava), "", false); controls++;
+    // Each mutant must hit just its own path; the unchanged other branch cannot hide it.
+    function screenshotPoison(name, mutated, own, other) {
+      const problems = checkScreenshotWait(mutated);
+      R(name, problems, own, true);
+      if (problems.length !== 1 || problems.some(p => p.includes(other))) {
+        fails.push(name + ": expected only " + own + "; got " + JSON.stringify(problems));
+      }
+      poisons++;
+    }
+    screenshotPoison("全局跳过新文件判据", change(
+      "shotRequestMillis > 0 && newestShotMillis(client) >= shotRequestMillis", "shotRequestMillis > 0"),
+      "全局截图落盘", "SHOT 动作落盘");
+    screenshotPoison("全局超时推进成功分支", change(
+      "else if (ticks > SCREENSHOT_AFTER + SHOT_WAIT_TICKS) {",
+      "else if (ticks > SCREENSHOT_AFTER + SHOT_WAIT_TICKS) { phase = 8;"),
+      "全局截图落盘", "SHOT 动作落盘");
+    screenshotPoison("SHOT 跳过新文件判据", change(
+      "if (newestShotMillis(client) >= shotRequestMillis)", "if (true)"),
+      "SHOT 动作落盘", "全局截图落盘");
+    screenshotPoison("SHOT 过期后仍可继续", change(
+      'shotRequestMillis = 0;\n                        failIntent(client, player, "screenshot_timeout",',
+      'next();\n                        failIntent(client, player, "screenshot_timeout",'),
+      "SHOT 动作落盘", "全局截图落盘");
     R("摘掉截图新鲜度助手", checkDriverShape(java.replace("private static long newestShotMillis(", "private static long zzShotMillis("), menu), "newestShotMillis", true); poisons++;
     R("摘掉 mailbox JSON 转义", checkDriverShape(java.replace("jsonEsc(INTENT_MAILBOX)", "INTENT_MAILBOX"), menu), "JSON 转义", true); poisons++;
     R("摘掉意图后观测刷新", checkDriverShape(java.replace("writeState(client, player); // 每条意图跑完都刷新观测面（成功 / 失败都要）—— 口径单源「每轮喂给 LLM 的观测契约」", "// (removed)"), menu), "completeIntent 未在每条意图", true); poisons++;

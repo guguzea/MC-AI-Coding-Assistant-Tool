@@ -626,3 +626,9 @@ A: 改用含 `$` 的 FQCN（如 `Outer$Inner`）。
 ## 游玩测试步骤合同
 
 `generate_playtest_driver --preflightOnly` 校验计划，不运行游戏。见[步骤预检、CLI/MCP 和 GUI 转移](../doc/playtest-step-contract.md)。
+
+### Java CST parser build provenance / Java 语法分析器构建来源
+
+The npm tarball and GitHub server ZIP both include `dist/vendor/java-parser.mjs`. A clean source build uses `npm ci` then `npm run build`; the resulting `java-parser.provenance.json` and `java-parser.LICENSES.txt` next to the module record the exact inputs, hashes and licenses. No native code or separately resolved npm dependencies are included in this parser.
+
+维护者发布前需分别运行 `npm audit --audit-level=high`（含开发依赖，用于审计打入语法分析器的源码）与 `npm audit --omit=dev --audit-level=high`（运行时依赖），再跑 `npm test`。用户安装成品时的生产审计不能扫描已内嵌的解析器字节。更新解析器依赖时，请同时检查锁文件、生成脚本的精确清单、上游许可证与 Java CST 兼容回归。

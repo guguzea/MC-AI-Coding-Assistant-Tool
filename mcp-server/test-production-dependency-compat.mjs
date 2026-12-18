@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
-import { parse } from "java-parser";
+import { lexAndParse, parse } from "./dist/vendor/java-parser.mjs";
+import { parse as officialParse } from "java-parser";
 
 const require = createRequire(import.meta.url);
 
@@ -26,8 +29,46 @@ test("MCP's Express proxy address module keeps loopback trust scoped", () => {
   assert.equal(isLoopback("203.0.113.10"), false);
 });
 
-test("java-parser's real CST still handles modern Java after the scoped Lodash update", () => {
-  const cst = parse("package sample; public record ModKey(int value) { public int getValue() { return value; } }");
+test("bundled Java parser agrees with the locked source CST and rejects malformed Java", () => {
+  const source = "package sample; public record ModKey(int value) { public int getValue() { return value; } }";
+  const cst = parse(source);
   assert.equal(cst.name, "compilationUnit");
-  assert.ok(cst.children.ordinaryCompilationUnit?.length);
+  // Chevrotain token constructors are module-local; compare the observable CST instead.
+  function shape(node) {
+    return node.children
+      ? [node.name, node.location, Object.entries(node.children).map(([k, v]) => [k, v.map(shape)])]
+      : [node.image, node.tokenType.name, node.startOffset, node.endOffset,
+          node.startLine, node.endLine, node.startColumn, node.endColumn];
+  }
+  assert.deepEqual(shape(cst), shape(officialParse(source)));
+  const analyzed = lexAndParse(source);
+  assert.deepEqual(shape(analyzed.cst), shape(cst));
+  assert(analyzed.tokens.some(token => token.image === "ModKey"));
+  assert.throws(() => parse("package sample; public record {"));
+});
+
+test("the emitted parser reports the actual audited graph, bytes and bundled license notices", () => {
+  const read = name => readFileSync(new URL("./dist/vendor/" + name, import.meta.url));
+  const provenance = JSON.parse(read("java-parser.provenance.json"));
+  assert.equal(provenance.sha256, createHash("sha256").update(read(provenance.artifact)).digest("hex"));
+  assert.deepEqual(provenance.externalImports, []);
+  const licenses = read("java-parser.LICENSES.txt").toString("utf8");
+  const lock = JSON.parse(readFileSync(new URL("./package-lock.json", import.meta.url), "utf8"));
+  assert.equal(provenance.packages.length, 10);
+  assert.equal(provenance.packages.filter(row => row.analyzed).length, 9);
+  assert.equal(provenance.packages.filter(row => row.bytesInBundle > 0).length, 8);
+  assert.equal(provenance.packages.find(row => row.name === "@chevrotain/types")?.analyzed, false);
+  assert.equal(provenance.packages.find(row => row.name === "@chevrotain/cst-dts-gen")?.bytesInBundle, 0);
+  for (const {name, version, integrity} of provenance.packages) {
+    const locked = lock.packages["node_modules/" + name];
+    assert.equal(locked.dev, true, name);
+    assert.equal(locked.integrity, integrity, name);
+    assert.equal(locked.version, version, name);
+    assert.ok(licenses.includes("=== " + name + "@" + version + " · "), name);
+  }
+  for (const name of ["lodash", "lodash-es"]) {
+    const row = provenance.packages.find(row => row.name === name);
+    assert.equal(row?.version, "4.18.1");
+    assert(row.bytesInBundle > 0, name);
+  }
 });
