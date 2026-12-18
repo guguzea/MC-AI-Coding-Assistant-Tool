@@ -32,7 +32,7 @@ const { generateConfig } = await import(dist("generators/index.js"));
 const { portProject } = await import(dist("porting/index.js"));
 const { activatePlatformPack } = await import(dist("platform-pack/index.js"));
 const { ingestLoaderApi } = await import(dist("loader-api/ingest.js"));
-const { downloadOfficialMdk } = await import(dist("mdk/index.js"));
+const { createStoreZip, downloadOfficialMdk, sha256Buf } = await import(dist("mdk/index.js"));
 const { mcSkillUpdate } = await import(dist("update/index.js"));
 const { inspectPlaytestEvidence } = await import(dist("playtest-evidence/index.js"));
 const { inspectPlaytestMulti } = await import(dist("playtest-multi/index.js"));
@@ -312,6 +312,7 @@ try {
 
     // 4f) 严格例外②：download_official_mdk 仍强制 sha256 pin 校验（不跳过 MDK_NOT_PINNED）
     const pinFile = join(tmpBase, "empty-mdk-pins.json");
+    const fixtureUrl = "https://files.minecraftforge.net/maven/net/minecraftforge/forge/1.20.1-47.4.10/forge-1.20.1-47.4.10-mdk.zip";
     writeFileSync(
       pinFile,
       JSON.stringify({
@@ -323,7 +324,7 @@ try {
             buildPlugin: "forgegradle",
             repo: "https://github.com/MinecraftForge/MinecraftForge",
             ref: "0".repeat(40),
-            archiveUrl: "https://files.minecraftforge.net/maven/net/minecraftforge/forge/1.20.1-47.4.10/forge-1.20.1-47.4.10-mdk.zip",
+            archiveUrl: fixtureUrl,
             sha256: null,
             license: "LGPL-2.1",
             gitPolicy: "cache_only",
@@ -334,13 +335,35 @@ try {
       "utf8",
     );
     process.env.MC_SKILL_MDK_CHECKSUMS = pinFile;
-    const mdkRes = await downloadOfficialMdk({
-      platform: "forge",
-      minecraftVersion: "1.20.1",
-      dryRun: false,
-    });
+    // Exercise the real fetch -> archive -> hash/refusal path without contacting Forge.
+    // The fixture is bytes from an in-memory transport, never a successful MDK download.
+    const mdkCache = mkdtempSync(join(tmpBase, "unpinned-mdk-"));
+    process.env.MC_SKILL_CACHE = mdkCache;
+    const bytes = createStoreZip([{ name: "fixture.txt", data: "test-only MDK stub\n" }]);
+    const requests = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+      requests.push(String(url));
+      assert.equal(String(url), fixtureUrl);
+      return new Response(bytes, { status: 200, headers: { "content-length": String(bytes.byteLength) } });
+    };
+    let mdkRes;
+    try {
+      mdkRes = await downloadOfficialMdk({
+        platform: "forge",
+        minecraftVersion: "1.20.1",
+        dryRun: false,
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+    assert.deepEqual(requests, [fixtureUrl]);
     assert.equal(mdkRes.ok, false);
+    assert.equal(mdkRes.downloaded, false);
     assert.equal(mdkRes.error?.code, "MDK_NOT_PINNED");
+    assert.equal(mdkRes.sha256, sha256Buf(bytes), "must reject the actual fixture bytes");
+    assert.equal(existsSync(join(mdkCache, "mdk", "forge", "1.20.1", "forgegradle", "unpacked")), false);
+    assert.equal(JSON.parse(readFileSync(pinFile, "utf8")).entries[0].sha256, null, "must not write back an unapproved pin");
   });
 
   // 5) 游玩自测不自动回落到 MC_SKILL_PROJECT_ROOT
