@@ -6,12 +6,15 @@ import { renderLegacyLive1122 } from "./playtest-live-legacy1122.js";
 import { renderRiftLive113 } from "./playtest-live-rift113.js";
 import { renderEarlyForgeLive } from "./playtest-live-forge-early.js";
 import { useGlFrameReadback } from "./playtest-live-gl-frame.js";
-import { earlyForgeGlTarget, installLegacyGlLane } from "./playtest-live-legacy-gl-frame.js";
+import { earlyForgeGlTarget, installLegacyGlLane, modLoaderGlTarget } from "./playtest-live-legacy-gl-frame.js";
 import { useLegacyLiveWireParser } from "./playtest-live-flat-wire.js";
 import { remapNeoLive12111 } from "./playtest-live-neo12111.js";
 
 export function renderPlaytestLiveJava(packageName: string, profile: LiveNativeProfile = DEFAULT_LIVE_PROFILE): string {
-  if (profile.gameApi==="modloader-obf" && profile.modloaderTarget) return renderModLoaderLive(renderPlaytestLiveJava(packageName,{...profile,gameApi:"mojmap-forge1201",framebuffer:"none"}),profile.modloaderTarget);
+  if (profile.gameApi==="modloader-obf" && profile.modloaderTarget) {
+    const control=renderModLoaderLive(renderPlaytestLiveJava(packageName,{...profile,gameApi:"mojmap-forge1201",framebuffer:"none"}),profile.modloaderTarget);
+    return profile.framebuffer==="legacy-gl-pbo" ? installLegacyGlLane(control,renderPlaytestLiveJava(packageName),modLoaderGlTarget(profile.modloaderTarget)) : control;
+  }
   if (profile.gameApi==="mcp-forge-early" && profile.earlyForge) {
     const control=renderEarlyForgeLive(renderPlaytestLiveJava(packageName,{...profile,gameApi:"mojmap-forge1201",framebuffer:"none"}),profile.earlyForge);
     return profile.framebuffer==="legacy-gl-pbo" ? installLegacyGlLane(control,renderPlaytestLiveJava(packageName),earlyForgeGlTarget(profile.earlyForge)) : control;
@@ -22,7 +25,7 @@ export function renderPlaytestLiveJava(packageName: string, profile: LiveNativeP
       profile.gameApi==="mcp-rift113" ? renderRiftLive113(shared,profile.riftTarget) :
       profile.gameApi==="yarn-legacy1144" ? renderFabricLive1144(shared) : renderFabricLive1165(shared);
     return profile.framebuffer==="legacy-gl-pbo" ? installLegacyGlLane(control,renderPlaytestLiveJava(packageName),
-      profile.gameApi==="mcp-rift113"?"rift113":profile.gameApi==="yarn-legacy1165"?"yarn1165":"lwjgl1122") : control;
+      profile.gameApi==="mcp-rift113"?"rift113":profile.gameApi==="yarn-legacy1165"?"yarn1165":profile.gameApi==="yarn-legacy1144"?"yarn1144":"lwjgl1122") : control;
   }
   let source = `package ${packageName};
 
@@ -431,6 +434,12 @@ public final class PlaytestLive {
     }
     static final long TTL_MS = 2000, CADENCE = 500_000_000L;
     static final int MAX_JPEG = 96 * 1024;
+    // Explicit lower-pixel preview preset; never extends cadence, scope, lease or TTL.
+    static final boolean FAST = OPTED && "1".equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_FRAME_FAST"));
+    static double captureScale(int w,int h) {
+      if(w<=0 || h<=0) throw new IllegalArgumentException("invalid framebuffer extent");
+      return Math.min(1.0,Math.min((FAST?384.0:512.0)/w,(FAST?288.0:384.0)/h));
+    }
     static final java.util.concurrent.ExecutorService ENCODER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
       Thread t = new Thread(r,"mc-skill-live-frame-encoder");
       t.setDaemon(true);
@@ -571,7 +580,7 @@ public final class PlaytestLive {
       } catch (IOException | RuntimeException failed) { trace("render_error_"+failed.getClass().getSimpleName()); invalidate(); }
     }
     static void queueSmallFrame(MinecraftClient client,Framebuffer source,Job pending) {
-      double scale=Math.min(1.0,Math.min(512.0/source.textureWidth,384.0/source.textureHeight));
+      double scale=captureScale(source.textureWidth,source.textureHeight);
       int width=Math.max(1,(int)Math.floor(source.textureWidth*scale));
       int height=Math.max(1,(int)Math.floor(source.textureHeight*scale));
       if (scale==1.0) {
@@ -604,7 +613,7 @@ public final class PlaytestLive {
         if (!mailboxAllows(mailbox)) { trace(pending,"readback_lease_or_stop"); return; }
         int srcW=image.getWidth(),srcH=image.getHeight();
         if (srcW<1 || srcH<1 || (long)srcW*srcH>4_194_304L) { trace("readback_unusable"); return; }
-        double scale=Math.min(1.0,Math.min(512.0/srcW,384.0/srcH));
+        double scale=captureScale(srcW,srcH);
         int w=Math.max(1,(int)Math.floor(srcW*scale)),h=Math.max(1,(int)Math.floor(srcH*scale));
         int[] pixels=new int[w*h];
         for(int y=0;y<h;y++) for(int x=0;x<w;x++) pixels[y*w+x]=image.getColorArgb(x*srcW/w,y*srcH/h);

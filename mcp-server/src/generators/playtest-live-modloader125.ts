@@ -17,7 +17,20 @@ export function renderLegacyLive125(shared:string):string {
     .replace("import org.lwjgl.input.Keyboard;","import org.lwjgl.input.Keyboard;\nimport org.lwjgl.input.Mouse;")
     .replace("client.gameDir.toPath()","client.F.toPath()");
   if(!head.includes("client.F.toPath()") || head.includes("client.gameDir.toPath()")) throw new Error("Missing native game directory seam");
-  return head+`  static final class GameView implements View {
+  const frameEntry=head.indexOf("  public static void renderOptInFrame(");
+  if(frameEntry<0) throw new Error("Expected native preview entrypoint");
+  return head.slice(0,frameEntry)+`  static void revokeFromRenderer(Minecraft client) {
+    if(engine==null) return;
+    if(!disabled) {
+      stop(); // Drop input before publication or GL cleanup.
+      observations.abandon();
+      Path box=FrameLane.mailbox;
+      if(box!=null) try { markRevoked(box,engine); }
+      catch(IOException | RuntimeException unavailable) { /* Local host still enforces hard expiry. */ }
+    }
+    renderOptInFrame(client); // Reclaims the old private slot only on its original context.
+  }
+`+head.slice(frameEntry)+`  static final class GameView implements View {
     final Minecraft client;
     xd firstWorld;
     vq firstPlayer;
@@ -116,11 +129,20 @@ public final class mod_mcskill_live125 extends BaseMod {
   private final String round=java.util.UUID.randomUUID().toString();
   private long lastTick=Long.MIN_VALUE;
   public String getVersion() { return "MC Skill 1.2.5 control pilot"; }
-  public void load() { if(SESSION.equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_SESSION"))) ModLoader.setInGameHook(this,true,false); }
+  public void load() {
+    if(!SESSION.equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_SESSION"))) return;
+    ModLoader.setInGameHook(this,true,false);
+    ModLoader.setInGUIHook(this,true,false);
+  }
+  @Override public boolean onTickInGUI(float partialTick,Minecraft mc,vp screen) {
+    if(PlaytestLive.engine==null) return true;
+    PlaytestLive.revokeFromRenderer(mc);
+    return false;
+  }
   @Override public boolean onTickInGame(float partialTick,Minecraft mc) {
     if(!SESSION.equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_SESSION"))) { PlaytestLive.stop(); return false; }
     if(mc==null || mc.f==null) {
-      if(PlaytestLive.engine!=null) { PlaytestLive.stop(); return false; }
+      if(PlaytestLive.engine!=null) { PlaytestLive.revokeFromRenderer(mc); return false; }
       return true;
     }
     try {
@@ -130,6 +152,11 @@ public final class mod_mcskill_live125 extends BaseMod {
       if(now!=lastTick) { lastTick=now; PlaytestLive.tick(mc,SESSION,round); }
       return !PlaytestLive.disabled;
     } catch(RuntimeException unsafe) { PlaytestLive.stop(); return false; }
+    finally {
+      // Exact ModLoader EntityRendererProxy has already called the original renderer.
+      // Drain/cancel before returning false (the loader removes this callback afterwards).
+      PlaytestLive.renderOptInFrame(mc);
+    }
   }
 }
 `;
@@ -137,10 +164,10 @@ public final class mod_mcskill_live125 extends BaseMod {
 
 export type IntegratedModLoaderTarget="1.5.2"|"1.6.2";
 const nativeIntegrated={
-  "1.5.2":{tag:"152",client:"Minecraft",root:"E",world:"e",player:"g",screen:"s",settings:"z",worldType:"bds",
+  "1.5.2":{tag:"152",client:"Minecraft",screenType:"axr",root:"E",world:"e",player:"g",screen:"s",settings:"z",worldType:"bds",
     playerType:"bdv",optionsType:"avy",keyType:"ava",ticks:"H",server:"D",integrated:"C",serverType:"bjg",
     published:"an",serverVersion:"x",handler:"bdk",network:"f",localNetworkType:"ch",save:"L"},
-  "1.6.2":{tag:"162",client:"ats",root:"x",world:"f",player:"h",screen:"n",settings:"u",worldType:"bda",
+  "1.6.2":{tag:"162",client:"ats",screenType:"awb",root:"x",world:"f",player:"h",screen:"n",settings:"u",worldType:"bda",
     playerType:"bdf",optionsType:"aui",keyType:"atp",ticks:"I",server:"C",integrated:"B",serverType:"bkw",
     published:"c",serverVersion:"z",handler:"bct",network:"g",localNetworkType:"cm",save:"M"},
 } as const;
@@ -199,7 +226,7 @@ export function renderModLoaderLiveEntry(sessionId:string,target:"1.2.5"|Integra
   const p=nativeIntegrated[target], entryClass="mod_mcskill_live"+p.tag;
   java=java.replaceAll("mod_mcskill_live125",entryClass).replace("1.2.5 control pilot",target+" control pilot")
     .replace("mc.f==null","mc."+p.world+"==null").replace("mc.f.w()","mc."+p.world+"."+p.ticks+"()")
-    .replace("Minecraft 1.2.5 live WorldInfo time","Exact native WorldInfo total time");
-  if(p.client==="ats") java=java.replace("import net.minecraft.client.Minecraft;\n","").replace("Minecraft mc","ats mc");
+    .replace("Minecraft 1.2.5 live WorldInfo time","Exact native WorldInfo total time").replace("vp screen",p.screenType+" screen");
+  if(p.client==="ats") java=java.replace("import net.minecraft.client.Minecraft;\n","").replaceAll("Minecraft mc","ats mc");
   return {java,entryClass};
 }

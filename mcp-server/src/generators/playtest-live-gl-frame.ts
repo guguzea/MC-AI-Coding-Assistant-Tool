@@ -278,7 +278,7 @@ export function useGlFrameReadback(source: string, mojmap=false): string {
         var framebuffer=client.getFramebuffer();
         if (framebuffer==null || framebuffer.viewportWidth<=0 || framebuffer.viewportHeight<=0
             || (long)framebuffer.viewportWidth*framebuffer.viewportHeight>4_194_304L) return;
-        double scale=Math.min(1.0,Math.min(512.0/framebuffer.viewportWidth,384.0/framebuffer.viewportHeight));
+        double scale=captureScale(framebuffer.viewportWidth,framebuffer.viewportHeight);
         int width=Math.max(1,(int)Math.floor(framebuffer.viewportWidth*scale));
         int height=Math.max(1,(int)Math.floor(framebuffer.viewportHeight*scale));
         long started=System.currentTimeMillis();

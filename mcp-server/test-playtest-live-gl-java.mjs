@@ -129,12 +129,15 @@ test("generated Quilt PBO lane refuses stale/foreign/stopped slots and encodes o
     const from=src.indexOf("    static GameGlFrameReadback.Slot pbo;");
     const to=src.indexOf("    static void warmEncoder()",from);
     assert.ok(from>=0&&to>from);
-    const glue=src.slice(from,to).replaceAll("System.nanoTime()", "Clock.nanoTime()")
+    const policyFrom=src.indexOf("    static final boolean FAST =");
+    const policyTo=src.indexOf("    static final java.util.concurrent.ExecutorService ENCODER",policyFrom);
+    assert.ok(policyFrom>=0&&policyTo>policyFrom);
+    const glue=(src.slice(policyFrom,policyTo)+src.slice(from,to)).replaceAll("System.nanoTime()", "Clock.nanoTime()")
       .replaceAll("System.currentTimeMillis()","Clock.currentTimeMillis()")
       .replaceAll("System::currentTimeMillis","Clock::currentTimeMillis");
     const f=join(root,"ReplayQuiltPbo.java"), data=join(root,"observations");mkdirSync(data);
     writeFileSync(f,java.replace("@@LANE@@",glue));
-    const run=spawnSync(runtime,["-Djava.awt.headless=true",f,data],{cwd:root,encoding:"utf8",timeout:30000,windowsHide:true});
+    const run=spawnSync(runtime,["-Djava.awt.headless=true",f,data],{cwd:root,env:{...process.env,MC_SKILL_PLAYTEST_LIVE_FRAME_FAST:"0"},encoding:"utf8",timeout:30000,windowsHide:true});
     assert.equal(run.error,undefined);assert.equal(run.status,0,run.stdout+run.stderr);
     assert.match(run.stdout,/without graphics|with no graphics/);
   }finally{

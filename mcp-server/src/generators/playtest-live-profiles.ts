@@ -41,12 +41,12 @@ const forgeMojmapControl: LiveNativeProfile = {
   gameApi:"mojmap-forge1201",glfw:"handle",framebuffer:"none",adapterFamily:"forge-mojmap-control",legacyGson:true,
 };
 const PROFILES: Readonly<Record<string,LiveNativeProfile>> = {
-  "modloader/1.2.5": {gameApi:"modloader-obf",glfw:"handle",framebuffer:"none",adapterFamily:"modloader125-exact-java8-tick",legacyGson:true,modloaderTarget:"1.2.5"},
-  "modloader/1.5.2": {gameApi:"modloader-obf",glfw:"handle",framebuffer:"none",adapterFamily:"modloader152-exact-java8-local-server",legacyGson:true,modloaderTarget:"1.5.2"},
-  "modloader/1.6.2": {gameApi:"modloader-obf",glfw:"handle",framebuffer:"none",adapterFamily:"modloader162-exact-java8-local-server",legacyGson:true,modloaderTarget:"1.6.2"},
+  "modloader/1.2.5": {gameApi:"modloader-obf",glfw:"handle",framebuffer:"legacy-gl-pbo",adapterFamily:"modloader125-java8-private-lwjgl2",legacyGson:true,modloaderTarget:"1.2.5"},
+  "modloader/1.5.2": {gameApi:"modloader-obf",glfw:"handle",framebuffer:"legacy-gl-pbo",adapterFamily:"modloader152-java8-private-lwjgl2",legacyGson:true,modloaderTarget:"1.5.2"},
+  "modloader/1.6.2": {gameApi:"modloader-obf",glfw:"handle",framebuffer:"legacy-gl-pbo",adapterFamily:"modloader162-java8-private-lwjgl2",legacyGson:true,modloaderTarget:"1.6.2"},
   "rift/1.13": {gameApi:"mcp-rift113",glfw:"handle",framebuffer:"legacy-gl-pbo",adapterFamily:"mcp-rift113-native-overlay-gl-pbo",legacyGson:true},
   "rift/1.13.2": {gameApi:"mcp-rift113",glfw:"handle",framebuffer:"legacy-gl-pbo",adapterFamily:"mcp-rift1132-native-overlay-gl-pbo",legacyGson:true,riftTarget:"1.13.2"},
-  "fabric/1.14.4": {gameApi:"yarn-legacy1144",glfw:"handle",framebuffer:"none",adapterFamily:"yarn-1.14.4-java8-control",legacyGson:true},
+  "fabric/1.14.4": {gameApi:"yarn-legacy1144",glfw:"handle",framebuffer:"legacy-gl-pbo",adapterFamily:"yarn-1.14.4-java8-private-gl-pbo",legacyGson:true,pboJava:8},
   "fabric/1.16.5": {gameApi:"yarn-legacy1165",glfw:"handle",framebuffer:"legacy-gl-pbo",adapterFamily:"yarn-1.16.5-java8-private-gl-pbo",legacyGson:true,pboJava:8},
   "fabric/1.17.1": {...yarnLegacyGsonControl,yarnLegacyKeys:true,framebuffer:"yarn-gl-pbo",adapterFamily:"fabric-yarn1171-java16-gl-pbo",pboJava:16},
   "fabric/1.18.2": {...yarnLegacyGsonControl,framebuffer:"yarn-gl-pbo",adapterFamily:"fabric-yarn1182-gl-pbo",pboJava:17}, "fabric/1.19.4": {...yarnLegacyGsonControl,framebuffer:"yarn-gl-pbo",adapterFamily:"fabric-yarn1194-gl-pbo",pboJava:17},
