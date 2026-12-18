@@ -192,7 +192,7 @@ jobs:
           body: |
             ## Install
 
-            Server zip **does not** include `node_modules` (same as git). Build locally:
+            The server ZIP includes prebuilt `dist/` but does **not** include `node_modules`.
 
             1. **Check Node.js** (Yarn mappings need `node:sqlite`):
                ```bash
@@ -201,13 +201,13 @@ jobs:
                node -e "const [maj,min]=process.versions.node.split('.').map(Number); if(maj<22||(maj===22&&min<5)){console.error('Need Node >=22.5');process.exit(1)} else console.log('OK',process.versions.node)"
                ```
             2. Unzip **mcp-server** zip and **mc-skill-data-full** zip
-            3. Install & build:
+            3. Install the server ZIP’s production dependencies. Do not build from a server ZIP:
                ```bash
                cd mcp-server
-               npm ci
-               npm run build
-               # If dist/ is already present in the zip, `npm ci --omit=dev` is enough to run.
+               npm ci --omit=dev
                ```
+               The server ZIP ships the prebuilt `dist/` directory. To build from source instead,
+               use a source checkout and run `npm ci` and `npm run build` in its `mcp-server/` directory.
             4. Configure Cursor MCP stdio:
 
             ```json

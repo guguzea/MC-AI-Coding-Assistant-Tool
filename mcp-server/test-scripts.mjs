@@ -2907,7 +2907,8 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
   const { mkdtempSync, writeFileSync, readFileSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { fileURLToPath } = await import("node:url");
-  const tmp = mkdtempSync(`${tmpdir()}\\mcp-gate-poison-`);
+  const { join } = await import("node:path");
+  const tmp = mkdtempSync(join(tmpdir(), "mcp-gate-poison-"));
   // try/finally 而不是末尾裸 rmSync：六记 expect 任何一记抛错，摊位也得收（下面 finally 里还自证收干净）。
   try {
   const runGate = (rel, env) =>
@@ -2923,15 +2924,15 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
   const led = JSON.parse(readFileSync(LED, "utf8"));
   const pk = Object.keys(led.packs)[0];
   const sym = Object.keys(led.packs[pk])[0];
-  const p1 = `${tmp}\\led-missing.json`;
+  const p1 = join(tmp, "led-missing.json");
   const o1 = JSON.parse(JSON.stringify(led));
   delete o1.packs[pk][sym];
   writeFileSync(p1, JSON.stringify(o1));
-  const p2 = `${tmp}\\led-ghost.json`;
+  const p2 = join(tmp, "led-ghost.json");
   const o2 = JSON.parse(JSON.stringify(led));
   o2.packs[pk].GhostSymbolForPoison = "01-registry.mdc:1";
   writeFileSync(p2, JSON.stringify(o2));
-  const p3 = `${tmp}\\led-anchor.json`;
+  const p3 = join(tmp, "led-anchor.json");
   const o3 = JSON.parse(JSON.stringify(led));
   o3.packs[pk][sym] = "02-block.mdc:9999";
   writeFileSync(p3, JSON.stringify(o3));
@@ -2944,16 +2945,16 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
   // api-index · 通道类名布局
   const IDX = fileURLToPath(new URL("../data/forge_1.16.5/extracted/api-index.json", import.meta.url));
   const idx = JSON.parse(readFileSync(IDX, "utf8"));
-  const q1 = `${tmp}\\idx-mojangpath.json`;
+  const q1 = join(tmp, "idx-mojangpath.json");
   const i1 = { ...idx };
   i1["net/minecraft/world/level/Level"] = idx["net/minecraft/world/World"];
   writeFileSync(q1, JSON.stringify(i1));
-  const q2 = `${tmp}\\idx-renamed.json`;
+  const q2 = join(tmp, "idx-renamed.json");
   const i2 = { ...idx };
   delete i2["net/minecraft/data/loot/BlockLootTables"];
   i2["net/minecraft/data/loot/BlockLoot"] = { methods: [], fields: [] };
   writeFileSync(q2, JSON.stringify(i2));
-  const q3 = `${tmp}\\idx-anchor.json`;
+  const q3 = join(tmp, "idx-anchor.json");
   const i3 = { ...idx };
   delete i3["net/minecraft/loot/ItemLootEntry"];
   writeFileSync(q3, JSON.stringify(i3));
@@ -2971,7 +2972,7 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
   const folded = {};
   for (const k of k1122) folded[k] = { javadoc: null, methods: [], fields: [] };
   folded[k1122[0]] = { javadoc: null, methods: foldM, fields: foldF };
-  const q4 = `${tmp}\\idx-fold-1122.json`;
+  const q4 = join(tmp, "idx-fold-1122.json");
   writeFileSync(q4, JSON.stringify(folded));
   expect("idx 旧档成员分布基线", runGate(H, { MC_SKILL_INDEX_LAYOUT_TEST_INDEX: IDX1122, MC_SKILL_INDEX_LAYOUT_TEST_INDEX_PACK: "forge/1.12.2" }).status, 0);
   expect("api-index 旧档成员分布投毒（全并进一类）", runGate(H, { MC_SKILL_INDEX_LAYOUT_TEST_INDEX: q4, MC_SKILL_INDEX_LAYOUT_TEST_INDEX_PACK: "forge/1.12.2" }).status, 1);
