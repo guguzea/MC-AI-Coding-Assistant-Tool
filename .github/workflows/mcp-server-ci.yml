@@ -47,6 +47,11 @@ jobs:
         working-directory: mcp-server
         run: npm audit --omit=dev --audit-level=high
 
+      # The internal Java parser is bundled from build dependencies, not npm runtime deps.
+      - name: npm audit (includes bundled Java parser inputs)
+        working-directory: mcp-server
+        run: npm audit --audit-level=high
+
       - name: Build
         working-directory: mcp-server
         run: npm run build

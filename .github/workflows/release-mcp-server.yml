@@ -72,6 +72,11 @@ jobs:
         working-directory: mcp-server
         run: npm audit --omit=dev --audit-level=high
 
+      # The internal Java parser is bundled from build dependencies, not npm runtime deps.
+      - name: npm audit (includes bundled Java parser inputs)
+        working-directory: mcp-server
+        run: npm audit --audit-level=high
+
       # 2026-10-30（R2 审计 G-06）：两条「真构件编译腿」（driver / server-driver）默认 fail-open，
       # 而 fail-closed 的 `--require` 此前**没有任何 runner/CI 消费者** ⇒ 最高强度的验证腿在 CI 上
       # 恒以「未验证」rc=0 计过。本步骤就是那个消费者：
@@ -111,6 +116,10 @@ jobs:
           cp mcp-server/package.json release/mcp-server/
           cp mcp-server/package-lock.json release/mcp-server/
           cp mcp-server/README.md release/mcp-server/
+          # package.json declares both files; root npm ci runs postinstall in the ZIP.
+          mkdir -p release/mcp-server/scripts release/mcp-server/bin
+          cp mcp-server/scripts/postinstall.mjs release/mcp-server/scripts/
+          cp mcp-server/bin/mc-skill-scripts.mjs release/mcp-server/bin/
           cp LICENSE release/mcp-server/ 2>/dev/null || true
           if [ -f THIRD_PARTY_NOTICES.md ]; then
             cp THIRD_PARTY_NOTICES.md release/mcp-server/

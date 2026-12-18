@@ -90,6 +90,8 @@ export const SCRIPT_WRITE_GUARD_NON_WRITERS = new Map([
   // "mixin-shape-selftest-" 前缀下；仓库 data/** 与 */scaffold/** 全程只读（readOnly:true 打开真库）。
   ["mcp-server/scripts/assert-scaffold-mixin-shape.mjs", /fs\.mkdtempSync\(path\.join\(os\.tmpdir\(\), "mixin-shape-selftest-"/],
   ["mcp-server/scripts/assert-sync-normalizers.mjs", /mkdtempSync\(join\(tmpdir\(\), "mcskill-norm-"/], // 同上：workDir 在 tmpdir，PS_FILE/JS_FILE 只作输入
+  // Derived parser artifacts are fixed build outputs, not repository data writes.
+  ["mcp-server/scripts/build-java-parser.mjs", /const OUT_DIR = join\(SERVER, "dist", "vendor"\);[\s\S]*?const SBOM = "java-parser\.provenance\.json";[\s\S]*?const LICENSES = "java-parser\.LICENSES\.txt";[\s\S]*?const out = join\(OUT_DIR, name\);/],
   ["mcp-server/scripts/release-smoke.mjs", /mkdtempSync\(join\(tmpdir\(\), "mc-skill-release-smoke-"/], // 装配 staging 在 tmpdir，仓库 dist/package.json 只读
   ["mcp-server/scripts/_lib/build-yarn-mappings.test.mjs", /mkdtempSync\(path\.join\(tmpdir\(\), "yarnpacks-"/], // 测试根全在 tmpdir
   ["mcp-server/scripts/_lib/build-yarn-sqlite.test.mjs", /fs\.mkdtempSync\(path\.join\(os\.tmpdir\(\), "yarn-sqlite-"/], // 同上

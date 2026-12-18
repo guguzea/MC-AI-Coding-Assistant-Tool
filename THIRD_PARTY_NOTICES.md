@@ -24,6 +24,8 @@ Declared in `mcp-server/package.json` (install via `npm ci`; not vendored in git
 | `java-parser` | Java 源码 CST 抽取（loader-api） | https://github.com/jhipster/prettier-java |
 | `typescript` / `@types/node` / `tsx` (dev) | Build & types | respective upstreams |
 
+`mcp-server` embeds a pure-JavaScript Java CST parser in `dist/vendor/java-parser.mjs`. Its fixed official npm inputs are audited with the **development** graph, and reproduced by `npm ci` then `npm run build` in `mcp-server`; downstream `npm audit --omit=dev` does not resolve or audit bytes that are already embedded. The generated `dist/vendor/java-parser.provenance.json` records the actual graph, registry sources, integrities and bundle hash, and `dist/vendor/java-parser.LICENSES.txt` contains the upstream license texts and any upstream notices. Both release forms include these files. See the server README for the maintainer checks.
+
 Follow each package’s license as published on npm（`@huggingface/transformers` 为 Apache-2.0；`onnxruntime-node` 为 MIT；`java-parser` 为 Apache-2.0）。
 
 **嵌入模型缓存**（不进 npm；由 `npm run fetch:embedding-model` 写入）：
