@@ -58,7 +58,7 @@ const BLOCKERS: Readonly<Record<string,string>> = {
   "forge/1.19.4": "Exact generated control and private PBO preview compiled against this version's mapped game and pinned Forge events on Windows. No game launch or real preview verified.",
   "forge/1.12.2": "Exact Java 8 control and bounded LWJGL2 PBO preview compiled. Render END, own-world authorization and CLI lease checked; unsupported contexts have no frame, and no game was launched.",
   "liteloader/1.12.2": "Exact LiteLoader API and stable39 mapped game compiled Java 8 control and gated pre-blit LWJGL2 PBO preview. No .litemod discovery, graphics driver or native preview verified.",
-  "fabric/1.14.4": "Exact Java 8 source compiled against declared Loader 0.3.7.111, but the companion lifecycle API requires Loader >=0.4.0 and will not install with 0.3.7.111. Historical fallback 0.10.5+build.213 also compiled; no native launch.",
+  "fabric/1.14.4": "Exact Java 8 control and private framebuffer source compiled with official Fabric Loader 0.10.5+build.213, exact Mixin and legacy API modules. The old scaffold Loader 0.3.7.111 will not install these required modules. Dedicated packaging and native preview are not verified.",
   "fabric/1.17.1": "Java 16 control, pre-blit Mixin and PBO compiled against official Fabric Loader 0.11.7, its exact Mixin and mapped game. No native launch or actual frames observed.",
   "neoforge/1.20.6": "Exact generated control and PBO preview compiled with NeoForge 20.6.139, EventBus 8.0.1 and FML 3.0.45; launch and real preview remain unverified.",
   "neoforge/1.21.11": "Preview prewarm passed all four measured frames in a dedicated client; held-action cancellation passed in a separate run. In the newer twelve-tick speed test the move completed before stop arrived, so the whole same-round pressure test remains unverified.",
@@ -66,9 +66,9 @@ const BLOCKERS: Readonly<Record<string,string>> = {
   "neoforge/26.1": "Exact Minecraft 26.1 and NeoForge 26.1.0.19-beta control plus preview generated and compiled on Java 25. The JDK 21 offline runtime guard does not cover Java 25, so no client launch or frame verified.",
   "rift/1.13": "Exact Rift 1.0.4-106/MCP snapshot Java 8 control and post-HUD GL32 preview compiled. Generated world marker and actual CLI lease verified offline, not re-obfuscated packaging, gameplay or native preview.",
   "rift/1.13.2": "Rift 1.0.4-106 and exact Minecraft 1.13.2 mapped/vanilla jars verified Java 8 generation and native key-field ABI. Rift listener discovery, re-obfuscation and any native input or frame are not verified.",
-  "modloader/1.2.5": "Native isolated client verified both movement directions, MCP reconnect without replay, and held-key cancellation with independent key release. This is control-only; no frame lane is provided.",
-  "modloader/1.5.2": "Native isolated client verified both movement directions, MCP reconnect without replay, and held-key cancellation with independent key release. This is control-only; no frame lane is provided.",
-  "modloader/1.6.2": "Native isolated client verified both movement directions, MCP reconnect without replay, and held-key cancellation with independent key release. This is control-only; no frame lane is provided.",
+  "modloader/1.2.5": "Native isolated client verified both movement directions, MCP reconnect without replay, and held-key cancellation with independent key release. Its optional LWJGL2 preview compiled against the exact ModLoader and post-render callback, but no native preview has been observed.",
+  "modloader/1.5.2": "Native isolated client verified both movement directions, MCP reconnect without replay, and held-key cancellation with independent key release. Its optional LWJGL2 preview compiled against the exact ModLoader and post-render callback, but no native preview has been observed.",
+  "modloader/1.6.2": "Native isolated client verified both movement directions, MCP reconnect without replay, and held-key cancellation with independent key release. Its optional LWJGL2 preview compiled against the exact ModLoader and post-render callback, but no native preview has been observed.",
 };
 function pendingFamily(platform: string, version: string): string {
   if (platform === "fabric" || platform === "quilt") return version.startsWith("26.") ? "mojmap-modern" : "yarn-older";

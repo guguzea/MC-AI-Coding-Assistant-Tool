@@ -143,7 +143,10 @@ class Replay {
     check(FrameLane.lastRequest==0,"unusable GPU target consumed cadence");c.fb.usable=true;
     request(box,one,FixtureClock.currentTimeMillis()); FrameLane.render(c);
     check(FrameLane.ready() && net.minecraft.client.util.ScreenshotRecorder.calls==1,"missing first readback");
-    check(net.minecraft.client.util.ScreenshotRecorder.w==512&&net.minecraft.client.util.ScreenshotRecorder.h==288&&Framebuffer.blits==1,"must queue only resized GPU target");
+    int expectedWidth=FrameLane.FAST?384:512,expectedHeight=FrameLane.FAST?216:288;
+    check(net.minecraft.client.util.ScreenshotRecorder.w==expectedWidth&&net.minecraft.client.util.ScreenshotRecorder.h==expectedHeight&&Framebuffer.blits==1,"must queue only resized GPU target");
+    check(FrameLane.TTL_MS==2000 && FrameLane.CADENCE==500_000_000L,"preview preset relaxed TTL/cadence");
+    check(FrameLane.captureScale(320,180)==1.0,"must never upscale a small source");
     FrameLane.render(c); check(net.minecraft.client.util.ScreenshotRecorder.calls==1,"overlapping readback");
     check(net.minecraft.client.util.ScreenshotRecorder.complete().closed&&SimpleFramebuffer.deleted==1,"native image or private framebuffer not closed");
     settled();
@@ -180,7 +183,7 @@ class Replay {
   }
 @@LANE@@
 }`;
-test("generated framebuffer lane: freshness, one job, JPEG and no late publication", {timeout:45000}, t=>{
+for(const fast of ["0","1"]) test("generated framebuffer lane ["+(fast==="1"?"fast":"default")+"]: freshness, one job, JPEG and no late publication", {timeout:45000}, t=>{
   const exe=process.platform==="win32"?".exe":"";
   const compiler=pickJavac(21,{list:findJavacs()});
   const java=process.env.MC_SKILL_TEST_JAVA || (compiler && join(dirname(compiler.path),"java"+exe));
@@ -194,7 +197,7 @@ test("generated framebuffer lane: freshness, one job, JPEG and no late publicati
   assert.ok(lane.includes("static void onReadback"));
   try {
     const f=join(dir,"Replay.java"); writeFileSync(f,body.replace("@@LANE@@",lane).replace("@@LEASE@@",src.slice(src.indexOf("  // LEASE READ START"),src.indexOf("  // LEASE READ END"))).replace("@@NUMBER@@",src.slice(src.indexOf("  static long number("),src.indexOf("  static Map<String,String> claim("))));
-    const run=spawnSync(java,["-Djava.awt.headless=true","Replay.java"],{cwd:dir,env:{...process.env,MC_SKILL_PLAYTEST_LIVE_FRAME:"1",MC_SKILL_PLAYTEST_LIVE_FRAME_DIAGNOSTICS:"1"},encoding:"utf8",timeout:30000,windowsHide:true});
+    const run=spawnSync(java,["-Djava.awt.headless=true","Replay.java"],{cwd:dir,env:{...process.env,MC_SKILL_PLAYTEST_LIVE_FRAME:"1",MC_SKILL_PLAYTEST_LIVE_FRAME_DIAGNOSTICS:"1",MC_SKILL_PLAYTEST_LIVE_FRAME_FAST:fast},encoding:"utf8",timeout:30000,windowsHide:true});
     assert.equal(run.error,undefined);
     assert.equal(run.status,0,run.stdout+run.stderr);
     assert.equal((run.stderr.match(/phase=encoder_warm_start/g)??[]).length,1);

@@ -1,7 +1,11 @@
 import { renderGlFrameReadback, useGlFrameReadback } from "./playtest-live-gl-frame.js";
 
-export type LegacyGlTarget = "rift113" | "lwjgl1122" | "forge1144" | "forge1152" | "forge1165" | "yarn1165";
+export type ModLoaderGlTarget = "modloader125" | "modloader152" | "modloader162";
+export type LegacyGlTarget = "rift113" | "lwjgl1122" | "forge1144" | "forge1152" | "forge1165" | "yarn1165" | "yarn1144" | ModLoaderGlTarget;
 
+export function modLoaderGlTarget(version: "1.2.5" | "1.5.2" | "1.6.2"): ModLoaderGlTarget {
+  return version==="1.2.5"?"modloader125":version==="1.5.2"?"modloader152":"modloader162";
+}
 export function earlyForgeGlTarget(version: "1.13.2"|"1.14.4"|"1.15.2"|"1.16.5"): LegacyGlTarget {
   return version==="1.13.2"?"rift113":version==="1.14.4"?"forge1144":version==="1.15.2"?"forge1152":"forge1165";
 }
@@ -18,6 +22,21 @@ function exact(source: string, from: string, to: string): string {
 
 /** GL32 is probed in the already current dedicated Minecraft window. Older contexts are control-only. */
 export function renderLegacyGlReadback(packageName: string, target: LegacyGlTarget): string {
+  if(target==="modloader125" || target==="modloader152" || target==="modloader162") return renderModLoaderReadback(target);
+  if(target==="yarn1144") {
+    let original=renderLegacyGlReadback(packageName,"yarn1165")
+      .replace("import com.mojang.blaze3d.systems.RenderSystem;","import com.mojang.blaze3d.platform.GLX;")
+      .replaceAll("client.getWindow()","client.window")
+      .replaceAll("source.getColorAttachment()","source.colorAttachment")
+      .replace("GlStateManager.genTextures()","GlStateManager.genTexture()")
+      .replaceAll("GlStateManager.bindFramebuffer(","GLX.glBindFramebuffer(")
+      .replaceAll("GlStateManager.deleteFramebuffers(","GLX.glDeleteFramebuffers(")
+      .replaceAll("GlStateManager.framebufferTexture2D(","GLX.glFramebufferTexture2D(")
+      .replaceAll("GlStateManager.blitFramebuffer(","glBlitFramebuffer(")
+      .replace("slot.fbo=glGenFramebuffers();","slot.fbo=GLX.glGenFramebuffers();");
+    original=exact(original,"    if (!RenderSystem.isOnRenderThread())","    if (MinecraftClient.getInstance()==null || !MinecraftClient.getInstance().isOnThread())");
+    return exact(original,"context==client.window.getHandle() && GL.getCapabilities().OpenGL32;","context==client.window.getHandle() && GL.getCapabilities().OpenGL32 && GLX.isUsingFBOs();");
+  }
   if(target==="yarn1165") {
     const named=renderGlFrameReadback(packageName)
       .replaceAll("GlStateManager._genTexture()","GlStateManager.genTextures()")
@@ -134,6 +153,50 @@ export function renderLegacyGlReadback(packageName: string, target: LegacyGlTarg
   return code;
 }
 
+function renderModLoaderReadback(target: ModLoaderGlTarget): string {
+  const game=target==="modloader162"?"ats":"Minecraft";
+  const field=target==="modloader162"?"p":"u";
+  let code=renderLegacyGlReadback("mcskill.generated","lwjgl1122")
+    .replace(/^package [^;\n]+;\n/,"")
+    .replace("import net.minecraft.client.renderer.GlStateManager;\n","")
+    .replace("import net.minecraft.client.shader.Framebuffer;\n","")
+    .replace("import net.minecraft.client.renderer.OpenGlHelper;\n","")
+    .replaceAll("OpenGlHelper.glBindFramebuffer(","glBindFramebuffer(")
+    .replaceAll("OpenGlHelper.glFramebufferTexture2D(","glFramebufferTexture2D(")
+    .replaceAll("OpenGlHelper.glDeleteFramebuffers(","glDeleteFramebuffers(")
+    .replaceAll("GlStateManager.generateTexture()","glGenTextures()")
+    .replaceAll("GlStateManager.bindTexture(","glBindTexture(GL_TEXTURE_2D,")
+    .replaceAll("GlStateManager.deleteTexture(","glDeleteTextures(");
+  code=exact(code,"    Minecraft client=Minecraft.getMinecraft();\n    if (client==null || !client.isCallingFromMinecraftThread()) throw new IllegalStateException(\"render thread required\");",
+    "    if (PlaytestLive.heldView==null || PlaytestLive.heldView.gameThread!=Thread.currentThread()) throw new IllegalStateException(\"render thread required\");");
+  const start=code.indexOf("    return context!=null && client!=null");
+  const end=code.indexOf("\n  }", start);
+  if(start<0||end<=start)throw new Error("Expected LWJGL2 scope");
+  code=code.slice(0,start)+["    return context!=null && client!=null && client."+field+"!=null && client."+field+".getClass()==EntityRendererProxy.class &&",
+    "        PlaytestLive.heldView!=null && PlaytestLive.heldView.client==client && PlaytestLive.heldView.safe() &&",
+    "        (active==null || !active.revoked || current(active)) && GLContext.getCapabilities().OpenGL32;"].join("\n")+code.slice(end);
+  const frameAt=code.indexOf("    if(!OpenGlHelper.isFramebufferEnabled())return null;");
+  const dimsAt=code.indexOf("    Slot slot=new Slot(width,height,context);",frameAt);
+  if(frameAt<0||dimsAt<=frameAt)throw new Error("Expected game framebuffer checks");
+  code=code.slice(0,frameAt)+["    // Exact proxy hook follows stock world/HUD rendering, before the next swap.",
+    "    // Do not switch a foreign framebuffer or front buffer into the capture path.",
+    "    final int sourceW=Display.getWidth(),sourceH=Display.getHeight();",
+    "    if(sourceW<=0||sourceH<=0||sourceW>4096||sourceH>4096||(long)sourceW*sourceH>4_194_304L) return null;",
+    "    java.nio.IntBuffer viewport=org.lwjgl.BufferUtils.createIntBuffer(16);",
+    "    glGetInteger(GL_VIEWPORT,viewport);",
+    "    if(viewport.get(0)!=0 || viewport.get(1)!=0 || viewport.get(2)!=sourceW || viewport.get(3)!=sourceH) return null;",
+    "    if(glGetInteger(GL_READ_FRAMEBUFFER_BINDING)!=0 || glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING)!=0 ||",
+    "        glGetInteger(GL_READ_BUFFER)!=GL_BACK || !glGetBoolean(GL_DOUBLEBUFFER) || glGetInteger(org.lwjgl.opengl.GL13.GL_SAMPLES)!=0) return null;",
+    ""].join("\n")+code.slice(dimsAt);
+  const readAt=code.indexOf("      glBindFramebuffer(GL_READ_FRAMEBUFFER,source.framebufferObject);");
+  const scissorAt=code.indexOf("      if(scissor)glDisable(GL_SCISSOR_TEST);",readAt);
+  if(readAt<0||scissorAt<=readAt)throw new Error("Expected LWJGL2 framebuffer source");
+  code=code.slice(0,readAt)+"      // The owned game window back buffer was already the read source.\n"+code.slice(scissorAt);
+  code=exact(code,"source.framebufferWidth,source.framebufferHeight","sourceW,sourceH");
+  if(game==="ats") code=code.replace("import net.minecraft.client.Minecraft;\n","").replaceAll("Minecraft client","ats client");
+  return code;
+}
+
 const OLD_RECORDS=String.raw`    static final class Request {
       final String id;
       final long requestedAt;
@@ -188,7 +251,9 @@ const OLD_SCOPE=String.raw`    static boolean previewWorldChecked, previewWorldA
 
 /** Keep request, TTL, mailbox, JPEG queue and scope publication shared with the modern PBO lane. */
 export function installLegacyGlLane(control: string, modern: string, target: LegacyGlTarget): string {
-  const yarn=target==="yarn1165";
+  const yarn=target==="yarn1165" || target==="yarn1144";
+  const mod=target==="modloader125"||target==="modloader152"||target==="modloader162";
+  const game=yarn?"MinecraftClient":target==="modloader162"?"ats":"Minecraft";
   const common=useGlFrameReadback(modern);
   const begin=common.indexOf("  private static final class FrameLane {");
   const end=common.indexOf("  static final class GameView implements View {",begin);
@@ -224,7 +289,7 @@ export function installLegacyGlLane(control: string, modern: string, target: Leg
     ["var memory=new javax.imageio.stream.MemoryCacheImageOutputStream","javax.imageio.stream.MemoryCacheImageOutputStream memory=new javax.imageio.stream.MemoryCacheImageOutputStream"],
     ["var rgb=new java.awt.image.BufferedImage","java.awt.image.BufferedImage rgb=new java.awt.image.BufferedImage"],
     ["var envelope=new Frame","Frame envelope=new Frame"],
-    ["MinecraftClient",yarn?"MinecraftClient":"Minecraft"],
+    ["MinecraftClient",game],
     ["framebuffer.viewportWidth",yarn?"framebuffer.viewportWidth":"framebuffer.framebufferWidth"],
     ["framebuffer.viewportHeight",yarn?"framebuffer.viewportHeight":"framebuffer.framebufferHeight"],
   ] as const) {
@@ -233,6 +298,18 @@ export function installLegacyGlLane(control: string, modern: string, target: Leg
   }
   if(target==="forge1152"||target==="forge1165") lane=lane.replaceAll("client.getFramebuffer()","client.getMainRenderTarget()")
     .replaceAll("framebuffer.framebufferWidth","framebuffer.viewWidth").replaceAll("framebuffer.framebufferHeight","framebuffer.viewHeight");
+  if(mod) {
+    const first=lane.indexOf("        net.minecraft.client.shader.Framebuffer framebuffer=client.getFramebuffer();");
+    const last=lane.indexOf("        long started=System.currentTimeMillis();",first);
+    if(first<0 || last<=first) throw new Error("Expected exact legacy default framebuffer seam");
+    lane=lane.slice(0,first)+[
+      "        int w=Display.getWidth(),h=Display.getHeight();",
+      "        if(w<=0 || h<=0 || w>4096 || h>4096 || (long)w*h>4_194_304L) return;",
+      "        double scale=captureScale(w,h);",
+      "        int width=Math.max(1,(int)Math.floor(w*scale));",
+      "        int height=Math.max(1,(int)Math.floor(h*scale));","",
+    ].join("\n")+lane.slice(last);
+  }
   if(/\bvar\s+\w+\s*=|\brecord\s+\w+\(|Files\.writeString\(/.test(lane))
     throw new Error("Wrong legacy frame dialect");
   const low=control.indexOf("  private static final class FrameLane {");

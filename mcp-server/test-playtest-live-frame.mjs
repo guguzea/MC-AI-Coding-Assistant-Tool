@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -154,6 +156,31 @@ try {
   assert.equal(normal.code,"LIVE_OBSERVATION");
   assert.equal(normal.observation.nextActionSeq,1);
   assert.equal(existsSync(at("lease.json")),true);
+  // Force a publication just before the directory listener would have arrived; do not
+  // deliver an event. The first post-subscription read must see it without a timer tick.
+  const watchOriginal=fs.watch, keys=["MC_SKILL_PLAYTEST_ALLOW","MC_SKILL_PLAYTEST_ROOT"];
+  const saved=keys.map(k=>process.env[k]); let opened=0,closed=0;
+  without("frame.json");without("frame-request.json");obs();
+  try {
+    for(const k of keys) process.env[k]=env[k];
+    fs.watch=(dir,...args)=>{
+      if(dir!==mail) return watchOriginal(dir,...args);
+      opened++;
+      const request=JSON.parse(readFileSync(at("frame-request.json"),"utf8"));
+      atomic("frame.json",frame(request));
+      return {on(){return this;},close(){closed++;}};
+    };
+    syncBuiltinESMExports();
+    const {playtestLive}=await import("./dist/playtest-live/index.js");
+    const reply=playtestLive(frameArgs);
+    const first=await Promise.race([reply,new Promise(ok=>setImmediate(()=>ok(null)))]);
+    if(first===null) await reply; // Finish any fallback probe before fixture cleanup.
+    assert.ok(first,"frame missed the first read after watcher registration");
+    assertMeta(first);assert.equal(opened,1);assert.equal(closed,1);
+  } finally {
+    fs.watch=watchOriginal;syncBuiltinESMExports();
+    keys.forEach((k,i)=>{if(saved[i]===undefined)delete process.env[k];else process.env[k]=saved[i];});
+  }
   console.log("playtest-live frame actual CLI and MCP stdio fixture: ok; no game, images or action writes");
 } finally {
   if(connected)await client.close();
