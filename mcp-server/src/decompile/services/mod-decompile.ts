@@ -10,7 +10,7 @@
 
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, openSync, readSync, closeSync } from "fs";
 import { tmpdir } from "os";
-import { basename, isAbsolute, join, relative, sep } from "path";
+import { basename, join, posix, relative, sep, win32 } from "path";
 import { createHash } from "crypto";
 import { actionable, withAction, type ActionEnvelope } from "../../utils/actionable.js";
 import { parseMinecraftVersion, type MappingChoice } from "../version-manager.js";
@@ -358,7 +358,8 @@ export function pickDecompileInput(a: PickDecompileInputArgs): PickDecompileInpu
   if (src.split(/[/\\]/).some((seg) => seg === "..")) {
     return { ...shell, reason: `内层条目名含 ".." 段，zip-path 守卫拒绝：${src}` };
   }
-  if (isAbsolute(src) || /^[a-zA-Z]:[/\\]/.test(src) || src.startsWith("\\\\")) {
+  // A ZIP entry is not expressed in the host path dialect.
+  if (posix.isAbsolute(src) || win32.isAbsolute(src)) {
     return { ...shell, reason: `内层条目名是绝对路径，zip-path 守卫拒绝：${src}` };
   }
   try {
