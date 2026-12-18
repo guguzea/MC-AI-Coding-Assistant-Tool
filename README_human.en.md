@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 1/5 · live repository badge, colour derived from the latest commit" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 2/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 3/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 4/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 5/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a><br />
-[![Platforms · 8 loaders + server face](https://img.shields.io/static/v1?label=Platforms&message=8%20loaders%2Bserver%20face&color=8A2BE2&style=for-the-badge)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool)&nbsp;&nbsp;[![MCP/CLI tools · 89](https://img.shields.io/static/v1?label=MCP%2FCLI%20tools&message=89&color=2563EB&style=for-the-badge)](README.en.md)&nbsp;&nbsp;[![Node ≥ 22.5](https://img.shields.io/static/v1?label=Node&message=%E2%89%A522.5&color=339933&style=for-the-badge&logo=node.js)](AUTO_SETUP.md)<br />
+[![Platforms · 8 loaders + server face](https://img.shields.io/static/v1?label=Platforms&message=8%20loaders%2Bserver%20face&color=8A2BE2&style=for-the-badge)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool)&nbsp;&nbsp;[![MCP/CLI tools · 90](https://img.shields.io/static/v1?label=MCP%2FCLI%20tools&message=90&color=2563EB&style=for-the-badge)](README.en.md)&nbsp;&nbsp;[![Node ≥ 22.5](https://img.shields.io/static/v1?label=Node&message=%E2%89%A522.5&color=339933&style=for-the-badge&logo=node.js)](AUTO_SETUP.md)<br />
 [![license · PolyForm NC 1.0.0 + copyleft](https://img.shields.io/static/v1?label=license&message=PolyForm%20NC%201.0.0%20%2B%20copyleft&color=D93F0B&style=for-the-badge)](LICENSE)&nbsp;&nbsp;[![docs corpus · upstream terms](https://img.shields.io/static/v1?label=docs%20corpus&message=upstream%20terms&color=0F766E&style=for-the-badge)](THIRD_PARTY_NOTICES.md)<br />
 [![★ Stars](https://img.shields.io/github/stars/guguzea/MC-AI-Coding-Assistant-Tool?label=%E2%98%85%20Stars&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/stargazers)&nbsp;&nbsp;[![Forks](https://img.shields.io/github/forks/guguzea/MC-AI-Coding-Assistant-Tool?label=Forks&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/forks)&nbsp;&nbsp;[![Issues](https://img.shields.io/github/issues/guguzea/MC-AI-Coding-Assistant-Tool?label=Issues&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues)&nbsp;&nbsp;[![last commit](https://img.shields.io/github/last-commit/guguzea/MC-AI-Coding-Assistant-Tool?label=last%20commit&style=flat-square)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/commits)<br />
 <a href="https://discord.gg/vY8n6G865"><img alt="Discord · chat / bug reports / feedback" src="https://img.shields.io/static/v1?label=Discord&message=chat%20%C2%B7%20bug%20reports%20%C2%B7%20feedback&color=5865F2&style=for-the-badge&logo=discord&logoColor=white" /></a>&nbsp;&nbsp;<a href="https://github.com/user-attachments/assets/41e370aa-611c-4af2-ad9a-007e1973a24a"><img alt="QQ group · scan to join" src="https://img.shields.io/static/v1?label=QQ&message=scan%20to%20join&color=12B7F5&style=for-the-badge" /></a>
@@ -44,6 +44,24 @@ The README is genuinely long and dense, so this page keeps only what a human nee
 
 AI coding assistants (Cursor, Claude Code, and others) stop guessing when they write Minecraft mods: they know which API set, build setup, and mapping layer your version uses — and they know which parts they have not verified.
 
+## Three steps to start
+
+1. **Install it** ——
+   - **Let the AI install it**: Open this directory in an AI host such as Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / Codex / DSH, then copy this sentence:
+
+     > Help me install this MCP <https://github.com/guguzea/MC-AI-Coding-Assistant-Tool.git> to `<the location where you want to install it>`
+
+     The AI will check Node itself, compile `mcp-server`, and write the configuration in the format for your host; \
+   - **Restart (or reload) the host**: After reopening, the tool will be there; then just ask questions as usual.
+
+   **Don't see the tool, or don't want to restart?** You can still use it without configuring MCP—just let the AI use the command-line tool:
+   **Prerequisites**: Node.js **22.5 or higher** (run `node -v` to check). It is recommended to install **22.13+ or 24 LTS** directly — versions 22.5–22.12 and 23.0–23.3 require an extra startup flag (`--experimental-sqlite`), which is more troublesome. If you want to install it step by step yourself, or need to fix a broken installation, see [AUTO_SETUP.md](AUTO_SETUP.md): that is the sole manual for installation and configuration (identify the host first → compile → generate configuration in the required format → reload and verify).
+   **You can also let the AI install Node**
+2. **Let it see your mod project**: open the project in your host. The agent identifies the platform and the exact version per [AGENTS.md](AGENTS.md), then loads the matching rule set into the conversation.
+3. **Ask for what you need**: look up docs, generate code, triage a crash, or let it playtest inside the game. Anything that writes files, runs Gradle, copies jars, or uploads a release is shown to you first and waits for your confirmation.
+
+> **Before you start building, spend one round aligning the requirements**: hold off on new content / mechanics / gameplay until the AI has run the repo's requirement-grilling skill `mc-grill`. It asks one round of questions at a time, each with a recommended answer, until every branch of the design tree is decided, then hands you a consensus list and waits for your confirmation before writing anything. To trigger it: say "grill me / help me pin down the requirements / let's align first", or type `/mc-grill` (the reliable way); when the requirements are still open, it also enters this step on its own.
+
 ## How it actually works for you
 
 ```mermaid
@@ -80,7 +98,7 @@ In plain words (in case the diagram does not render):
 - The **knowledge-base controller** is the hand AI uses to search it: the agent asks for something, the controller searches, reads out the real page, and hands it back. **The AI does not remember answers** — every answer comes from here, which is exactly why it cannot invent them.
 - The **project controller** is the only hand that touches your files: it inspects and changes your mod project (reads `build.gradle`, validates registries, generates models / lang files / datapacks). By default it only **shows you**; actually writing to disk needs your go-ahead each time — which is why that arrow goes both ways: once a change lands, your project's **current state comes back** so the next round can judge it.
 - The **game connector** is the third hand, the one that talks to the game. When a change has to be verified on a real client, it lets the AI drive the game through the driver path (walk somewhere, scan blocks, screenshot, collect evidence), and the state comes back so the agent can decide whether the change actually worked.
-
+> [!IMPORTANT]
 > For what exactly sits in each layer, see "Project layout" and "MCP/CLI TOOLS" in [README.en.md](README.en.md). "Control code" is the repo's `mcp-server/`; "your mod project" is your own mod's directory.
 
 ## Who it is for
@@ -93,13 +111,6 @@ In plain words (in case the diagram does not render):
 - Developers who want to see how other people's mods are written (decompile + source search)
 - Anyone starting on an old version (the Forge rule tree goes back to `1.7.10`; LiteLoader / Rift / ModLoader each keep their own thin line)
 
-## Three steps to start
-
-1. **Install it**: build it and wire it into your AI host following [AUTO_SETUP.md](AUTO_SETUP.md) (Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / Codex / DSH, and others). Node.js 22.5 or newer is required.
-2. **Let it see your mod project**: open the project in your host. The agent identifies the platform and the exact version per [AGENTS.md](AGENTS.md), then loads the matching rule set into the conversation.
-3. **Ask for what you need**: look up docs, generate code, triage a crash, or let it playtest inside the game. Anything that writes files, runs Gradle, copies jars, or uploads a release is shown to you first and waits for your confirmation.
-
-> **Before you start building, spend one round aligning the requirements**: hold off on new content / mechanics / gameplay until the AI has run the repo's requirement-grilling skill `mc-grill`. It asks one round of questions at a time, each with a recommended answer, until every branch of the design tree is decided, then hands you a consensus list and waits for your confirmation before writing anything. To trigger it: say "grill me / help me pin down the requirements / let's align first", or type `/mc-grill` (the reliable way); when the requirements are still open, it also enters this step on its own.
 
 ## What it can do
 
@@ -150,6 +161,14 @@ Community-written notes on libraries such as Cloth Config, YACL, GeckoLib, JEI, 
 Skeletons for new blocks, items, entity renderers, worldgen, network packets, configs, language files, models, and blockstates. **Text output by default** — writing to disk needs your explicit confirmation. For third-party libraries (YACL and friends) you supply the jar, otherwise you get a structure shell explicitly marked unverified.
 
 > Details in section 10 of the tool reference in [README.en.md](README.en.md)
+
+### Models and textures
+
+Models and textures for blocks, items and entities. Model skeletons come from `generate_model`; models with real shape, Bedrock geometry and GeckoLib animation go through the original [Blockbench MCP](https://github.com/jasonjgardner/blockbench-mcp-plugin) plugin.
+
+Textures are drawn with the `mc-texture` skill and checked at real size when done. Texture animation is a vertical frame strip plus a `.png.mcmeta`. The repo also ships three zero-dependency scripts, and the [junyudev/pixel-art](https://github.com/junyudev/pixel-art) methodology for larger canvases and character work.
+
+> Details in "Textures and models" in [README.en.md](README.en.md)
 
 ### Decompiling and reading mod sources
 

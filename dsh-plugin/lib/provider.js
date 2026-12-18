@@ -82,7 +82,7 @@ export function createProvider(options) {
     /**
      * @param {{cwd?: string}} lookup
      */
-    list(lookup) {
+    async list(lookup) {
       const cwd = lookup && typeof lookup.cwd === "string" ? lookup.cwd : process.cwd();
       try {
         const tier = resolveTierSync(cwd);
@@ -102,7 +102,7 @@ export function createProvider(options) {
     /**
      * @param {any} candidate list() 产出的候选
      */
-    get(candidate) {
+    async get(candidate) {
       try {
         const locator = candidate.locator || {};
         const absPath = locator.absPath || candidate.path;

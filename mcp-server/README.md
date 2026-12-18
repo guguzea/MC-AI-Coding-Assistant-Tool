@@ -1,34 +1,190 @@
-# MC MCP Server
+# MC AI Coding Assistant Tool
 
-本地 **stdio** MCP Server，供各 MCP 宿主（Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / DSH 等）查询 Minecraft 模组开发资料（Forge / Fabric / NeoForge）。配置格式对照见仓库根 [AUTO_SETUP.md](../AUTO_SETUP.md)，不要默认写成 Cursor 的 `mcp.json`。
+**Minecraft 模组开发的一站式 AI 工具箱 —— 从零到上线，全流程都在一条会话里。**
+
+本地 **stdio** MCP Server，把「建工程 → 写代码 → 查文档查 API → 数据生成 → 调构建 → 排崩溃 → 真机游玩自测 → 发布前体检」串成一条闭环，交给任意支持 MCP 的 AI 宿主（Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / DSH 等）驱动。配置格式对照见仓库根 [AUTO_SETUP.md](../AUTO_SETUP.md)，不要默认写成 Cursor 的 `mcp.json`。
+
+**通用 90 个工具，覆盖 8 个平台 + 服务端插件面**：Forge、Fabric、NeoForge、Quilt、LiteLoader、Rift、Risugami's ModLoader、基岩版 Add-On，外加 Paper / Spigot 服务端插件。
 
 **要求：Node.js >= 22.5**（Yarn 映射使用内置 `node:sqlite`；**22.5–22.12 需加 `--experimental-sqlite` 启动参数或 NODE_OPTIONS，22.13+ 无需**）。
+
+## 全流程：一个工具覆盖模组开发每一段
+
+| 阶段 | 你做什么 | 工具箱提供什么 |
+| --- | --- | --- |
+| **0 定平台** | 拿到一个工程，先搞清它是什么 | `detect_mod_project` 自动认平台与精确版本（Quilt → NeoForge → Fabric → LiteLoader → Forge → Rift → ModLoader → 基岩）；`activate_platform_pack` 把该档规则与技能灌进当前会话 |
+| **1 搭工程** | 从零起步 | `download_official_mdk` 拉官方 MDK；`diagnose_gradle` 体检构建配置 |
+| **2 写内容** | 方块 / 物品 / 实体 / GUI / 世界生成 / 网络包 / 配置 / 能力 / 渲染器 | 一整套 `generate_*` 生成器，按平台+版本出骨架，默认只吐文本不写盘 |
+| **3 查资料** | 「这个方法在这个版本叫什么」 | 三级文档（搜索 → 摘要 → 全文）+ API 签名查询 + 映射互转 + 混淆名反查 |
+| **4 数据生成** | Datagen、配方、模型、语言文件 | `generate_datagen`（Fabric 支持 Yarn / Mojmap 双骨架）、`generate_model`、`generate_lang`、`validate_datapack_json` |
+| **5 编译排错** | 构建红了、游戏崩了 | `analyze_build_log`、`crash_analyze`、`analyze_log`、`diagnose_gradle`、`validate_project` |
+| **6 真机自测** | 「我写的方块在游戏里到底什么样」 | `generate_playtest_driver` 生成可驱动真实玩家的自测驱动（桥 / 临时客户端 tick / JVM 内玩家代理三种模式）+ `inspect_playtest_evidence` 读证据 |
+| **7 发布前** | 上线前最后一道 | `check_publish_ready` 清单体检、`localize_mod` 汉化、`migrate` 版本迁移指南 |
+| **全程** | 反复查 | 61 个内置工作流模板、社区实务知识库、36 份常用库模组 Skill（配置库 / 饰品 / GeckoLib / Patchouli 等） |
+
+配套的 `mc_skill_update` 负责自我升级，`diagnose_data_paths` 随时体检数据完备度。
+
+## 一条命令自动配置
+
+不用手写规则文件、不用逐个 IDE 抄配置。`activate_platform_pack` 认准平台与版本后，**一条命令**就把该档的规则、技能和入口文件写进你的模组工程：
+
+```bash
+# 先看它会写什么（默认 dryRun，不落盘）
+node node_modules/mc-ai-coding-assistant-tool/dist/cli.js activate_platform_pack \
+  --action=write --platform=forge --minecraftVersion=1.20.1 \
+  --hosts=cursor --project /abs/path/to/your-mod
+
+# 确认无误后真写
+node node_modules/mc-ai-coding-assistant-tool/dist/cli.js activate_platform_pack \
+  --action=write --platform=forge --minecraftVersion=1.20.1 \
+  --hosts=cursor --project /abs/path/to/your-mod --dry-run=false --confirm
+```
+
+**支持的宿主（9 个，可写 `--hosts=all` 一次全配）**：
+
+| `--hosts` | 写入位置 | 说明 |
+| --- | --- | --- |
+| `cursor` | `.cursor/rules/*.mdc` + `.cursor/skills/` | alwaysApply |
+| `claude` | `.claude/rules/` + `CLAUDE.md` + `.claude/skills/` | |
+| `continue` | `.continue/rules/` + `.continue/skills/` | |
+| `trae` | `.trae/rules/` + `.trae/agents/default.md` + `.trae/skills/` | |
+| `opencode` | `AGENTS.md` + `.opencode/skills/` | |
+| `codex` | `AGENTS.md` + `.agents/skills/` | |
+| `zcode` | `AGENTS.md` + `.zcode/skills/` | |
+| `pi` | `.pi/rules/` + `.pi/skills/` | |
+| `dsh` | `AGENTS.md` + `.agents/skills/` | 与 codex 共树 |
+
+写盘有**幂等标记块**（`<!-- BEGIN MC_SKILL_PACK host=… -->`）：重复执行只更新标记块内的内容，不会重复堆叠，也不碰你自己的文件。写完后 IDE 直接认，不需要手工合并。
+
+**不想落盘？** 用 `--action=session` 把同一套规则直接注入当前对话，零写盘：
+
+```bash
+node node_modules/mc-ai-coding-assistant-tool/dist/cli.js activate_platform_pack \
+  --action=session --platform=fabric --minecraftVersion=1.21.1
+```
+
+## 平台与版本支持
+
+**73 个文档版本档 + 55 个脚手架构档**，按平台展开：
+
+| 平台 | 文档/API 档 | 脚手架 | 说明 |
+| --- | --- | --- | --- |
+| **Forge** | 14 档：1.7.10 / 1.8.9 / 1.9.4 / 1.10.2 / 1.11.2 / 1.12.2 / 1.13.2 / 1.14.4 / 1.15.2 / 1.16.5 / 1.17.1 / 1.18.2 / 1.19.4 / 1.20.1 / 1.20.4 | 10 档 | 1.7.10–1.12.2 用 SRG 名，1.16.5+ 有 Parchment 签名 |
+| **NeoForge** | 10 档：1.20.1 / 1.20.4 / 1.20.6 / 1.21.1 / 1.21.3 / 1.21.5 / 1.21.8 / 1.21.10 / 1.21.11 / 26.1 | 10 档 | 1.20.1 回退 Forge；26.2 / 26.3 有规则树无本版文档 |
+| **Fabric** | 14 档：1.14.4 / 1.16.5 / 1.17.1 / 1.18.2 / 1.19.4 / 1.20.1 / 1.20.4 / 1.21.1 / 1.21.3 / 1.21.4 / 1.21.8 / 1.21.10 / 1.21.11 / 26.1.2 / 26.2 | 15 档 | ≤1.21.11 用 Yarn，26.1+ 去混淆用 Mojmap |
+| **Quilt** | 10 档：1.18.2 / 1.19.4 / 1.20.1 / 1.20.4 / 1.21.1 / 1.21.3 / 1.21.4 / 1.21.8 / 1.21.10 / 1.21.11 | 10 档 | QSL 签名需 `query_loader_api` |
+| **LiteLoader** | 3 档：1.8.9 / 1.10.2 / 1.12.2 | 1 档 | 构件级 javap 签名 |
+| **Rift** | 2 档：1.13 / 1.13.2 | 2 档 | 1.13 原生线，1.13.2 社区分支 |
+| **ModLoader** | 3 档：1.2.5 / 1.5.2 / 1.6.4 | 4 档 | 无 Gradle 形态（MCP + Eclipse 时代） |
+| **基岩 Add-On** | `stable` | — | Microsoft Learn 语料，RP/BP/Script API |
+| **Paper（服务端）** | `stable` 教程面 + 6 个 API 档：1.12.2 / 1.16.5 / 1.20.1 / 1.21.1 / 1.21.4 | — | 插件开发，独立于模组面 |
+| **Spigot（服务端）** | 9 个签名档：`stable` / 1.12.2 / 1.16.5 / 1.19.4 / 1.20.1 / 1.20.6 / 1.21.1 / 1.21.4 / 1.21.8 | — | 从 maven 构件 javap 抽取 |
+
+**关于「没有某档」**：不在表里的版本是**本仓库没有该档语料**，不是「上游不支持」。遇到空洞档会明确报 `PACK_NOT_FOUND` / `VERSION_NOT_FOUND` 并列出同系列候选，**不会**拿邻版语料顶上，也不会编造。
+
+## 功能详解
+
+### 工程与构建
+`detect_mod_project`（自动定平台与精确版本）· `validate_project`（结构校验，Forge/Fabric/Quilt/NeoForge 真检查）· `diagnose_gradle`（ForgeGradle / Loom / NeoGradle / MDG 四套构建诊断）· `analyze_build_log`（javac / Gradle 报错分诊）· `download_official_mdk`（拉官方 MDK，带 sha256 校验链）
+
+### 代码生成（10 个）
+`generate_model` · `generate_lang` · `generate_network_packet` · `generate_capability` · `generate_config`（Fabric/Quilt 出 Cloth 骨架，可选 YACL）· `generate_entity_renderer` · `generate_worldgen` · `generate_datagen`（Fabric 支持 Yarn / Mojmap 双骨架）· `generate_addon_manifest` · `generate_bp_entity`
+
+默认**只吐文本不写盘**；要落盘加 `write=true confirmed=true`，且受工程根沙箱约束（路径不许出根）。
+
+### 文档与 API 查询
+- 三级检索：`search_*_docs`（L0 搜索）→ `get_*_doc_summary`（L1 摘要）→ `get_*_doc_full`（L2 全文）
+- 签名查询：`query_api`（Vanilla/Parchment 1.7.10–1.20.4）· `query_loader_api`（Forge/Fabric/NeoForge/QSL 加载器 API）· `get_method_params`
+- 映射互转：`convert_mapping`（mojang / mcp / yarn / parchment / intermediary / obfuscated 六层互转）
+- 崩溃短名反查：`lookup_obfuscated`（`method_6032` / `er` / `func_110143_aJ` → 可读签名）
+- 语义检索：混合 RRF 排行，缺模型时优雅降级为 FTS5
+
+### 反编译与源码研究
+`get_minecraft_source` · `decompile_mod_jar`（VineFlower）· `search_mod_code` · `analyze_mod_jar`（纯 Node 解析，零下载，读 fabric.mod.json / mods.toml / mixins / AW / AT）
+
+**默认零下载**：只在显式调用时按需下载到缓存，不会预热。
+
+### 校验与静态分析
+`validate_at` · `validate_aw`（字节码级 Access Transformer / Widener 校验）· `mixin_analyze`（含 `deep:true` 深度模式）· `audit_resources` · `validate_datapack_json` · `query_registry` · `check_dependencies`
+
+### 排错与运行时
+`crash_analyze` · `analyze_log` · `analyze_bedrock_log` · `inspect_runtime` · `get_server_status` · `diagnose_data_paths`
+
+### 游玩自测（真机驱动）
+`generate_playtest_driver` 三种模式：`external_bridge`（桥，命令级）、`temporary_client_tick_driver`（长驻解释器，玩家级）、`in_jvm_player_agent`（JVM 内玩家代理，带意图邮箱）。配套 `inspect_playtest_evidence`（三态判读）、`inspect_playtest_multi`（多客户端联合判绿）、`playtest_bridge`、`playtest_intent`。
+
+服务端面另有 `generate_playtest_server_driver`（Paper/Bukkit，证据契约与客户端逐字相同）。
+
+### 移植与升级
+`analyze_porting_path`（跨版本/跨加载器迁移分析）· `port_project`（脚手架级移植，默认 dryRun）· `get_migration_guide`
+
+### 发布与本地化
+`check_publish_ready`（发布前清单）· `localize_mod`（模组汉化，diff / draft / jar 抽取打包，无机器翻译）
+
+### 知识库与工作流
+61 个工作流模板（新建方块/物品/实体/GUI/维度的完整清单，含人在环确认点）· 36 份常用库模组 Skill（Cloth Config / YACL / Curios / Trinkets / GeckoLib / Patchouli / EMI / JEI 等）· 社区实务知识库（发布 / 崩溃 / 软依赖）· `mcskill://` 资源 URI 族
+
+## 人在环与自动化边界
+
+**默认自动**：查询、检索、生成（只吐文本）、诊断、分析、校验、工作流引导 —— 这些直接跑，不用确认。
+
+**需要你点头**：只有**写盘**和**会改变你工程/游戏状态**的动作 —— `write=true` 落盘生成物、`port_project` 真移植、`activate_platform_pack` 真写规则、启动游戏做自测。这些默认 **dryRun 预览**，你看清单再执行。
+
+**永不代劳**：不替你跑 Gradle 构建、不把 jar 拷进游戏目录、不代你上传发布、不代你接受 EULA。这是设计选择，不是功能缺失 —— 这些动作的责任和凭据都在你这边。
+
+**可选：工程沙箱内全自动模式（`MC_SKILL_AUTO_MODE=1`）**：默认关闭。仅当你在环境变量中显式设 `MC_SKILL_AUTO_MODE=1` 并绑定外部工程根 `MC_SKILL_PROJECT_ROOT` 时生效——工程根内免除 `confirmed` 与 `MC_SKILL_ALLOW_WRITE=1`，工作流与会话包会指示 Agent 自主拍板并直接执行构建与测试（仍严禁写入 `MC_skill` 自身、触碰正式 `.minecraft` 或外网上传）；游玩自测仍须单独显式设置 `MC_SKILL_PLAYTEST_ROOT`（设了之后一并免确认并放开根内 `eula.txt` 与 `kill`/`tnt`/`fill`）；`mc_skill_update` 自更新确认与 MDK SHA256 pin 校验不随全自动放开。
+
+## 离开数据包，大部分功能照常可用
+
+这一点很重要：**装完不需要任何额外下载，就已经能用掉大半工具箱。**
+
+平台语料（约 2.31 GiB 的文档 / 映射 / 反编译索引）体积远超 npm 单包上限，因此与代码分离分发。但**代码随包自带 7 项小数据**（MDK 校验 pin 表、loader API 摘要、库模组构件清单等），足以支撑绝大部分工作。
+
+实测（清空平台目录、只留随包数据）下的行为：
+
+| 能力 | 无平台数据时 | 说明 |
+| --- | --- | --- |
+| 全部 `generate_*` 生成器 | **可用** | 方块/物品/实体/GUI/网络包/配置/渲染器/世界生成骨架照常出 |
+| `detect_mod_project` / `diagnose_gradle` / `validate_project` | **可用** | 认平台、体检构建、校验项目结构都不依赖平台语料 |
+| 61 个工作流模板 + 知识资源 + 库模组 Skill 解析 | **可用** | 流程引导与库坐标查询是内置的 |
+| `query_loader_api` / `search_loader_api` | **可用** | `loader-api-summaries` 随包发布，加载器 API 摘要直接能查 |
+| `check_publish_ready` / `crash_analyze` / `get_server_status` / `diagnose_data_paths` | **可用** | 排错与体检不依赖语料 |
+| `mc_skill_update` | **可用** | 自我升级 |
+| `search_*_docs` / `list_*_versions` | 需平台数据 | 返回结构化 `PLATFORM_DATA_MISSING` + 下载指引，**不会崩** |
+| `query_api` / `convert_mapping` | 需平台数据 | 查游戏本体 API 与做映射互转要映射库 |
+| `get_minecraft_source` / `decompile_mod_jar` | 需按需下载 | 首次调用时下载到缓存（Java 17+） |
+
+**降级是优雅的**：缺语料的工具一律返回带 `code` / `message` / `hint` 的结构化错误并附下载指引，不会抛栈、不会静默给错答案。`diagnose_data_paths` 随时告诉你缺什么、缺哪一档。
 
 ## npm 安装
 
 ```bash
-# 默认：只装代码与查库语料，不含平台数据
+# 装完立即可用：代码 + 7 项随包小数据
 npm install mc-ai-coding-assistant-tool
 
-# 需要平台数据（本地文档检索 / 平台 API 查询 / MDK 等）：安装时带上 --data
+# 想要平台文档 / 映射 / 反编译索引：加 --data 一并拉取
 npm install mc-ai-coding-assistant-tool --data
 ```
 
 `--data` 由 npm 归一化成环境变量 `npm_config_data=true` 交给安装脚本；**不带它时安装脚本只打印提示、不联网、立即返回**。下载失败也**不会**让 `npm install` 失败 —— 代码包已完整装好，平台数据只是没到位。
 
+### 源码和 GitHub Release 的生产依赖核验
+
+在项目的 `mcp-server/` 或解包后的同名目录运行 `npm ci` 和 `npm audit --omit=dev --audit-level=high`，使用随附的 `package-lock.json`。`java-parser` 尚固定较旧的 Lodash；这里的覆盖只作用于以 `mcp-server` 为安装根的依赖树。若另行发布 npm 包，应在新的宿主项目复查该安装路径，不应把这里的审计当作其结果。
+
+语义查询继续读取 `data/_models/Xenova/all-MiniLM-L6-v2` 的 CPU q8 模型，不会在运行时自动下载。Linux x64 若不使用可选的 CUDA/TensorRT 执行器，可用 `ONNXRUNTIME_NODE_INSTALL=skip npm ci` 安装，仍保留包内的 CPU 原生运行库。
+
 ### 包里有什么、什么要走 Release
 
-npm 包约 **12 MB**（解压约 **157 MB**），内容分两类：
+npm 包约 **12 MB**（解压约 **154 MB**），内容分两类：
 
 | 内容 | 位置 | 说明 |
 | --- | --- | --- |
-| **代码** | `dist/` | MCP Server 本体 |
-| **小体积语料** | `data/`（127 个文件） | `mdk-checksums.json`（MDK 校验链的 pin 表）、`lib-api-summaries/`、`loader-api-summaries/`、`lib-manifests/`、`lib-coords/`、`wrapper-jars.json`、`bedrock-script-api-pin.json` |
-| **平台数据** | **不在包里** | `forge_*` / `fabric_*` / `neoforge_*` / `quilt_*` / `bedrock_*` / `paper_*` 等 76 个平台目录，约 **1.8 GiB / 4.2 万文件** ⇒ 走 **GitHub Release** 的 `mc-skill-data-full-<tag>.zip` |
+| **代码** | `dist/` | MCP Server 本体，90 个工具 |
+| **小体积语料** | `data/`（128 个文件） | `mdk-checksums.json`（MDK 校验链的 pin 表）、`lib-api-summaries/`、`loader-api-summaries/`、`lib-manifests/`、`lib-coords/`、`wrapper-jars.json`、`bedrock-script-api-pin.json` |
+| **平台数据** | **不在包里** | `forge_*` / `fabric_*` / `neoforge_*` / `quilt_*` / `bedrock_*` / `paper_*` 等 73 个平台目录，约 **2.31 GiB / 8.3 万文件** ⇒ 走 **GitHub Release** 的 `mc-skill-data-full-<tag>.zip` |
 
 平台数据体积远超 npm 单包上限，且数据发版节奏与代码发版节奏不同 ⇒ 分离分发。
-
-装完默认**代码与查库语料都在**（Modrinth 库查询、MDK pin 校验可用），但**平台文档与映射数据不在** ⇒ `search_*_docs` / `query_api`（查平台 API）/ `validate_project` 等依赖平台数据的工具会返回「数据缺失」类结构化错误，而不是崩溃。
 
 ### 手动获取平台数据（兜底路径）
 
@@ -46,6 +202,8 @@ npm 包约 **12 MB**（解压约 **157 MB**），内容分两类：
 
 > 为什么不用 `npx mc-skill`：npm 包名是 `mc-ai-coding-assistant-tool`，`mc-skill` 只是它声明的 bin 名
 > （`package.json` 的 `bin` 字段），仓库里没有同名包 —— `npx mc-skill` 会去 registry 找而落空。
+> 本包同时声明了与包名同名的 bin（指向 MCP 入口），所以 `npx mc-ai-coding-assistant-tool` 能直接拉起 MCP 服务；
+> 但它是 stdio 服务、**不解析 `--version`**，要看版本号请用上面那条带 `--version` 的 CLI 命令。
 > 克隆形态见下一节。
 
 ### 仓库检出形态（与 npm 形态不同）
@@ -63,7 +221,7 @@ npm run build
 
 ## 能力概览
 
-- 共 **89** 个 MCP 工具（工具数与顺序以 `list-tools` 为准；不按 per-file 分解计数 —— 工具的 schema 声明与注册可跨文件，per-file 口径对不齐，见 `test-cli.mjs` 的 F6 判据）
+- 共 **90** 个 MCP 工具（工具数与顺序以 `list-tools` 为准；不按 per-file 分解计数 —— 工具的 schema 声明与注册可跨文件，per-file 口径对不齐，见 `test-cli.mjs` 的 F6 判据）
 - 依赖仓库根 `data/`（API extracted、parchment/mcp、**yarn-mappings.sqlite**、文档索引、porting 等）
 - 官方文档三级：L0 搜索 → L1 摘要 → L2/L2+ 全文
 - **禁止**运行时全量加载 `yarn-mappings.json`（>1.5GB，易 OOM）
@@ -135,7 +293,7 @@ VS Code 项目级配置顶层键是 `servers`（不是 `mcpServers`）。Continu
 
 ### 3. 验收
 
-重载该宿主的 MCP 后，Agent 应调用 `get_server_status`、`diagnose_data_paths`。应出现服务名 **`MC-AI-Coding-Assistant-Tool`**，工具数 **89**。不要只让用户「看设置页」。
+重载该宿主的 MCP 后，Agent 应调用 `get_server_status`、`diagnose_data_paths`。应出现服务名 **`MC-AI-Coding-Assistant-Tool`**，工具数 **90**。不要只让用户「看设置页」。
 
 ### 4. 环境变量
 
@@ -189,7 +347,7 @@ npx @modelcontextprotocol/inspector node dist/index.js
 |------|------|
 | API / 映射 / 状态 | `query_api`、`get_method_params`、`convert_mapping`、`lookup_obfuscated`、`get_server_status`、`get_version_info` |
 | 工程 | `diagnose_gradle`、`generate_datagen`、`crash_analyze`、`validate_project`、`check_publish_ready`、`inspect_runtime` |
-| 游玩自测 | `generate_playtest_driver`（三种 `driverMode`；默认 `external_bridge` 骨架 —— 目标落在 `BRIDGE_MOD_TARGETS`（`forge 1.7.10–1.12.2` + `rift 1.13.2` + `modloader 1.6.4`）时**附赠自建最小桥模板** `playtest/bridge/**`，线协议逐键对齐 BlackBoxPro，**动作 10 个**（覆盖 `playtest_bridge await` 全部 5 个 condition）；**rift = 真模板（逐名有 1.13.2 MCP 快照出处）；modloader 1.6.4 = 骨架（仅 `setInGameHook` 有出处，`Mc` 内部类 10 动作 + `isInWorld` 全 `TODO(未核实)` + fail-closed）**；**不可用动作按档 fail-closed**（1.7.10 聊天、1.9.4–1.12.2 `use_item`、rift 聊天+`use_item`）；`platform` 枚举现与 `PLAYTEST_PLATFORMS` 同集 = forge/neoforge/fabric/quilt/liteloader/rift/modloader）、`inspect_playtest_evidence`（三态证据）、`playtest_bridge`（`127.0.0.1:38081`，`status`/`execute`/`await`，超时映射 `PLAYTEST_TIMEOUT`）、`playtest_intent`（意图邮箱 `read`/`write`；写侧六段校验与 `nextSteps` 回灌） |
+| 游玩自测 | `generate_playtest_driver`（三种 `driverMode`；默认 `external_bridge` 骨架 —— 命中 `hasBridgeTemplate`（`forge 1.7.10–1.12.2` + `rift 1.13.2` + `modloader 1.6.2 / 1.6.4`）时**附赠自建最小桥模板**（`playtest/bridge/**` 或 `1.6.2` 默认包真源码），`BRIDGE_MOD_TARGETS` 中的 `rift 1.13` 暂无独立桥模板且不借用 `1.13.2`（fail-closed 跳过 `playtest/bridge/**` 并照常返回 `actions.json` / 二合一 mod 与引导；无桥驱动/意图代理已进 `PLAYTEST_VERIFIED_TIER`），线协议逐键对齐 BlackBoxPro，**动作 10 个**（覆盖 `playtest_bridge await` 全部 5 个 condition）；**rift 1.13.2 = 真模板（逐名有 1.13.2 MCP 快照出处）；modloader 1.6.2 = 默认包真源码，1.6.4 = 骨架（仅 `setInGameHook` 有出处，`Mc` 内部类 10 动作 + `isInWorld` 全 `TODO(未核实)` + fail-closed）**；**不可用动作按档 fail-closed**（1.7.10 聊天、1.9.4–1.12.2 `use_item`、rift 聊天+`use_item`）；`platform` 枚举现与 `PLAYTEST_PLATFORMS` 同集 = forge/neoforge/fabric/quilt/liteloader/rift/modloader）、`inspect_playtest_evidence`（三态证据）、`playtest_bridge`（`127.0.0.1`，不传 port 即 38081→38071 递减扫描 + `/status` 形状握手，`status`/`execute`/`await`，超时映射 `PLAYTEST_TIMEOUT`）、`playtest_intent`（意图邮箱 `read`/`write`；写侧六段校验与 `nextSteps` 回灌） |
 | Forge 文档 | `list_forge_versions`、`search_forge_docs`、`get_forge_doc_*` |
 | Fabric 文档 | `list_fabric_versions`、`search_fabric_docs`、`get_fabric_doc_*` |
 | NeoForge 文档 | `list_neoforge_versions`、`search_neoforge_docs`、`get_neoforge_doc_*`（默认 **26.1**；请求 26.2 / 26.3 会回落并有 warning，不克隆假树；这两版的规则树在 `neoforge/26.2` / `neoforge/26.3`，走 `activate_platform_pack`；`1.20.1` 可回退 Forge） |
@@ -216,7 +374,7 @@ npx @modelcontextprotocol/inspector node dist/index.js
 - `action=read` → 观测面：`state.json` 的 `intentState` / `intents[]` / `lastIntent` / `scan.nearest` / `goto.arrived`，外加 `menu`（`playtest/intent-menu.json`）、`mailbox` 状态与 **`nextSteps`**（上一条失败 = 该意图菜单的 fallback）。
 - `action=write` → 写 `<evidenceDir>/intent.json`（扁平 `{"intent":"walk_to","x":10,"z":-20}`）；写前六段校验（confirmed → 禁列 → 菜单 → 参数白名单 → 必填 → 邮箱占用 `MAILBOX_BUSY`/`overwrite`），非法不进执行器。
 - 失败语义：邮箱形态失败 = 记 `intents[]`（`ok:false` + `failure` 字段）并**继续守候**（不自动重试，按 `nextSteps` 换意图）；协议违规判红停轮；脚本形态（plan 里 `intent` 步骤）失败判红停轮。
-- 真执行器覆盖 = `PLAYTEST_VERIFIED_TIER` 列出的档（**唯一真源、随逐档 javap 取证扩面——正文不数档**；逐版本清单见仓库根 `AGENTS.md`「人在环例外：游玩自测」的已核实边界）；表外档只发 `playtest/intent-menu.json` 契约 + 结构壳。
+- 真执行器覆盖 = `PLAYTEST_VERIFIED_TIER` 列出的档（**唯一真源、随逐档 javap 取证扩面——正文不数档**；**逐版本清单直接读 `src/generators/playtest-driver.ts` 的该数组**，能力边界见 [`doc/glob-search-discipline.md`](../doc/glob-search-discipline.md)）；表外档只发 `playtest/intent-menu.json` 契约 + 结构壳。
 
 ### 社区知识与库模组（与官方文档分离）
 
@@ -460,3 +618,17 @@ A: jar 须含 `.java`。纯 class 先 `decompile_mod_jar` 再 ingest。解析失
 
 **Q: `AMBIGUOUS`？**  
 A: 改用含 `$` 的 FQCN（如 `Outer$Inner`）。
+
+## Java 旧存档兼容性夹具
+
+`validate_project --workflow=save-compatibility` 对比旧版与迁移后的 NBT 小样本，不执行迁移。见[夹具约定与 CLI/MCP 调用](../doc/save-compatibility.md)。
+
+## 游玩测试步骤合同
+
+`generate_playtest_driver --preflightOnly` 校验计划，不运行游戏。见[步骤预检、CLI/MCP 和 GUI 转移](../doc/playtest-step-contract.md)。
+
+### Java CST parser build provenance / Java 语法分析器构建来源
+
+The npm tarball and GitHub server ZIP both include `dist/vendor/java-parser.mjs`. A clean source build uses `npm ci` then `npm run build`; the resulting `java-parser.provenance.json` and `java-parser.LICENSES.txt` next to the module record the exact inputs, hashes and licenses. No native code or separately resolved npm dependencies are included in this parser.
+
+维护者发布前需分别运行 `npm audit --audit-level=high`（含开发依赖，用于审计打入语法分析器的源码）与 `npm audit --omit=dev --audit-level=high`（运行时依赖），再跑 `npm test`。用户安装成品时的生产审计不能扫描已内嵌的解析器字节。更新解析器依赖时，请同时检查锁文件、生成脚本的精确清单、上游许可证与 Java CST 兼容回归。

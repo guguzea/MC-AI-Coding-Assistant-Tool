@@ -11,7 +11,7 @@
  * 有了第二类，脚本里就不必再出现裸 mkdirSync / rmSync / writeFileSync：
  * 门禁得以逐行要求「所有落笔都在本文件内」，而不是靠注释豁免整个脚本。
  */
-import { copyFileSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -62,6 +62,16 @@ export function scratchWriteText(target, text) {
   const p = assertScratch(target);
   mkdirSync(dirname(p), { recursive: true });
   return writeFileSync(p, text, "utf8");
+}
+
+/** Exclusive creation for scratch binary fixtures; never replace an existing path. */
+export function scratchWriteNew(target, bytes) {
+  return writeFileSync(assertScratch(target), bytes, { flag: "wx", mode: 0o600 });
+}
+
+/** Read-only descriptor; callers still validate containment and file identity. */
+export function readonlyOpenFd(target) {
+  return openSync(target, constants.O_RDONLY | (process.platform === "win32" ? 0 : (constants.O_NOFOLLOW ?? 0)));
 }
 
 /** 唯一文本写盘出口：默认只打印 `DRYRUN <仓库相对路径>`。 */

@@ -3,11 +3,13 @@ import { join, relative, basename, dirname, resolve as pathResolve, sep } from "
 import { fileURLToPath } from "url";
 import { resolveDataDir } from "../utils/path.js";
 import { resolveProjectPath, ProjectPathError, assertWritablePath, assertCreatableDir, getAllowRootReal } from "../utils/project-sandbox.js";
+import { isAutoModeEnabled } from "../utils/auto-mode.js";
 import { parseGradleProperties } from "../gradle/index.js";
 import { detectLoader } from "../diagnostics/index.js";
 import { isKnowledgeRepo } from "../platform-pack/write.js";
 import { walkDirBounded, javaSourceRoots } from "../utils/project-files.js";
 import { analyzePortingPathSchema, portProjectSchema } from "./types.js";
+import { inspectApiMigration } from "./api-callsite-migration.js";
 import { parseMinecraftVersion } from "../decompile/version-manager.js";
 import { classifyMinecraftVersion, isExactMcVersionToken, isMcVersionFamily } from "../utils/minecraft-version.js";
 import { versionRequiredAction } from "../utils/actionable.js";
@@ -860,7 +862,9 @@ export async function analyzePortingPath(args: unknown) {
       currentPlatform,
       targetPlatform,
     );
-    return JSON.stringify(e, null, 2);
+    return JSON.stringify(parsed.data.includeApiMigration
+      ? { ...e, apiMigration: { status: "unsupported", reason: "JAVA_LOADER_REQUIRED", callSites: [] } }
+      : e, null, 2);
   }
   const needCrossPlatform =
     currentPlatform !== targetPlatform &&
@@ -985,6 +989,23 @@ export async function analyzePortingPath(args: unknown) {
     },
   };
 
+  if (parsed.data.includeApiMigration) {
+    const apiMigration = !mcVersion || !userTargetVersion
+      ? { status: "invalid", reason: "EXACT_SOURCE_AND_EXPLICIT_TARGET_VERSION_REQUIRED", callSites: [] }
+      : {
+          ...await inspectApiMigration({
+            projectPath: root,
+            sourcePlatform: currentPlatform,
+            sourceVersion: mcVersion,
+            targetPlatform,
+            targetVersion: userTargetVersion,
+            sourceMapping: parsed.data.sourceMapping,
+            targetMapping: parsed.data.targetMapping,
+            maxApiCallSites: parsed.data.maxApiCallSites,
+          }),
+        };
+    return JSON.stringify({ ...output, apiMigration }, null, 2);
+  }
   return JSON.stringify(output, null, 2);
 }
 
@@ -1319,7 +1340,7 @@ function applyPackageRenames(root: string, dryRun: boolean): {
   if (files.length === 0) {
     return { renames: [], unreviewed: [], modified: [], srcNotFound: true };
   }
-  const allowRoot = dryRun ? null : getAllowRootReal();
+  const allowRoot = dryRun ? null : getAllowRootReal({ allowAutoMode: true });
 
   const renames: { from: string; to: string; affectedFiles: number }[] = [];
   const unreviewed: { file: string; reason: string }[] = [];
@@ -1440,11 +1461,11 @@ export async function portProject(args: unknown) {
       },
     });
   }
-  const doWrite = !dryRun && safeConfirmed(confirmed);
+  const doWrite = !dryRun && (safeConfirmed(confirmed) || isAutoModeEnabled());
 
   let root: string;
   try {
-    root = resolveProjectPath(parsed.data.projectPath, doWrite);
+    root = resolveProjectPath(parsed.data.projectPath, doWrite, { allowAutoMode: true });
   } catch (err) {
     if (err instanceof ProjectPathError) {
       return JSON.stringify({
@@ -1530,7 +1551,7 @@ export async function portProject(args: unknown) {
     const files = buildArchitecturySkeleton(root, modId, mcVersion, neoVer);
 
     if (doWrite) {
-      const allowRoot = getAllowRootReal();
+      const allowRoot = getAllowRootReal({ allowAutoMode: true });
       const written: string[] = [];
       try {
         for (const [filePath, content] of Object.entries(files)) {

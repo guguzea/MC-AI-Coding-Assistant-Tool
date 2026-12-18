@@ -96,6 +96,19 @@ export interface CliFieldError {
  * 缺必填在 zod 里是 `invalid_type` + `received:"undefined"`（不是独立码），必须折成 `MISSING_REQUIRED`，
  * 否则消费方仍要回去解析中文串。
  */
+function cliReceivedValue(input: unknown, path: PropertyKey[]): unknown {
+  let value = input;
+  for (const key of path) {
+    value = value && typeof value === "object" && Object.hasOwn(value,key)
+      ? (value as Record<PropertyKey, unknown>)[key] : undefined;
+  }
+  return value;
+}
+
+function cliReceivedType(value: unknown): string {
+  return value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+}
+
 export function zodIssueToFieldError(i: {
   path: (string | number)[];
   code: string;
@@ -524,6 +537,7 @@ function humanTypeLabel(node: Record<string, unknown>): string {
     if (node.type === "array") {
       const items = node.items as Record<string, unknown> | unknown[] | undefined;
       if (Array.isArray(items)) return "tuple";
+      if (typeof node.minItems === "number" && node.minItems === node.maxItems) return "tuple";
       return items ? `${humanTypeLabel(items)}[]` : "any[]";
     }
     return node.type;
@@ -922,6 +936,16 @@ async function main(): Promise<void> {
           cancelActiveStdinRead,
         )
       : {};
+    if (mappedTool === "playtest_live") ctx.rawAll = true;
+    if (mappedTool === "validate_project") {
+      // These arguments are authorized paths, never CLI @file content.
+      for (const key of ["oldSaveSample", "newSaveSample", "saveRulesPath"]) ctx.rawFields.add(key);
+      const fixtureMode = payload.workflow === "save-compatibility" || Object.entries(rest).some(([key, value]) =>
+        resolveFlagKey(key, ctx.schemaKeys) === "workflow"
+        && (Array.isArray(value) ? value : [value]).includes("save-compatibility"));
+      // Ignore other project/content flags here without allowing generic @file reads.
+      if (fixtureMode) ctx.rawAll = true;
+    }
     applyFileSpecs(rest, globals.file, ctx);
     await withRunBudget(expandFlagFiles(rest, ctx), budget.ms, mappedTool, globals.quiet, cancelActiveStdinRead);
     const shape = schemaObjectShape(schema);
@@ -944,13 +968,28 @@ async function main(): Promise<void> {
     }
     const parsed = schema.safeParse(params);
     if (!parsed.success) {
-      const issues = parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}：${i.message}`).join("；");
+      const fieldErrors = parsed.error.issues.map((i) => {
+        const value = cliReceivedValue(params, i.path);
+        const isEnum = i.code === "invalid_value" && i.values.length > 1;
+        // Zod 4 no longer includes the rejected enum value in its message.
+        // Quote only a bounded string enum argument, not other validation inputs.
+        const message = isEnum && typeof value === "string"
+          ? `${i.message}; received ${JSON.stringify(value.length > 120 ? value.slice(0, 120) + "…" : value)}`
+          : i.message;
+        return zodIssueToFieldError({
+          code: i.code,
+          message,
+          ...(i.code === "invalid_type" ? { expected: i.expected } : {}),
+          path: i.path.filter((p): p is string | number => typeof p !== "symbol"),
+          ...(isEnum ? { code: "invalid_enum_value", options: i.values.map(String) } : {}),
+          ...(i.code === "invalid_type" || i.code === "invalid_value" ? { received: cliReceivedType(value) } : {}),
+        });
+      });
+      const issues = fieldErrors.map((i) => `${i.field}：${i.message}`).join("；");
       throw new ValidationCliError(
         userCmd,
         `参数校验失败：${issues}（可用 list-tools 或 ${userCmd} --help 查看 schema）`,
-        parsed.error.issues.map((i) =>
-          zodIssueToFieldError(i as unknown as Parameters<typeof zodIssueToFieldError>[0]),
-        ),
+        fieldErrors,
       );
     }
 
@@ -964,7 +1003,11 @@ async function main(): Promise<void> {
         globals.quiet,
       );
       const { result, isError } = unwrapHandlerResult(raw);
-      const failed = isToolFailure(result, isError, globals.failOnError);
+      // MCP's ok:true means the evidence was read, not that playtest passed.
+      // Shell checks must not go green on fail, inconclusive or missing verdict.
+      const playtestFailed = mappedTool === "inspect_playtest_evidence" &&
+        (result === null || typeof result !== "object" || (result as Record<string, unknown>).verdict !== "pass");
+      const failed = playtestFailed || isToolFailure(result, isError, globals.failOnError);
       if (failed) process.exitCode = 1; // NP-2：先置码再写信封
       printJson(
         { success: !failed, tool: userCmd, result, ...(failed ? { errorKind: "tool_failure" } : {}) },

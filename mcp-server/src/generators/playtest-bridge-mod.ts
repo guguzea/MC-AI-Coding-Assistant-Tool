@@ -7,12 +7,21 @@
  *
  * **线协议（逐键对齐 BlackBoxPro，源码级；不对齐就等于"工具面零改动"是假的）**：
  *   - `GET /status` → `{status,version,platform,httpPort,actions,ready}`；`ready = player!=null && world!=null`
+ *     **前 6 个键逐字保留**（旧客户端靠它们活着）；`type` / `bridgeProtocol` 是**追加**的握手标记，旧客户端忽略也无害。
  *     （本模板里 `ready` 由 tick 线程每 tick 刷新、HTTP 线程只读 `volatile` —— HTTP 线程直接碰 `Minecraft` 会崩）。
  *   - `POST /execute` body = `{id,action,params,delay}` →
  *     `{id,status:"success"|"failure",message,data}`，**HTTP 恒 200**（成败只看 body 的 `status`）。
  *     工具侧 `playtest_bridge` 的 `responseOf` 正是只读这四个键 ⇒ 不改一行代码就能调。
  *   - 超时串**逐字**用 `Timeout after <N>ms`（BlackBoxPro 无专用码，工具按这个正则映射 `PLAYTEST_TIMEOUT`）。
  *   - `delay` 参数本模板**忽略**（最小实现；要延迟请在调用侧 sleep），README 里写明。
+ *
+ * **端口递减扫描 + 形状握手（2026-11-04 冻结协议；三套模板逐字同形）**：
+ *   - 常量 `BRIDGE_PORT_BASE = 38081` / `BRIDGE_PORT_MIN = 38071`（共 11 个）；起服务时**从 38081 递减**试 bind，
+ *     首个可用端口胜出；**实际端口存进 `actualPort` 字段**，`/status` 的 `httpPort` 回实际值（不再回常量）
+ *     ⇒ 38081 空闲时行为与旧版**逐字一致**。
+ *   - **11 个端口全占用 ⇒ 打一条含扫描区间的日志并 `return`（不启动）** —— fail-closed，不许静默降级到随机端口。
+ *   - `/status` **追加** `"type":"mc-skill-playtest-bridge"` 与 `"bridgeProtocol":1`（常量 `BRIDGE_PROTOCOL_MAX`）；
+ *     调用侧握手判据 = `status=="success"` ∧ `type=="mc-skill-playtest-bridge"` ∧ `typeof bridgeProtocol=="number"` ∧ `bridgeProtocol<=1`。
  *
  * **逐版本差异全部有出处**（每条都能在 `data/forge_javadoc/<ver>/raw/**` 找到实页；1.12.2 另有真构件 javap 复证）：
  *   - **包名在 1.8 换代**：1.7.10 = `cpw.mods.fml.*`；1.8.9+ = `net.minecraftforge.fml.*`（`@Mod` / `@SubscribeEvent` / `TickEvent` 三者同源）。
@@ -42,7 +51,18 @@
  *
  * ── 平台面（2026-10-04 第二批扩展） ─────────────────────────────────────────
  *
- * `BRIDGE_MOD_TARGETS` = forge `1.7.10 / 1.8.9 / 1.9.4 / 1.10.2 / 1.11.2 / 1.12.2` **+ rift `1.13.2` + modloader `1.6.4`**。
+ * ── 2026-11-03 回填（真机实测，勿重走）───────────────────────────────────────
+ * **modloader 三档的「默认包路线」**：1.2.5 / 1.5.2 / 1.6.2 已用「默认包 + 直接对官方混淆 client.jar 编译」
+ * 做出**真二合一 mod**（桥协议 + 驱动动作），真机达成驱动面（`press forward` 坐标真的变）。
+ * ⇒ **`modloader 1.6.4` 不该留在目标表里**：Risugami 自 MC 1.6.2 停更，**1.6.4 无官方 ModLoader 发布物**，载体不存在。
+ * ⇒ 本函数产出的 `package net.minecraft.src` 骨架**不适用于该路线**：ModLoader 的 `BaseMod`/`ModLoader` 与
+ *   MC 混淆类都在**默认包**，mod 也必须在默认包（具名包不能引用默认包）。
+ * ⇒ 待办：把 modloader 分支改成**默认包形态 + 逐档混淆名表**（1.2.5/1.5.2/1.6.2 名字逐条不同，不可互抄），
+ *   并把数组换成这三档。**在改完之前，数组保持现状**（宁缺不错）。
+ * 逐档字段锚定表与真机读数：`F:\B AND D MOD\artifacts\modloader-1.2.5-1.5.2-lb-record.md` /
+ * `modloader-1.6.2-lb-record.md`；坑位见 `community_knowledge/authored/ingame-playtest-automation.md` 编号 91–97。
+ *
+ * `BRIDGE_MOD_TARGETS` = forge `1.7.10 / 1.8.9 / 1.9.4 / 1.10.2 / 1.11.2 / 1.12.2` **+ rift `1.13` / `1.13.2`（两档共用一份模板）+ modloader `1.6.4` / `1.6.2`**（1.6.2 走默认包形态，本轮加入；1.6.4 保留但载体不存在）（**正文不数档，以数组现读为准**）。
  *
  * **rift 1.13.2 = 真模板（逐名有出处）**：入口换成 Rift listener（`implements org.dimdev.rift.listener.client.ClientTickable`，
  * 类名写进 `riftmod.json` 的 `listeners`），tick = `clientTick()`（**无参** ⇒ 只能自己取单例）。
@@ -66,7 +86,7 @@
  * 并点名「未核实」——**fail-closed**：`/status` 可用，`/execute` 一律返回带 `TODO(未核实)` 的 failure。宁可这样，也不拿 1.7.10 记忆填 1.6.4。
  */
 
-/** 桥模板支持的目标（平台 × 版本）。forge 六档 + rift 1.13.2 + modloader 1.6.4。 */
+/** 桥模板支持的目标（平台 × 版本）。forge 六档 + rift 1.13 / 1.13.2 + modloader 1.6.4（以本数组为唯一真源，正文不数档）。 */
 export interface BridgeTarget {
   readonly platform: string;
   readonly version: string;
@@ -85,6 +105,9 @@ export const BRIDGE_MOD_TARGETS: readonly BridgeTarget[] = [
   { platform: "rift", version: "1.13" },
   { platform: "rift", version: "1.13.2" },
   { platform: "modloader", version: "1.6.4" },
+  // 1.6.2 = **默认包 / obf 路线**（真机达成驱动面，见 artifacts/modloader-1.6.2-lb-record.md）。
+  // 生成器**已有** 1.6.2 的模板分支（默认包三件真源码，**逐字节**产出、无插值）⇒ `generateBridgeMod('modloader','1.6.2', id)` **不再** throw；本表仍是「目标表」而不是「可生成表」——rift 1.13 仍属后者（数组里有它、分支里没有）。
+  { platform: "modloader", version: "1.6.2" },
 ];
 
 /** forge 子集（历史导出，保持不变）。 */
@@ -92,6 +115,18 @@ export const BRIDGE_MOD_VERSIONS: readonly string[] = ["1.7.10", "1.8.9", "1.9.4
 
 export function isBridgeTarget(platform: string, version: string): boolean {
   return BRIDGE_MOD_TARGETS.some((t) => t.platform === platform && t.version === version);
+}
+
+/**
+ * 精确判定该 `(platform, version)` 是否**已具备**逐名有出处的自建最小桥模板（可安全调用 `generateBridgeMod`）。
+ * 对在 `BRIDGE_MOD_TARGETS` 中但暂无独立桥模板的目标（如 `rift 1.13`）返回 `false`，避免调用侧 crash。
+ */
+export function hasBridgeTemplate(platform: string, version: string): boolean {
+  return (
+    (platform === "forge" && BRIDGE_MOD_VERSIONS.includes(version)) ||
+    (platform === "rift" && version === "1.13.2") ||
+    (platform === "modloader" && (version === "1.6.2" || version === "1.6.4"))
+  );
 }
 
 interface VerFacts {
@@ -301,7 +336,12 @@ function facts(version: string): VerFacts {
       ].join("\n")
     : version === "1.8.9"
       ? [
-          "            net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(x, y, z);",
+          // 1.8.9 的 BlockPos 在 net.minecraft.util，**不是** net.minecraft.util.math
+          // （util.math 是 1.9 才引入）。出处 = 本仓映射实件逐行：
+          //   data/forge_1.8.9/mappings/joined.srg:1656  "CL: cj net/minecraft/util/BlockPos"
+          //   data/forge_1.9.4/mappings/joined.srg:2059  "CL: cl net/minecraft/util/math/BlockPos"
+          // 该缺陷 2026-11-02 由 forge 1.8.9 桥模板的编译级验证暴露（此前 1.8.9 无编译验证）。
+          "            net.minecraft.util.BlockPos pos = new net.minecraft.util.BlockPos(x, y, z);",
           "            net.minecraft.block.state.IBlockState st = mc." + fields.world + ".getBlockState(pos);",
           "            net.minecraft.block.Block b = st.getBlock();",
           '            out.append(",\\"cls\\":\\"").append(esc(b.getClass().getSimpleName())).append("\\"");',
@@ -363,8 +403,23 @@ import net.minecraft.client.Minecraft;
 @Mod(modid = "${modId}_playtest_bridge")
 public class BridgeMod {
 
-    /** 端口与驱动侧 \`playtest_bridge\` 的默认值一致（只绑 127.0.0.1，桥无鉴权 ⇒ 别暴露到公网）。 */
-    public static final int PORT = 38081;
+    /**
+     * 端口扫描区间：从 \`BRIDGE_PORT_BASE\` **递减**到 \`BRIDGE_PORT_MIN\`（含两端，共 11 个）。
+     * 起服务时逐个试 bind，首个可用端口胜出 ⇒ **38081 空闲时行为与旧版逐字一致**；
+     * 全区间占用 ⇒ 打一条含区间的日志且**不启动**（fail-closed，不许静默降级到随机端口）。
+     * 只绑 127.0.0.1；桥无鉴权 ⇒ 别暴露到公网。
+     */
+    public static final int BRIDGE_PORT_BASE = 38081;
+    public static final int BRIDGE_PORT_MIN = 38071;
+
+    /**
+     * 握手协议上界（\`/status\` 的 \`bridgeProtocol\` 回本值；当前**实现版本 = 上界 = 1**）。
+     * 调用侧读到 \`bridgeProtocol > 本值\` 必须**拒绝**（\`BRIDGE_PROTOCOL_TOO_NEW\`），不许猜、不许降级。
+     */
+    public static final int BRIDGE_PROTOCOL_MAX = 1;
+
+    /** **实际绑定端口**（扫描结果；启动前 = -1）。\`/status\` 的 \`httpPort\` 回这个值，**不再读常量**。 */
+    private static volatile int actualPort = -1;
 
     /** \`GET /status\` 报的动作清单（与 \`execute\` 的分支一一对应；调用侧靠它判断桥能力）。 */
     private static final String ACTIONS = "[\\"query_player_state\\",\\"chat_command\\",\\"screenshot\\",\\"block_at\\",\\"query_inventory_slot\\",\\"query_inventory\\",\\"query_nearby_entities\\",\\"query_chat_history\\",\\"use_item\\",\\"query_screen\\"]";
@@ -426,7 +481,13 @@ ${f.busRegister}
             if (cmd == null || cmd.length() == 0) throw new IllegalArgumentException("chat_command 需要 command");
             // 命令要带前导 '/'；聊天不要。（1.7.10 是 EntityClientPlayerMP，1.8.9+ 是 EntityPlayerSP —— 方法同名 ⇒ 不声明类型名）
             mc.thePlayer.sendChatMessage(cmd.charAt(0) == '/' ? cmd : "/" + cmd);
-            return "{\\"sent\\":\\"" + esc(cmd) + "\\"}";
+            // ⚠ **停止说谎**（A1，2026-11-04）：sendChatMessage 只把聊天包丢给服务端，本桥**观测不到**它有没有被解析、
+            //   有没有真的生效 —— 旧实现回 {"sent":...} 会被判读侧当成「命令成功」。
+            //   本档（forge 1.7.10–1.12.2）**未**逐档 javap 核实「命令分发器 + 可捕获反馈的 sender + 服务端线程排队」，
+            //   ⇒ 按 fail-closed 回 observed:false（**投递了，但未观测**）。
+            //   // TODO(未核实)：核出该档 ICommandManager#executeCommand(ICommandSender,String) / MinecraftServer#getCommandManager()
+            //   //   与主线程排队入口的签名后，改成「服务端线程分发 + 把 success/result 回填」，再翻 observed:true。
+            return "{\\"sent\\":\\"" + esc(cmd) + "\\", \\"observed\\":false, \\"errorType\\":\\"unobserved\\", \\"reason\\":\\"本桥只发聊天包（sendChatMessage）：包发出去了，但**观测不到**它是否被解析、是否真的生效；该档的命令分发器 + 反馈捕获 + 服务端线程排队三者签名**未核实** ⇒ 按 fail-closed 记 unobserved，不得读成成功。\\"}";
         }
         if ("screenshot".equals(action)) {
             // 返回类型在 1.7.10/1.8.9 是 IChatComponent、1.9.4+ 是 ITextComponent ⇒ 忽略返回值，避免引入类型名
@@ -452,13 +513,34 @@ ${f.extraActions}
     // ───────────────────────── HTTP 侧（只入队 + 等结果） ─────────────────────────
 
     private static void startServer() {
+        // 端口递减扫描（2026-11-04 冻结协议）：从 BRIDGE_PORT_BASE 起逐个试 bind，首个可用端口胜出。
+        // 38081 空闲时行为与旧版逐字一致；**不做静默降级** —— 全区间占用时下面的分支打日志并 return（不启动）。
+        HttpServer srv = null;
+        int boundPort = -1;
+        for (int p = BRIDGE_PORT_BASE; p >= BRIDGE_PORT_MIN && srv == null; p--) {
+            try {
+                srv = HttpServer.create(new InetSocketAddress("127.0.0.1", p), 0);
+                boundPort = p;
+            } catch (IOException e) {
+                System.out.println("[PT-BRIDGE] 端口 " + p + " 不可用（" + e.getMessage() + "），继续递减扫描");
+            }
+        }
+        if (srv == null) {
+            // ⚠ fail-closed：区间全占 ⇒ 桥**不启动**（不是"降级到随机端口"，也不是"假装成功"）。
+            System.out.println("[PT-BRIDGE] 起服务失败：端口区间 [" + BRIDGE_PORT_MIN + ", " + BRIDGE_PORT_BASE
+                + "] 共 " + (BRIDGE_PORT_BASE - BRIDGE_PORT_MIN + 1) + " 个端口全部不可用 ⇒ 桥不启动（fail-closed）");
+            return;
+        }
+        actualPort = boundPort;
+        server = srv;
         try {
-            server = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
             server.createContext("/status", new Handler() {
                 public void handle(HttpExchange ex) throws IOException {
-                    // 形状与 BlackBoxPro 逐键一致：{status,version,platform,httpPort,actions,ready}
+                    // 形状与 BlackBoxPro 逐键一致（**旧键逐字保留**），并在末尾**追加**形状标记：
+                    // {status,version,platform,httpPort,actions,ready,type,bridgeProtocol}；httpPort = **实际绑定端口**（扫描结果）。
                     respond(ex, "{\\"status\\":\\"success\\",\\"version\\":\\"${version}\\",\\"platform\\":\\"forge\\","
-                        + "\\"httpPort\\":" + PORT + ",\\"actions\\":" + ACTIONS + ",\\"ready\\":" + ready + "}");
+                        + "\\"httpPort\\":" + actualPort + ",\\"actions\\":" + ACTIONS + ",\\"ready\\":" + ready
+                        + ",\\"type\\":\\"mc-skill-playtest-bridge\\",\\"bridgeProtocol\\":" + BRIDGE_PROTOCOL_MAX + "}");
                 }
             });
             server.createContext("/execute", new Handler() {
@@ -491,8 +573,8 @@ ${f.extraActions}
             });
             server.setExecutor(null);
             server.start();
-            System.out.println("[PT-BRIDGE] listening on 127.0.0.1:" + PORT + " (mc ${version})");
-        } catch (IOException e) {
+            System.out.println("[PT-BRIDGE] listening on 127.0.0.1:" + actualPort + " (mc ${version})");
+        } catch (Throwable e) {
             System.out.println("[PT-BRIDGE] 起服务失败：" + e);
         }
     }
@@ -660,6 +742,14 @@ function forgeReadme(version: string, modId: string): string {
 
 ⇒ 一句话：**「命令级操控 + 观察」通了，「玩家级操控」没通。** 生存模式下没有 op / 没开作弊时，\`chat_command\` 基本只能读、改不动世界——**能不能改世界取决于实例权限，不取决于本桥**。要做玩家物理级验证，只能在**有 driver 的档**上做（\`PLAYTEST_VERIFIED_TIER\`），老平台没有 driver（载体不允许）。
 
+> ⚠️ **\`chat_command\` 的回执语义（2026-11-04，A1「命令回执」）**：返回体 = \`{"sent":"<命令>", "observed":false, "errorType":"unobserved", "reason":"…"}\`。
+> \`sendChatMessage\` 只把聊天包丢给服务端，**本桥观测不到**它有没有被解析、有没有真的生效 ⇒ \`observed:false\` = **投递了但未观测**，
+> **不得**读成「命令成功」（旧版只回 \`sent\` 就是这个反模式）。
+> 要判「命令真的生效」，必须**再发一条独立观测**：\`chat_command {"command":"/time set day"}\` 之后用 \`await condition=chat_message_matches\`
+> （或 \`query_player_state\` / \`block_at\` / \`query_inventory*\`）复核；判读侧 \`inspect_playtest_evidence\` 会把 \`observed:false\` 单列成未观测计数。
+> // TODO(未核实)：本档的命令分发器（\`ICommandManager#executeCommand(ICommandSender,String)\` 等）+ 反馈捕获 + 服务端线程排队入口未逐档核实，
+> //   核到签名后可把 \`observed\` 翻成 true 并补 \`success\`/\`result\`/\`errorType\`（与 driver 的 \`cmd\` 步同形状）。
+
 ## 逐版本差异（都有实页出处，见仓库 \`forge/${version}/knowledge/common/verified-api.md\`）
 
 | 项 | 本档取值 |
@@ -681,13 +771,15 @@ function forgeReadme(version: string, modId: string): string {
 - **编码（三个平台通用）**：生成的 Java 含中文注释 ⇒ 你的 \`build.gradle\` 要有 \`tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }\`，手工 \`javac\` 要带 \`-encoding UTF-8\`；
   否则 Windows 默认 GBK 会报 \`unmappable character for encoding GBK\`。
 - 装到**你自己**的实例（\`.minecraft/mods/\` 或实例的 mods 目录），客户端启动后日志应出现：
-  \`[PT-BRIDGE] listening on 127.0.0.1:38081 (mc ${version})\`。
+  \`[PT-BRIDGE] listening on 127.0.0.1:<实际端口> (mc ${version})\` —— **默认 \`38081\`**；若 38081 被占，桥会**递减**到 \`38081–38071\` 里第一个空闲端口，日志里的就是实际端口。
+  11 个端口全被占时日志打 \`起服务失败：端口区间 [38071, 38081] … 桥不启动（fail-closed）\` ⇒ **桥根本没启动**（别去连一个不存在的桥）。
 
-## 线协议（**逐键对齐** BlackBoxPro ⇒ \`playtest_bridge\` 工具面零改动）
+## 线协议（**逐键对齐** BlackBoxPro ⇒ \`playtest_bridge\` 工具面零改动；2026-11-04 起**追加**两个握手键）
 
 \`\`\`
-GET  /status   → {"status":"success","version":"${version}","platform":"forge","httpPort":38081,
-                 "actions":["query_player_state","chat_command","screenshot","block_at","query_inventory_slot","query_inventory","query_nearby_entities","query_chat_history","use_item","query_screen"],"ready":<bool>}
+GET  /status   → {"status":"success","version":"${version}","platform":"forge","httpPort":<实际端口，默认 38081>,
+                 "actions":["query_player_state","chat_command","screenshot","block_at","query_inventory_slot","query_inventory","query_nearby_entities","query_chat_history","use_item","query_screen"],"ready":<bool>},
+                 "type":"mc-skill-playtest-bridge","bridgeProtocol":1
 POST /execute  body = {"id":"<uuid>","action":"<name>","params":{...},"delay":0}
                → {"id":"<同一个 id>","status":"success"|"failure","message":"...","data":{...}}   ← HTTP 恒 200
 超时（客户端未在 tick / 未进世界）→ {"id":...,"status":"failure","message":"Timeout after 10000ms"}
@@ -697,8 +789,22 @@ POST /execute  body = {"id":"<uuid>","action":"<name>","params":{...},"delay":0}
 - 成败**只看 body 的 \`status\`**，不要看 HTTP 码（恒 200）。
 - 超时串逐字是 \`Timeout after 10000ms\` ⇒ 工具侧映射成 \`PLAYTEST_TIMEOUT\`，**别读成"没有失败"**。
 - \`delay\` 参数**本模板忽略**（最小实现）；要延迟请在调用侧 sleep。
+- \`httpPort\` 回的是**实际绑定端口**（递减扫描结果），不是常量 —— 38081 空闲时就是 38081；**别假设 38081**，要连哪个端口以这个键为准。
+- \`type\` / \`bridgeProtocol\` 是**追加**的握手标记（旧键逐字未动）：\`type\` 恒为 \`mc-skill-playtest-bridge\`，\`bridgeProtocol\` 当前 = \`1\`。
+
+### 端口递减扫描与 fail-closed（2026-11-04 冻结协议）
+
+- 常量：\`BRIDGE_PORT_BASE = 38081\`、\`BRIDGE_PORT_MIN = 38071\`（共 **11** 个端口）。
+- 起 HTTP server 时**从 38081 递减**逐个试 bind，**第一个可用端口胜出**；实际端口存进 \`actualPort\` 字段，\`/status\` 的 \`httpPort\` 回它
+  ⇒ **38081 空闲时行为与旧版逐字一致**。
+- **11 个端口全被占用 ⇒ 打一条含扫描区间的日志并 \`return\`：桥不启动**（fail-closed）。这是刻意的：不静默降级到随机端口，也不假装起好了 ——
+  调用侧连不上就是连不上，会按 \`BRIDGE_NOT_FOUND\` 报出扫过的端口。
+- 握手：\`/status\` 在**逐字保留全部旧键**的前提下**追加** \`"type":"mc-skill-playtest-bridge"\` 与 \`"bridgeProtocol":1\`；
+  调用侧未显式给 \`port\` 时会从 38081 递减扫描，**第一个通过形状握手的端口**胜出；读到 \`bridgeProtocol > 1\` 会拒绝（\`BRIDGE_PROTOCOL_TOO_NEW\`）。
 
 ## 手动调（curl）
+
+下面按**默认端口 38081** 写；若 38081 被占，先用第一条的响应体看 \`httpPort\`，再把后续命令里的端口换成它。
 
 \`\`\`bash
 curl -s http://127.0.0.1:38081/status
@@ -886,8 +992,23 @@ import net.minecraft.util.ScreenShotHelper;
  */
 public class BridgeMod implements org.dimdev.rift.listener.client.ClientTickable {
 
-    /** 与驱动侧 \`playtest_bridge\` 默认端口一致（只绑 127.0.0.1；桥无鉴权 ⇒ 别暴露到公网）。 */
-    public static final int PORT = 38081;
+    /**
+     * 端口扫描区间：从 \`BRIDGE_PORT_BASE\` **递减**到 \`BRIDGE_PORT_MIN\`（含两端，共 11 个）。
+     * 起服务时逐个试 bind，首个可用端口胜出 ⇒ **38081 空闲时行为与旧版逐字一致**；
+     * 全区间占用 ⇒ 打一条含区间的日志且**不启动**（fail-closed，不许静默降级到随机端口）。
+     * 只绑 127.0.0.1；桥无鉴权 ⇒ 别暴露到公网。
+     */
+    public static final int BRIDGE_PORT_BASE = 38081;
+    public static final int BRIDGE_PORT_MIN = 38071;
+
+    /**
+     * 握手协议上界（\`/status\` 的 \`bridgeProtocol\` 回本值；当前**实现版本 = 上界 = 1**）。
+     * 调用侧读到 \`bridgeProtocol > 本值\` 必须**拒绝**（\`BRIDGE_PROTOCOL_TOO_NEW\`），不许猜、不许降级。
+     */
+    public static final int BRIDGE_PROTOCOL_MAX = 1;
+
+    /** **实际绑定端口**（扫描结果；启动前 = -1）。\`/status\` 的 \`httpPort\` 回这个值，**不再读常量**。 */
+    private static volatile int actualPort = -1;
 
     private static final String ACTIONS = "[\\"query_player_state\\",\\"chat_command\\",\\"screenshot\\",\\"block_at\\",\\"query_inventory_slot\\",\\"query_inventory\\",\\"query_nearby_entities\\",\\"query_chat_history\\",\\"use_item\\",\\"query_screen\\"]";
 
@@ -940,8 +1061,15 @@ public class BridgeMod implements org.dimdev.rift.listener.client.ClientTickable
         if ("chat_command".equals(action)) {
             String cmd = params.get("command");
             if (cmd == null || cmd.length() == 0) throw new IllegalArgumentException("chat_command 需要 command");
+            // 命令要带前导 '/'；聊天不要。（1.7.10 是 EntityClientPlayerMP，1.8.9+ 是 EntityPlayerSP —— 方法同名 ⇒ 不声明类型名）
             mc.player.sendChatMessage(cmd.charAt(0) == '/' ? cmd : "/" + cmd);
-            return "{\\"sent\\":\\"" + esc(cmd) + "\\"}";
+            // ⚠ **停止说谎**（A1，2026-11-04）：sendChatMessage 只把聊天包丢给服务端，本桥**观测不到**它有没有被解析、
+            //   有没有真的生效 —— 旧实现回 {"sent":...} 会被判读侧当成「命令成功」。
+            //   本档（forge 1.7.10–1.12.2）**未**逐档 javap 核实「命令分发器 + 可捕获反馈的 sender + 服务端线程排队」，
+            //   ⇒ 按 fail-closed 回 observed:false（**投递了，但未观测**）。
+            //   // TODO(未核实)：核出该档 ICommandManager#executeCommand(ICommandSender,String) / MinecraftServer#getCommandManager()
+            //   //   与主线程排队入口的签名后，改成「服务端线程分发 + 把 success/result 回填」，再翻 observed:true。
+            return "{\\"sent\\":\\"" + esc(cmd) + "\\", \\"observed\\":false, \\"errorType\\":\\"unobserved\\", \\"reason\\":\\"本桥只发聊天包（sendChatMessage）：包发出去了，但**观测不到**它是否被解析、是否真的生效；该档的命令分发器 + 反馈捕获 + 服务端线程排队三者签名**未核实** ⇒ 按 fail-closed 记 unobserved，不得读成成功。\\"}";
         }
         if ("screenshot".equals(action)) {
             // 1.13.2：saveScreenshot(File,int,int,Framebuffer,Consumer)（本仓 static_methods.txt 正面证明其为静态）
@@ -1059,19 +1187,35 @@ curl -L -o libs/rift-1.0.4-106-dev.jar \\
    ⇒ **编码**：本文件含中文注释，Java 编译器默认在本机是 GBK ⇒ 你的 \`build.gradle\` 必须有
    \`tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }\`（或命令行 \`javac -encoding UTF-8\`），否则报 \`unmappable character for encoding GBK\`。
    （本仓生成物已用 JDK 8 \`javac -encoding UTF-8\` 对**签名替身**编译通过 —— **替身只证签名形状、不证类存在**。）
-3. 装到**你自己**的 Rift 实例的 \`mods/\`，启动后日志应出现 \`[PT-BRIDGE] listening on 127.0.0.1:38081 (mc 1.13.2)\`。
+3. 装到**你自己**的 Rift 实例的 \`mods/\`，启动后日志应出现 \`[PT-BRIDGE] listening on 127.0.0.1:<实际端口> (mc 1.13.2)\` —— **默认 \`38081\`**；若 38081 被占，桥会**递减**到 \`38081–38071\` 里第一个空闲端口（日志里的就是实际端口）；11 个全被占 ⇒ 日志打 \`桥不启动（fail-closed）\`，**桥根本没起**。
 
-## 线协议（**逐键对齐** BlackBoxPro ⇒ \`playtest_bridge\` 工具面零改动）
+## 线协议（**逐键对齐** BlackBoxPro ⇒ \`playtest_bridge\` 工具面零改动；2026-11-04 起**追加**两个握手键）
 
 \`\`\`
-GET  /status   → {"status":"success","version":"1.13.2","platform":"rift","httpPort":38081,
-                 "actions":["query_player_state","chat_command","screenshot","block_at","query_inventory_slot","query_inventory","query_nearby_entities","query_chat_history","use_item","query_screen"],"ready":<bool>}
+GET  /status   → {"status":"success","version":"1.13.2","platform":"rift","httpPort":<实际端口，默认 38081>,
+                 "actions":["query_player_state","chat_command","screenshot","block_at","query_inventory_slot","query_inventory","query_nearby_entities","query_chat_history","use_item","query_screen"],"ready":<bool>,
+                 "type":"mc-skill-playtest-bridge","bridgeProtocol":1}
 POST /execute  body = {"id":"<uuid>","action":"<name>","params":{...},"delay":0}
                → {"id":"<同一个 id>","status":"success"|"failure","message":"...","data":{...}}   ← HTTP 恒 200
 超时 → {"id":...,"status":"failure","message":"Timeout after 10000ms"}
 \`\`\`
 
+- \`httpPort\` 回的是**实际绑定端口**（递减扫描结果），不是常量 —— 38081 空闲时就是 38081；**别假设 38081**，要连哪个端口以这个键为准。
+- \`type\` / \`bridgeProtocol\` 是**追加**的握手标记（旧键逐字未动）：\`type\` 恒为 \`mc-skill-playtest-bridge\`，\`bridgeProtocol\` 当前 = \`1\`。
+
+### 端口递减扫描与 fail-closed（2026-11-04 冻结协议）
+
+- 常量：\`BRIDGE_PORT_BASE = 38081\`、\`BRIDGE_PORT_MIN = 38071\`（共 **11** 个端口）。
+- 起 HTTP server 时**从 38081 递减**逐个试 bind，**第一个可用端口胜出**；实际端口存进 \`actualPort\` 字段，\`/status\` 的 \`httpPort\` 回它
+  ⇒ **38081 空闲时行为与旧版逐字一致**。
+- **11 个端口全被占用 ⇒ 打一条含扫描区间的日志并 \`return\`：桥不启动**（fail-closed）。这是刻意的：不静默降级到随机端口，也不假装起好了 ——
+  调用侧连不上就是连不上，会按 \`BRIDGE_NOT_FOUND\` 报出扫过的端口。
+- 握手：\`/status\` 在**逐字保留全部旧键**的前提下**追加** \`"type":"mc-skill-playtest-bridge"\` 与 \`"bridgeProtocol":1\`；
+  调用侧未显式给 \`port\` 时会从 38081 递减扫描，**第一个通过形状握手的端口**胜出；读到 \`bridgeProtocol > 1\` 会拒绝（\`BRIDGE_PROTOCOL_TOO_NEW\`）。
+
 ## 手动调（curl）
+
+下面按**默认端口 38081** 写；若 38081 被占，先用第一条的响应体看 \`httpPort\`，再把后续命令里的端口换成它。
 
 \`\`\`bash
 curl -s http://127.0.0.1:38081/status
@@ -1148,7 +1292,23 @@ import com.sun.net.httpserver.HttpServer;
  */
 public class ${cls} extends BaseMod {
 
-    public static final int PORT = 38081;
+    /**
+     * 端口扫描区间：从 \`BRIDGE_PORT_BASE\` **递减**到 \`BRIDGE_PORT_MIN\`（含两端，共 11 个）。
+     * 起服务时逐个试 bind，首个可用端口胜出 ⇒ **38081 空闲时行为与旧版逐字一致**；
+     * 全区间占用 ⇒ 打一条含区间的日志且**不启动**（fail-closed，不许静默降级到随机端口）。
+     * 只绑 127.0.0.1；桥无鉴权 ⇒ 别暴露到公网。
+     */
+    public static final int BRIDGE_PORT_BASE = 38081;
+    public static final int BRIDGE_PORT_MIN = 38071;
+
+    /**
+     * 握手协议上界（\`/status\` 的 \`bridgeProtocol\` 回本值；当前**实现版本 = 上界 = 1**）。
+     * 调用侧读到 \`bridgeProtocol > 本值\` 必须**拒绝**（\`BRIDGE_PROTOCOL_TOO_NEW\`），不许猜、不许降级。
+     */
+    public static final int BRIDGE_PROTOCOL_MAX = 1;
+
+    /** **实际绑定端口**（扫描结果；启动前 = -1）。\`/status\` 的 \`httpPort\` 回这个值，**不再读常量**。 */
+    private static volatile int actualPort = -1;
 
     private static final String ACTIONS = "[\\"query_player_state\\",\\"chat_command\\",\\"screenshot\\",\\"block_at\\",\\"query_inventory_slot\\",\\"query_inventory\\",\\"query_nearby_entities\\",\\"query_chat_history\\",\\"use_item\\",\\"query_screen\\"]";
 
@@ -1298,16 +1458,30 @@ function modloaderReadme(modId: string): string {
 4. 安装：ModLoader 1.6.4 的常规位置是 \`.minecraft/mods/\` 下的 zip/jar（jar 里含 \`${cls}.class\` 与 \`mcmod.info\`）。
    **⚠️ 本仓无该位置/格式的出处** —— 请按你的实例实际确认。
    （官方 ModLoader 1.6.4 发布物**不存在**，见 safe-api.md:5；你能跑起来的多半是某个 1.6.4 整合/魔改包里的 ModLoader。）
-5. 启动后日志应出现 \`[PT-BRIDGE] listening on 127.0.0.1:38081 (mc 1.6.4)\` —— 出现即证明**协议半边是活的**。
+5. 启动后日志应出现 \`[PT-BRIDGE] listening on 127.0.0.1:<实际端口> (mc 1.6.4)\` —— 出现即证明**协议半边是活的**。**默认 \`38081\`**；若被占则递减到 \`38081–38071\` 里第一个空闲端口（以日志里的为准）；11 个全占 ⇒ 打 \`桥不启动（fail-closed）\` 且**不启动**。
 
-## 线协议（与其它档逐键一致）
+## 线协议（与其它档逐键一致；2026-11-04 起**追加**两个握手键）
 
 \`\`\`
-GET  /status   → {"status":"success","version":"1.6.4","platform":"modloader","httpPort":38081,
-                 "actions":["query_player_state","chat_command","screenshot","block_at","query_inventory_slot","query_inventory","query_nearby_entities","query_chat_history","use_item","query_screen"],"ready":<bool>}
+GET  /status   → {"status":"success","version":"1.6.4","platform":"modloader","httpPort":<实际端口，默认 38081>,
+                 "actions":["query_player_state","chat_command","screenshot","block_at","query_inventory_slot","query_inventory","query_nearby_entities","query_chat_history","use_item","query_screen"],"ready":<bool>,
+                 "type":"mc-skill-playtest-bridge","bridgeProtocol":1}
 POST /execute  → {"id":...,"status":"success"|"failure","message":"...","data":{...}}   ← HTTP 恒 200
 超时 → {"id":...,"status":"failure","message":"Timeout after 10000ms"}
 \`\`\`
+
+- \`httpPort\` 回的是**实际绑定端口**（递减扫描结果），不是常量 —— 38081 空闲时就是 38081；**别假设 38081**，要连哪个端口以这个键为准。
+- \`type\` / \`bridgeProtocol\` 是**追加**的握手标记（旧键逐字未动）：\`type\` 恒为 \`mc-skill-playtest-bridge\`，\`bridgeProtocol\` 当前 = \`1\`。
+
+### 端口递减扫描与 fail-closed（2026-11-04 冻结协议）
+
+- 常量：\`BRIDGE_PORT_BASE = 38081\`、\`BRIDGE_PORT_MIN = 38071\`（共 **11** 个端口）。
+- 起 HTTP server 时**从 38081 递减**逐个试 bind，**第一个可用端口胜出**；实际端口存进 \`actualPort\` 字段，\`/status\` 的 \`httpPort\` 回它
+  ⇒ **38081 空闲时行为与旧版逐字一致**。
+- **11 个端口全被占用 ⇒ 打一条含扫描区间的日志并 \`return\`：桥不启动**（fail-closed）。这是刻意的：不静默降级到随机端口，也不假装起好了 ——
+  调用侧连不上就是连不上，会按 \`BRIDGE_NOT_FOUND\` 报出扫过的端口。
+- 握手：\`/status\` 在**逐字保留全部旧键**的前提下**追加** \`"type":"mc-skill-playtest-bridge"\` 与 \`"bridgeProtocol":1\`；
+  调用侧未显式给 \`port\` 时会从 38081 递减扫描，**第一个通过形状握手的端口**胜出；读到 \`bridgeProtocol > 1\` 会拒绝（\`BRIDGE_PROTOCOL_TOO_NEW\`）。
 
 ## 边界（写清不吹）
 
@@ -1318,6 +1492,30 @@ POST /execute  → {"id":...,"status":"success"|"failure","message":"...","data"
 `;
 }
 
+// ───────────────────────── Risugami's ModLoader 1.6.2（默认包 / obf 路线，真机已达成驱动面） ─────────────────────────
+//
+// **为什么这三件是「逐字节真源码」、不是拼出来的模板**：1.6.2 走的是**默认包 + 直接对官方混淆 client.jar 编译**的路线
+// （ModLoader 的 `BaseMod`/`ModLoader` 与 MC 混淆类都在默认包，而具名包不能引用默认包 ⇒ mod 也必须在默认包），
+// 且本仓对该档**没有 MCP 映射**可用 ⇒ MC 侧名字只能取自**真机达成过驱动面**的那一版源码。
+// ⇒ 本分支**不做任何字符串插值**：把磁盘真值目录里的三件原样吐出（逐字节一致，下面每件都带 sha256 便于复核）。
+//
+// 磁盘真值目录：`F:\B AND D MOD\mod\modloader-1.6.2\src\`（三件**平铺**在 `src/` 下、**无 package 声明**）
+// 记录件：`F:\B AND D MOD\artifacts\modloader-1.6.2-lb-record.md`
+// sha256（2026-11-10 逐字节复核）：
+//   BanddTickProxy.java       1537 B   314ffe159039b6a990a9eddba5dcb7f50da0d406ea25d75769ecb51f1ec227cf
+//   mod_bandd_playtest.java   10319 B  cbfb04d41d495171e469601c4cf5d4fe8276f104c951d9cb9f4a50975a2cb405
+//   ObfAdapter.java           15041 B  f1ac19941b6291940813bd9dfd42859b9e606b7004aa6c169ae59131f423c697
+//
+// **文件键的理由（键 = 文件名本身）**：默认包 ⇒ 磁盘上**没有包目录**，`src/` 里三件平铺，最短且忠实于磁盘的键就是文件名。
+// 这与本仓 `playtest-mod-adapters.ts` 对**同三件**所用的键同形（那份表也是 `ObfAdapter.java` / `mod_bandd_playtest.java` /
+// `BanddTickProxy.java`）⇒ 两处产物可逐键互查。**不加** `playtest/bridge/` 前缀：那是本文件另外三档（forge / rift / 1.6.4）
+// 的落点约定，而默认包源码的落点由「源码根」决定（任何目录都行，因为没有 package），加前缀既与磁盘真值不一致、
+// 又会暗示存在一个包目录 —— 那是假的。
+const MODLOADER_162_SOURCES: Readonly<Record<string, string>> = {
+  "BanddTickProxy.java": "import java.io.File;\n\n/**\n * **默认包** tick 代理 —— 给「**还没进世界**」的阶段提供 MC 线程上的每帧回调。\n *\n * 为什么需要它：ModLoader 的 onTick 由它自己的 EntityRendererProxy 调，而那个代理是\n * ModLoader.registerServer 在**集成服启动**时才装进 ats.p 的（registerServer 的字节码：\n * getstatic instance; new EntityRendererProxy(instance); putfield ats.p:Lbfb;）⇒ 进世界前\n * ModLoader.onTick 根本不会被调，setInGameHook 注册的 onTickInGame 也就不会跑。\n * 而 HTTP 动作必须在 **MC 线程**上执行（HTTP 线程碰 MC 会崩）⇒ 得自己造一个 tick 源。\n *\n * 形状照抄 ModLoader 自己的 EntityRendererProxy（extends bfb、覆写 b(float)、先 super 再回调）：\n *   EntityRendererProxy.b(float): aload_0; fload_1; invokespecial bfb.b(F)V;\n *                                 fload_1; getfield game:Lats; invokestatic ModLoader.onTick(FLats;)V\n * 调用点：ats 主循环里 getfield p:Lbfb; ... invokevirtual bfb.b:(F)V（每帧一次）。\n *\n * 装配时机由 mod_bandd_playtest 的看门狗负责（只在 ats.p 是朴素 bfb 时替换，绝不覆盖\n * ModLoader 的 EntityRendererProxy）。\n */\npublic class BanddTickProxy extends bfb {\n\n    private final ats game;\n\n    public BanddTickProxy(ats game) {\n        super(game);\n        this.game = game;\n    }\n\n    @Override\n    public void b(float partialTicks) {\n        super.b(partialTicks);\n        mod_bandd_playtest.tickFromGameThread(this.game);\n    }\n}\n",
+  "mod_bandd_playtest.java": "import com.bandd.playtest.core.Arbitration;\nimport com.bandd.playtest.core.HttpApi;\nimport com.bandd.playtest.core.Json;\nimport com.bandd.playtest.core.PlaytestCore;\n\nimport java.io.File;\nimport java.nio.charset.StandardCharsets;\nimport java.nio.file.Files;\nimport java.nio.file.Path;\nimport java.nio.file.Paths;\nimport java.security.SecureRandom;\nimport java.util.LinkedHashMap;\nimport java.util.Map;\n\n/**\n * 入口：ModLoader 1.6.2 的**默认包** mod（「直接对官方混淆 client.jar 编译」路线）。\n *\n * **为什么在默认包**：BaseMod / ModLoader 在默认包，且本档 MC 类（ats/bdf/atp…）也全在默认包；\n * Java 不允许具名包引用默认包 ⇒ 本类必须在默认包（默认包 import 具名包则没问题）。\n *\n * **加载链（逐条 javap 实证，ModLoader-1.6.2.zip）**：\n *   RenderManager(bgi) 的 static {} -> new bgi() -> 构造器里 ModLoader.addAllRenderers(map)\n *     -> ModLoader.init() -> loadConfig() + readFromClassPath() + readFromModFolder(modDir) + sortModList()\n *     -> readFromModFolder 只认 mods/ 下 **.jar/.zip**，且只把 zip 内 **以 mod_ 开头、以 .class 结尾** 的条目交给 addMod\n *     -> addMod 里 name.split(\".\")[0] 取简单类名 + 跳过含 $ 的 -> modList -> init() 末尾调 BaseMod.load()\n *   ⇒ 本 jar 必须放在 <gameDir>/mods/，且入口类名必须以 mod_ 开头、类文件在 jar **根**。\n *   ⇒ 因为 RenderManager 的 static {} 在 ats 构造器里就触发，**mod 在游戏启动时（还没进世界）就被加载**。\n *\n * **tick 来源（两条，互补；不重复调）**：\n *   1) 进世界**前**：ModLoader.onTick 还不存在（它由 EntityRendererProxy 调，而那个代理是\n *      ModLoader.registerServer 在**集成服启动**时才装进 ats.p 的）⇒ 本模组自己装一个 bfb 子类\n *      （BanddTickProxy）到 ats.p，拿到**MC 线程**上的每帧回调 —— 这样 open_world 这类动作\n *      才能在 MC 线程上执行（HTTP 线程碰 MC 会崩）。\n *   2) 进世界**后**：ModLoader.registerServer 会把 ats.p 换成它自己的 EntityRendererProxy，\n *      于是走 setInGameHook 注册的 onTickInGame（本模组在 load() 里注册）。\n *      看门狗只在 ats.p 是**朴素 bfb**时才装自己的代理 ⇒ 永不覆盖 ModLoader 的代理。\n */\npublic class mod_bandd_playtest extends BaseMod {\n\n    public static final String MOD_ID = \"bandd_playtest\";\n\n    private static PlaytestCore core;\n    private static HttpApi http;\n    private static boolean initFailed;\n\n    @Override\n    public String getVersion() {\n        return \"0.1.0\";\n    }\n\n    /**\n     * 进世界前用的 tick 代理。**必须在 load() 里构造**：\n     * load() 跑在 **MC 线程**上（它由 ModLoader.init() -> BaseMod.load() 触发，而 init() 是 RenderManager(bgi)\n     * 的 static{} 在 ats 构造器偏移 ~707 处触发的），此时 Display.create() 早已执行（ats 构造器偏移 ~250/282）\n     * ⇒ **GL 上下文在场**。bfb 的构造器要做 GL 调用，换到别的线程 new 会抛\n     * \"No OpenGL context found in the current thread\"（实测踩到）。看门狗线程只负责**赋值**，不负责构造。\n     */\n    private static volatile bfb preWorldProxy;\n\n    @Override\n    public void load() {\n        // 第三参 false = 每帧都调（ModLoader.onTick 的 clock 去重只在第三参为 true 时生效；字节码实证）。\n        ModLoader.setInGameHook(this, true, false);\n        try {\n            ats mc = ats.w();\n            if (mc != null) {\n                preWorldProxy = new BanddTickProxy(mc);\n                System.out.println(\"[bandd-playtest] pre-world tick proxy constructed on MC thread (GL ctx present)\");\n            }\n        } catch (Throwable t) {\n            System.err.println(\"[bandd-playtest] pre-world proxy construct failed: \" + t);\n            t.printStackTrace();\n        }\n        ensureInit();\n        startTickProxyWatchdog();\n    }\n\n    @Override\n    public void modsLoaded() {\n    }\n\n    /** 进世界之后的 tick 来源（ModLoader.onTick -> inGameHooks -> 这里）。返回值 false 会被摘 hook ⇒ 恒 true。 */\n    @Override\n    public boolean onTickInGame(float partialTicks, ats mc) {\n        tickFromGameThread(mc);\n        return true;\n    }\n\n    /** BanddTickProxy（进世界之前）与 onTickInGame（进世界之后）共用的唯一 tick 入口。 */\n    public static void tickFromGameThread(ats mc) {\n        PlaytestCore c = core;\n        if (c != null) c.onTick();\n    }\n\n    /**\n     * 看门狗：只在 ats.p 是**朴素 bfb**（= 既不是本模组的代理、也不是 ModLoader 的 EntityRendererProxy）时\n     * 装上本模组的代理。为什么需要：进世界前没有任何 MC 线程回调可用；\n     * 而 ats.p 在 ats 构造器里是**后于** ModLoader.init() 才赋值的 ⇒ 在 load() 里直接装会被覆盖。\n     */\n    private static void startTickProxyWatchdog() {\n        Thread t = new Thread(new Runnable() {\n            @Override public void run() {\n                try { Thread.sleep(2000L); } catch (InterruptedException e) { return; }\n                boolean logged = false;\n                for (;;) {\n                    try {\n                        ats mc = ats.w();\n                        bfb proxy = preWorldProxy;\n                        // 只赋值：构造需要 GL 上下文（见 preWorldProxy 注释），本线程没有。\n                        if (mc != null && proxy != null && mc.p != null && mc.p.getClass() == bfb.class) {\n                            mc.p = proxy;\n                            if (!logged) {\n                                logged = true;\n                                System.out.println(\"[bandd-playtest] tick proxy installed on ats.p (pre-world, MC thread)\");\n                            }\n                        }\n                    } catch (Throwable e) {\n                        System.err.println(\"[bandd-playtest] tick proxy watchdog: \" + e);\n                    }\n                    try { Thread.sleep(500L); } catch (InterruptedException e) { return; }\n                }\n            }\n        }, \"bandd-playtest-tickproxy\");\n        t.setDaemon(true);\n        t.start();\n    }\n\n    private static synchronized void ensureInit() {\n        if (core != null || initFailed) return;\n        try {\n            // 游戏目录出处：ModLoader 自己的字节码 new File(ats.w().x, \"mods\") / \"ModLoader.txt\" ⇒ ats.x = mcDataDir。\n            ats mc = ats.w();\n            Path base = (mc != null && mc.x != null)\n                    ? mc.x.toPath().toAbsolutePath().normalize()\n                    : Paths.get(\".\").toAbsolutePath().normalize();\n            Path cfgPath = base.resolve(\"config\").resolve(MOD_ID + \".json\");\n            Map<String, Object> cfg = loadOrCreateConfig(cfgPath, base);\n\n            String token = Json.str(cfg, \"token\", \"\");\n            int port = (int) Double.parseDouble(Json.str(cfg, \"port\", \"38081\"));\n            String modeName = Json.str(cfg, \"arbitration\", \"AUTO\");\n            String evidenceDir = Json.str(cfg, \"evidenceDir\", \"\");\n            if (evidenceDir.isEmpty()) {\n                evidenceDir = base.resolve(\"bandd-playtest-evidence\").toString();\n            } else {\n                Path ed = Paths.get(evidenceDir);\n                if (!ed.isAbsolute()) evidenceDir = base.resolve(ed).normalize().toString();\n            }\n\n            ObfAdapter bridge = new ObfAdapter();\n            core = new PlaytestCore(bridge, Paths.get(evidenceDir), token);\n            try {\n                core.arbitration().setMode(Arbitration.Mode.valueOf(modeName.toUpperCase()));\n            } catch (IllegalArgumentException e) {\n                core.evidence().log(\"[QA] 配置里的 arbitration=\" + modeName + \" 不合法，回退 AUTO\");\n            }\n\n            http = new HttpApi(core);\n            int actual = http.start(port);\n            core.evidence().log(\"[QA] init: mod=\" + MOD_ID + \" platform=\" + bridge.platform()\n                    + \" mc=\" + bridge.mcVersion() + \" port=\" + actual\n                    + \" arbitration=\" + core.arbitration().mode()\n                    + \" gameDir=\" + base\n                    + \" evidenceDir=\" + evidenceDir\n                    + \" keyCount=\" + bridge.supportedKeys().size());   // 运行期键位表大小（零猜测）\n            core.evidence().state(Json.of(core.status()));\n\n            Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {\n                @Override public void run() {\n                    if (core != null) core.onShutdown();\n                    if (http != null) http.stop();\n                }\n            }, \"bandd-playtest-shutdown\"));\n        } catch (Throwable t) {\n            initFailed = true;\n            System.err.println(\"[bandd-playtest] init failed: \" + t);\n            t.printStackTrace();\n        }\n    }\n\n    private static Map<String, Object> loadOrCreateConfig(Path cfgPath, Path base) {\n        try {\n            if (Files.exists(cfgPath)) {\n                return Json.parseObject(new String(Files.readAllBytes(cfgPath), StandardCharsets.UTF_8));\n            }\n            Map<String, Object> cfg = new LinkedHashMap<String, Object>();\n            byte[] b = new byte[16];\n            new SecureRandom().nextBytes(b);\n            StringBuilder sb = new StringBuilder();\n            for (byte x : b) sb.append(String.format(\"%02x\", x));\n            cfg.put(\"token\", sb.toString());\n            cfg.put(\"port\", 38081);\n            cfg.put(\"arbitration\", \"AUTO\");\n            cfg.put(\"evidenceDir\", base.resolve(\"bandd-playtest-evidence\").toString());\n            cfg.put(\"_comment\", \"token 必须随请求带上；port 被占会自动 +1；arbitration = AUTO | HOTKEY | DUAL\");\n            Files.createDirectories(cfgPath.getParent());\n            Files.write(cfgPath, Json.of(cfg).getBytes(StandardCharsets.UTF_8));\n            return cfg;\n        } catch (Exception e) {\n            System.err.println(\"[bandd-playtest] config 读写失败，用内存默认值: \" + e);\n            Map<String, Object> cfg = new LinkedHashMap<String, Object>();\n            cfg.put(\"token\", \"\");\n            cfg.put(\"port\", 38081);\n            cfg.put(\"arbitration\", \"AUTO\");\n            return cfg;\n        }\n    }\n}\n",
+  "ObfAdapter.java": "import com.bandd.playtest.core.Capabilities;\nimport com.bandd.playtest.core.GameBridge;\nimport com.bandd.playtest.core.Json;\n\nimport java.io.File;\nimport java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\n\n/**\n * **默认包**适配层 —— ModLoader 1.6.2（「直接对官方混淆 client.jar 编译」路线）。\n *\n * 为什么必须在默认包：1.6.2 的 MC 类全在**默认包**（ats / bdf / atp …），\n * 而 **Java 不允许具名包引用默认包** ⇒ 任何要直接命名 MC 类的代码自己也得在默认包。\n * 反向可以（默认包 import 具名包）⇒ 本类照样 implements com.bandd.playtest.core.GameBridge。\n *\n * 为什么不需要 reobf / 映射：reobf 的作用是「把可读名改写成混淆名」。本路线**写的本来就是混淆名**\n * （逐条来自本机 javap 真构件）⇒ 编译产物里的引用**就是运行期名字**。\n *\n * ===== 字段/方法锚定表（全部**调用点级**证据，逐条本机 javap -c） =====\n *\n * | 用途 | 混淆名 | 签名 | 锚点证据 |\n * |---|---|---|---|\n * | Minecraft 单例 | ats.w() | public static ats w() | ModLoader 自身字节码 ats.w().x |\n * | thePlayer | ats.h | public bdf h | ModLoader.onTick: ats.h != null && ats.h.q != null |\n * | theWorld | nm.q（经 bdf 继承） | public abv q | 同上（ModLoader 用 ats.h.q 判「玩家在世界里」）|\n * | gameSettings | ats.u | public aui u | ModLoader.onTick: ats.u.an（语言）|\n * | currentScreen | ats.n | public awb n | ModLoader.onTick: if (ats.n != null) ... ats.n |\n * | posX/Y/Z | nm.u / nm.v / nm.w | public double u/v/w | nm.e(DDD)（getDistance）读这三个字段做差求距离 |\n * | motionX/Y/Z | nm.x / nm.y / nm.z | public double x/y/z | nm.a(FFF)（moveFlying）把速度累加进 x/z |\n * | rotationYaw/Pitch | nm.A / nm.B | public float A/B | (1) nm.c(FF)（setAngles）: **B 被夹到 ±90**、A 走 par1*0.15；(2) nm.a(FFF): A*pi/180 -> lr.a/lr.b（sin/cos）；(3) NBT 字面量 \"Rotation\" 写 float[]{A,B}；(4) o.A-o.C / o.B-o.D 成对 |\n * | prevRotationYaw/Pitch | nm.C / nm.D | public float C/D | 同上 (1)(3)(4) |\n * | 世界时间（tick 钟） | abv.J() | public long J() | ModLoader.onTick 把它当 tick 去重用的 clock |\n * | 键位表 | atp.a | public static java.util.List a | atp(String,int) 构造器里 a.add(this) |\n * | 键名 | atp.c | public java.lang.String c | atp(String,int) 写 c |\n * | 键码 | atp.d | public int d | 同上；atp.b（IntHashMap）用它做键 |\n * | 按下态 | atp.e | public boolean e | atp.a(int,boolean) 只写 e；atp.d()（unpressKey）清 e |\n * | **注入按下/松开** | atp.a(int,boolean) | public static void | 字节码 = 按 keyCode 查 IntHashMap -> putfield atp.e（= vanilla setKeyBindState）|\n * | pressTime | atp.f | public int f | atp.a(int) ++f；atp.c() 消耗 f |\n * | 开世界（= launchIntegratedServer） | ats.a(String,String,acc) | public void | 字节码 = loadWorld(null) -> ISaveFormat.getSaveLoader -> WorldInfo -> new bkw（IntegratedServer）-> displayGuiScreen(null) |\n * | 世界设置 | acc(long,acd,boolean,boolean,acf) | public | 上面那条的 par3 类型就是 acc |\n * | 游戏模式 | acd.a(int) | public static acd a(int) | 字节码 = 遍历 values() 比 e（id）取，缺省返回 b（= vanilla getByID）|\n * | 世界类型 | acf.b | public static final acf b | 字段声明序（a = worldTypes 数组，b = DEFAULT）|\n * | 游戏目录（mcDataDir） | ats.x | public final java.io.File x | ModLoader: new File(ats.w().x, \"mods\") / \"ModLoader.txt\" / \"versions\" |\n *\n * **未锚定 ⇒ 一律 fail-closed**（不猜）：血量/饥饿/背包/截图/聊天收发/化身/认证开关/连服务器。\n */\npublic final class ObfAdapter implements GameBridge {\n\n    /** 本档真正能做的动作（其余如实自报 unavailable，不静默）。 */\n    private static final List<String> CAN_DO = Collections.unmodifiableList(java.util.Arrays.asList(\n            \"ping\", \"set_arbitration\", \"status\",\n            \"query_player_state\", \"query_screen\",\n            \"press\", \"release_all\", \"take_over\", \"open_world\"));\n\n    private static boolean todoLogged;\n\n    private static void todo(String what) {\n        if (todoLogged) return;\n        todoLogged = true;\n        System.err.println(\"[bandd-playtest] TODO(未核实)：ModLoader 1.6.2 的「\" + what + \"」本档无调用点级出处 ⇒ fail-closed。\");\n    }\n\n    private static double r4(double d) { return Math.round(d * 10000.0) / 10000.0; }\n\n    @Override public String platform() { return \"modloader\"; }\n\n    @Override public String mcVersion() { return \"1.6.2\"; }\n\n    /**\n     * 世界与玩家都在场。\n     * **出处 = ModLoader 自己的 onTick 字节码**：ats.h != null && ats.h.q != null 才调 onTickInGame。\n     * 比「单例可达」强：单例在主菜单也成立（那是假绿）。\n     */\n    @Override public boolean ready() {\n        ats mc = ats.w();\n        return mc != null && mc.h != null && mc.h.q != null;\n    }\n\n    @Override public void tick() { }\n\n    // =============== 读数面（真读坐标 —— L-b 判据） ===============\n\n    @Override public String playerStateJson() {\n        Map<String, Object> m = new LinkedHashMap<String, Object>();\n        ats mc = ats.w();\n        if (mc == null || mc.h == null || mc.h.q == null) {\n            m.put(\"present\", Boolean.FALSE);\n            return Json.of(m);\n        }\n        bdf p = mc.h;\n        m.put(\"present\", Boolean.TRUE);\n        m.put(\"x\", r4(p.u));                        // nm.u = posX（getDistance 读它）\n        m.put(\"y\", r4(p.v));                        // nm.v = posY\n        m.put(\"z\", r4(p.w));                        // nm.w = posZ\n        m.put(\"yaw\", r4((double) p.A));             // nm.A = rotationYaw\n        m.put(\"pitch\", r4((double) p.B));           // nm.B = rotationPitch（setAngles 夹 ±90）\n        m.put(\"motionX\", r4(p.x));                  // nm.x = motionX（moveFlying 累加）\n        m.put(\"motionY\", r4(p.y));\n        m.put(\"motionZ\", r4(p.z));\n        m.put(\"worldTime\", Long.valueOf(mc.h.q.J()));   // abv.J() —— ModLoader 自己当 tick 钟用\n        return Json.of(m);\n    }\n\n    @Override public String screenName() {\n        ats mc = ats.w();\n        if (mc == null || mc.n == null) return null;\n        return mc.n.getClass().getName();\n    }\n\n    // =============== 开世界（= launchIntegratedServer） ===============\n\n    /**\n     * 打开/新建一个存档。\n     *\n     * 出处：ats.a(String,String,acc) 的字节码逐条对上 vanilla launchIntegratedServer(folder, name, WorldSettings)：\n     * a((bda)null)（loadWorld） -> ad.a(folder,false)（getSaveLoader） -> alz.d()（getWorldInfo）\n     * -> 若 worldInfo==null 且 settings!=null 则 new alp(settings,folder) 落盘 -> new bkw(this,folder,name,settings)（IntegratedServer）\n     * -> 自旋等 bkw.ah() -> a((awb)null)（displayGuiScreen(null)）。\n     *\n     * 存档目录 = new File(ats.w().x, \"saves\")（x = mcDataDir，出处见类注释）。\n     * 已存在 ⇒ 传 null settings（与 vanilla GuiSelectWorld 同路，保住存档自己的 seed/gamemode）；\n     * 不存在 ⇒ 传新 acc(seed, CREATIVE, mapFeatures=true, hardcore=false, acf.b) 新建。\n     */\n    @Override public void openWorld(String worldName) {\n        ats mc = ats.w();\n        if (mc == null) throw new IllegalStateException(\"Minecraft 单例不可达（ats.w() == null）\");\n        if (worldName == null || worldName.isEmpty()) throw new IllegalArgumentException(\"world 名不能为空\");\n        File saveDir = new File(new File(mc.x, \"saves\"), worldName);\n        acc settings = null;\n        if (!saveDir.isDirectory()) {\n            settings = new acc(20261103L, acd.a(1), true, false, acf.b);\n        }\n        mc.a(worldName, worldName, settings);\n    }\n\n    @Override public void chatCommand(String command) {\n        todo(\"发聊天/命令（ModLoader.clientChat(String) 是**收**不是**发**：字节码里它只遍历 modList 调 BaseMod.clientChat）\");\n    }\n\n    @Override public String screenshotPath() { todo(\"截图 API\"); return null; }\n\n    // =============== 按键面（逐条 javap 实证；**零硬编码键名**） ===============\n\n    /**\n     * 运行期键名。1.6.2 的 atp.c 是**描述串**（aui 的构造器里字面量 \"key.forward\" / \"key.sneak\" /\n     * \"key.hotbar.1\" 实证）⇒ 本方法把每条绑定的「最后一段」（key.forward -> forward）当**对外键名**输出，\n     * **只在该段全局唯一时**才用它（否则退回完整描述串）。\n     * 为什么这样做：源码里**零硬编码键名**（\"forward\" 这个字面量一个都不写），同时让 /status 的\n     * supportedKeys 与 press 的入参口径一致（core 的 press 会先按这张表校验，名字对不上就 KEY_NOT_SUPPORTED）。\n     */\n    @Override public List<String> supportedKeys() {\n        return new ArrayList<String>(nameMap().keySet());\n    }\n\n    private static List<atp> bindings() {\n        List<atp> out = new ArrayList<atp>();\n        List<?> all = atp.a;\n        if (all == null) return out;\n        for (Object o : all) {\n            if (o instanceof atp) out.add((atp) o);\n        }\n        return out;\n    }\n\n    /** 描述串的最后一段；没有点号就原样返回。 */\n    private static String seg(String n) {\n        if (n == null) return null;\n        int i = n.lastIndexOf((int) '.');\n        if (i < 0 || i == n.length() - 1) return n;\n        return n.substring(i + 1);\n    }\n\n    /** 对外键名 -> 绑定。段名重复的退回完整描述串（不猜、不歧义）。 */\n    private static Map<String, atp> nameMap() {\n        List<atp> all = bindings();\n        Map<String, Integer> segCount = new LinkedHashMap<String, Integer>();\n        for (atp kb : all) {\n            String s = seg(kb.c);\n            if (s == null) continue;\n            Integer c = segCount.get(s);\n            segCount.put(s, Integer.valueOf(c == null ? 1 : c.intValue() + 1));\n        }\n        Map<String, atp> m = new LinkedHashMap<String, atp>();\n        for (atp kb : all) {\n            String s = seg(kb.c);\n            String name = (s != null && segCount.get(s).intValue() == 1) ? s : kb.c;\n            if (name != null && !m.containsKey(name)) m.put(name, kb);\n        }\n        return m;\n    }\n\n    /** 先按完整描述串精确查，再按对外键名查；查不到返回 null（调用方 fail-closed）。 */\n    private static atp find(String key) {\n        if (key == null) return null;\n        for (atp kb : bindings()) {\n            if (key.equals(kb.c)) return kb;\n        }\n        return nameMap().get(key);\n    }\n\n    /**\n     * 读「真人是否正按着这个键」。\n     * **刻意读字段 e 而不是调 c()**：c() 的字节码是 if (f == 0) return false; --f; return true;\n     * （= vanilla isPressed，会**自减 pressTime**）⇒ 拿它当只读探针会吃掉游戏的按键计数。\n     */\n    @Override public boolean isPressed(String key) {\n        atp kb = find(key);\n        return kb != null && kb.e;\n    }\n\n    @Override public void setPressed(String key, boolean down) {\n        atp kb = find(key);\n        if (kb == null) throw new IllegalArgumentException(\"未知按键：\" + key + \"（本档键名以运行期键位表为准）\");\n        atp.a(kb.d, down);     // public static void a(int,boolean) —— 字节码：查 IntHashMap -> putfield e\n    }\n\n    // =============== 其余全部 fail-closed ===============\n\n    @Override public String spawnBot(String name, double distance) { todo(\"召唤化身（1.6.2 无 mannequin；本档不做）\"); return null; }\n    @Override public void moveBotTo(double x, double y, double z) { todo(\"移动化身\"); }\n    @Override public void tickBot() { }\n    @Override public String giveBot(String item, int count) { todo(\"给化身发物品\"); return null; }\n    /** 本机玩家转视角。锚点：`nm.A`=rotationYaw、`nm.B`=rotationPitch（setAngles 只夹 B 到 ±90；NBT 字面量 \"Rotation\" 紧跟 float[]{A,B}）。 */\n    @Override public boolean look(double yaw, double pitch) {\n        ats mc = ats.w();\n        if (mc == null || mc.h == null) return false;\n        bdf p = mc.h;\n        p.A = (float) yaw;    // nm.A = rotationYaw\n        p.B = (float) pitch;  // nm.B = rotationPitch\n        return true;\n    }\n\n    @Override public boolean lookBot(double yaw, double pitch) { todo(\"化身转向\"); return false; }\n    @Override public String breakBotBlock(double x, double y, double z) { todo(\"化身挖方块\"); return null; }\n    @Override public String placeBotBlock(double x, double y, double z) { todo(\"化身放方块\"); return null; }\n    @Override public boolean setServerAuth(boolean online) { todo(\"关集成服认证（拿不到 MinecraftServer 句柄）\"); return false; }\n    @Override public void joinServer(String address) { todo(\"作为真客户端连服务器\"); }\n    @Override public void despawnBot() { }\n    @Override public String openBotInventory() { todo(\"开化身物品栏\"); return null; }\n    @Override public List<String> drainChat() { todo(\"聊天接收钩子（BaseMod.clientChat 在，但本档不挂）\"); return Collections.emptyList(); }\n\n    /** 能力自报：**按实际做得到的列白名单**，其余逐条列 unavailable（谎报比不报更糟）。 */\n    @Override public List<String> unavailableActions() {\n        List<String> l = new ArrayList<String>();\n        for (String a : Capabilities.all()) {\n            if (!CAN_DO.contains(a)) l.add(a);\n        }\n        return l;\n    }\n    // 2026-11-04 统一取目标方块规格（主 = 自算射线；备 = 渲染路径；reach 创造 5.0 / 生存 4.5）**未在本档落地**：\n    //   本档目录没有 gradlew ⇒ 拿不到 BUILD SUCCESSFUL 判据 ⇒ 按纪律只加注释、不硬改代码。\n    // ===== 本轮 5 项修复（look / setPressed 补 click / closeScreen / mineLookingAt / tick 推进）=====\n    // fix 1 look：本档**已有**实现（rotationYaw/rotationPitch），本轮未改。\n    // fix 2 setPressed 补 click：本档按键写入面本就 fail-closed（键集为空 / TODO），故 N/A。\n    // fix 3 closeScreen：需要「读当前界面 + 关界面」两个名字；本档是默认包 + 混淆名路线（对官方混淆 client.jar 编译），关界面/挖矿一族名字**本仓未逐名取证**\n    //   ⇒ 不猜，保持 GameBridge 默认实现（返回 false = CLOSE_UNSUPPORTED）。\n    // fix 4/5 mineLookingAt + tick 逐帧推进：需要 objectMouseOver / playerController.clickBlock /\n    //   onPlayerDamageBlock 一族名字，本档同样未取证 ⇒ 不猜，保持默认实现（返回 null）。\n    // 为什么只加注释不改代码：本档目录**没有 gradlew**（跑不了 `gradlew.bat build --offline`，\n    //   拿不到「BUILD SUCCESSFUL」判据）⇒ 硬改无法验证，违反「宁可少做一项，不可留红树」的纪律。\n}\n",
+};
 // ───────────────────────── 共享 HTTP 半边（三个平台逐字节一致） ─────────────────────────
 
 /** 生成 HTTP 侧（\`/status\` + \`/execute\` + Handler/Task/JSON 工具），\`platform\`/\`version\` 只影响前端声明。 */
@@ -1325,12 +1523,34 @@ function bridgeHttpCore(platform: string, version: string): string {
   return `    // ───────────────────────── HTTP 侧（只入队 + 等结果） ─────────────────────────
 
     private static void startServer() {
+        // 端口递减扫描（2026-11-04 冻结协议）：从 BRIDGE_PORT_BASE 起逐个试 bind，首个可用端口胜出。
+        // 38081 空闲时行为与旧版逐字一致；**不做静默降级** —— 全区间占用时下面的分支打日志并 return（不启动）。
+        HttpServer srv = null;
+        int boundPort = -1;
+        for (int p = BRIDGE_PORT_BASE; p >= BRIDGE_PORT_MIN && srv == null; p--) {
+            try {
+                srv = HttpServer.create(new InetSocketAddress("127.0.0.1", p), 0);
+                boundPort = p;
+            } catch (IOException e) {
+                System.out.println("[PT-BRIDGE] 端口 " + p + " 不可用（" + e.getMessage() + "），继续递减扫描");
+            }
+        }
+        if (srv == null) {
+            // ⚠ fail-closed：区间全占 ⇒ 桥**不启动**（不是"降级到随机端口"，也不是"假装成功"）。
+            System.out.println("[PT-BRIDGE] 起服务失败：端口区间 [" + BRIDGE_PORT_MIN + ", " + BRIDGE_PORT_BASE
+                + "] 共 " + (BRIDGE_PORT_BASE - BRIDGE_PORT_MIN + 1) + " 个端口全部不可用 ⇒ 桥不启动（fail-closed）");
+            return;
+        }
+        actualPort = boundPort;
+        server = srv;
         try {
-            server = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
             server.createContext("/status", new Handler() {
                 public void handle(HttpExchange ex) throws IOException {
+                    // 形状与 BlackBoxPro 逐键一致（**旧键逐字保留**），并在末尾**追加**形状标记：
+                    // {status,version,platform,httpPort,actions,ready,type,bridgeProtocol}；httpPort = **实际绑定端口**（扫描结果）。
                     respond(ex, "{\\"status\\":\\"success\\",\\"version\\":\\"${version}\\",\\"platform\\":\\"${platform}\\","
-                        + "\\"httpPort\\":" + PORT + ",\\"actions\\":" + ACTIONS + ",\\"ready\\":" + ready + "}");
+                        + "\\"httpPort\\":" + actualPort + ",\\"actions\\":" + ACTIONS + ",\\"ready\\":" + ready
+                        + ",\\"type\\":\\"mc-skill-playtest-bridge\\",\\"bridgeProtocol\\":" + BRIDGE_PROTOCOL_MAX + "}");
                 }
             });
             server.createContext("/execute", new Handler() {
@@ -1345,7 +1565,8 @@ function bridgeHttpCore(platform: string, version: string): string {
                         Task t = new Task(action, flat);
                         Task.QUEUE.add(t);
                         // 等 tick 线程回填；客户端没在 tick（菜单/未进世界/卡住）会超时。
-                        // 超时串与 BlackBoxPro 逐字一致（"Timeout after <N>ms"）⇒ 调用侧照常映射成 PLAYTEST_TIMEOUT，**不是"空结果"**。
+                        // 超时串与 BlackBoxPro 逐字一致（\`Timeout after <N>ms\`）⇒ 调用侧照常映射成 PLAYTEST_TIMEOUT，
+                        // **不是"空结果"**；\`delay\` 参数本实现忽略（要延迟请在调用侧 sleep）。
                         if (!t.latch.await(10000, TimeUnit.MILLISECONDS)) {
                             respond(ex, "{\\"id\\":\\"" + esc(id) + "\\",\\"status\\":\\"failure\\",\\"message\\":\\"Timeout after 10000ms\\"}");
                             return;
@@ -1362,8 +1583,8 @@ function bridgeHttpCore(platform: string, version: string): string {
             });
             server.setExecutor(null);
             server.start();
-            System.out.println("[PT-BRIDGE] listening on 127.0.0.1:" + PORT + " (mc ${version})");
-        } catch (IOException e) {
+            System.out.println("[PT-BRIDGE] listening on 127.0.0.1:" + actualPort + " (mc ${version})");
+        } catch (Throwable e) {
             System.out.println("[PT-BRIDGE] 起服务失败：" + e);
         }
     }
@@ -1511,5 +1732,11 @@ export function generateBridgeMod(platform: string, version: string, modId: stri
       },
     };
   }
-  throw new Error(`generateBridgeMod: 未支持的桥目标 ${platform} ${version}（见 BRIDGE_MOD_TARGETS）`);
+  if (platform === "modloader" && version === "1.6.2") {
+    // 1.6.2 = **默认包 / obf 路线**：三件真源码逐字节产出（无插值、无 README）——该路线测完即撤；
+    // 逐名锚定表与真机读数见 `F:\B AND D MOD\artifacts\modloader-1.6.2-lb-record.md`、
+    // 坑位见 `community_knowledge/authored/ingame-playtest-automation.md` 编号 91–97。
+    return { files: { ...MODLOADER_162_SOURCES } };
+  }
+  throw new Error(`generateBridgeMod: 未支持的桥目标 ${platform} ${version}（见 BRIDGE_MOD_TARGETS）——原因：本档的桥模板尚无逐名出处：rift 的模板函数（riftJava / riftmodJson / riftReadme，以及 bridgeHttpCore("rift","1.13.2")）全部钉在 1.13.2（MC 侧名字来自 data/forge_1.13.2/mappings 的 MCP 快照 20180921-1.13，Rift 侧是 rift-1.0.4-106-dev 构件）⇒ 拿它顶替 1.13 就是无出处的猜写，此处 fail-closed、不静默降级。下一步：① 不走桥 —— 改用 driverMode=temporary_client_tick_driver（或 in_jvm_player_agent）：\`rift 1.13\` 已入 \`PLAYTEST_VERIFIED_TIER\` 可直接出单文件 \`playtest/PlaytestQaDriver.java\` 解释器，并另发 \`playtest/mod/\` 二合一 mod 形态；② 要桥形态就先用 rift 1.13.2（--version=1.13.2）：它有逐名有出处的真模板（BridgeMod.java + riftmod.json）；③ 想让 1.13 也出桥：先按 Rift 1.13 真构件逐名取证，再给 generateBridgeMod 补一条 rift 1.13 分支（本表是「目标表」不是「可生成表」）。`);
 }

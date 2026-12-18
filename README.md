@@ -4,26 +4,33 @@
 
 **简体中文** · [English](README.en.md) · [人类读本](README_human.md) · [Human Guide](README_human.en.md)
 
-### 一个跑在本地的 MCP知识库：让 AI 知道你这一版 Minecraft 该用哪套 API、哪套构建、哪套映射。
+### 一个跑在本地的 MCP知识/工具库：一站式MC模组解决方案
+### 显著降低AI幻觉·AI不再瞎编
+####  检查不好找?AI也是一个好老师!
+#### 显著降低模组开发,整合包开发的工作量! 
+#### 帮助你实现想过但是受限于学习成本的没有完成的梦想! 
 
-**规则、官方文档、映射表、库模组、真机自测都在本地，agent 不用凭记忆猜。**
+**规则、官方文档、映射表、库模组、真机自测**
 
-**[人类读本](README_human.md) · [安装说明](AUTO_SETUP.md) · [贡献指南](CONTRIBUTING.md)** · [平台说明](#平台说明) · [工具清单](#mcpcli-tools89)
+**[人类读本](README_human.md) · [安装说明](AUTO_SETUP.md) · [贡献指南](CONTRIBUTING.md)** · [平台说明](#平台说明) · [工具清单](#mcpcli-tools90)
 
 </div>
 
-- **8 个加载器 + 2 个服务端面，逐版规则**：Forge · Fabric · NeoForge · Quilt · LiteLoader · Rift · ModLoader · 基岩 ｜ Paper · Spigot
-- **官方文档原文检索**：查的是你这个版本那一页,向量搜索,准确命中!
-- **六层映射互转 + 崩溃日志分析**：mojang · mcp · yarn · parchment · obfuscated · intermediary
-- **库模组与社区知识**：48 个常用库模组的 API 摘要、成套 Skill、精选各个MC社区的帖子
-- **工程与移植**：脚手架、Gradle 诊断、项目校验、Datagen、崩溃分诊、跨版本移植分析、反编译...等等!
-- **游戏内自测**：客户端 driver / 桥 / 服务端 driver，出截图、`qa.log`、`state.json` 才算过
+
 
 > [!IMPORTANT]
 > 只从本仓库获取工具与数据。同名仓库或复制本文档不代表官方下载源。
 > **你是人类读者 → [人类读本](README_human.md)**（人话版：能干什么、怎么开始 · [English](README_human.en.md)）
 > 本文件是给 AI 执行用的技术契约，长且密；细节让 agent 讲，比你自己翻快。
-
+- **8 个加载器 + 2 个服务端面，逐版规则**：Forge · Fabric · NeoForge · Quilt · LiteLoader · Rift · ModLoader · 基岩 ｜ Paper · Spigot
+- **官方文档原文检索**：查的是你这个版本那一页,向量搜索,准确命中!
+- **六层映射互转 + 崩溃日志分析**：mojang · mcp · yarn · parchment · obfuscated · intermediary,把 crash-report 直接扔给 AI，它会帮你解析出可能的原因
+- **库模组与社区知识**：48 个常用库模组的 API 摘要、成套 Skill、精选各个MC社区的帖子
+- **复合工程工具**：脚手架、Gradle 诊断、项目校验、Datagen、崩溃分诊、跨版本移植分析、AT/AW、mixin 分析、资源审计、发布前检查、翻译工具...等等!
+- **移植工具**：找到个好模组但只有 Forge 版，你想在 Fabric 玩？AI 会先分析移植路径、列出风险，确认之后再使用移植工作流，不会乱改你的文件。最后完成移植!
+- **解放人力**:不用再把时间耗在重复劳动上：注册方块、注册物品、数据生成、网络同步……AI 可以照着内置的规则和脚手架直接生成,新方块、新实体、GUI、崩溃分诊、移植、构建、真机测试，都有现成的工作流模板，AI 全部搞定。
+- **反编译工具**:支持反编译MC 源码,解析本地 mod jar,下载模组解析,帮助你解决编程时的问题d(´ω｀*)
+- **游戏内自测**：客户端 driver / 桥 / 服务端 driver，标准软件测试流程,测试全面,能够防止类似于MCR的兼容困难问题,拒绝屎山!出截图、`qa.log`、`state.json` 才算过
 ---
 
 ## 写在前面的
@@ -34,7 +41,23 @@
 见文首那条提示：人类读本 = `README_human.md`；需要细节直接让 agent 讲解。
 
 让 AI 编程助手（Cursor / Claude Code 等）能更好地编写 Minecraft 模组的完整工具包：消除知识陈旧、API 版本混淆、构建系统复杂、映射不一致等结构性障碍，覆盖从编写到测试模组的全流程。
+### 安装（第一次用先看这里）
 
+**最省事的装法：让你的 AI 帮你装**
+## 给小白的安装教程
+1. **让你的 AI 装它**：在harness中新建对话,输入:
+
+   > 帮我把这个 MCP <https://github.com/guguzea/MC-AI-Coding-Assistant-Tool.git>安装到 `<你想装的位置>`
+
+   Agent 会自己认宿主 → 检查 Node → `cd mcp-server && npm ci && npm run build` → 按该宿主格式生成配置草稿；**它先把目标文件与 diff 给你看，你确认后它才写**（不会静默覆盖已有 MCP 配置）。宿主不在已列清单里也能装（见 [AUTO_SETUP.md](./AUTO_SETUP.md) Step 4.11）。
+3. **重载宿主**：按AI指导重载 MCP（有的是重启、有的是重连，对照表在 [AUTO_SETUP.md](./AUTO_SETUP.md) Step 5）。重载后让它调一次 `get_server_status`；通了就是装好了。
+
+**前置要求**：**Node.js >= 22.5**（`node -v` 自查）。**22.5–22.12 与 23.0–23.3 必须加 `--experimental-sqlite` 启动**——内置 `node:sqlite` 在 22.13 / 23.4 起才默认开启；MCP/CLI 入口会在**任何 sqlite 使用之前**检测该窗口，命中即打印醒目指引并以非零码退出。**建议直接装 Node 22.13+ / 24 LTS 省心。**
+## 可以让AI帮你安装node
+**没看到工具 / 不想重载宿主** —— 不配 MCP 也能用，直接让AI使用 CLI工具
+**想手动装 / 装坏了要修**：唯一说明书是 [AUTO_SETUP.md](./AUTO_SETUP.md)（Step 0-pre 校验旧路径 → Step 0 识别宿主 → Step 2 编译 → Step 4 按宿主生成配置 → Step 5 重载并验收）；服务名 `MC-AI-Coding-Assistant-Tool`（stdio，**90** 个工具）。另一种装法（把 npm 包装进任意工程、平台数据另取）：见 [`mcp-server/README.md`](./mcp-server/README.md)「npm 安装」。
+
+> **给 Agent**：用户说「帮我装 / 怎么装 / 装不上」时按上面三步走；**配置格式以 `AUTO_SETUP.md` 为准；写盘前必须先给清单 + diff 等用户确认。**Skill 安装（Step 6）与 MCP 无关**，重载 MCP 不会让 Skill 面板出现条目，skill是动态上下文插入机制。
 
 ## 项目结构
 
@@ -88,7 +111,7 @@ MC_skill/
 │   ├── batch-decompile.mjs      # 分批反编译（源码 → $MC_SKILL_CACHE，不入库）
 │   └── merge-verified-api.mjs   # 回填 catalog verifiedApi
 │
-├── mcp-server/                  # 本地 stdio MCP Server（89 个工具）
+├── mcp-server/                  # 本地 stdio MCP Server（90 个工具）
 │   ├── src/                     # 工具实现（api / docs / diagnostics / wave…）
 │   ├── scripts/                 # 文档抓取、语义索引、数据审计；含 build-library-catalog-from-authored.mjs
 │   └── data/                    # 随仓分发的 MCP 侧数据（非 MC_SKILL_DATA）
@@ -155,6 +178,10 @@ MC_skill/
 
 ## 快速开始
 
+### 安装
+
+见开头
+
 **对 AI（打开一个 MC Mod 项目时）：**
 
 > 按根目录 `AGENTS.md` 判断平台与**精确**版本，然后调用 `activate_platform_pack action=session` 加载该档规则 / Skill 索引（不要直接读邻版 `平台/<ver>/.cursor`）。官方文档先 `list_*_versions`，再把 `version` 写死成工程版本去 `search_*_docs` / `search_docs`。创意设计由用户拍板；兼容取舍 / API 选择默认也由用户决定，用户不想或没能力决定时可代劳，但必须按下方「解释模板」说明（模板已同步写入根 `AGENTS.md`「人在环」节，对 Agent 强制生效）；写盘 / Gradle / 拷 jar / 上传须确认后再做（人在环，不是无人值守流水线）。
@@ -206,11 +233,7 @@ MC_skill/
 
 > 修改 `.cursor/` 后，在该版本目录运行 `sync-skills.ps1`。
 
-**配置本地 MCP Server：**
-
-> 将 [AUTO_SETUP.md](./AUTO_SETUP.md) 拖入当前 AI IDE / CLI。Agent 应识别宿主（Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / Codex / DSH 等），编译 `mcp-server`，按该宿主格式生成配置草稿，**经你确认后合并**（不会静默覆盖）。  
-> 要求 **Node.js >= 22.5**（**22.5–22.12 与 23.0–23.3 必须加 `--experimental-sqlite` 启动**——内置 `node:sqlite` 在 22.13 / 23.4 起才默认开启；MCP/CLI 入口会在**任何 sqlite 使用之前**检测该窗口，命中即打印醒目指引并以非零码退出）；服务名 `MC-AI-Coding-Assistant-Tool`（stdio，89 个工具）。无 MCP 客户端时用 `node mcp-server/dist/cli.js`。
->
+**配置本地 MCP Server：** 见上面「安装（第一次用先看这里）」；各宿主的配置格式与验收步骤以 [AUTO_SETUP.md](./AUTO_SETUP.md) 为准（**不要默认 Cursor 的 `mcp.json`**）。
 
 ## 模组测试流程 loop：两段
 
@@ -224,7 +247,7 @@ MC_skill/
 **两条路线**：
 
 - **无桥（进程内 driver）**：`generate_playtest_driver driverMode=temporary_client_tick_driver`（或 `in_jvm_player_agent`：LLM 通过 `<evidenceDir>/intent.json` 邮箱逐步下意图）。driver 编进被测工程，进游戏后按剧本（`smoke` / `village` / 自定义 `plan` DSL）自己操作、断言、取证；**长驻 + 剧本热载**（改 `<evidenceDir>/plan.txt` 即在同一进程开新一轮，不重启游戏）。证据 = `state.json` / `exit-code.txt` / `qa.log` / `rounds.jsonl` + 截图。
-- **有桥（第三方桥 mod）**：预编译桥 mod（当前 = BlackBoxPro，MIT）装进游戏实例，经 `127.0.0.1:38081` 用 `playtest_bridge` 发动作/查询/截图；证据 = `calls.jsonl` + 截图 + query 响应。桥件的 MC 覆盖由第三方发布决定：BlackBoxPro 现行件覆盖 fabric/neoforge **1.21.1**、**1.21.11** 与 forge **1.12.2**；本仓只按实测过的组合记账，明细见 `community_knowledge/authored/ingame-playtest-automation.md`，别把别的档当成已验证。
+- **有桥（第三方桥 mod）**：预编译桥 mod（当前 = BlackBoxPro，MIT）装进游戏实例，经 `127.0.0.1` 用 `playtest_bridge` 发动作/查询/截图（**端口不传即从 38081 递减扫描到 38071**，按 `/status` 载荷形状握手选实例）；证据 = `calls.jsonl` + 截图 + query 响应。桥件的 MC 覆盖由第三方发布决定：BlackBoxPro 现行件覆盖 fabric/neoforge **1.21.1**、**1.21.11** 与 forge **1.12.2**；本仓只按实测过的组合记账，明细见 `community_knowledge/authored/ingame-playtest-automation.md`，别把别的档当成已验证。
 
 **证据判读统一入口**：`inspect_playtest_evidence`（三态 `present|absent|unreadable`，缺件不得读成“没有失败”）；**多客户端（多会话）**用 `inspect_playtest_multi`（逐客户端三态 + **联合判绿** + 锚点 + 会合 marker，任一客户端目录越出授权根整体拒）；执行权与授权见根 `AGENTS.md`「人在环例外：游玩自测（三通道）」。
 
@@ -258,7 +281,7 @@ MC_skill/
 
 | 路线 | driverMode / 工具 | 覆盖 | 适合 | 主要代价 |
 | --- | --- | --- | --- | --- |
-| ① 有桥 | 桥 mod + `playtest_bridge` | BlackBoxPro 预编译件（fabric/neoforge 1.21.1+1.21.11、forge 1.12.2）**或**本仓自建最小桥（**9 目标** = `forge 1.7.10–1.12.2` + `rift 1.13` / `1.13.2` + `modloader 1.6.4`，`generate_playtest_driver driverMode=external_bridge` 附赠；**rift 两档同一真模板，modloader 只到骨架**） | 到手最快、动作集大 | 版本覆盖窄；自建桥动作 10 个、按档 fail-closed；桥无鉴权 ⇒ 只本机短会话 |
+| ① 有桥 | 桥 mod + `playtest_bridge` | BlackBoxPro 预编译件（fabric/neoforge 1.21.1+1.21.11、forge 1.12.2）**或**本仓自建最小桥（`hasBridgeTemplate` 覆盖 `forge 1.7.10–1.12.2` + `rift 1.13.2` + `modloader 1.6.2 / 1.6.4`，`generate_playtest_driver driverMode=external_bridge` 附赠；`rift 1.13` 在 `BRIDGE_MOD_TARGETS` 目标表中但暂无独立桥模板且**不借用** `1.13.2`（会 fail-closed 提示并照常出 `actions.json` / 二合一 mod 产物；单文件无桥驱动与意图代理已进 `PLAYTEST_VERIFIED_TIER`）；`modloader 1.6.2` 为默认包真源码，`1.6.4` 只到骨架） | 到手最快、动作集大 | 版本覆盖窄；自建桥动作 10 个、按档 fail-closed；桥无鉴权 ⇒ 只本机短会话 |
 | ② 无桥剧本 | `generate_playtest_driver driverMode=temporary_client_tick_driver` | 已验证档出真 driver；其余档结构壳 | 确定性回归 / CI 复现 | 要装驱动 + 供世界 |
 | ③ 无桥意图会话 | `driverMode=in_jvm_player_agent` + `playtest_intent` | 真执行器覆盖 = `PLAYTEST_VERIFIED_TIER`（生成器内表，随取证扩面，**正文不数档**；表外档只出菜单契约 + 结构壳） | agent 实时决策、"选错→判红→换意图" | 观测粒度 = 每条意图一次；v1 `goto` 无寻路 |
 
@@ -358,7 +381,8 @@ MC_skill/
 | ----------------------- | -------------------------------------- | --------------------------------- |
 | `MC_SKILL_DATA`         | 数据目录根路径（指向 `data/`，不含版本子目录）            | `<仓库根>/data`                |
 | `MC_SKILL_COMMUNITY`    | 社区知识库根路径（默认仓库根 `community_knowledge/`） | `<仓库根>/community_knowledge` |
-| `MC_SKILL_ALLOW_WRITE`  | `1` 时允许 `port_project` 写盘              | `1`                               |
+| `MC_SKILL_ALLOW_WRITE`  | `1` 时允许 `port_project` / `mc_skill_update` 等写盘              | `1`                               |
+| `MC_SKILL_AUTO_MODE`    | `1` 时开启**工程沙箱内全自动模式**（默认关闭）：放开 `MC_SKILL_PROJECT_ROOT` 内写盘确认 / Gradle / 自主决策与工作流停顿；`MC_SKILL_PLAYTEST_ROOT` 仍须单独显式设置（设了则免确认并放开根内 `eula.txt` 与 `kill`/`tnt`/`fill`）；`mc_skill_update`、MDK SHA256 校验、禁写本仓、正式 `.minecraft` 与上传发布仍严格保持禁止/需确认 | `1` |
 | `MC_SKILL_PROJECT_ROOT` | 写盘允许的项目根（绝对路径）                         | `<你的模组工程绝对路径>`                  |
 | `MC_SKILL_STRICT`       | `1` 时数据无效则 MCP 启动失败                    | `1`                               |
 | `MC_SKILL_DEBUG_PATHS`  | `1` 打印路径解析过程（诊断“找不到 data/”时先开它）        | `1`                               |
@@ -391,14 +415,14 @@ MC_skill/
 | `NODE_OPTIONS`          | Node 22.5–22.12 / 23.0–23.3 需含 `--experimental-sqlite` | 未设（22.13+ / 23.4+ 无需）      |
 | `MCP_TIMEOUT_MS`        | **测试/CI 侧**超时毫秒数（`test-mcp.mjs` / `release-smoke.mjs` / 四支 CI 工作流读它；**MCP 服务进程本身不读**） | `60000`            |
 
-> 上表已列**用户可配置面**。服务端源码按大小写敏感去重共读 **37** 个环境变量名；差出来的几个是同一开关的大小写别名与进程细节（`HTTP_PROXY` / `http_proxy`、`ComSpec` / `COMSPEC`），不需要单独配置。要拿全量清单，扫 `mcp-server/src/**` 的 `process.env.*` 即可。
+> 上表已列**用户可配置面**。服务端源码按大小写敏感去重共读 **38** 个环境变量名；差出来的几个是同一开关的大小写别名与进程细节（`HTTP_PROXY` / `http_proxy`、`ComSpec` / `COMSPEC`），不需要单独配置。要拿全量清单，扫 `mcp-server/src/**` 的 `process.env.*` 即可。
 
 
 
 
 ## MCP 工具使用注意
 
-本地 MCP 服务名：`MC-AI-Coding-Assistant-Tool`（**89** 个工具）。配置时请使用 **绝对路径** + `MC_SKILL_DATA` 指向本仓库 `data/`。要求 **Node.js >= 22.5**（Yarn 映射使用内置 `node:sqlite`；**22.5–22.12 与 23.0–23.3 需在 NODE_OPTIONS 或启动参数加 `--experimental-sqlite`，22.13+ / 23.4+ 无需**）。仓库 / Release **不含** `node_modules`，需自行 `npm ci && npm run build`（建议再跑 `npm run build:yarn-sqlite`）。
+本地 MCP 服务名：`MC-AI-Coding-Assistant-Tool`（**90** 个工具）。配置时请使用 **绝对路径** + `MC_SKILL_DATA` 指向本仓库 `data/`。要求 **Node.js >= 22.5**（Yarn 映射使用内置 `node:sqlite`；**22.5–22.12 与 23.0–23.3 需在 NODE_OPTIONS 或启动参数加 `--experimental-sqlite`，22.13+ / 23.4+ 无需**）。源码和 Release ZIP 都**不含** `node_modules`。源码检出后运行 `npm ci && npm run build`（可再跑 `npm run build:yarn-sqlite`）；Release 的服务端 ZIP 已编译，解包后只需在 `mcp-server/` 运行 `npm ci --omit=dev`，再使用现成的 `dist/`。
 
 **测试**：`cd mcp-server && npm test`（构建 + 全部单测：核心 / 脚本 / 数据审计 / Wave BCD / localize / update / CLI / 反编译 / 深 mixin / MCP 协议）。CI 语义：`.github/workflows/` 四支工作流的 job env 统一设 `MC_SKILL_SKIP_DOWNLOAD=1`，下载类工具在 CI 里诚实失败而非静默拉网络（该变量须在 mcp-server 内跑 `node test-decompile.mjs` 实测绿后方可依赖此语义）。CLI 另有两档独立门：`npm run test:cli:quick`（`mcp-server/scripts/assert-cli-quick.mjs`，快档，已进默认门链）与 `npm run test:cli:full`（`mcp-server/scripts/assert-cli-full.mjs`，全量档（权威名单跑时现取）：入口契约探针 + 真实调用 + 逐条豁免原因，**不默认跑**）。
 
@@ -409,7 +433,7 @@ MC_skill/
 ```bash
 (cd mcp-server && npm ci && npm run build)    # dist/ 不入库，必须自建
 node mcp-server/dist/cli.js --version                    # 应打印版本号（与 `mcp-server/package.json` 的 `version` 一致）
-node mcp-server/dist/cli.js list-tools --names-only      # 应回 89 个工具名
+node mcp-server/dist/cli.js list-tools --names-only      # 应回 90 个工具名
 node mcp-server/dist/cli.js activate_platform_pack --action=list   # 应回本机已建档的平台 / 版本
 node mcp-server/dist/cli.js diagnose_data_paths          # 各平台应为 found；empty / not_found = MC_SKILL_DATA 没指对
 ```
@@ -424,7 +448,7 @@ MCP 宿主里工具全不可调 ⇒ 多半是 `dist/` 未编译或宿主未重�
 | `npm ci` | 安装依赖 | 首次 clone（仓库/Release 不含 `node_modules`） |
 | `npm test` | 全量门链（构建 + 单测 + 各 `assert-*.mjs` 门） | 提交前 |
 | `npm run test:core` | 核心单测（含规则加载 / 兼容注释钉子） | 改了 core / 规则加载 |
-| `npm run test:cli` | CLI 契约单测（参数解析 + 信封 + 退出码） | 改了 CLI 入口 / 信封 / 退出码 |
+| `npm run test:cli` | CLI 回归：参数解析、真实进程失败通道、入口测试（隔离缓存，AT 用自建 JAR） | 改了 CLI 入口 / 信封 / 退出码 |
 | `npm run test:cli:quick` / `test:cli:full` | CLI 快档（已进默认门链）/ 全量档（不默认跑，权威名单跑时现取） | 改了 CLI |
 | `npm run test:scripts` | `mcp-server/scripts/**` 门链 | 改了脚本 / 门（**收口必跑**） |
 | `npm run test:audit` | 数据审计单测 | 改了 `data/` 或审计器 |
@@ -728,8 +752,104 @@ Cursor 主路径是 **tools**；协议层仍注册 Prompt/Resource，工具兜�
 
 - 只从脚本声明的官方来源重建数据。
 - 运行 `cd mcp-server && npm run audit:data`；任何 `ERROR` 表示数据包不宜发布。
+
+  - 全量验收使用 `npm run audit:data:fail-on-error`。JSON 的 `coverage` 列出已扫目录、要求的基础语料、缺件以及逐语料的索引、正文和可读页数。缺失的已发布语料会出错；指定版本时，不属于该版本轴的语料标为 `not_applicable`。
+  - Bedrock 分开验教程与固定 npm 版本的 Script API 摘录。Paper 教程、`paper-api` 签名和 `spigot` 签名分开验，不能互相补位。ModLoader 验仓内历史 API 节点及版本引用，不要求 Java 映射或 `raw/`。本门检查磁盘语料与出处引用的一致性，不访问上游，也不是游戏运行或语义索引召回测试。
+  - 可用 `npm run audit:data -- --platform=bedrock --version=stable` 单验稳定版；`--platform=paper`、`paper-api`、`spigot`、`modloader` 分别选择对应语料。默认读本仓 `data/`；`MC_SKILL_DATA` 可替换它，`--data-root` 优先。
 - 完整数据包可通过 GitHub Release 的 `mc-skill-data-full-*.zip` + `SHA256SUMS-*.txt` + `data-manifest.json` 分发。
 - 本地原始包丢失时应重新 fetch，不要跨版本复制改名。
+
+## 给模组作者：工程验收、API 调用点与数据清单
+
+这三项是既有工具的可选模式。对你的模组子工程（不是 MC Skill 知识库或脚手架根目录）运行：
+
+```text
+node mcp-server/dist/cli.js validate_project --workflow=build --projectPath="F:/mods/MyForgeMod" --version=1.20.1
+node mcp-server/dist/cli.js analyze_porting_path --projectPath="F:/mods/MyForgeMod" --targetPlatform=forge --targetVersion=1.20.4 --includeApiMigration
+node mcp-server/dist/cli.js diagnose_data_paths --downloadPlan --projectPath="F:/mods/MyForgeMod" --intent=develop
+node mcp-server/dist/cli.js diagnose_data_paths --downloadPlan --platform=bedrock --version=stable --intent=api
+```
+
+- **工程验收**：`validate_project workflow=build|port|playtest` 复用工程、依赖、配方及适用证据检查。结果的 `checks[].status` 区分 `missing_prerequisite`、`failed`、`unverified`、`passed`、`not_applicable`。CLI 只有总体通过才退出 0。它不安装依赖、不执行构建、不启动游戏。Bedrock 的静态包校验不会冒充实际引擎运行，Java 检查也不用到 Bedrock Script API 上。
+- **已跑过，怎么验收**：先取得结果中的 `project.inputSha256`，在自己的 CI 或终端执行构建或 Playtest。把可信回执和日志放在选定工程内，如 `.mc-skill/verify/`。构建用 `--buildLogPath=.mc-skill/verify/build.log --receiptPath=.mc-skill/verify/build.json`；Playtest 用 `--workflow=playtest --evidenceDir=<已授权证据目录> --receiptPath=.mc-skill/verify/playtest.json`。回执对象共有 `schema:"mc-skill/project-proof@1"`、`workflow`、`platform`、`version`、`projectInputSha256`；构建加实际 `exitCode` 和原始日志的 `logSha256`（小写 SHA-256），Playtest 加已完成证据的 `roundId`。这绑定所提供的证据与当前有界工程输入，不是签名或独立运行记录；没有运行回执不会判绿。
+- **API 调用点**：`includeApiMigration=true` 在迁移路径之外另列文件、行号、参数类型、源/目标签名与证据版本，状态为 `retained`、`changed`、`unknown`。当前只对精确命中的 Java 静态调用下结论；同名重载按字面参数类型分开。实例动态分派、Kotlin、跨映射翻译、缺摘要不会猜，也不会编辑源码。可用 `sourceMapping` / `targetMapping` 指定摘要的字面映射名。调用点静态核验不替代目标工程构建。
+- **按需清单**：`downloadPlan=true` 仅规划，`intent` 可选 `docs`、`api`、`mappings`、`develop`、`playtest`。报告明确标出本地已有文件、缺失、不适用及未核实；本机字节数与 SHA-256 只证明本机文件，远端逐文件下载可用性、校验值和体积未验证。缺必要数据不判绿，不自动联网、不拉全量 ZIP、不安装。Bedrock 的 `stable` 是语料渠道，不是目标引擎版本。
+
+### Windows CI：把真实构建和 Playtest 记录绑定到工程
+
+以下是在 PowerShell 7 **由模组作者或 CI 显式执行**的示例。替换两个目录，使用你信任的工程和已配置的 Gradle；如果构建已有专门的 CI 步骤，就复用那一步刚写出的日志及真实退出码，别拿旧成功日志再生成回执。只有日志时，验收会返回 `unverified`。`validate_project` 自身不会运行 Gradle。
+
+```powershell
+$repo = 'F:\MC-AI-Coding-Assistant-Tool'
+$project = 'F:\mods\MyForgeMod'
+$cli = Join-Path $repo 'mcp-server\dist\cli.js'
+$out = Join-Path $project '.mc-skill\verify'
+New-Item -ItemType Directory -Path $out -Force | Out-Null
+$log = Join-Path $out 'build.log'
+$receipt = Join-Path $out 'build.json'
+
+# 初次只读取输入摘要；没有运行回执，CLI 退出 1 属预期。
+$PSNativeCommandUseErrorActionPreference = $false
+$raw = & node $cli validate_project '--workflow=build' "--projectPath=$project"
+$inputProof = (($raw -join "`n") | ConvertFrom-Json).result.project
+if (-not $inputProof.inputSha256 -or -not $inputProof.platform -or -not $inputProof.version) {
+    throw '无法确定工程输入摘要、平台或版本；先处理验收报告中的前置问题。'
+}
+
+Push-Location -LiteralPath $project
+try {
+    $lines = & .\gradlew.bat --console=plain build 2>&1
+    $buildExit = $LASTEXITCODE
+} finally {
+    Pop-Location
+}
+$lines | ForEach-Object { $_.ToString() } | Set-Content -LiteralPath $log -Encoding utf8NoBOM
+@{
+    schema = 'mc-skill/project-proof@1'
+    workflow = 'build'
+    platform = $inputProof.platform
+    version = $inputProof.version
+    projectInputSha256 = $inputProof.inputSha256
+    logSha256 = (Get-FileHash -LiteralPath $log -Algorithm SHA256).Hash.ToLowerInvariant()
+    exitCode = $buildExit
+} | ConvertTo-Json | Set-Content -LiteralPath $receipt -Encoding utf8NoBOM
+
+& node $cli validate_project '--workflow=build' "--projectPath=$project" "--buildLogPath=$log" "--receiptPath=$receipt"
+exit $LASTEXITCODE
+```
+
+构建回执示例（摘要仅演示格式；实际值由上面命令生成）：
+
+```json
+{
+  "schema": "mc-skill/project-proof@1",
+  "workflow": "build",
+  "platform": "forge",
+  "version": "1.20.1",
+  "projectInputSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "logSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "exitCode": 0
+}
+```
+
+Playtest 用同样方式在执行前保存 `project.inputSha256`，由你运行实际场景。等 `inspect_playtest_evidence` 的 `verdict` 为 `pass` 后，从本次 `round-status.json` 取 `roundId`，写入工程内的 UTF‑8 回执；不使用构建日志摘要和退出码字段。下面的 `roundId` 是示例，不可当作真实证据：
+
+```json
+{
+  "schema": "mc-skill/project-proof@1",
+  "workflow": "playtest",
+  "platform": "forge",
+  "version": "1.20.1",
+  "projectInputSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "roundId": "b24647d1-adb3-4bfb-a4f8-950d770b6f73"
+}
+```
+
+```text
+node mcp-server/dist/cli.js validate_project --workflow=playtest --projectPath="F:/mods/MyForgeMod" --evidenceDir="F:/mods/MyForgeMod/playtest-evidence" --receiptPath=".mc-skill/verify/playtest.json"
+```
+
+证据目录须在已授予 Playtest 权限的根内；切到下一轮、更改源输入或只拷贝旧日志，都不能复用刚才的回执。
 
 ## 目录约定
 
@@ -791,7 +911,66 @@ Cursor 主路径是 **tools**；协议层仍注册 Prompt/Resource，工具兜�
 
 Fabric 另含 `mc-fabric-api`、`mc-kotlin`、`mc-cloth-config`；Forge 1.12.2–1.20.4 与 Fabric 主档均含 `mc-events`（经 `FABRIC_SKILL_DONORS` 回填的薄档带 DONOR_SKILL 横幅）。代码模式示范见 `community_knowledge/patterns/`（也可经 `mcskill://patterns/README` 读取）。
 
-## MCP/CLI TOOLS:89
+## 纹理与模型
+
+建模与贴图不在 MCP 工具面里。模型 JSON 骨架由 `generate_model` 出，纹理走 `mc-texture` 技能。
+
+### 分工
+
+| 环节 | 用什么 | 本仓库给什么 |
+|---|---|---|
+| 方块模型 / blockstate / 物品 `items/` | `generate_model`（须传 `version`） | cube 与 `item/generated` 骨架 |
+| 有形状的模型、基岩 `.geo.json`、GeckoLib 动画 | 外部 Blockbench MCP | 落位规则（`geo/`、`animations/`、`textures/`） |
+| 纹理 / 纹理动画 / 粒子特效 | `mc-texture` | 完整流程 + 三个零依赖脚本 |
+| 32px 以上大图、人物立绘 | `pixel-art-upstream` | 上游方法论 + `grid.py` |
+| 引用完整性 | `audit_resources` | 不判 `pack_format` |
+
+模型 MCP 是 GPL-3.0 的独立程序，按外部工具安装，与本仓库通过 MCP 协议通信：<https://github.com/jasonjgardner/blockbench-mcp-plugin>
+
+### 技能入口
+
+`read_knowledge_resource uri=mcskill://skill/mc-texture`，源稿 `common_skill/mc-texture/SKILL.md`。`activate_platform_pack task=mc-texture` 的 warning 同时指向它与 `pixel-art-upstream`。
+
+步骤：定尺寸 → 定风格 → 定调色板 → 分层画 → 渲染 → 1× 核对 → 改（≥3 轮）。用户指定的风格、色数、尺寸优先于原版惯例；未指定时按 16×16、可平铺、4–8 色、左上光源。分层顺序为平涂剪影 → 打光 → 内部细节 → 描边 → 五官。
+
+材质按游戏内状态区分：铜为四级锈蚀（Unoxidized / Exposed / Weathered / Oxidized），绿色自棱角扩散、逐级反转，四套图一并制作；木头分原木 / 去皮 / 木板，石头分石头 / 圆石 / 石砖，金属用高光块而非噪点。依据为 Minecraft Wiki 的 Oxidation 条目与本仓 `data/` 语料。
+
+### 纹理动画
+
+竖排图集 + 同名 `.png.mcmeta`（文件名含 `.png`）。字段 `frametime` / `interpolate` / `frames` / `width`·`height`，默认 1 / false / 全部按序 / 按最短边推断。图集总高须被帧高整除；`frames: [0,1,2,1]` 可用于来回循环。
+
+多帧制作用 `render-pixels.mjs` 的图集模式：一帧一个网格文件，一次渲染出竖排 PNG 并写好 mcmeta。预览用 `gif.mjs` 转 GIF，逐帧核对仍看 PNG 图集。
+
+### 粒子特效
+
+按规则逐帧计算：拆元素 → 带种子生成 → 固定步长积分 → 按已飞出距离着色。结构性图案（脸、logo、文字）用栅格，自然扩散（球、火花）用粒子。
+
+MC 烟花的 `shape` 合法值为 `small_ball` / `large_ball` / `star` / `creeper` / `burst`（缺省 `small_ball`），另有 `trail` 与 `flicker`。出处 `data/neoforge_*/…/resources_server_loottables_lootfunctions.md`。
+
+### 脚本
+
+三个脚本零依赖，PNG 与 GIF 均由 `node:zlib` 手写。
+
+| 脚本 | 作用 | 写入前校验 |
+|---|---|---|
+| `render-pixels.mjs` | 调色板 + 像素网格 → 1× PNG；多文件时拼竖排图集并写 mcmeta | 行宽、色号未定义、尺寸不符；警告孤立像素与半透明 |
+| `firework.mjs` | 五形状烟花图集 + mcmeta | 参数合法性，剔除尾部空帧 |
+| `gif.mjs` | 竖排图集 → GIF 预览 | GIF89a 结构 |
+
+```bash
+# 单张纹理
+node common_skill/mc-texture/tools/render-pixels.mjs sprite.txt --out out.png --size 16x16 --scale 16
+
+# 纹理动画：多帧拼竖排图集，同时写出 .png.mcmeta
+node common_skill/mc-texture/tools/render-pixels.mjs f0.txt f1.txt f2.txt --atlas out/anim.png --frametime 3
+
+# 烟花特效
+node common_skill/mc-texture/tools/firework.mjs temp/firework --shape star --fps 12 --size 32 --trail --flicker
+
+# 转 GIF 预览
+node common_skill/mc-texture/tools/gif.mjs temp/firework/firework.png out.gif --delayCs 8 --scale ，6
+
+## MCP/CLI TOOLS:90
 
 服务名：`MC-AI-Coding-Assistant-Tool`。
 
@@ -836,7 +1015,7 @@ Fabric 另含 `mc-fabric-api`、`mc-kotlin`、`mc-cloth-config`；Forge 1.12.2�
 | `activate_platform_pack` | `list` / `session` / `write` / `deactivate`。session 不写盘、不依赖项目根：默认规则 **00/01/09** + Skill **索引**（`topics`/`task` 追加并集；`skillNames` 注入正文上限 8；见上文「规则包加载」）。write 默认 dryRun，`hosts` 必填。不要再用 `includeSkills`，改用 `writeSkillStubs`（默认 true，只写 stub）；`includeSkillBodies` 才写全文。目标只能是用户模组工程（拒绝知识库根）。**不能**开关 IDE 扫描器。 |
 
 
-### 2. 工程辅助（7）
+### 2. 工程辅助（8）
 
 
 | 工具                 | 作用                                                                                                                                                                     |
@@ -846,7 +1025,8 @@ Fabric 另含 `mc-fabric-api`、`mc-kotlin`、`mc-cloth-config`；Forge 1.12.2�
 | `crash_analyze`    | 解析崩溃报告全文（或传 `crashReportPath` 直接读文件），推断 `crashKind`（含 `fml` / `client` / `server` / `fabric` / `quilt` / `liteloader` / `rift` / `modloader`）、可能成因、缺前置/版本不兼容与 `logHints`。优先于盲目网页搜索；实务分类可配合社区工具。                                                                                              |
 | `validate_project` | Forge：mods.toml / DeferredRegister。Fabric/Quilt：`fabric.mod.json` / `quilt.mod.json` + entrypoint。NeoForge：`neoforge.mods.toml`、`@Mod` + `IEventBus`。LiteLoader/Rift/ModLoader/基岩 `skipped`。坏 recipe 只 warning。Java 扫描上限默认 300（`MC_SKILL_JAVA_SCAN_MAX_FILES`）。 |
 | `check_publish_ready` | 发布前清单：license/version、`build/libs` 是否像正式 jar，并读 `community_knowledge/authored/publishing.md` 的清单（缺项只 warning）。**不上传**、不调 Curse/Modrinth API。 |
-| `inspect_runtime` | 日志型 inspector：优先 `logsDir`/`crashReportsDir`；否则有界探测 `run/logs` 等。禁止全盘 / JVM attach。默认读文件尾部。 |
+| `inspect_runtime` | 日志型 inspector：优先 `logsDir`/`crashReportsDir`；否则有界探测 `run/logs` 等。禁止全盘 / JVM attach。默认读文件尾部。支持**字节游标增量读**（传回上次的 `nextOffset`）与**有界等待**（`waitForPattern` + `waitMs`，封顶 60000ms）：文件被截断/轮换时显式回 `rotated:true` + `missed:true` + `reason`，等待超时回 `matched:false` + `waitTimedOut:true` —— **缺口与超时一律明说，不得读成「没有新日志」**。 |
+| `playtest_live` | 近实时游玩自测：先用 `generate_playtest_driver --liveCoverageOnly` 核对版本能力；`watch` 读有序观察，`act` 用游戏状态确认动作，`stop` 释放输入，`frame` 只返回本地帧元数据。仅限已授权的隔离单人测试实例，不控制桌面、不自动开游戏。详见 [Playtest live](doc/playtest-live.md)。 |
 | `resolve_lib_skills` | 按平台 + 精确 MC 版本解析 `knowledge/libs` 库 skill 源稿（§3.6：组映射 + `platforms`/`mcVersions` 过滤）；返回仓库相对 `path` 与 `versionsJson` 真值提示（带该文件的库写坐标前先读对应 MC 版本 slot）。与 CLI `lib resolve` **同一 core**；只解析、不返回正文 —— AI 仍直接读源稿（文件即用）。 |
 
 
@@ -1041,7 +1221,7 @@ jar 未缓存时返回 `CACHE_MISS` 引导（先调 `get_minecraft_source`），
 | `localize_mod` | 汉化：自有模组 `diff` / `draft_zh`，或第三方 jar `extract` / `pack_draft`。无机器翻译，未填项标 `needsTranslation`；无 `en_us` 时可回退其它语言作源。 |
 | `generate_playtest_driver` | 游玩自测骨架（**必填** `platform` / `version`）：`driverMode` 默认 `external_bridge`（桥动作序列 + 后置条件 + 证据约定）；`in_jvm_player_agent` 在 **`PLAYTEST_VERIFIED_TIER` 列出的档**（唯一真源；正文不数档，档位列表以生成器现读为准）出**真执行器**（意图菜单 + 邮箱消费 + 类型化后置条件 + 逐意图预算），表外档只出契约 + 结构壳。不装桥、不跑游戏。 |
 | `generate_paper_plugin` | 生成 Paper 插件工程骨架 —— **服务端面，独立于模组面**（载体 `gradlew runServer` 而非 `runClient`；API 是 Bukkit/Paper 抽象层而非 `net.minecraft.*`；生命周期 `plugin.yml`+`onEnable` 而非 `@Mod`+事件总线；逐档 javap 改写表对本面**零适用**）。**只吐文本**、默认 dry-run，落盘由 `write=true` 控制 —— **不写仓库、不建平台树、不进任何模组面 scaffold 门**。**边界**：`paperApiVersion` 不给 ⇒ 生成一个会在依赖解析期**显式报错**的占位符（不静默取 `latest`）；`plugin.yml` 的 `api-version` 默认 `TODO-未核实`（写错会导致加载期拒绝）；**不产出二进制**（gradle wrapper jar 须自备）；证据等级 = **结构壳**，未构建未运行。**非法输入**：`pluginName` 不是合法 Java 标识符、`packageName` 不是合法 Java 包名 ⇒ 直接拒。 |
-| `generate_playtest_server_driver` | 生成**服务端面**（Paper/Bukkit）游玩自测驱动（**必填** `evidenceDir`）—— **用法（最小闭环 / plan verb / 证据契约 / 判据范式 / 无人值守配方 / 起实例必备配置 / BOM 坑）见 `AGENTS.md` 的「服务端面的自动测试 loop 怎么用」**。⚠ 另注：与客户端 driver **证据契约逐字复用**（`state.json` / `exit-code.txt` **仅 0\|1** / `qa.log` / `rounds.jsonl` / `plan.txt` 同名同目录 ⇒ 判读侧 `inspect_playtest_evidence` 与 `inspect_playtest_multi` **零改动**）；**执行面另造**：服务端没有客户端 ⇒ `move`/`goto`/`break`/`gui`/`jump`/`look`/`shot`/`scan` 等玩家级原语**一概不生成**。注入点是**新造**的：`JavaPlugin#onEnable` + `Bukkit.getScheduler().runTaskTimer`（同步调度、主线程）。只吐文本、默认 dry-run。**步骤面**：只支持 `wait` / `mark` / `stop` / `touch` / `waitfile` / `cmd` / `assert`（assert 仅 `player_count` / `world_count` / `marker`）；**客户端专属步骤或未知 kind 一律判红，不静默跳过**。每个 Bukkit API 名都对着本仓签名语料核过（含 `dispatchCommand` **throws CommandException** 已捕获）。**不声称**进 `PLAYTEST_VERIFIED_TIER` —— 那条目带 `mappings`，服务端无 mappings。证据等级 = **结构壳**。 |
+| `generate_playtest_server_driver` | 生成**服务端面**（Paper/Bukkit）游玩自测驱动（**必填** `evidenceDir`）—— **用法（最小闭环 / plan verb / 证据契约 / 判据范式 / 无人值守配方 / 起实例必备配置 / BOM 坑）见 `AGENTS.md` 的「服务端面的自动测试 loop 怎么用」**。⚠ 另注：与客户端 driver **证据契约逐字复用**（`state.json` / `exit-code.txt` **仅 0\|1** / `qa.log` / `rounds.jsonl` / `plan.txt` 同名同目录 ⇒ 判读侧 `inspect_playtest_evidence` 与 `inspect_playtest_multi` **零改动**）；**执行面另造**：服务端没有客户端 ⇒ `move`/`goto`/`break`/`gui`/`jump`/`look`/`shot`/`scan` 等玩家级原语**一概不生成**。注入点是**新造**的：`JavaPlugin#onEnable` + `Bukkit.getScheduler().runTaskTimer`（同步调度、主线程）。只吐文本、默认 dry-run。**步骤面**：只支持 `wait` / `mark` / `stop` / `touch` / `waitfile` / `cmd` / `assert`（assert 仅 `player_count` / `world_count` / `marker`）；**客户端专属步骤或未知 kind 一律判红，不静默跳过**。每个 Bukkit API 名都对着本仓签名语料核过（含 `dispatchCommand` **throws CommandException** 已捕获）。**不声称**进 `PLAYTEST_VERIFIED_TIER` —— 那条目带 `mappings`，服务端无 mappings。证据等级：已在 Paper 26.3-190 + JDK 25 完成真构件编译与实机服务端验证（含覆盖全部 7 个 server verb 的正例 `exit-code=0` 与缺失 marker / 非法客户端原语 fail-closed 反例 `exit-code=1` 读数；另已在 `paper-api` 1.21.4 + JDK 21 完成离线编译对照；其余版本如 1.21.x 实机运行等仍以实际编译/实测为准）。 |
 
 ### 11. 日志与依赖诊断（8）
 
@@ -1051,10 +1231,10 @@ jar 未缓存时返回 `CACHE_MISS` 引导（先调 `get_minecraft_source`），
 | `analyze_build_log`   | 解析粘贴的 Gradle/javac 构建失败日志（不执行 gradlew）；返回符号/文件与建议工具。 | 读取类：`ok` + 符号/文件 + 建议工具；**它不跑 gradlew**           | —                                                        |
 | `get_migration_guide` | 默认 Primer **toc**；`section` 只返回该章；`full=true` 才全文（含 url/license/loader）。route 含 platform 或 `from->to`。 | 命中类：默认只给 toc（三档：`toc` / `section` / `full`）；**没给全文不等于没有该章** | —                                                        |
 | `check_dependencies`  | 根据 `build.gradle` / `mods.toml` / `fabric.mod.json` / `quilt.mod.json` / `litemod.json` / `riftmod.json` / 基岩 manifest 提示依赖问题：loader 判定（quilt/fabric/forge/neoforge/liteloader/rift/modloader/bedrock）、库模组识别（catalog 接线）、冲突/陷阱检测。返回 `detectedLibraries`（含 `supportedVersions` 反编译验证版本窗口与 `manifestSummary` 版本/加载器摘要，数据来自 `library-catalog.ts` + `mcp-server/data/lib-manifests/all.json`）。 | 命中类：`ok` + `detectedLibraries`；**启发式 + catalog ⇒ 未收录的库会漏**（不是完整 Gradle 解析） | —                                                        |
-| `inspect_playtest_evidence` | 读游玩自测证据（exit-code / state.json / `[QA]` 段 / calls.jsonl / 截图），每件三态 `present\|absent\|unreadable`；须 `MC_SKILL_PLAYTEST_ALLOW=1` + `MC_SKILL_PLAYTEST_ROOT`（realpath 硬边界）。可选委派 `inspect_runtime` 读日志。 | **三态**：每件 `present` / `absent` / `unreadable`；**缺件不得读成"没有失败"** | —                                                        |
+| `inspect_playtest_evidence` | 读游玩自测证据（exit-code / state.json / `[QA]` 段 / `rounds.jsonl` / calls.jsonl / 截图），每件三态 `present\|absent\|unreadable`；须 `MC_SKILL_PLAYTEST_ALLOW=1` + `MC_SKILL_PLAYTEST_ROOT`（realpath 硬边界）。可选委派 `inspect_runtime` 读日志。 | **三态 + 综合 `verdict`**：每件 `present` / `absent` / `unreadable`，顶层 **`ok:true` 仅代表工具执行成功**，测试结论看 `verdict: "pass" \| "fail" \| "inconclusive"` + `verdictReasons`；**缺件不得读成"没有失败"** | —                                                        |
 | `inspect_playtest_multi` | 多客户端**联合判读**（多会话）：`clients[]`（{id,evidenceDir}）或 `evidenceRoot`（扫直接子目录当客户端；保留名 `sync/` 跳过并在 `autoSkipped` 里留痕）。逐客户端三态 + 联合判绿 + 锚点（state.json 的 `at` / plan.txt mtime / rounds 末轮）+ 会合 marker。 | **联合 fail-closed**：客户端数 ≥1 ∧ 每个 exit-code=0 ∧ state 与 qa 都 present ∧ rounds 末轮 ok≠false ∧（给了 `expectMarkers` 时）每个 marker 都 present；任一客户端目录 realpath 越出授权根 ⇒ **整体拒** | `NO_CLIENTS` · `CLIENT_NOT_GREEN` · `MARKERS_MISSING` · `OUTSIDE_AUTHORIZED_ROOT` · `DUPLICATE_CLIENT_ID` |
 | `playtest_intent` | 游玩自测**意图邮箱**（`in_jvm_player_agent` 真执行器的 LLM 侧接线）：`action=read\|write`；write 写 `<evidenceDir>/intent.json`（driver 的 `waitintent` 步消费并改名 `intent.done.json`）。校验顺序：confirmed → 禁列（kill/tnt/fill）→ 菜单（`intent-menu.json`）→ 参数白名单 → 必填 → 邮箱占用（overwrite 覆盖）。须 `MC_SKILL_PLAYTEST_ALLOW=1` + `MC_SKILL_PLAYTEST_ROOT`。失败码：`CONFIRMATION_REQUIRED` / `INTENT_FORBIDDEN` / `INTENT_NOT_IN_MENU` / `PARAM_NOT_DECLARED` / `MISSING_REQUIRED_PARAM` / `MAILBOX_BUSY` / `MENU_NOT_FOUND`。 | 写侧六段校验；**非法在写侧就拒**，不进执行器。失败形态三档：邮箱形态失败 = 数据（继续守候）／协议违规 = 写侧拒／脚本形态 = 判红停轮 | `CONFIRMATION_REQUIRED` · `INTENT_FORBIDDEN` · `INTENT_NOT_IN_MENU` · `PARAM_NOT_DECLARED` · `MISSING_REQUIRED_PARAM` · `MAILBOX_BUSY` · `MENU_NOT_FOUND` |
-| `playtest_bridge` | 调 BlackBoxPro 桥（host 恒 `127.0.0.1`，端口默认 38081）：`status` 看 `/status.ready`（已进世界）；`execute` 发 `/execute`（原生超时 ⇒ `PLAYTEST_TIMEOUT`）；`await` 轮询 `query_*` 等条件（桥无 `wait_until`）。`execute`/`await` 须 `confirmed=true` + 授权。桥无鉴权且通配绑定 —— 只在本机用。 | **超时 ≠ 没失败**：原生超时映射 `PLAYTEST_TIMEOUT`，**不得塌成"没失败"**。`/status.ready` 不可信，判"在不在世界"看 `query_player_state` | `PLAYTEST_TIMEOUT`                                       |
+| `playtest_bridge` | 调 BlackBoxPro 桥（host 恒 `127.0.0.1`；**端口不传即从 38081 递减扫描到 38071**，按 `/status` 载荷形状握手 —— 严格档要 `type=mc-skill-playtest-bridge` + `bridgeProtocol`，旧桥走 legacy 档并**显式披露**；可用 `expectPlatform`/`expectVersion` 防连错实例）：`status` 看 `/status.ready`（已进世界）；`execute` 发 `/execute`（原生超时 ⇒ `PLAYTEST_TIMEOUT`）；`await` 轮询 `query_*` 等条件（桥无 `wait_until`）。`execute`/`await` 须 `confirmed=true` + 授权。桥无鉴权且通配绑定 —— 只在本机用。 | **超时 ≠ 没失败**：原生超时映射 `PLAYTEST_TIMEOUT`，**不得塌成"没失败"**。`/status.ready` 不可信，判"在不在世界"看 `query_player_state` | `PLAYTEST_TIMEOUT`                                       |
 
 > 判读列口径：`ok:true` = 有结果；`ok:false` = 工具失败（原因在 `errors[]` / `error`）。**命中类工具的空结果不等于目标不存在**。本节三个真三态面：`inspect_playtest_evidence` 的 `present|absent|unreadable`、`playtest_intent` 的三档失败形态、`playtest_bridge` 的超时语义。
 > 错误码列的 `—` = 本仓库文档未记载该工具的专属错误码；实际错误以响应里的 `errors[]` / `error.code` 为准，**禁止凭记忆补码**。本节填写的 13 个码均为文档具名值。
@@ -1180,6 +1360,7 @@ jar 未缓存时返回 `CACHE_MISS` 引导（先调 `get_minecraft_source`），
 | `mc-modpack` | 整合包集成工作流 | 把第三方 mod 装成可跑的包：依赖闭包、加载顺序、冲突分诊。不做自动发布，不代下载 / 代上传 mod 文件 |
 | `mc-datapack-standalone` | 独立数据包工作流（无 Java 代码） | 纯数据包：世界 `datapacks/` 目录或独立 zip，无 `build.gradle`、无 Java 源码。模组附带的配方 / 战利品走 `mc-recipe-data` 与对应平台 session |
 | `mc-resourcepack-standalone` | 独立资源包工作流 | 纯资源包：`resourcepacks/` 或独立 zip（模型 / 方块状态 / 纹理 / lang / 音效 / GUI 贴图）。模组内资源走对应平台 session 与该档规则 |
+| `mc-new-model` | 模型与纹理工作流 | session task=mc-new-model → mc-model / mc-resourcepack / mc-renderer；定形状由用户拍板 → `generate_model` 出 cube 骨架再改 `elements[]`（基岩走 RP `models/` 与 `minecraft:geometry`）→ 16×16 贴图逐像素核对 → `audit_resources` 查引用 → 真机看朝向与 UV 接缝 |
 
 
 ### 16. 知识暴露（MCP Resources）
@@ -1209,7 +1390,7 @@ jar 未缓存时返回 `CACHE_MISS` 引导（先调 `get_minecraft_source`），
 > `code-patterns` 只覆盖 forge / fabric / neoforge 三树（quilt / liteloader / rift / modloader / bedrock 无 `code-patterns/` → 该族 0 条）；其中 6 条是 `archived` 旧档，注册在册但 `read_knowledge_resource` 会回 `found:false` + 存档说明，不再给正文。
 
 
-### 17. 独立 CLI（`node mcp-server/dist/cli.js`，89 工具全可用）
+### 17. 独立 CLI（`node mcp-server/dist/cli.js`，90 工具全可用）
 
 flags-only（`--key value` / `--key=value` / 裸 `--flag`→true），输出统一 JSON 包装 `{success, tool, result|error}`，退出码 0=成功 / 1=工具错误 / 2=用法错误。全局 flag（不进工具 schema）：`--help`/`-h`、`--version`/`-V`（放在工具名之前、或整条命令没写工具名时打印 CLI 版本；`--version` 跟在工具名后面时是工具字段，而 `-V` 在那个位置会被解析成布尔 `version` ⇒ schema 校验失败，exit 2）、`--json`（不改变工具输出，仅为兼容保留；只在交互式终端下影响 `--help` 的呈现）、`--compact`、`--fail-on-error`、`--quiet`（静音进度行与心跳，错误 / 警告 / 迁移提示照旧）、`--timeout <ms>`（到点 exit 1 + `errorKind:"timeout"`，退出码仍不越 0/1/2）、`--project <dir>`、`--file field=path`、`--raw [field]`（该字段完全按字面传，裸写则全局关闭 `@` 展开）、`--output-format json`（表达格式意图的规范入口，当前唯一合法值，其它值 exit 2）、`--stdin-json`（从 stdin 一次读入整个参数对象当基座，命令行同名字段恒胜；TTY 下、以及与 `@-` / `=-` / `--file f=-` 同现时一律 exit 2）；所有 string 字段支持文件输入——`--crashReport @./latest.txt` 读文件、`--crashReport=-` / `@-` 读 stdin（全进程一次）、`--file crashReport=./latest.txt` 等价写法，单文件与 `--stdin-json` 载荷共用约 8MB 上限。**加 `--fail-on-error` 时，`found:false` 与 `errors[]` 非空也升为退出码 1**。`--fail-on-error=false` **关闭**该行为（不要把写出 `=false` 当成开启）。布尔 flag 只接受 `true/false/1/0/yes/no/on/off`；`--flag=junk` 拒绝。
 
@@ -1220,7 +1401,7 @@ node mcp-server/dist/cli.js status --version 1.20.1            # 服务器状态
 node mcp-server/dist/cli.js query --className net.minecraft.world.entity.LivingEntity --methodName getMaxHealth --version 1.20.1
 node mcp-server/dist/cli.js convert --from mcp --to mojang --version 1.20.1 --name getHealth --owner net.minecraft.world.entity.LivingEntity '--descriptor=()F'
 node mcp-server/dist/cli.js update --action check
-node mcp-server/dist/cli.js list-tools                          # 全部 89 个工具的 schema
+node mcp-server/dist/cli.js list-tools                          # 全部 90 个工具的 schema
 ```
 
 **通用 dispatch（v0.2+）**：除上述命令外，**任意 MCP 工具名可直接调用**（handler 自动收集，缺参时返回 zod 校验提示）：
@@ -1267,7 +1448,7 @@ node mcp-server/dist/cli.js get_community_doc_summary --id authored/lib-curios
 - **`get_server_status` 报 `buildStatus.buildRequired=true`**：`src` 比 `dist` 新，需重新 `npm run build`，然后**在宿主里重载 MCP**（只编 dist 不够，宿主进程仍跑旧代码）。
 - **反编译类工具报 `TOOLCHAIN_MISSING`**：需 Java 17+（VineFlower / tiny-remapper）；装 Temurin 17+ 后重启 MCP，或按返回指引设置 `JAVA_HOME`。
 - **`search_mod_code` 报 `NOT_DECOMPILED`**：源码尚未反编译（按设计不入库）；先按返回指引调 `decompile_mod_jar` / `get_minecraft_source`。
-- **无 MCP 客户端**：用独立 CLI `node mcp-server/dist/cli.js <工具名> --参数=值`（89 工具全可用）。
+- **无 MCP 客户端**：用独立 CLI `node mcp-server/dist/cli.js <工具名> --参数=值`（90 工具全可用）。
 
 ## 术语表
 
@@ -1316,9 +1497,10 @@ node mcp-server/dist/cli.js get_community_doc_summary --id authored/lib-curios
 
 | 内容 | 落点 | 什么时候读 / 读法 |
 | --- | --- | --- |
-| 常驻铁律（人在环 / 游玩测试门槛 / 工具边界） | `AGENTS.md` | agent 每轮开工前；其「人在环例外：游玩自测」的「已核实边界」判「这个档能不能跑 / 桥能测到什么」 |
+| 常驻铁律（人在环 / 游玩测试门槛 / 工具边界） | `AGENTS.md` | agent 每轮开工前；「这个档能不能跑 / 桥能测到什么」的已核实边界在 [`doc/glob-search-discipline.md`](./doc/glob-search-discipline.md)，**逐版本清单读生成器内 `PLAYTEST_VERIFIED_TIER` 数组**（正文不数档） |
 | MCP 安装与宿主配置（唯一说明书） | [`AUTO_SETUP.md`](./AUTO_SETUP.md) | 装 / 修 MCP 时按它的 Step 走（Step 0-pre 校验路径 → Step 6 装 Skill）；开头「Agent 必读：执行顺序」是硬约束 |
 | 工具错误码：实跑取证 + 全工具覆盖清单 | [`doc/tool-error-codes.md`](./doc/tool-error-codes.md) | 收到 `code` / `errorKind` 先按表读；**没实跑取证到的一律不写码** |
+| 被 MCP 目录收录（协议件 / 发布链 / 未核实清单） | [`doc/mcp-registry-publishing.md`](./doc/mcp-registry-publishing.md) | 要发版进官方 registry、改 `server.json` / `glama.json`、或判断「某目录收不收」时；**发布动作由人执行** |
 | 逐批实现史（含门与基线台账） | `mcp-server/CHANGELOG.md` | 查「哪批改了什么、为什么」 |
 | 语料来源 / 换源 / 逐档复测史 | `CORPUS_PROVENANCE.md` | 引用档位覆盖 / 语料计数前先核 |
 | 游玩自测：口径 / 坑位 / 逐轮取证史（§真机台账 = 现行判据 T5 + 历史归档 T0–T4） | `community_knowledge/authored/ingame-playtest-automation.md` | 跑任何一档游玩自测**前**先读；台账里查不到你的 combo ⇒ 按「未验证」处理，**不得**拿邻档外推 |
@@ -1336,3 +1518,11 @@ node mcp-server/dist/cli.js get_community_doc_summary --id authored/lib-curios
 | mcp-server 补充文档（mixin-support / vanilla-registries / registry-data-source / mc-skill-update / prompts-client-compat） | `mcp-server/docs/` | 字节码校验矩阵 / Registry 数据源 / 自更新 / Prompt 兼容等专题 |
 | 人类读本（多 IDE 同步清单、人话版上手） | `README_human.md` | 给人看的入口；英文版 `README_human.en.md` |
 | 第三方文档与映射的许可说明 | `THIRD_PARTY_NOTICES.md` | 分发 / 许可问题 |
+
+## 旧存档兼容性夹具
+
+用旧版与迁移后的 Java SavedData 或方块实体副本验证关键字段和显式 ID 重命名。见[样本、规则和 CLI/MCP 示例](doc/save-compatibility.md)。
+
+## 游玩测试步骤和 GUI 结果
+
+[步骤预检与真实 GUI 转移验证](doc/playtest-step-contract.md) · [Playtest live / GUI matrix](doc/playtest-live.md)：包含 CLI/MCP 示例，以及与原有 GUI 冒烟检查的区别。

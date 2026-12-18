@@ -18,6 +18,7 @@ import { createProvider, describeTier } from "./provider.js";
 import { listTierLibSkillsSync, listTierSkillsSync, readTierRulesSync, resolveTierSync, prepare, isReady, BASE_RULE_IDS, normalizeRuleIdSync, allRuleIdsSync } from "./pack.js";
 import { buildRulesText, resolveActiveRuleIds, SECTION_NAME, SECTION_ORDER } from "./rules.js";
 import { docsReady, prepareDocs, searchDocs } from "./docs.js";
+import { randomUUID } from "node:crypto";
 
 export const name = "mc-skill";
 
@@ -28,9 +29,8 @@ export const name = "mc-skill";
  *   commands          → /mc-skill 命令
  *   workingDirectory  → 拿会话 cwd（定档的唯一输入）
  *   tools             → 注册 mc_skill_detect_project
- *   fs                → 只读工程文件（走沙箱的读通道；读不受围栏限制）
  */
-export const inject = ["skills", "systemPrompt", "commands", "workingDirectory", "tools", "fs"];
+export const inject = ["skills", "systemPrompt", "commands", "workingDirectory", "tools"];
 
 const COMMAND_NAME = "mc-skill";
 
@@ -252,7 +252,15 @@ export async function apply(ctx, config = {}) {
             rules.text,
           ].join("\n");
           try {
-            agent.inject({ content: [{ type: "text", text }], source: { kind: "mc-skill", form: "rule-append" } });
+            // DSH 的 Agent.inject 收的是一条完整的 UserMessage：0.3.x 的 inbox 投影要求
+            // 消息带稳定 id（字符串）与 role，缺了会在写入会话时被拒（此前只传 content/source）。
+            // `form: "instructions"` 是 0.3.x 的已知 ContextForm；source.kind 仍保留插件自己的标记。
+            agent.inject({
+              id: randomUUID(),
+              role: "user",
+              content: [{ type: "text", text }],
+              source: { kind: "mc-skill", form: "instructions" },
+            });
           } catch (error) {
             return { kind: "error", text: "注入失败：" + (error && error.message ? error.message : String(error)) };
           }
@@ -371,7 +379,7 @@ export async function apply(ctx, config = {}) {
       schema: DETECT_OUTPUT_SCHEMA,
       render: (_args, value) => [{ type: "text", text: JSON.stringify(value) }],
     },
-    execute(args, exec) {
+    async execute(args, exec) {
       if (args && args.path !== undefined && typeof args.path !== "string") {
         return { ok: false, status: "invalid", platform: "", minecraftVersion: "", packDir: "", note: "path 必须是字符串" };
       }

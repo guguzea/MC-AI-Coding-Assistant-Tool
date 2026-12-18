@@ -8,7 +8,7 @@
 
 **Rule packs, official docs, mappings, library knowledge and in-game testing all live locally — the agent stops guessing from memory.**
 
-**[Human README](README_human.en.md) · [Setup](AUTO_SETUP.md) · [Contributing](CONTRIBUTING.md)** · [Platforms](#platforms) · [Tool list](#mcpcli-tools89)
+**[Human README](README_human.en.md) · [Setup](AUTO_SETUP.md) · [Contributing](CONTRIBUTING.md)** · [Platforms](#platforms) · [Tool list](#mcpcli-tools90)
 
 </div>
 
@@ -28,14 +28,36 @@
 
 ## Read this first
 
-### If you are an agent, this file is the project overview. For installing and configuring the MCP server, see AUTO_SETUP.md; the configuration chapter here is a copy of the same content, kept as a fallback for readers who skip AUTO_SETUP.md.
+### If you are an agent, this file is the project overview. For installing and configuring the MCP server, see AUTO_SETUP.md.
 
 ### If you are a human, see the notice at the top: the human-facing page is README_human.en.md
 
 If you want the fine detail, just let the agent work it out for you.
 
 A complete toolkit that lets AI coding assistants (Cursor, Claude Code, and others) write Minecraft mods with fewer wrong turns: it removes structural obstacles such as stale knowledge, API version confusion, complicated build systems and inconsistent mappings, and covers the whole path from writing code to testing the mod.
+### Installation (read this first if it's your first time)
 
+**The easiest way to install: let your AI install it for you**
+
+## Installation tutorial for beginners
+
+1. **Let your AI install it**: Create a new conversation in the harness and enter:
+
+   > Help me install this MCP <https://github.com/guguzea/MC-AI-Coding-Assistant-Tool.git> to `<the location where you want to install it>`
+
+   The Agent will identify the host itself → check Node → `cd mcp-server && npm ci && npm run build` → generate a configuration draft in the format for that host; **it will first show you the target file and diff, and only write after you confirm** (it will not silently overwrite existing MCP configuration). It can also install when the host is not in the listed inventory (see [AUTO_SETUP.md](./AUTO_SETUP.md) Step 4.11).
+
+3. **Reload the host**: Reload MCP according to the AI's guidance (some require a restart, some require reconnecting; the comparison table is in [AUTO_SETUP.md](./AUTO_SETUP.md) Step 5). After reloading, have it call `get_server_status` once; if it works, installation is complete.
+
+**Prerequisites**: **Node.js >= 22.5** (check with `node -v`). **22.5–22.12 and 23.0–23.3 must be started with `--experimental-sqlite`** — the built-in `node:sqlite` is only enabled by default starting from 22.13 / 23.4; the MCP/CLI entry point will detect this window **before any sqlite use**, and when matched will print prominent guidance and exit with a non-zero code. **It is recommended to install Node 22.13+ / 24 LTS directly to save trouble.**
+
+## You can let AI help you install Node
+
+**Tool not visible / do not want to reload the host** — it can still be used without configuring MCP; just let AI use the CLI tool directly.
+
+**Want to install manually / need to fix a broken installation**: The only manual is [AUTO_SETUP.md](./AUTO_SETUP.md) (Step 0-pre verify old paths → Step 0 identify host → Step 2 compile → Step 4 generate configuration by host → Step 5 reload and accept); service name `MC-AI-Coding-Assistant-Tool` (stdio, **90** tools). Another installation method (install the npm package into any project and retrieve platform data separately): see [`mcp-server/README.md`](./mcp-server/README.md) "npm installation".
+
+> **For the Agent**: When the user says "help me install / how do I install / installation fails", follow the three steps above; **the configuration format is subject to `AUTO_SETUP.md`; before writing to disk, you must first provide the checklist + diff and wait for user confirmation.** Skill installation (Step 6) is unrelated to MCP; reloading MCP will not make an entry appear in the Skill panel. Skill is a dynamic context insertion mechanism.
 ## What it is: AI does the work, you make the calls
 
 Mod development is **not** a deterministic pipeline. Creative scope, performance trade-offs and debugging strategy must be decided by a **human**; the agent does not take those over. Compatibility trade-offs and API choices it may take for you: for a low-risk call it explains the choice, the alternatives and the revert right after acting, per the "explanation template" (see the Quick Start section); for a high-risk call (switch loader, restructure packages, drop a dependency, edit build scripts) it explains first and waits for your confirmation.
@@ -96,7 +118,7 @@ MC_skill/
 │   ├── batch-decompile.mjs      # batch decompilation (sources → $MC_SKILL_CACHE, not committed)
 │   └── merge-verified-api.mjs   # writes verifiedApi back into the catalog
 │
-├── mcp-server/                  # local stdio MCP Server (89 tools)
+├── mcp-server/                  # local stdio MCP Server (90 tools)
 │   ├── src/                     # tool implementations (api / docs / diagnostics / wave…)
 │   ├── scripts/                 # doc fetching, semantic indexing, data audits; includes build-library-catalog-from-authored.mjs
 │   └── data/                    # MCP-side data shipped with the repo (not MC_SKILL_DATA)
@@ -159,6 +181,10 @@ To list what is already indexed on this machine: `node mcp-server/dist/cli.js ac
 
 ## Quick start
 
+### Install (read this first)
+
+see the top
+
 **For the AI (when opening an MC mod project):**
 
 > Follow the root `AGENTS.md` to identify the platform and the **exact** version, then call `activate_platform_pack action=session` to load that version's rules / Skill index (do not read a neighbouring version's `platform/<ver>/.cursor` directly). For official docs, call `list_*_versions` first, then pin `version` to the project version for `search_*_docs` / `search_docs`. Creative design is the user's call; compatibility trade-offs and API choices default to the user as well, and the agent may decide when the user does not want to or cannot, but then it must explain using the template below (the template is also written into the root `AGENTS.md` under "Human in the loop", binding on agents). Writing files, running Gradle, copying jars, uploading — all require confirmation first (human in the loop, not an unattended pipeline).
@@ -210,11 +236,7 @@ To list what is already indexed on this machine: `node mcp-server/dist/cli.js ac
 
 > After editing `.cursor/`, run `sync-skills.ps1` in that version directory.
 
-**Configuring the local MCP server:**
-
-> Drop [AUTO_SETUP.md](./AUTO_SETUP.md) into your AI IDE / CLI. The agent should detect the host (Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / Codex / DSH, etc.), build `mcp-server`, produce a config draft in that host's format, and **merge it only after you confirm** (it never overwrites silently).  
-> Requires **Node.js >= 22.5** (**22.5–22.12 and 23.0–23.3 must be started with `--experimental-sqlite`** — the built-in `node:sqlite` is only on by default from 22.13 / 23.4; the MCP/CLI entry point probes for that window before any sqlite use and, if it hits, prints a loud pointer and exits non-zero). Service name `MC-AI-Coding-Assistant-Tool` (stdio, 89 tools). With no MCP client available, use `node mcp-server/dist/cli.js`.
->
+**Configuring the local MCP server:** see "Install (read this first)" above; the per-host config format and acceptance steps are authoritative in [AUTO_SETUP.md](./AUTO_SETUP.md) (**do not default to Cursor's `mcp.json`**).
 
 ## Mod testing loop: two halves
 
@@ -228,7 +250,7 @@ Real-machine testing is split into two loops with **different coverage**:
 **Two routes**:
 
 - **No bridge (in-process driver)**: `generate_playtest_driver driverMode=temporary_client_tick_driver` (or `in_jvm_player_agent`: the LLM feeds intents one by one through the `<evidenceDir>/intent.json` mailbox). The driver is compiled into the project under test; once in the world it operates, asserts, and collects evidence by following a script (`smoke` / `village` / custom `plan` DSL); it is **long-running with hot-loaded scripts** (editing `<evidenceDir>/plan.txt` starts a new round inside the same process, no game restart). Evidence = `state.json` / `exit-code.txt` / `qa.log` / `rounds.jsonl` + screenshots.
-- **With bridge (third-party bridge mod)**: a prebuilt bridge mod (currently BlackBoxPro, MIT) is installed into the game instance; `playtest_bridge` sends actions / queries / screenshots over `127.0.0.1:38081`. Evidence = `calls.jsonl` + screenshots + query responses. Which MC versions the bridge covers is decided by the third party: the current BlackBoxPro build covers fabric/neoforge **1.21.1**, **1.21.11** and forge **1.12.2**; this repo only records combinations it actually measured (`community_knowledge/authored/ingame-playtest-automation.md`), so do not treat any other version as verified.
+- **With bridge (third-party bridge mod)**: a prebuilt bridge mod (currently BlackBoxPro, MIT) is installed into the game instance; `playtest_bridge` sends actions / queries / screenshots over `127.0.0.1` (**omitting `port` scans 38081→38071 downward** and picks the instance by the `/status` payload shape). Evidence = `calls.jsonl` + screenshots + query responses. Which MC versions the bridge covers is decided by the third party: the current BlackBoxPro build covers fabric/neoforge **1.21.1**, **1.21.11** and forge **1.12.2**; this repo only records combinations it actually measured (`community_knowledge/authored/ingame-playtest-automation.md`), so do not treat any other version as verified.
 
 **Single entry point for reading evidence**: `inspect_playtest_evidence` (three states `present|absent|unreadable`; a missing item must never be read as "no failure"); for **multiple clients (multiple sessions)** use `inspect_playtest_multi` (per-client three states + **joint pass judgement** + anchors + rendezvous markers; if any client directory falls outside the authorized root, the whole reading is rejected). For execution rights and authorizations see "Human-in-the-loop exception: in-game playtest (three channels)" in the root `AGENTS.md`.
 
@@ -262,7 +284,7 @@ The loop above is the mechanism; this section is the **delivery gate**. A change
 
 | Route | driverMode / tools | Coverage | Good for | Main cost |
 | --- | --- | --- | --- | --- |
-| ① With bridge | bridge mod + `playtest_bridge` | BlackBoxPro prebuilt artifacts (fabric/neoforge 1.21.1 + 1.21.11, forge 1.12.2) **or** the minimal in-repo bridge (**9 targets** = `forge 1.7.10–1.12.2` + `rift 1.13` / `1.13.2` + `modloader 1.6.4`, shipped by `generate_playtest_driver driverMode=external_bridge`; **both rift versions share one real template, modloader skeleton only**) | fastest to get running, large action set | narrow version coverage; the in-repo bridge has 10 actions, fail-closed per version; the bridge has no auth ⇒ local, short sessions only |
+| ① With bridge | bridge mod + `playtest_bridge` | BlackBoxPro prebuilt artifacts (fabric/neoforge 1.21.1 + 1.21.11, forge 1.12.2) **or** the minimal in-repo bridge (`hasBridgeTemplate` covers `forge 1.7.10–1.12.2` + `rift 1.13.2` + `modloader 1.6.2 / 1.6.4`, shipped by `generate_playtest_driver driverMode=external_bridge`; `rift 1.13` is listed in `BRIDGE_MOD_TARGETS` with no separate bridge template and does **not** borrow `1.13.2` — it emits a fail-closed notice while still emitting `actions.json` and dual-mode mod files, while its no-bridge single-file driver and intent agent are covered in `PLAYTEST_VERIFIED_TIER`; `modloader 1.6.2` is real default-package source, `1.6.4` skeleton only) | fastest to get running, large action set | narrow version coverage; the in-repo bridge has 10 actions, fail-closed per version; the bridge has no auth ⇒ local, short sessions only |
 | ② No-bridge script | `generate_playtest_driver driverMode=temporary_client_tick_driver` | real driver on verified versions; structural shell elsewhere | deterministic regression / CI reproduction | you must install the driver and supply a world |
 | ③ No-bridge intent session | `driverMode=in_jvm_player_agent` + `playtest_intent` | real executor coverage = `PLAYTEST_VERIFIED_TIER` (the generator's internal table, widened as evidence comes in; **the prose does not count versions**; versions outside the table get only a menu contract + a structural shell) | agent decides in real time, "wrong choice → red → switch intent" | observation granularity = once per intent; v1 `goto` has no pathfinding |
 
@@ -362,7 +384,8 @@ Three layers (details in the MCP tool sections **§7 / §7.5** below):
 | ----------------------- | -------------------------------------- | --------------------------------- |
 | `MC_SKILL_DATA`         | Root of the data directories (points at `data/`, not at a version subdirectory)            | `<repo root>/data`                |
 | `MC_SKILL_COMMUNITY`    | Root of the community knowledge base (defaults to the repo's `community_knowledge/`) | `<repo root>/community_knowledge` |
-| `MC_SKILL_ALLOW_WRITE`  | Set to `1` to let `port_project` write to disk              | `1`                               |
+| `MC_SKILL_ALLOW_WRITE`  | Set to `1` to let `port_project` / `mc_skill_update` write to disk              | `1`                               |
+| `MC_SKILL_AUTO_MODE`    | Set to `1` to enable **project-sandbox full-auto mode** (off by default): waives `confirmed` / `MC_SKILL_ALLOW_WRITE` inside `MC_SKILL_PROJECT_ROOT`, unlocks autonomous decisions, Gradle execution, and workflow prompts; `MC_SKILL_PLAYTEST_ROOT` must still be set explicitly (when set, also waives playtest confirmation and allows `eula.txt` + `kill`/`tnt`/`fill` inside that root); `mc_skill_update`, MDK SHA256 pins, refusing writes to this repo, formal `.minecraft`, and external uploads remain strict | `1` |
 | `MC_SKILL_PROJECT_ROOT` | Project root allowed for writes (absolute path)                         | `<absolute path to your mod project>`                  |
 | `MC_SKILL_STRICT`       | Set to `1` to make MCP startup fail when data is invalid                    | `1`                               |
 | `MC_SKILL_DEBUG_PATHS`  | Set to `1` to print path resolution steps (turn it on first when "can't find data/") | `1` |
@@ -395,11 +418,11 @@ Three layers (details in the MCP tool sections **§7 / §7.5** below):
 | `NODE_OPTIONS`          | Node 22.5–22.12 / 23.0–23.3 need `--experimental-sqlite` in here | unset (not needed on 22.13+ / 23.4+)      |
 | `MCP_TIMEOUT_MS`        | **Test/CI-side** timeout in ms (read by `test-mcp.mjs` / `release-smoke.mjs` / the four CI workflows; the **MCP server process itself does not read it**) | `60000`            |
 
-> The two tables above list the **entire user-configurable surface**. The server source reads **37** distinct environment-variable names when counted case-sensitively; the remainder are case aliases of the same switch plus process details (`HTTP_PROXY` / `http_proxy`, `ComSpec` / `COMSPEC`) and need no separate configuration. To get the full list, scan `mcp-server/src/**` for `process.env.*`.
+> The two tables above list the **entire user-configurable surface**. The server source reads **38** distinct environment-variable names when counted case-sensitively; the remainder are case aliases of the same switch plus process details (`HTTP_PROXY` / `http_proxy`, `ComSpec` / `COMSPEC`) and need no separate configuration. To get the full list, scan `mcp-server/src/**` for `process.env.*`.
 
 ## Notes on using the MCP tools
 
-The local MCP service is named `MC-AI-Coding-Assistant-Tool` (**89** tools). Configure it with an **absolute path** and point `MC_SKILL_DATA` at this repo's `data/`. Requires **Node.js >= 22.5** (the Yarn mappings use the built-in `node:sqlite`; **22.5–22.12 and 23.0–23.3 need `--experimental-sqlite` in NODE_OPTIONS or the launch arguments, 22.13+ / 23.4+ do not**). The repo / Release **does not** include `node_modules`, so you must run `npm ci && npm run build` yourself (running `npm run build:yarn-sqlite` afterwards is recommended).
+The local MCP service is named `MC-AI-Coding-Assistant-Tool` (**90** tools). Configure it with an **absolute path** and point `MC_SKILL_DATA` at this repo's `data/`. Requires **Node.js >= 22.5** (the Yarn mappings use the built-in `node:sqlite`; **22.5–22.12 and 23.0–23.3 need `--experimental-sqlite` in NODE_OPTIONS or the launch arguments, 22.13+ / 23.4+ do not**). Neither the source checkout nor the release ZIP includes `node_modules`. For source checkouts, run `npm ci && npm run build` (optionally followed by `npm run build:yarn-sqlite`). For the prebuilt server ZIP, run `npm ci --omit=dev` in the unpacked `mcp-server/` directory and use the supplied `dist/`.
 
 **Tests**: `cd mcp-server && npm test` (build + all unit suites: core / scripts / data audit / Wave BCD / localize / update / CLI / decompile / deep mixin / MCP protocol). CI semantics: the job env of all four workflows under `.github/workflows/` sets `MC_SKILL_SKIP_DOWNLOAD=1` uniformly, so download-based tools fail honestly in CI instead of silently hitting the network (that variable may only be relied on after `node test-decompile.mjs` passes inside `mcp-server`). The CLI also has two separate gates: `npm run test:cli:quick` (`mcp-server/scripts/assert-cli-quick.mjs`, fast tier, wired into the default gate chain) and `npm run test:cli:full` (`mcp-server/scripts/assert-cli-full.mjs`, full tier — the authoritative list is taken at run time: entry contract probes + real calls + per-item waiver reasons, **not run by default**).
 
@@ -410,7 +433,7 @@ After installing (or on a fresh clone), run the four checks below; **go no furth
 ```bash
 cd mcp-server && npm ci && npm run build     # dist/ is not committed, you must build it
 node dist/cli.js --version                    # should print a version (matching `version` in `mcp-server/package.json`)
-node dist/cli.js list-tools --names-only      # should return 89 tool names
+node dist/cli.js list-tools --names-only      # should return 90 tool names
 node dist/cli.js activate_platform_pack --action=list   # should return the platform/versions built on this machine
 node dist/cli.js diagnose_data_paths          # each platform should be found; empty / not_found = MC_SKILL_DATA is wrong
 ```
@@ -774,7 +797,68 @@ Path example: `forge/1.20.1/.agents/skills/<name>/`. Each version carries **8 ho
 
 Fabric additionally has `mc-fabric-api`, `mc-kotlin`, `mc-cloth-config`; Forge 1.12.2–1.20.4 and the Fabric main versions all have `mc-events` (the thin versions backfilled through `FABRIC_SKILL_DONORS` carry a DONOR_SKILL banner). Code pattern samples live in `community_knowledge/patterns/` (also readable via `mcskill://patterns/README`).
 
-## MCP/CLI TOOLS:89
+## Textures and models
+
+Modeling and texturing sit outside the MCP tool surface. Model JSON skeletons come from `generate_model`; textures go through the `mc-texture` skill.
+
+### Division of labour
+
+| Step | What to use | What this repo provides |
+|---|---|---|
+| Block models / blockstates / item `items/` | `generate_model` (requires `version`) | cube and `item/generated` skeletons |
+| Models with real shape, Bedrock `.geo.json`, GeckoLib animation | External Blockbench MCP | Placement rules (`geo/`, `animations/`, `textures/`) |
+| Texture painting / texture animation / particle FX | `mc-texture` | Full procedure plus three zero-dependency scripts |
+| Canvases above 32 px, character sprites | `pixel-art-upstream` | Upstream methodology plus `grid.py` |
+| Reference integrity | `audit_resources` | Does not check `pack_format` |
+
+The model MCP is a GPL-3.0 standalone program, installed as an external tool and reached over MCP: <https://github.com/jasonjgardner/blockbench-mcp-plugin>
+
+### Skill entry
+
+`read_knowledge_resource uri=mcskill://skill/mc-texture`; source in `common_skill/mc-texture/SKILL.md`. The warning from `activate_platform_pack task=mc-texture` points at both it and `pixel-art-upstream`.
+
+Procedure: pick size → pick style → pick palette → layer the art → render → check at 1× → revise (≥3 rounds). A style, color budget or size given by the user outranks vanilla convention; otherwise use 16×16, tileable, 4–8 colors, light from the upper left. Layer order is flat silhouette → light → interior detail → outline → features.
+
+Materials follow in-game states: copper has four oxidation stages (unoxidized / exposed / weathered / oxidized), with green spreading from the edges and inverting to teal at the last stage, and four texture sets are made together. Wood separates into log / stripped / planks, stone into stone / cobblestone / stone bricks, and metal uses highlight blocks rather than noise. Basis: the Minecraft Wiki "Oxidation" article and the corpus under `data/`.
+
+### Texture animation
+
+A vertical frame strip plus a sibling `.png.mcmeta` (the file name keeps the `.png`). Fields `frametime` / `interpolate` / `frames` / `width`·`height`, defaulting to 1 / false / all frames in order / inferred from the shorter side. The atlas height must divide by the frame height; `frames: [0,1,2,1]` gives a back-and-forth loop.
+
+Multiple frames go through the atlas mode of `render-pixels.mjs`: one grid file per frame, rendering a vertical PNG and writing the mcmeta in one pass. Preview with `gif.mjs`; frame-by-frame checking still reads the PNG atlas.
+
+### Particle effects
+
+Computed per frame by rule: split into elements → seed the randomness → integrate with a fixed step → color by distance travelled. Structural patterns (faces, logos, text) use a raster; natural spread (balls, sparks) uses particles.
+
+A firework `shape` has five legal values — `small_ball` / `large_ball` / `star` / `creeper` / `burst` (default `small_ball`) — plus `trail` and `flicker`. Source: `data/neoforge_*/…/resources_server_loottables_lootfunctions.md`.
+
+### Scripts
+
+Three zero-dependency scripts; PNG and GIF are written over `node:zlib`.
+
+| Script | Purpose | Pre-write validation |
+|---|---|---|
+| `render-pixels.mjs` | palette + pixel grid to a 1× PNG; with multiple files, stacks a vertical atlas and writes the mcmeta | ragged rows, undefined color keys, size mismatch; warns on isolated pixels and semi-transparency |
+| `firework.mjs` | five-shape firework atlas + mcmeta | argument validity, trailing empty frames trimmed |
+| `gif.mjs` | vertical atlas to GIF preview | GIF89a structure |
+
+```bash
+# single texture
+node common_skill/mc-texture/tools/render-pixels.mjs sprite.txt --out out.png --size 16x16 --scale 16
+
+# texture animation: stack frames into a vertical atlas and write the .png.mcmeta
+node common_skill/mc-texture/tools/render-pixels.mjs f0.txt f1.txt f2.txt --atlas out/anim.png --frametime 3
+
+# firework effects
+node common_skill/mc-texture/tools/firework.mjs temp/firework --shape star --fps 12 --size 32 --trail --flicker
+
+# GIF preview
+node common_skill/mc-texture/tools/gif.mjs temp/firework/firework.png out.gif --delayCs 8 --scale 6
+```
+
+
+## MCP/CLI TOOLS:90
 
 Service name: `MC-AI-Coding-Assistant-Tool`.
 
@@ -814,7 +898,7 @@ For tool limits and misreadings, see "Tool boundaries" above.
 | `detect_mod_project` | Read-only detection of a mod project (Quilt is checked before Fabric). `projectPath` (CLI `--project`) takes precedence over `MC_SKILL_PROJECT_ROOT`. The knowledge base root, or a version's `scaffold` → `KNOWLEDGE_REPO_NOT_MOD` (Architectury's version-less `forge/`+`fabric/` with no `pack.meta.json` is not a false positive). No matching rule tree → `PACK_NOT_FOUND`; a neighbouring version's 00–10 is forbidden. |
 | `activate_platform_pack` | `list` / `session` / `write` / `deactivate`. A session writes nothing and does not depend on a project root: rules **00/01/09** by default plus a Skill **index** (`topics`/`task` add to the union; `skillNames` injects bodies, 8 max; see "Rule pack loading" above). `write` is dryRun by default and `hosts` is required. Do not use `includeSkills` any more; use `writeSkillStubs` (default true, stubs only); `includeSkillBodies` writes full bodies. The target must be a user's mod project (the knowledge base root is rejected). You **cannot** toggle an IDE's scanner. |
 
-### 2. Project helpers (7)
+### 2. Project helpers (8)
 
 | Tool                 | What it does                                                                                                                                                                     |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -823,7 +907,8 @@ For tool limits and misreadings, see "Tool boundaries" above.
 | `crash_analyze`    | Parses a full crash report (or reads a file via `crashReportPath`), infers `crashKind` (including `fml` / `client` / `server` / `fabric` / `quilt` / `liteloader` / `rift` / `modloader`), likely causes, missing prerequisites / version incompatibilities, and `logHints`. Prefer this over blind web searching; the practice classification can be combined with the community tool.                                                                                              |
 | `validate_project` | Forge: mods.toml / DeferredRegister. Fabric/Quilt: `fabric.mod.json` / `quilt.mod.json` + entrypoints. NeoForge: `neoforge.mods.toml`, `@Mod` + `IEventBus`. LiteLoader/Rift/ModLoader/Bedrock are `skipped`. Broken recipes only produce a warning. The Java scan limit is 300 by default (`MC_SKILL_JAVA_SCAN_MAX_FILES`). |
 | `check_publish_ready` | Pre-publish checklist: license/version, whether `build/libs` looks like a real release jar, and it reads the checklist in `community_knowledge/authored/publishing.md` (missing items only produce warnings). It does **not** upload and does not call CurseForge/Modrinth APIs. |
-| `inspect_runtime` | Log-based inspector: it prefers `logsDir`/`crashReportsDir`, otherwise it probes bounded paths such as `run/logs`. Whole-disk scans and JVM attach are forbidden. Reads file tails by default. |
+| `inspect_runtime` | Log-based inspector: it prefers `logsDir`/`crashReportsDir`, otherwise it probes bounded paths such as `run/logs`. Whole-disk scans and JVM attach are forbidden. Reads file tails by default. Supports **byte-cursor incremental reads** (pass back the previous `nextOffset`) and a **bounded wait** (`waitForPattern` + `waitMs`, capped at 60000ms): a truncated/rotated file explicitly returns `rotated:true` + `missed:true` + `reason`, and a wait timeout returns `matched:false` + `waitTimedOut:true` — **gaps and timeouts are always stated, never read as "no new logs"**. |
+| `playtest_live` | Near-live testing: use `generate_playtest_driver --liveCoverageOnly` to check version support. `watch` reads ordered observations, `act` checks execution against game state, `stop` releases input, and `frame` returns only local-frame metadata. Only for authorized isolated single-player test instances; never controls the desktop or launches the game. See [Playtest live](doc/playtest-live.md). |
 | `resolve_lib_skills` | Resolves the `knowledge/libs` library skill sources by platform + exact MC version (§3.6: group mapping + `platforms`/`mcVersions` filtering); it returns the repo-relative `path` and a `versionsJson` ground-truth hint (read the matching MC version slot before writing coordinates for that library). Same core as the CLI's `lib resolve`; it only resolves and never returns bodies — the AI still reads the source file directly (the file is the usable thing). |
 
 ### 3. Forge official docs (5)
@@ -985,7 +1070,7 @@ The 11 tools in this group **return text + `suggestedPath` only, no disk writes*
 | `localize_mod` | Localization: `diff` / `draft_zh` for your own mod, or `extract` / `pack_draft` for a third-party jar. There is no machine translation; unfilled items are marked `needsTranslation`; when there is no `en_us`, another language can be used as the source. |
 | `generate_playtest_driver` | Playtest skeletons (**required** `platform` / `version`): `driverMode` defaults to `external_bridge` (bridge action sequences + postconditions + evidence contract); `in_jvm_player_agent` produces a **real executor** on the versions listed in `PLAYTEST_VERIFIED_TIER` (the single source of truth; the list comes from the generator — the prose does not count versions) (intent menu + mailbox consumption + typed postconditions + per-intent budget), while versions outside that list get a contract + structural shell. It installs no bridge and launches no game. |
 | `generate_paper_plugin` | Generates a Paper plugin project skeleton — **the server face, independent of the mod face** (carrier `gradlew runServer`, not `runClient`; the API is the Bukkit/Paper abstraction layer, not `net.minecraft.*`; lifecycle `plugin.yml`+`onEnable` instead of `@Mod`+event bus; the per-version javap rewrite tables have **zero applicability** to this face). **Text only**, dry-run by default, with disk writes controlled by `write=true` — **it never writes into the repo, never builds a platform tree, and never enters any mod-face scaffold gate**. **Boundaries**: without `paperApiVersion` it generates a placeholder that **fails loudly** at dependency resolution (it never silently takes `latest`); `plugin.yml`'s `api-version` defaults to `TODO-未核实` (a wrong value gets the plugin rejected at load time); **no binaries are produced** (you must supply the gradle wrapper jar yourself); evidence level = **structural shell**, not built and not run. **Illegal input**: a `pluginName` that is not a legal Java identifier, or a `packageName` that is not a legal Java package name, is rejected outright. |
-| `generate_playtest_server_driver` | Generates a **server-face** (Paper/Bukkit) playtest driver (**required** `evidenceDir`) — **usage (minimal closed loop / plan verbs / evidence contract / verdict patterns / unattended recipe / required launch configuration / BOM pitfalls) is in "How to use the server-face automatic test loop" in `AGENTS.md`**. ⚠ Note: it **reuses the client driver's evidence contract verbatim** (`state.json` / `exit-code.txt` **0\|1 only** / `qa.log` / `rounds.jsonl` / `plan.txt`, same names, same directory ⇒ the reading side (`inspect_playtest_evidence` and `inspect_playtest_multi`) needs **zero changes**); the **execution surface is newly built**: there is no client on a server ⇒ player-level primitives such as `move`/`goto`/`break`/`gui`/`jump`/`look`/`shot`/`scan` are **never generated**. The injection point is **new**: `JavaPlugin#onEnable` + `Bukkit.getScheduler().runTaskTimer` (synchronous scheduling, main thread). Text only, dry-run by default. **Step surface**: only `wait` / `mark` / `stop` / `touch` / `waitfile` / `cmd` / `assert` are supported (assert only `player_count` / `world_count` / `marker`); **client-only steps or unknown kinds are judged red, never silently skipped**. Every Bukkit API name was checked against this repo's signature corpus (including `dispatchCommand` **throws CommandException**, already caught). It does **not** claim to enter `PLAYTEST_VERIFIED_TIER` — that entry carries `mappings`, and a server has no mappings. Evidence level = **structural shell**. |
+| `generate_playtest_server_driver` | Generates a **server-face** (Paper/Bukkit) playtest driver (**required** `evidenceDir`) — **usage (minimal closed loop / plan verbs / evidence contract / verdict patterns / unattended recipe / required launch configuration / BOM pitfalls) is in "How to use the server-face automatic test loop" in `AGENTS.md`**. ⚠ Note: it **reuses the client driver's evidence contract verbatim** (`state.json` / `exit-code.txt` **0\|1 only** / `qa.log` / `rounds.jsonl` / `plan.txt`, same names, same directory ⇒ the reading side (`inspect_playtest_evidence` and `inspect_playtest_multi`) needs **zero changes**); the **execution surface is newly built**: there is no client on a server ⇒ player-level primitives such as `move`/`goto`/`break`/`gui`/`jump`/`look`/`shot`/`scan` are **never generated**. The injection point is **new**: `JavaPlugin#onEnable` + `Bukkit.getScheduler().runTaskTimer` (synchronous scheduling, main thread). Text only, dry-run by default. **Step surface**: only `wait` / `mark` / `stop` / `touch` / `waitfile` / `cmd` / `assert` are supported (assert only `player_count` / `world_count` / `marker`); **client-only steps or unknown kinds are judged red, never silently skipped**. Every Bukkit API name was checked against this repo's signature corpus (including `dispatchCommand` **throws CommandException**, already caught). It does **not** claim to enter `PLAYTEST_VERIFIED_TIER` — that entry carries `mappings`, and a server has no mappings. Evidence level: real-artifact compilation + live Paper server verified on Paper 26.3-190 + JDK 25 (positive `exit-code=0` across all 7 server verbs, plus missing-marker / illegal-client-verb fail-closed `exit-code=1` negative cases; also offline compile cross-checked on `paper-api` 1.21.4 + JDK 21; other Paper versions such as live 1.21.x remain subject to actual compile/run checks). |
 
 ### 11. Log and dependency diagnostics (8)
 
@@ -995,10 +1080,10 @@ The 11 tools in this group **return text + `suggestedPath` only, no disk writes*
 | `analyze_build_log`   | Parses pasted Gradle / javac build failures (it does not execute gradlew); returns the symbols/files and suggested tools. | reader: `ok` + symbols/files + suggested tools; **it does not run gradlew**           | —                                                        |
 | `get_migration_guide` | Defaults to the Primer **toc**; `section` returns only that chapter; `full=true` gives the whole text (with url/license/loader). The route may contain a platform or `from->to`. | lookup: the default is toc only (three modes: `toc` / `section` / `full`); **not getting full text does not mean the chapter is missing** | —                                                        |
 | `check_dependencies`  | Reports dependency problems from `build.gradle` / `mods.toml` / `fabric.mod.json` / `quilt.mod.json` / `litemod.json` / `riftmod.json` / Bedrock manifests: loader detection (quilt/fabric/forge/neoforge/liteloader/rift/modloader/bedrock), library recognition (catalog wiring), conflict / trap detection. It returns `detectedLibraries` (including the `supportedVersions` decompilation-verified version window and a `manifestSummary` version/loader summary, from `library-catalog.ts` + `mcp-server/data/lib-manifests/all.json`). | lookup: `ok` + `detectedLibraries`; **heuristics + catalog ⇒ libraries it does not know will be missed** (this is not a full Gradle resolution) | —                                                        |
-| `inspect_playtest_evidence` | Reads playtest evidence (exit-code / state.json / `[QA]` sections / calls.jsonl / screenshots), each item with the three states `present\|absent\|unreadable`; requires `MC_SKILL_PLAYTEST_ALLOW=1` + `MC_SKILL_PLAYTEST_ROOT` (a realpath hard boundary). It can delegate to `inspect_runtime` to read logs. | **three states**: `present` / `absent` / `unreadable` per item; **a missing item must never be read as "no failure"** | —                                                        |
+| `inspect_playtest_evidence` | Reads playtest evidence (exit-code / state.json / `[QA]` sections / `rounds.jsonl` / calls.jsonl / screenshots), each item with three states `present\|absent\|unreadable`; requires `MC_SKILL_PLAYTEST_ALLOW=1` + `MC_SKILL_PLAYTEST_ROOT` (a realpath hard boundary). Can delegate to `inspect_runtime`. | **three states + `verdict`**: `present` / `absent` / `unreadable` per item; top-level **`ok:true` only means the tool succeeded** — read `verdict: "pass" \| "fail" \| "inconclusive"` + `verdictReasons`; **a missing item must never be read as "no failure"** | —                                                        |
 | `inspect_playtest_multi` | Multi-client **joint reading** (multiple sessions): `clients[]` ({id,evidenceDir}) or `evidenceRoot` (scans direct subdirectories as clients; the reserved name `sync/` is skipped and leaves a trace in `autoSkipped`). Per-client three states + joint pass judgement + anchors (state.json's `at` / plan.txt mtime / last rounds entry) + rendezvous markers. | **joint fail-closed**: client count ≥1 ∧ every exit-code=0 ∧ both state and qa present ∧ the last rounds entry ok≠false ∧ (when `expectMarkers` is given) every marker present; if any client directory's realpath falls outside the authorized root, **the whole reading is rejected** | `NO_CLIENTS` · `CLIENT_NOT_GREEN` · `MARKERS_MISSING` · `OUTSIDE_AUTHORIZED_ROOT` · `DUPLICATE_CLIENT_ID` |
 | `playtest_intent` | The playtest **intent mailbox** (the LLM-side wiring for the `in_jvm_player_agent` real executor): `action=read\|write`; a write creates `<evidenceDir>/intent.json` (the driver's `waitintent` step consumes it and renames it to `intent.done.json`). Check order: confirmed → forbidden list (kill/tnt/fill) → the menu (`intent-menu.json`) → parameter allowlist → required parameters → mailbox occupancy (overwrite overrides it). Requires `MC_SKILL_PLAYTEST_ALLOW=1` + `MC_SKILL_PLAYTEST_ROOT`. Failure codes: `CONFIRMATION_REQUIRED` / `INTENT_FORBIDDEN` / `INTENT_NOT_IN_MENU` / `PARAM_NOT_DECLARED` / `MISSING_REQUIRED_PARAM` / `MAILBOX_BUSY` / `MENU_NOT_FOUND`. | six checks on the write side; **illegal intents are rejected on the write side** and never reach the executor. Three failure shapes: mailbox-level failure = data (guarding continues) / protocol violation = rejected on the write side / script form = judged red and the round stops | `CONFIRMATION_REQUIRED` · `INTENT_FORBIDDEN` · `INTENT_NOT_IN_MENU` · `PARAM_NOT_DECLARED` · `MISSING_REQUIRED_PARAM` · `MAILBOX_BUSY` · `MENU_NOT_FOUND` |
-| `playtest_bridge` | Calls the BlackBoxPro bridge (host is always `127.0.0.1`, default port 38081): `status` reads `/status.ready` (in the world); `execute` posts to `/execute` (the native timeout ⇒ `PLAYTEST_TIMEOUT`); `await` polls `query_*` for a condition (the bridge has no `wait_until`). `execute`/`await` require `confirmed=true` + authorization. The bridge has no authentication and binds to all interfaces — use it locally only. | **a timeout is not "no failure"**: the native timeout maps to `PLAYTEST_TIMEOUT` and **must not collapse into "nothing failed"**. `/status.ready` is not trustworthy — judge "in a world" with `query_player_state` | `PLAYTEST_TIMEOUT`                                       |
+| `playtest_bridge` | Calls the BlackBoxPro bridge (host is always `127.0.0.1`; **omitting `port` scans 38081→38071 downward** and handshakes on the `/status` payload shape — strict tier needs `type=mc-skill-playtest-bridge` + `bridgeProtocol`, old bridges go through the legacy tier with **explicit disclosure**; use `expectPlatform`/`expectVersion` to avoid talking to the wrong instance): `status` reads `/status.ready` (in the world); `execute` posts to `/execute` (the native timeout ⇒ `PLAYTEST_TIMEOUT`); `await` polls `query_*` for a condition (the bridge has no `wait_until`). `execute`/`await` require `confirmed=true` + authorization. The bridge has no authentication and binds to all interfaces — use it locally only. | **a timeout is not "no failure"**: the native timeout maps to `PLAYTEST_TIMEOUT` and **must not collapse into "nothing failed"**. `/status.ready` is not trustworthy — judge "in a world" with `query_player_state` | `PLAYTEST_TIMEOUT`                                       |
 
 > How to read the result: `ok:true` = you have a result; `ok:false` = the tool failed (reason in `errors[]` / `error`). **For lookup tools, an empty result never means the target does not exist.** The three genuine three-state surfaces in this section are `inspect_playtest_evidence`'s `present|absent|unreadable`, `playtest_intent`'s three failure shapes, and `playtest_bridge`'s timeout semantics.
 > A `—` in the error-code column = this repo records no dedicated error code for that tool; the real error is whatever `errors[]` / `error.code` says, and **filling it in from memory is forbidden**. The 13 codes written in this section are all named values from the repo docs.
@@ -1148,7 +1233,7 @@ These templates are **agent step checklists** (human in the loop): once the crea
 
 > `code-patterns` only covers the forge / fabric / neoforge trees (quilt / liteloader / rift / modloader / bedrock have no `code-patterns/` → 0 for that family); 6 of them are `archived` legacy entries — registered by name, but `read_knowledge_resource` returns `found:false` plus an archive note instead of a body.
 
-### 17. Standalone CLI (`node mcp-server/dist/cli.js`, all 89 tools available)
+### 17. Standalone CLI (`node mcp-server/dist/cli.js`, all 90 tools available)
 
 Flags-only (`--key value` / `--key=value` / bare `--flag` → true), output always wrapped as JSON `{success, tool, result|error}`, exit codes 0 = success / 1 = tool error / 2 = usage error. Global flags (not part of any tool schema): `--help`/`-h`, `--version`/`-V` (printed before the tool name, or when the whole command has no tool name; when `--version` follows the tool name it is the tool's own field, while `-V` in that position is parsed as a boolean `version` ⇒ schema validation fails and it exits 2), `--json` (does not change tool output, kept only for compatibility; it affects how `--help` is rendered in an interactive terminal), `--compact`, `--fail-on-error`, `--quiet` (silences progress lines and heartbeats; errors / warnings / migration hints still print), `--timeout <ms>` (exits 1 on expiry with `errorKind:"timeout"`, and the exit code still stays within 0/1/2), `--project <dir>`, `--file field=path`, `--raw [field]` (that field is passed completely literally; writing it bare disables the global `@` expansion), `--output-format json` (the canonical way to express an output-format intent; the only legal value today, anything else exits 2), `--stdin-json` (reads a whole argument object from stdin as a base, with same-named command-line fields always winning; under a TTY, and when it appears together with `@-` / `=-` / `--file f=-`, it always exits 2); every string field supports file input — `--crashReport @./latest.txt` reads a file, `--crashReport=-` / `@-` reads stdin (once per process), and `--file crashReport=./latest.txt` is equivalent, with single files and `--stdin-json` payloads sharing an ~8MB limit. **With `--fail-on-error`, `found:false` and a non-empty `errors[]` are also promoted to exit code 1**. `--fail-on-error=false` **turns that behaviour off** (do not read writing `=false` as enabling it). Boolean flags only accept `true/false/1/0/yes/no/on/off`; `--flag=junk` is rejected.
 
@@ -1159,7 +1244,7 @@ node mcp-server/dist/cli.js status --version 1.20.1            # server status (
 node mcp-server/dist/cli.js query --className net.minecraft.world.entity.LivingEntity --methodName getMaxHealth --version 1.20.1
 node mcp-server/dist/cli.js convert --from mcp --to mojang --version 1.20.1 --name getHealth --owner net.minecraft.world.entity.LivingEntity '--descriptor=()F'
 node mcp-server/dist/cli.js update --action check
-node mcp-server/dist/cli.js list-tools                          # schemas for all 89 tools
+node mcp-server/dist/cli.js list-tools                          # schemas for all 90 tools
 ```
 
 **Generic dispatch (v0.2+)**: besides the commands above, **any MCP tool name can be called directly** (handlers are collected automatically, and missing arguments return the zod validation message):
@@ -1203,7 +1288,7 @@ The troubleshooting data lives in the dedicated tables below; this section is an
 - **`get_server_status` reports `buildStatus.buildRequired=true`**: `src` is newer than `dist`; rebuild with `npm run build`, then **reload MCP in the host** (compiling dist alone is not enough — the host process still runs the old code).
 - **A decompilation tool returns `TOOLCHAIN_MISSING`**: Java 17+ is required (VineFlower / tiny-remapper); install Temurin 17+ and restart MCP, or set `JAVA_HOME` per the returned instructions.
 - **`search_mod_code` returns `NOT_DECOMPILED`**: the sources have not been decompiled yet (not committed by design); follow the returned instructions to call `decompile_mod_jar` / `get_minecraft_source` first.
-- **No MCP client**: use the standalone CLI `node mcp-server/dist/cli.js <tool> --key=value` (all 89 tools are callable).
+- **No MCP client**: use the standalone CLI `node mcp-server/dist/cli.js <tool> --key=value` (all 90 tools are callable).
 
 ## Glossary
 
@@ -1271,3 +1356,11 @@ Every **external landing spot** this file refers to is listed here (cross-refere
 | mcp-server additional docs (mixin-support / vanilla-registries / registry-data-source / mc-skill-update / prompts-client-compat) | `mcp-server/docs/` | bytecode-verification matrix / registry sources / self-update / prompt compatibility |
 | Human-facing README (multi-IDE sync list, plain-language start) | `README_human.md` | the entry for people; English: `README_human.en.md` |
 | Third-party documentation and mapping licenses | `THIRD_PARTY_NOTICES.md` | distribution / licensing questions |
+
+## Old save compatibility fixtures
+
+Compare before-and-after Java SavedData or block entity fixtures to check preserved fields and explicit ID renames. See [fixture preparation, rules, and CLI/MCP examples](doc/save-compatibility.md).
+
+## Playtest steps and GUI outcomes
+
+See [step preflight and GUI transfer verification](doc/playtest-step-contract.md) · [Playtest live / GUI matrix](doc/playtest-live.md) for CLI/MCP examples and the distinction from the existing GUI smoke check.

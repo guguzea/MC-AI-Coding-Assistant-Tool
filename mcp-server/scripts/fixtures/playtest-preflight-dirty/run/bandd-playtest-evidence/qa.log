@@ -1,0 +1,3 @@
+[2026-12-16T03:02:11Z] [QA] init: mod=bandd_playtest platform=neoforge mc=1.21.5 port=38081
+[2026-12-16T03:02:12Z] [QA] Failed to read level playtest_demo data — IOException: 另一个程序已锁定文件的一部分
+[2026-12-16T03:02:13Z] [QA] state: {"present":false}

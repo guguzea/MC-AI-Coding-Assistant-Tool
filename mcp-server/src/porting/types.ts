@@ -6,13 +6,16 @@ export const analyzePortingPathSchema = z.object({
   projectPath: z.string().describe("项目根目录（绝对或相对路径）"),
   targetPlatform: z
     .enum(["fabric", "neoforge", "forge", "quilt", "liteloader", "rift", "modloader", "bedrock"], {
-      required_error:
-        "targetPlatform 必填：Forge 1.20.1 与 NeoForge 1.20.1 元数据同为 javafml/47，禁止静默推断，请先问用户要迁往哪个平台",
+      error: (issue) => issue.input === undefined ? "targetPlatform 必填：Forge 1.20.1 与 NeoForge 1.20.1 元数据同为 javafml/47，禁止静默推断，请先问用户要迁往哪个平台" : undefined,
     })
     .describe(
       "目标平台（必填）。不做静默推断：Forge 1.20.1 与 NeoForge 1.20.1 的 mods.toml 同为 javafml/47，无法区分，缺失时返回 INVALID_INPUT。",
     ),
   targetVersion: z.string().optional().describe("目标 MC 版本（如 1.20.4）"),
+  includeApiMigration: z.boolean().optional(),
+  sourceMapping: z.string().min(1).optional(),
+  targetMapping: z.string().min(1).optional(),
+  maxApiCallSites: z.number().int().min(1).max(200).optional(),
 });
 
 export type AnalyzePortingPathInput = z.infer<typeof analyzePortingPathSchema>;

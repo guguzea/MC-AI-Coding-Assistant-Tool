@@ -102,6 +102,8 @@ export function readUpstreamCache(key: string): { result: Record<string, unknown
   return { result: env.result as Record<string, unknown>, tier: env.tier, ageMs, ttlMs };
 }
 
+let tmpWriteSeq = 0;
+
 export function writeUpstreamCache(
   key: string,
   result: { ok?: boolean; available?: boolean },
@@ -123,7 +125,8 @@ export function writeUpstreamCache(
   };
   // 原子写：并发会话同打一个上游、或 OneDrive 抖动打断写入时，直写会留下半截 JSON。
   // 读侧的 catch 只保证「不拿坏数据当事实」，不保证缓存还在 —— 所以写必须 tmp + rename。
-  const tmp = `${file}.tmp-${process.pid}`;
+  // 加单调序号避开同进程复用同名 tmp 触发 Windows NTFS filename tunneling（同一文件名 15s 内重建继承旧 birthtime）。
+  const tmp = `${file}.tmp-${process.pid}-${++tmpWriteSeq}`;
   try {
     mkdirSync(dir, { recursive: true });
     writeFileSync(tmp, JSON.stringify(env), "utf8");

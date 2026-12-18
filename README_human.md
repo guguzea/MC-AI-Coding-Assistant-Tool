@@ -1,7 +1,7 @@
 <div align="center">
 
 <a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 1/5 · 仓库活体徽章，颜色由最新 commit 生成" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 2/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 3/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 4/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a>&nbsp;&nbsp;<a href="https://github.com/guguzea/MC-AI-Coding-Assistant-Tool"><img alt="StoneBadge 5/5" src="https://stone.professorlee.work/api/stone/guguzea/MC-AI-Coding-Assistant-Tool" height="40" /></a><br />
-[![平台 · 8 个加载器 + 服务端面](https://img.shields.io/static/v1?label=%E5%B9%B3%E5%8F%B0&message=8%20%E4%B8%AA%2B%E6%9C%8D%E5%8A%A1%E7%AB%AF%E9%9D%A2&color=8A2BE2&style=for-the-badge)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool)&nbsp;&nbsp;[![MCP/CLI 工具 · 89 个](https://img.shields.io/static/v1?label=MCP%2FCLI%20%E5%B7%A5%E5%85%B7&message=89&color=2563EB&style=for-the-badge)](README.md)&nbsp;&nbsp;[![Node ≥ 22.5](https://img.shields.io/static/v1?label=Node&message=%E2%89%A522.5&color=339933&style=for-the-badge&logo=node.js)](AUTO_SETUP.md)<br />
+[![平台 · 8 个加载器 + 服务端面](https://img.shields.io/static/v1?label=%E5%B9%B3%E5%8F%B0&message=8%20%E4%B8%AA%2B%E6%9C%8D%E5%8A%A1%E7%AB%AF%E9%9D%A2&color=8A2BE2&style=for-the-badge)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool)&nbsp;&nbsp;[![MCP/CLI 工具 · 90 个](https://img.shields.io/static/v1?label=MCP%2FCLI%20%E5%B7%A5%E5%85%B7&message=90&color=2563EB&style=for-the-badge)](README.md)&nbsp;&nbsp;[![Node ≥ 22.5](https://img.shields.io/static/v1?label=Node&message=%E2%89%A522.5&color=339933&style=for-the-badge&logo=node.js)](AUTO_SETUP.md)<br />
 [![许可 · PolyForm NC 1.0.0 + Copyleft](https://img.shields.io/static/v1?label=%E8%AE%B8%E5%8F%AF&message=PolyForm%20NC%201.0.0%20%2B%20Copyleft&color=D93F0B&style=for-the-badge)](LICENSE)&nbsp;&nbsp;[![文档语料 · 各随上游许可](https://img.shields.io/static/v1?label=%E6%96%87%E6%A1%A3%E8%AF%AD%E6%96%99&message=%E5%90%84%E9%9A%8F%E4%B8%8A%E6%B8%B8&color=0F766E&style=for-the-badge)](THIRD_PARTY_NOTICES.md)<br />
 [![★ Stars](https://img.shields.io/github/stars/guguzea/MC-AI-Coding-Assistant-Tool?label=%E2%98%85%20Stars&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/stargazers)&nbsp;&nbsp;[![Forks](https://img.shields.io/github/forks/guguzea/MC-AI-Coding-Assistant-Tool?label=Forks&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/forks)&nbsp;&nbsp;[![议题](https://img.shields.io/github/issues/guguzea/MC-AI-Coding-Assistant-Tool?label=Issues&style=social)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/issues)&nbsp;&nbsp;[![last commit](https://img.shields.io/github/last-commit/guguzea/MC-AI-Coding-Assistant-Tool?label=last%20commit&style=flat-square)](https://github.com/guguzea/MC-AI-Coding-Assistant-Tool/commits)<br />
 <a href="https://discord.gg/vY8n6G865"><img alt="Discord · 聊天 / 报 bug / 提建议" src="https://img.shields.io/static/v1?label=Discord&message=%E8%81%8A%E5%A4%A9%20%C2%B7%20%E6%8A%A5%20bug%20%C2%B7%20%E6%8F%90%E5%BB%BA%E8%AE%AE&color=5865F2&style=for-the-badge&logo=discord&logoColor=white" /></a>&nbsp;&nbsp;<a href="https://github.com/user-attachments/assets/41e370aa-611c-4af2-ad9a-007e1973a24a"><img alt="QQ 群 · 扫码进群" src="https://img.shields.io/static/v1?label=QQ&message=%E6%89%AB%E7%A0%81%E8%BF%9B%E7%BE%A4&color=12B7F5&style=for-the-badge" /></a>
@@ -43,7 +43,23 @@ README 真的很长，东西非常多，所以这里只挑人需要看的。想�
 ## 一句话
 
 让 AI 编程助手能更好地编写 Minecraft 模组的完整工具包：消除知识陈旧、API 版本混淆、构建系统复杂、映射不一致等结构性障碍，覆盖从编写到测试模组的全流程。
+## 三步开始
 
+1. **装上它** —— 
+   - **让 AI 装**：在 Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / Codex / DSH 等 AI 宿主里打开这个目录，然后照抄一句话：
+
+     > 帮我把这个 MCP <https://github.com/guguzea/MC-AI-Coding-Assistant-Tool.git>安装到 `<你想装的位置>`
+
+     AI 会自己检查 Node、编译 `mcp-server`、按你宿主的格式写好配置
+   - **重启（或重载）宿主**：重开之后工具就在了，接着正常提问就行。
+
+   **没看到工具，或者你不想重启？** 不配 MCP 也能用，让AI使用命令行工具：
+   **前置要求**：Node.js **22.5 或更高**（敲 `node -v` 就能看）。建议直接装 **22.13+ 或 24 LTS** —— 22.5–22.12 与 23.0–23.3 这几个版本要额外加启动参数（`--experimental-sqlite`），比较麻烦。想自己一步步装、或者装坏了要修，看 [AUTO_SETUP.md](AUTO_SETUP.md)：那是安装与配置的唯一说明书（先认宿主 → 编译 → 按格式生成配置 → 重载验收）。
+   **node你也可以让AI安装**
+2. **让它认识你的模组工程**：宿主里打开工程即可，AI 会按 [AGENTS.md](AGENTS.md) 判断平台和精确版本，再把对应规则装进当前对话。
+3. **干活**：查文档、生成代码、查崩溃、让它进游戏自己测——都是直接提问。涉及写文件、跑 Gradle、拷 jar、上传发布这类动作，它会先给你看清单再等你确认。
+> [!IMPORTANT]
+> **开始写模组之前，建议先花一轮对齐需求**：新内容 / 新机制 / 新玩法先别急着写，减少弯路——让 AI 跑一遍仓库的需求拷问技能 `mc-grill`：它一轮轮提问、每题带推荐答案，把设计树每条分支问到拍板，最后给你一份共识清单，你确认完才动手。触发方式：直接说「拷问我 / 帮我理需求 / 先对齐」或输入 `/mc-grill`（最稳）；需求没定型时它也会自动进入这一步。
 ## 它是怎么帮你干活的
 
 ```mermaid
@@ -92,15 +108,9 @@ graph LR
 - 写 **Paper / Spigot 插件**的服务端开发者（走的是另一条服务端面，下面有单独一节）
 - 想研究别人家模组怎么写的开发者（反编译 + 源码检索）
 - 用老版本开工的开发者（Forge 规则树从 `1.7.10` 起就有档，LiteLoader / Rift / ModLoader 也各有一条细线）
-> [!IMPORTANT]
+
 > 请遵守 Mojang 创作规范。
-## 三步开始
 
-1. **装上它**：按 [AUTO_SETUP.md](AUTO_SETUP.md) 编译并接入你的 AI 宿主（Cursor / Claude Code / VS Code / Continue / Trae / OpenCode / Codex / DSH 等）。需要 Node.js 22.5 或更高。
-2. **让它认识你的模组工程**：宿主里打开工程即可，AI 会按 [AGENTS.md](AGENTS.md) 判断平台和精确版本，再把对应规则装进当前对话。
-3. **干活**：查文档、生成代码、查崩溃、让它进游戏自己测——都是直接提问。涉及写文件、跑 Gradle、拷 jar、上传发布这类动作，它会先给你看清单再等你确认。
-
-> **开始写模组之前，建议先花一轮对齐需求**：新内容 / 新机制 / 新玩法先别急着写，减少弯路——让 AI 跑一遍仓库的需求拷问技能 `mc-grill`：它一轮轮提问、每题带推荐答案，把设计树每条分支问到拍板，最后给你一份共识清单，你确认完才动手。触发方式：直接说「拷问我 / 帮我理需求 / 先对齐」或输入 `/mc-grill`（最稳）；需求没定型时它也会自动进入这一步。
 
 ## 功能介绍
 
@@ -109,9 +119,9 @@ graph LR
 
 每个平台、每个版本都有一套规则（注册方式、事件、网络、数据生成、反模式……）和一批专用技能文件。AI 装规则时会用**你这个版本**的那一套，不会拿邻近版本糊你。
 
-现盘 57 档可加载：Forge 15 / Fabric 15 / NeoForge 12 / Quilt 10 / LiteLoader 1 / Rift 2 / ModLoader 1 / 基岩 1（扁平，不分版本）。盘上另有 5 档是 `draft`（会在 `drafts` 里点名：Forge 1.21.1、LiteLoader 1.8.9 / 1.10.2、ModLoader 1.2.5 / 1.5.2）——两个数的分母都写在上面了，随时间会变，跑一遍命令最准。**没有你这个版本的档，它会直说 `PACK_NOT_FOUND` 并把同系列候选清单交给你选，不会悄悄拿邻版顶上**
+没有你这个版本的档，它会直说 `PACK_NOT_FOUND` 并把同系列候选清单交给你选，不会悄悄拿邻版顶上。现盘可加载哪些档，跑 `list_*_versions` 最准。
 
-版本变迁也能问：`get_version_info` 给一个 Forge 版本加一个操作（比如「注册方块」），回推荐做法、关键变更与踩坑点。
+`get_version_info` 给一个 Forge 版本加一个操作（比如「注册方块」），返回推荐做法、关键变更与踩坑点。
 
 > 细节见 [README.md 的「Agent Skills」与「规则文件说明」](README.md)
 
@@ -125,13 +135,14 @@ graph LR
 
 ### 基岩 Add-On
 
-基岩跟 Java 侧不共用：语料是 Microsoft Learn 的基岩文档和包里的 JSON，工具单独一组 9 个——搜文档、取摘要 / 全文、校验 `manifest.json` 与行为包实体 JSON、生成 manifest 和 BP 实体、读 `content_log.txt` 分诊。Yarn / Mixin / `query_api` 那套在基岩上对不上。
+基岩跟 Java 侧不共用：语料是 Microsoft Learn 的基岩文档和包里的 JSON，工具单独一组——搜文档、取摘要 / 全文、校验 `manifest.json` 与行为包实体 JSON、生成 manifest 和 BP 实体、读 `content_log.txt` 分诊。Yarn / Mixin / `query_api` 那套在基岩上对不上。
 
 > 细节见 [README.md 工具参考 §6b](README.md)
 
 ### API、签名与映射查询
 
 按类名和方法名查 Vanilla API 的方法签名与参数名；查加载器 / 库模组 API；把类名、方法名、字段名在 mojang / MCP / Yarn / Parchment / 混淆名之间来回转换；拿崩溃报告里的一个混淆 token（`method_6032`、`er`、`func_110143_aJ` 这类）反查回可读名字。映射层缺失时它会明说"没有索引"，不会拿空壳当答案。
+
 > 细节见 [README.md 的「映射转换」与「工具边界」](README.md)
 
 ### 错误代码与资源校验
@@ -148,9 +159,27 @@ graph LR
 
 ### 代码与资源生成
 
-生成新方块、新物品、实体渲染器、世界生成、网络包、配置、语言文件、模型与 blockstate 的骨架代码。**默认只输出文本**，写盘要你显式确认。第三方库（YACL 之类）需要你提供 jar 才会给可编译的骨架，否则会明确标"未核实"。
+生成新方块、新物品、实体渲染器、世界生成、网络包、配置、语言文件、模型与 blockstate 的骨架代码。**默认只输出文本**，写盘要你显式确认。第三方库（YACL 之类）需要你提供 jar 才会给可编译的骨架。
 
 > 细节见 [README.md 的工具参考 §10](README.md)
+
+### 模型与纹理
+
+方块、物品、实体的模型与贴图。模型骨架由 `generate_model` 生成，有形状的模型、基岩几何体和 GeckoLib 动画用[Blockbench MCP](https://github.com/jasonjgardner/blockbench-mcp-plugin) 插件。
+
+贴图由 `mc-texture` 技能带着画，画完缩到真实尺寸核对。材质按游戏内状态区分，例如：
+
+![铜的四级锈蚀](copper-stages.png)
+
+纹理动画用竖排图集加一个 `.png.mcmeta`。粒子特效按规则逐帧算：
+
+![烟花动画](firework-star.gif)
+
+![烟花的五种形状](firework-shapes.png)
+
+仓库另带三个零依赖。
+
+> 细节见 [README.md 的「纹理与模型」](README.md)
 
 ### 反编译与源码研究
 
@@ -176,21 +205,21 @@ graph LR
 
 ### 游戏内游玩自测
 
-这是比较特别的一块：它能把一个临时 driver 编译进你的工程，让 AI **自己进游戏操作**——飞到某个村庄、扫描方块、断言结果、截图、留下结构化证据，然后根据证据判断过没过。支持三条路线：装第三方桥 mod、用脚本化剧本 driver、或让 AI 实时下意图。
+它能把一个临时 driver 编译进你的工程，让 AI **自己进游戏操作**——飞到某个村庄、扫描方块、断言结果、截图、留下结构化证据，再根据证据判断过没过。三条路线：装第三方桥 mod、用脚本化剧本 driver、或让 AI 实时下意图。
+
 
 当然，我并不推荐把这个功能当陪玩用：实现方式有点绿皮，偶尔会出现一些奇怪的问题（比如抢鼠标）。
-
 > 细节见 [README.md 的「模组测试流程 loop」](README.md)
 
 ### 服务端面：Paper / Spigot 插件
 
-写插件是另一条线，不挂在模组那八棵平台树下面。规则在 `paper/<ver>/rules/`：`26.3` 有十条正文（事件、命令、物品栏、权限、调度器、`plugin.yml` 与配置、PDC、Adventure、实测陷阱），另 5 档只写「26.3 的条款在本版还成不成立」的适用性核查——教程面本身不分版本，照抄别版的条款就是没核过。语料分两面：`platform=paper` 是官方教程（67 页），`paper-api` / `spigot` 只有签名，当前档各 2116 / 1396 个类，另各带 5 档与 8 档历史。`generate_paper_plugin` 出插件骨架，`generate_playtest_server_driver` 出起服 driver 与 `plan.txt` 样例，判据落在服务端日志里。
+写插件是另一条线，不挂在模组那八棵平台树下面。规则在 `paper/<ver>/rules/`，最新档有十条正文（事件、命令、物品栏、权限、调度器、`plugin.yml` 与配置、PDC、Adventure、实测陷阱），其余档只写「最新档的条款在本版还成不成立」的适用性核查——教程面本身不分版本，照抄别版的条款就是没核过。语料分两面：`platform=paper` 是官方教程，`paper-api` / `spigot` 只有签名。`generate_paper_plugin` 出插件骨架，`generate_playtest_server_driver` 出起服 driver 与 `plan.txt` 样例，判据落在服务端日志里。
 
 > 细节见 [doc/server-face-paper.md](doc/server-face-paper.md)
 
 ### 移植
 
-把模组从 Forge 迁到 NeoForge / Fabric 这类跨加载器移植：识别平台与映射、给出风险与步骤、按确认执行。默认只做 dryRun 预览。26.2 这边，Fabric 26.2 已经齐了（规则树、脚手架、文档正文）；NeoForge 26.2 / 26.3 有规则树但没本版主文档，游戏侧变更走官方迁移指南（`get_migration_guide` 的 `26.1->26.2` / `26.2->26.3`，源是 NeoForge Primer）。Fabric 26.3 上游文档还没发，只有博客级迁移摘要。
+把模组从 Forge 迁到 NeoForge / Fabric 这类跨加载器移植：识别平台与映射、给出风险与步骤、按确认执行。默认只做 dryRun 预览。NeoForge 26.2 / 26.3 有规则树但没本版主文档，游戏侧变更走官方迁移指南（`get_migration_guide` 的 `26.1->26.2` / `26.2->26.3`）。Fabric 26.3 上游文档还没发，只有博客级迁移摘要。
 
 > 细节见 [README.md 的「移植分析」](README.md)
 
@@ -206,7 +235,7 @@ graph LR
 
 > 细节见 [common_skill/README.md](common_skill/README.md) 与 [README.md 的「工作流模板」§15](README.md)
 
-仓库还挂着一套代码模式库、反模式库、schema 与社区短文，同样走 `mcskill://`：`list_knowledge_resources` 列出全部 293 条，`read_knowledge_resource` 读正文。
+仓库还挂着一套代码模式库、反模式库、schema 与社区短文，同样走 `mcskill://`：`list_knowledge_resources` 列出条目，`read_knowledge_resource` 读正文。
 
 ### 更新
 

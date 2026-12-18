@@ -22,6 +22,10 @@ import {
 } from "../generators/index.js";
 import { maybeWriteGeneratorResult } from "../generators/write-helper.js";
 import { generatePlaytestDriver } from "../generators/playtest-driver.js";
+import { compilePlaytestSteps } from "../playtest-steps/index.js";
+import { getGuiCoverage } from "../playtest-steps/gui-coverage.js";
+import { getLiveCoverage } from "../playtest-live/coverage.js";
+import { playtestLive } from "../playtest-live/index.js";
 import { analyzeBuildLog, analyzeBuildLogSchema } from "../build-log/index.js";
 import { analyzeLog, getMigrationGuide, checkDependencies } from "../diagnostics/index.js";
 import { resolveLibSkills, resolveLibSkillsSchema, RESOLVE_LIB_SKILLS_DESCRIPTION } from "../lib-skills/index.js";
@@ -115,7 +119,7 @@ export const validateDatapackJsonSchema = z.object({
   kind: z.enum(["recipe", "loot_table", "advancement", "tag"]),
   version: z.string().optional().describe("MC 版本，强烈建议传入精确版本，禁止默认 1.20.1"),
   packFormat: z
-    .union([z.number(), z.tuple([z.number(), z.number()])])
+    .union([z.number(), z.array(z.number()).length(2)])
     .optional()
     .describe("可选 pack.mcmeta pack_format（正整数或 1.21.9+ [主,次] 数组）"),
 });
@@ -182,10 +186,14 @@ export const getWorkflowTemplateSchema = z.object({
     "mc-glossary",
     "mc-waitwhat",
     "mc-prototype",
+    "mc-new-model",
   ]),
 });
 // ── 游玩自测（playtest）工具面：schema + 描述常量（registerTool 与 waveToolSchemas 共用同串）──
 export const generatePlaytestDriverSchema = z.object({
+  liveCoverageOnly: z.boolean().optional().describe("List exact near-live movement and local-frame coverage separately; never launches a client."),
+  guiCoverageOnly: z.boolean().optional().describe("只读列出 Java 客户端 GUI 业务断言的准确版本覆盖，不运行"),
+  liveSessionId: z.string().optional().describe("Dedicated local near-live client session UUID. Check liveCoverageOnly for exact source/compiled/observed capabilities, and start the isolated JVM explicitly."),
   platform: z
     .enum(["forge", "neoforge", "fabric", "quilt", "liteloader", "rift", "modloader"])
     .describe("目标加载器（必填）；须与 generators/playtest-driver.ts 的 PLAYTEST_PLATFORMS 同集"),
@@ -194,12 +202,16 @@ export const generatePlaytestDriverSchema = z.object({
   driverMode: z
     .enum(["external_bridge", "in_jvm_player_agent", "temporary_client_tick_driver"])
     .optional()
-    .describe("默认 external_bridge（桥驱动动作序列）；其余模式只出结构壳（TODO(未核实)）"),
+    .describe(
+      "默认 external_bridge（桥驱动动作序列）。`temporary_client_tick_driver` / `in_jvm_player_agent` 在 `PLAYTEST_VERIFIED_TIER` 列出的档出**真 driver / 真执行器**" +
+        "（唯一真源、正文不数档：含 `fabric`/`neoforge` 的 `26.1`/`26.1.1`/`26.1.2`/`26.2`/`26.3` 等；以生成器数组现读为准），表外档才只出结构壳（`TODO(未核实)`）",
+    ),
   capabilityProfile: z.enum(["strict_survival", "operator", "creative"]).optional().describe("默认 strict_survival（fail-closed）"),
   goal: z.string().optional().describe("本次游玩测试目标（一句话）"),
   expectItem: z.string().optional().describe("driverMode=temporary_client_tick_driver 且本档签名已核实时的期望物品 id（如 examplemod:playtest_token）；缺省留占位（编译前须替换）"),
   enterWorld: z.string().optional().describe("自动进世界的本地存档目录名（如 playtest_demo）；缺省不进世界（由人或桥进入）。实测：Loom 的 --quickPlaySingleplayer programArgs 不生效，故用 IntegratedServerLoader.start"),
   scenario: z.enum(["smoke", "village"]).optional().describe("内置剧本：smoke（移动/破坏/GUI/背包 冒烟，默认）| village（找村庄：定位→键盘飞过去→扫描→断言→截图）"),
+  preflightOnly: z.boolean().optional().describe("只验证和编译显式 plan，不生成、不写文件、不运行游戏"),
   plan: z.array(z.string()).optional().describe("自定义动作序列（DSL，每行一步，如 \"goto parsed tol=24 fly=1\"）；给了就覆盖 scenario。语法见生成物 README / plan.json"),
   budgetTicks: z.number().int().min(200).optional().describe("硬预算（tick，20/s）；缺省 smoke=3600 / village=24000；超预算 fail-closed 判红"),
   watchPlan: z.boolean().optional().describe("默认 true = 长驻热重载：游戏起一次不关，改 <evidenceDir>/plan.txt 就在同一进程内开新一轮（轮次记 rounds.jsonl）；false = 一次性跑完即停"),
@@ -251,23 +263,56 @@ export const generatePaperPluginSchema = z.object({
   javaToolchain: z.string().optional().describe("JDK 主版本；默认 21（占位，未核实）"),
   apiVersion: z.string().optional().describe("plugin.yml 的 api-version；不给则留 TODO-未核实"),
 });
+export const playtestLiveSchema = z.object({
+  action: z.enum(["watch", "act", "stop", "frame"]),
+  sandboxDir: z.string().min(1).max(1024),
+  sessionId: z.string().min(1).max(40),
+  roundId: z.string().min(1).max(40).optional(),
+  confirmed: z.boolean().optional(),
+  afterSeq: z.number().int().nonnegative().optional(),
+  afterFrameSeq: z.number().int().nonnegative().optional(),
+  timeoutMs: z.number().int().min(20).max(2000).optional(),
+  id: z.string().max(80).optional(),
+  actionSeq: z.number().int().positive().optional(),
+  observedSeq: z.number().int().positive().optional(),
+  key: z.enum(["forward", "back", "left", "right"]).optional(),
+  ticks: z.number().int().min(1).max(12).optional(),
+});
+const PLAYTEST_LIVE_DESC = "连接专用本地 Java Minecraft 近实时 Playtest 实例。先通过 generate_playtest_driver 的 liveCoverageOnly 核对精确加载器、版本及控制/画面证据。watch 返回有序状态；act 用 1–12 tick 的可观察位移确认执行；stop 释放输入；frame 仅在适配且启用的游戏窗口请求一张本地缩略图，MCP 和普通 CLI 只返回元数据，不是视频或动作回执。需要明确授权的隔离目录、会话和本轮号；不控制桌面、正式存档、多人游戏或远程服务器。";
 export const playtestBridgeSchema = z.object({
   action: z.enum(["status", "execute", "await"]).describe("status=GET /status；execute=POST /execute；await=条件轮询"),
   command: z
     .object({
       action: z.string().describe("桥动作名（如 query_player_state / screenshot / chat_command）"),
-      params: z.record(z.unknown()).optional(),
+      // Keep arbitrary JSON properties; publish the canonical boolean schema to MCP clients.
+      params: z.object({}).passthrough().meta({ additionalProperties: true }).optional(),
       delay: z.number().int().nonnegative().optional().describe("桥侧延迟（ticks）"),
     })
     .optional(),
   condition: z
     .enum(["ready", "inventory_contains", "health_below", "health_above", "entity_nearby", "chat_message_matches"])
     .optional(),
-  params: z.record(z.unknown()).optional().describe("await 条件参数（itemId/slot/health/type/radius/pattern/count）"),
+  params: z.object({}).passthrough().meta({ additionalProperties: true }).optional().describe("await 条件参数（itemId/slot/health/type/radius/pattern/count）"),
   timeoutMs: z.number().int().positive().optional().describe("await 超时，默认 30000，硬顶 120000"),
   pollIntervalMs: z.number().int().positive().optional().describe("轮询间隔，默认 250ms"),
   evidenceDir: z.string().optional().describe("calls.jsonl 落点（须在授权根内；不在根内则忽略）"),
-  port: z.number().int().min(1).max(65535).optional().describe("默认 38081；host 恒为 127.0.0.1"),
+  port: z
+    .number()
+    .int()
+    .min(1)
+    .max(65535)
+    .optional()
+    .describe(
+      "不给 ⇒ 从 38081 **递减扫描**到 38071（11 个端口），第一个通过形状握手的端口胜出；显式给了就只探这一个端口、**不扫描**（向后兼容）。host 恒为 127.0.0.1",
+    ),
+  expectPlatform: z
+    .string()
+    .optional()
+    .describe("连错实例防线：期望 /status 报的 platform（如 forge/rift/modloader）；不一致 ⇒ BRIDGE_INSTANCE_MISMATCH，载荷同时给两侧值"),
+  expectVersion: z
+    .string()
+    .optional()
+    .describe("连错实例防线：期望 /status 报的 version（如 1.12.2）；不一致 ⇒ BRIDGE_INSTANCE_MISMATCH，载荷同时给两侧值"),
   authorization: z.enum(["sandbox", "dev_instance"]).optional(),
   confirmed: z.boolean().optional().describe("execute/await 必填 true"),
 });
@@ -277,7 +322,8 @@ export const playtestIntentSchema = z.object({
   menuPath: z.string().optional().describe("意图菜单路径；缺省按 <evidenceDir>/intent-menu.json → <evidenceDir>/../playtest/intent-menu.json 顺序找"),
   intent: z.string().optional().describe("write：意图名（必须出现在菜单 intents[] 里；禁列 kill/tnt/fill 直接拒）"),
   params: z
-    .union([z.record(z.union([z.string(), z.number(), z.boolean()])), z.string()])
+    // Describing one arm retains explicit anyOf in Zod 4 instead of an array-valued type.
+    .union([z.record(z.string(), z.union([z.string(), z.number().finite().describe("Finite JSON number"), z.boolean()])), z.string()])
     .optional()
     .describe("write：意图参数（扁平键值；CLI 可传 JSON 字符串。只许该意图在菜单里声明的参数名，未知键拒写）"),
   overwrite: z.boolean().optional().describe("write：邮箱里已有未消费的 intent.json 时是否覆盖（默认 false = 拒写）"),
@@ -287,30 +333,31 @@ export const playtestIntentSchema = z.object({
 export const PLAYTEST_INTENT_DESCRIPTION =
   "in_jvm_player_agent 的 LLM 接线面（2026-10-01 裁定 3A：独立工具，不复用桥）：action=read 读 <evidenceDir>/state.json（intentState / intents[] / lastIntent / scan.nearest / goto.arrived）+ 菜单 + 邮箱状态；action=write 把 {intent, ...params} 落到 <evidenceDir>/intent.json（driver 的 waitintent 步消费）。写前校验 fail-closed：意图名在菜单里 / 不在禁列 / 参数 ⊆ 声明 / 必填齐 / 不覆盖未消费件（除非 overwrite=true）。须 MC_SKILL_PLAYTEST_ALLOW=1 + MC_SKILL_PLAYTEST_ROOT（realpath 在根内）；不装桥、不跑游戏。";
 export const GENERATE_PLAYTEST_DRIVER_DESCRIPTION =
-  "Generate playtest driver（只吐文本，默认不写盘）。platform 与 version 必填（精确 MC 版本）。driverMode 默认 external_bridge（桥 HTTP 动作序列 + 后置条件 + 证据约定）——**若 (platform,version) ∈ 桥模板目标集（`playtest-bridge-mod.ts` 的 `BRIDGE_MOD_TARGETS` = forge {1.7.10,1.8.9,1.9.4,1.10.2,1.11.2,1.12.2} + rift 1.13.2 + modloader 1.6.4），另附赠自建「最小桥 mod」模板** `playtest/bridge/**`（forge/rift 出 `BridgeMod.java`+元数据，rift 附 `riftmod.json`、modloader 出 `mod_*.java`；**⚠️ 本桥（external_bridge）的能力天花板 = 命令级**：桥发聊天包不是键位输入 ⇒ 读数/观察 + `/tp` `/setblock` 这类命令级操控可用（受实例 op 约束），**玩家物理路径（走位/跳跃/挖掘耗时/碰撞）测不了**，别当 driver 用（**对照**：`temporary_client_tick_driver` / `in_jvm_player_agent` 是**玩家级**——真按键原语 forward/jump/sneak/attack/use + move/goto/break/gui，走位/跳跃/挖掘/GUI 交互都做得到；这句「测不了」只限定本桥）；线协议逐键对齐 BlackBoxPro：/status 六键、/execute {id,status,message,data} + HTTP 恒 200、超时串 Timeout after 10000ms ⇒ playtest_bridge 工具面零改动；动作 **10 个**（`query_player_state`(含 health)/`chat_command`/`screenshot`/`block_at`/`query_inventory_slot`/`query_inventory`/`query_nearby_entities`/`query_chat_history`/`use_item`/`query_screen`，与 `playtest-bridge-mod.ts` 的 `ACTIONS` 常量逐项一致；逐档可用性不同，不可用的返回带原因的 `failure`，不是假绿）；1.12.2 已 JDK 8 javac 对真 forgeBin 编译验证，1.7.10–1.11.2 只有 javadoc 出处、未编译验证；**rift 1.13.2 逐名有 1.13.2 MCP 快照出处（但 `Minecraft.getInstance()` 的 static 性证不出、`block_at` 只回 translation key）；modloader 1.6.4 只出「骨架」——本仓已实证三类出处（`setInGameHook` 注册 / `onTickInGame` 回调实名 / `getMinecraftInstance` 单例），MC 侧玩家与位置、聊天语义、截图、读方块 4 项仍无来源 ⇒ `/execute` 一律 fail-closed**；**不进 PLAYTEST_VERIFIED_TIER**）；temporary_client_tick_driver 在**`PLAYTEST_VERIFIED_TIER` 列出的档**（唯一真源，随逐档 javap 取证扩面——**不要按某版正文里数的档位当权威**；生成器按该数组现算并点名清单）产出**可编译的真 driver**——**解释器引擎**：动作序列是数据（scenario=smoke|village 或自定义 plan DSL：wait/look/fly/move/cmd/goto/scan/assert/waitfor/shot/break/gui/mark/touch/waitfile；waitfor 与 assert 同一求值器但**轮询等条件**、超时判红，用来替掉「用时间当同步」的固定 wait），换场景只改剧本不改 Java；产物含 driver + plan.json + REVERT.md + README + actions.json；in_jvm_player_agent 在**同一批已验证档**上是**真执行器**（intent / waitintent 邮箱步族），表外档才退回结构壳（// TODO(未核实)）——它不是「全档结构壳」。不装桥、不跑游戏；无桥路线与坑位见社区短文 authored/ingame-playtest-automation。";
+  "显式 plan 编译为稳定步骤契约并交给照旧工作的 Java driver；preflightOnly=true 只检查，不表示游戏通过。" +
+  "Generate playtest driver（只吐文本，默认不写盘）。platform 与 version 必填（精确 MC 版本）。driverMode 默认 external_bridge（桥 HTTP 动作序列 + 后置条件 + 证据约定；cmd 步带命令回执 —— 真回执覆盖 = PLAYTEST_CMD_RECEIPT_TIERS，表外档回 {success:false,errorType:\"unobserved\"}，不假装成功）——**若 (platform,version) 命中 `hasBridgeTemplate`（`playtest-bridge-mod.ts`：`forge {1.7.10,1.8.9,1.9.4,1.10.2,1.11.2,1.12.2} + rift 1.13.2 + modloader {1.6.2,1.6.4}`；`BRIDGE_MOD_TARGETS` 中另含的 `rift 1.13` 暂无独立桥模板且不借用 `1.13.2`，会 fail-closed 提示并照常出 actions.json 与二合一 mod 产物；无桥驱动/意图代理已进 PLAYTEST_VERIFIED_TIER），另附赠自建「最小桥 mod」模板** `playtest/bridge/**`（forge/rift 出 `BridgeMod.java`+元数据，rift 附 `riftmod.json`、modloader 1.6.2 出默认包真源码 / 1.6.4 出 `mod_*.java` 骨架；**⚠️ 本桥（external_bridge）的能力天花板 = 命令级**：桥发聊天包不是键位输入 ⇒ 读数/观察 + `/tp` `/setblock` 这类命令级操控可用（受实例 op 约束），**玩家物理路径（走位/跳跃/挖掘耗时/碰撞）测不了**，别当 driver 用（**对照**：`temporary_client_tick_driver` / `in_jvm_player_agent` 是**玩家级**——真按键原语 forward/jump/sneak/attack/use + move/goto/break/gui，走位/跳跃/挖掘/GUI 交互都做得到；这句「测不了」只限定本桥）；线协议逐键对齐 BlackBoxPro：/status 六键、/execute {id,status,message,data} + HTTP 恒 200、超时串 Timeout after 10000ms ⇒ playtest_bridge 工具面零改动；动作 **10 个**（`query_player_state`(含 health)/`chat_command`/`screenshot`/`block_at`/`query_inventory_slot`/`query_inventory`/`query_nearby_entities`/`query_chat_history`/`use_item`/`query_screen`，与 `playtest-bridge-mod.ts` 的 `ACTIONS` 常量逐项一致；逐档可用性不同，不可用的返回带原因的 `failure`，不是假绿）；1.12.2 已 JDK 8 javac 对真 forgeBin 编译验证，1.7.10–1.11.2 只有 javadoc 出处、未编译验证；**rift 1.13.2 逐名有 1.13.2 MCP 快照出处（但 `Minecraft.getInstance()` 的 static 性证不出、`block_at` 只回 translation key）；modloader 1.6.2 为默认包真源码，1.6.4 只出「骨架」——本仓已实证三类出处（`setInGameHook` 注册 / `onTickInGame` 回调实名 / `getMinecraftInstance` 单例），MC 侧玩家与位置、聊天语义、截图、读方块 4 项仍无来源 ⇒ `/execute` 一律 fail-closed**；**不进 PLAYTEST_VERIFIED_TIER**）；temporary_client_tick_driver 在**`PLAYTEST_VERIFIED_TIER` 列出的档**（唯一真源，随逐档 javap 取证扩面——**不要按某版正文里数的档位当权威**；生成器按该数组现算并点名清单）产出**可编译的真 driver**——**解释器引擎**：动作序列是数据（scenario=smoke|village 或自定义 plan DSL：wait/look/fly/move/cmd/goto/scan/assert/waitfor/shot/break/gui/mark/touch/waitfile；waitfor 与 assert 同一求值器但**轮询等条件**、超时判红，用来替掉「用时间当同步」的固定 wait），换场景只改剧本不改 Java；产物含 driver + plan.json + REVERT.md + README + actions.json；in_jvm_player_agent 在**同一批已验证档**上是**真执行器**（intent / waitintent 邮箱步族），表外档才退回结构壳（// TODO(未核实)）——它不是「全档结构壳」。不装桥、不跑游戏；无桥路线与坑位见社区短文 authored/ingame-playtest-automation。";
 export const INSPECT_PLAYTEST_EVIDENCE_DESCRIPTION =
-  "读游玩自测证据目录（exit-code.txt / state.json / [QA] 段 / calls.jsonl / 截图），每件三态 present|absent|unreadable —— 缺件不得读成「没有失败」。须 MC_SKILL_PLAYTEST_ALLOW=1 + MC_SKILL_PLAYTEST_ROOT（目标 realpath 必须在根内）。可选 logsDir 委派 inspect_runtime；不并入 inspect_runtime 的只读禁令面。";
+  "读游玩自测证据目录（exit-code.txt / state.json / [QA] 段 / rounds.jsonl / calls.jsonl / 截图），每件三态 present|absent|unreadable；保留 ok:true（只表示判读执行成功，不表示测试通过），综合结论见顶层 verdict: \"pass\" | \"fail\" | \"inconclusive\" 与 verdictReasons[]（任一失败信号或 unreadable ⇒ fail；缺件或未见 [QA] DONE / 空跑 / 未观测 ⇒ inconclusive；全部成立 ⇒ pass）。A1 命令回执：artifacts.commandReceipt（读 state.json.lastCommand）+ failures.fromCommandReceipts（parse/runtime/safety 真命令失败条数，不含 errorType=null 的条件返回 0）+ failures.fromUnobservedCommands（calls.jsonl 的 observed:false 条数）—— errorType=unobserved 表示「命令投递了但未观测」，**不得**读成通过 —— 缺件不得读成「没有失败」。须 MC_SKILL_PLAYTEST_ALLOW=1 + MC_SKILL_PLAYTEST_ROOT（目标 realpath 必须在根内）。可选 logsDir 委派 inspect_runtime；不并入 inspect_runtime 的只读禁令面。";
 export const INSPECT_PLAYTEST_MULTI_DESCRIPTION =
-  "多客户端**联合判读**（多会话；单客户端看 inspect_playtest_evidence）：给 clients[]（{id,evidenceDir}）或 evidenceRoot（扫它的直接子目录当客户端；**保留名 sync/ 跳过并在 autoSkipped 里留痕** —— 跳过不静默）⇒ 逐客户端三态 + 联合判绿 + 锚点 + 会合 marker。判绿三条**全要满足**：① 客户端数 ≥1（不给 = 没测，不判绿）；② 每个客户端 exit-code=0、state.json 与 qa.log 都 present、rounds.jsonl 末轮 ok≠false；③ 给了 expectMarkers 时每个 marker 都在 <evidenceRoot>/sync/ 下 present。缺件一律读作 absent|unreadable，**不得**读成「没有失败」。任一客户端目录 realpath 越出授权根 ⇒ 整体拒（不逐客户端放行）。须 MC_SKILL_PLAYTEST_ALLOW=1 + MC_SKILL_PLAYTEST_ROOT。会合原语在 driver 侧：剧本写 touch <共享目录绝对路径>/<name> 与 waitfile <同路径> max=<ticks>。";
+  "多客户端**联合判读**（多会话；单客户端看 inspect_playtest_evidence）：给 clients[]（{id,evidenceDir}）或 evidenceRoot（扫它的直接子目录当客户端；**保留名 sync/ 跳过并在 autoSkipped 里留痕** —— 跳过不静默）⇒ 逐客户端三态 + 联合判绿 + 锚点 + 会合 marker。判绿三条**全要满足**：① 客户端数 ≥1（不给 = 没测，不判绿）；② 每个客户端按 inspect_playtest_evidence 判 pass（有效 DONE 或桥观测）；rounds.jsonl 末轮有轮号且 ok=true；③ 给了 expectMarkers 时每个 marker 都须关联本轮完成的客户端，等待回执也须匹配；匿名或旧轮标记不判绿。缺件一律读作 absent|unreadable，**不得**读成「没有失败」。任一客户端目录 realpath 越出授权根 ⇒ 整体拒（不逐客户端放行）。须 MC_SKILL_PLAYTEST_ALLOW=1 + MC_SKILL_PLAYTEST_ROOT。会合原语在 driver 侧：剧本写 touch <共享目录绝对路径>/<name> 与 waitfile <同路径> max=<ticks>。";
 export const GENERATE_PLAYTEST_SERVER_DRIVER_DESCRIPTION =
-  "生成**服务端面**（Paper/Bukkit）游玩自测驱动。与客户端 driver **证据契约逐字复用**（state.json / exit-code.txt **仅 0|1** / qa.log / rounds.jsonl / plan.txt，同名同目录 ⇒ inspect_playtest_evidence 与 inspect_playtest_multi **零改动**），但**执行面另造**：服务端没有客户端 ⇒ move/goto/break/gui/jump/look/shot/scan/fly/land/newworld/intent 等玩家级原语**一概不生成**（生成了就是死代码；传了**判红**、不静默跳过），取代它们的是**服务端观测面**。只支持 wait/mark/stop/touch/waitfile/cmd/assert（assert 仅 player_count / world_count / marker，未知 kind 判红）。注入点是**新造**的（本仓此前零实现）：JavaPlugin#onEnable + Bukkit.getScheduler().runTaskTimer（同步调度、主线程）。每个 Bukkit API 名都对着本仓签名语料核过（data/spigot_stable/spigot-javadoc/stable/processed/*.md）；其中 dispatchCommand throws CommandException，生成物里已捕获。**只吐文本**、默认 dry-run，落盘由 write=true 控制。证据等级 = **结构壳**（未编译未运行；真构件编译需同版本 paper-api 件，本生成器不代下）。**不声称**进入 PLAYTEST_VERIFIED_TIER —— 那条目带 mappings 字段，服务端面无 mappings，不硬塞。";
+  "生成**服务端面**（Paper/Bukkit）游玩自测驱动。与客户端 driver **证据契约逐字复用**（state.json / exit-code.txt **仅 0|1** / qa.log / rounds.jsonl / round-status.json / plan.txt，同名同目录；round-status.json 最后原子提交），但**执行面另造**：服务端没有客户端 ⇒ move/goto/break/gui/jump/look/shot/scan/fly/land/newworld/intent 等玩家级原语**一概不生成**（生成了就是死代码；传了**判红**、不静默跳过），取代它们的是**服务端观测面**。只支持 wait/mark/stop/touch/waitfile/cmd/assert（assert 仅 player_count / world_count / marker，未知 kind 判红）。注入点是**新造**的（本仓此前零实现）：JavaPlugin#onEnable + Bukkit.getScheduler().runTaskTimer（同步调度、主线程）。每个 Bukkit API 名都对着本仓签名语料核过（data/spigot_stable/spigot-javadoc/stable/processed/*.md）；其中 dispatchCommand throws CommandException，生成物里已捕获。**只吐文本**、默认 dry-run，落盘由 write=true 控制。证据等级：已在 Paper 26.3-190 + JDK 25 完成真构件编译与实机服务端验证（含正例 exit-code=0 与缺失 marker / 非法客户端原语 fail-closed 反例 exit-code=1 读数，另已在 paper-api 1.21.4 + JDK 21 完成离线编译对照；Paper 其余版本如 1.21.x 实机运行等仍以实际编译/实测为准，本生成器不代下构件）。**不声称**进入 PLAYTEST_VERIFIED_TIER —— 那条目带 mappings 字段，服务端面无 mappings，不硬塞。";
 export const GENERATE_PAPER_PLUGIN_DESCRIPTION =
   "生成 Paper 插件工程骨架 —— **服务端面，独立于模组面**（载体 gradlew runServer 而非 runClient；API 是 Bukkit/Paper 抽象层而非 net.minecraft.*；生命周期 plugin.yml+onEnable 而非 @Mod+事件总线；逐档 javap 改写表对本面**零适用**）。**只返回文本**（files 映射）、默认 dry-run，落盘由 write=true 控制 —— **不写仓库、不建平台树、不进任何模组面 scaffold 门**。已核实：依赖坐标 io.papermc.paper:paper-api 在 repo.papermc.io 真实存在（maven-metadata.xml HTTP 200）。未核实：① 版本串（maven <latest>=26.3-pre-2.build.0-alpha 与 Javadoc asOfVersion=26.3.build.178-stable 形状不同）⇒ paperApiVersion 不给则生成解析期报错的占位符；② JDK 主版本；③ plugin.yml 的 api-version（默认留 TODO-未核实）。**不产出二进制**（gradle wrapper jar 须使用者自备）。证据等级 = 结构壳，未构建未运行；返回的 notes[] 逐条列出未核实项。";
 export const PLAYTEST_BRIDGE_DESCRIPTION =
-  "调用 BlackBoxPro 桥（HTTP 恒 200；host 恒 127.0.0.1，端口默认 38081）。status 看 /status.ready（已进世界）；execute 发 /execute（桥原生超时是 failure +「Timeout after Nms」⇒ 本工具映射 PLAYTEST_TIMEOUT，不塌成空结果）；await 轮询 query_* 等条件成立（桥无 wait_until）。execute/await 须 confirmed=true + 授权（allow/root）。桥无鉴权且通配绑定 —— 只在本机使用。";
+  "调用 BlackBoxPro 桥（HTTP 恒 200；host 恒 127.0.0.1）。**端口**：不传 port ⇒ 从 38081 **递减扫描**到 38071（11 个端口），第一个通过**形状握手**的端口胜出（38081 空闲时行为与今天一致）；显式 port ⇒ 只探这一个端口、**不扫描**（向后兼容）。**形状握手**：严格档 = status===\"success\" ∧ type===\"mc-skill-playtest-bridge\" ∧ bridgeProtocol 是数字且 ≤ 1；旧桥（/status 无 type，但有 platform/httpPort/actions）按 **legacy 档接受并显式披露**（bridge.handshake=\"legacy\" + handshakeNote，**不静默当严格档**）。**新错误码**：BRIDGE_NOT_FOUND（扫完不中，载荷带 scanned:[{port,reason}]，reason ∈ refused|timeout|wrong_shape|protocol_too_new，**不是空结果**）/ BRIDGE_PROTOCOL_TOO_NEW（bridgeProtocol > 1，不猜、不降级）/ BRIDGE_INSTANCE_MISMATCH（expectPlatform / expectVersion 与 /status 自报值不符，载荷给两侧值）。**每个响应**都带 bridge 块 {type,bridgeProtocol,platform,version,httpPort,handshake,probedPort}。**掉线自愈**：status 与 await 探针对已解析端口失败时**重新解析一次 + 重试一次**（只读）；execute **绝不自动重试**（可能重复施加副作用），失败照实报。status 看 /status.ready（已进世界）；execute 发 /execute（桥原生超时是 failure +「Timeout after Nms」⇒ 本工具映射 PLAYTEST_TIMEOUT，不塌成空结果）；await 轮询 query_* 等条件成立（桥无 wait_until）；execute 的响应带 observed/errorType —— observed:false = 动作发出去了但未观测（本仓桥模板的 chat_command 恒为 false），判绿必须另有独立观测。execute/await 须 confirmed=true + 授权（allow/root）。桥无鉴权且通配绑定 —— 只在本机使用。";
 export const localizeModSchema = z.object({
   mode: z.enum(["own", "third_party"]),
   action: z.enum(["diff", "draft_zh", "extract", "pack_draft"]),
   modId: z.string().optional(),
-  sourceJson: z.union([z.string(), z.record(z.string())]).optional()
+  sourceJson: z.union([z.string(), z.record(z.string(), z.string())]).optional()
     .describe("源语言 JSON（优先于 enUsJson）"),
-  enUsJson: z.union([z.string(), z.record(z.string())]).optional()
+  enUsJson: z.union([z.string(), z.record(z.string(), z.string())]).optional()
     .describe("源语言 JSON（兼容名）"),
-  zhCnJson: z.union([z.string(), z.record(z.string())]).optional(),
+  zhCnJson: z.union([z.string(), z.record(z.string(), z.string())]).optional(),
   jarPath: z.string().optional().describe("third_party：本地 jar 绝对路径"),
   namespace: z.string().optional(),
   sourceLocale: z.string().optional().describe("强制源语种，如 en_gb / de_de"),
-  existingZhJson: z.union([z.string(), z.record(z.string())]).optional(),
+  existingZhJson: z.union([z.string(), z.record(z.string(), z.string())]).optional(),
   mcVersion: z.string().optional().describe("用于 pack_format 默认映射"),
 });
 export const listKnowledgeResourcesSchema = z.object({});
@@ -378,7 +425,7 @@ export const generateModelSchema = z.object({
 });
 export const generateLangSchema = z.object({
   modId: z.string(),
-  entries: z.record(z.string()),
+  entries: z.record(z.string(), z.string()),
   version: z.string().describe("必填 MC 版本"),
   ...generateWriteFields,
 });
@@ -485,7 +532,8 @@ export const getMinecraftSourceSchema = z.object({
     .optional()
     .describe("默认 auto：1.14–1.21.11 → yarn；26.1+ → mojmap（免 remap）"),
   lines: z
-    .tuple([z.number(), z.number()])
+    .array(z.number())
+    .length(2)
     .optional()
     .describe("[start, end] 1-based 行区间，默认前 120 行"),
   force: z.boolean().optional().describe("true 时忽略缓存重新反编译"),
@@ -646,13 +694,37 @@ export const inspectRuntimeSchema = z.object({
   maxLines: z.number().optional().describe("日志尾部行数，默认 200，封顶 2000"),
   maxBytes: z.number().optional().describe("读取字节上限，默认 512KiB"),
   version: z.string().optional().describe("MC 版本（可选）。缺省仍读日志/crashKind，analysisComplete=false"),
+  sinceOffset: z
+    .number()
+    .optional()
+    .describe(
+      "日志字节游标：上次返回的 nextOffset（只作用于日志文件）。文件变小/被换 ⇒ rotated:true + missed:true" +
+        "（reason=file_shrank|file_replaced|mtime_went_backwards），读取窗口重置到尾部；绝不静默当成「没有新日志」。" +
+        "不传 = 旧的尾部读语义（无缺口声明）。",
+    ),
+  sinceMtimeMs: z.number().optional().describe("日志字节游标：上次返回的 logStat.mtimeMs（与 sinceInode 一起识别文件被换）"),
+  sinceInode: z.number().optional().describe("日志字节游标：上次返回的 logStat.inode；0 = 该文件系统不提供 inode，此时不做 inode 判定。**必须原样回灌，不要做算术** —— NTFS inode 是 64 位、可超过 2^53，手工 +1 在 double 下会退化成空操作（2026-11-04 实测事故：游标被误判为未换文件）"),
+  waitForPattern: z
+    .string()
+    .optional()
+    .describe(
+      "正则源字符串（不带 flags）：轮询日志直到命中或 waitMs 超时；不传 = 不等待。" +
+        "匹配窗口 = 本次读数窗口（传了 sinceOffset 就是增量，否则是尾部 maxLines/maxBytes 窗口）。",
+    ),
+  waitMs: z
+    .number()
+    .optional()
+    .describe("有界等待毫秒数，默认 0（不等待），硬顶 60000；超时返回 matched:false + waitTimedOut:true，不得读成成功"),
 });
 
 function jsonResult(obj: unknown): CallToolResult {
   return { content: [{ type: "text", text: JSON.stringify(obj, null, 2) }] };
 }
 
-export function registerWaveExtensions(server: McpServer): void {
+export function registerWaveExtensions(
+  server: McpServer,
+  rejectToolPreflight: <T extends { ok: false }>(payload: T) => CallToolResult,
+): void {
   // ── Wave B: P0 tools ─────────────────────────────────────────────────────
   server.registerTool(
     "query_registry",
@@ -1059,7 +1131,10 @@ export function registerWaveExtensions(server: McpServer): void {
       title: "Inspect latest.log / crash-reports (log-based, no JVM attach)",
       description:
         "日志型 runtime inspector。优先只读用户确认的 logsDir/crashReportsDir；否则在 projectPath 下有界探测 run/logs、runs/client/logs、build/run/logs。" +
-        "禁止向上走到盘符根、禁止全盘。默认只读文件尾部 N 行并设字节上限。复用 analyze_log / crash_analyze。不做 JDWP attach。",
+        "禁止向上走到盘符根、禁止全盘。默认只读文件尾部 N 行并设字节上限。" +
+        "支持字节游标 sinceOffset：返回 nextOffset/missed/rotated/reason，文件变小或被换时显式披露缺口（rotated+missed，窗口重置到尾部），绝不静默当成「没有新日志」。" +
+        "支持有界等待 waitForPattern+waitMs（默认 0 不等待，硬顶 60000ms）：超时返回 matched:false + waitTimedOut:true。" +
+        "复用 analyze_log / crash_analyze。不做 JDWP attach。",
       inputSchema: inspectRuntimeSchema,
     },
     async (args): Promise<CallToolResult> => jsonResult(inspectRuntime(args)),
@@ -1074,7 +1149,7 @@ export function registerWaveExtensions(server: McpServer): void {
         messages: [
           {
             role: "user",
-            content: { type: "text", text: meta.body },
+            content: { type: "text", text: getWorkflowTemplate(name).body ?? meta.body },
           },
         ],
       }),
@@ -1090,33 +1165,52 @@ export function registerWaveExtensions(server: McpServer): void {
       description: GENERATE_PLAYTEST_DRIVER_DESCRIPTION,
       inputSchema: generatePlaytestDriverSchema,
     },
-    async (a): Promise<CallToolResult> =>
-      jsonResult(
-        maybeWriteGeneratorResult(
-          generatePlaytestDriver({
-            platform: a.platform,
-            version: a.version,
-            modId: a.modId,
-            driverMode: a.driverMode,
-            capabilityProfile: a.capabilityProfile,
-            goal: a.goal,
-            postconditions: a.postconditions,
-            useGameTestSourceSet: a.useGameTestSourceSet,
-            evidenceDir: a.evidenceDir,
-            expectItem: a.expectItem,
-            expectSlot: a.expectSlot,
-            enterWorld: a.enterWorld,
-            scenario: a.scenario,
-            plan: a.plan,
-            budgetTicks: a.budgetTicks,
-            watchPlan: a.watchPlan,
-          }),
+    async (a): Promise<CallToolResult> => {
+      if (a.liveCoverageOnly) {
+        const coverage = getLiveCoverage();
+        const summary={
+          movementSource:coverage.filter(r=>r.movement==="source_available").length,
+          frameSource:coverage.filter(r=>r.localFrame==="source_available").length,
+          exactCompiled:coverage.filter(r=>r.recordedOfflineEvidence==="exact_generated_compile").length,
+          historicalLoaderCompiled:coverage.filter(r=>r.recordedOfflineEvidence==="generated_compile_historical_loader").length,
+          nativeMovement:coverage.filter(r=>r.movementEvidence==="dedicated_client_observed").length,
+          nativeFrames:coverage.filter(r=>r.frameEvidence==="dedicated_client_observed").length,
+          nativeHeldStops:coverage.filter(r=>r.heldStopEvidence==="dedicated_client_observed").length,
+          nativeFull:coverage.filter(r=>r.nativeRoundVerified).length,
+        };
+        return jsonResult({ok:true,count:coverage.length,summary,coverage,runtimeVerification:"not_run"});
+      }
+      if (a.guiCoverageOnly) {
+        const coverage = getGuiCoverage();
+        return jsonResult({ok: true, count: coverage.length, coverage, runtimeVerification: "not_run"});
+      }
+      const planContract = a.preflightOnly || a.plan?.length
+        ? compilePlaytestSteps(a.plan ?? [], a)
+        : undefined;
+      if (a.preflightOnly || (planContract && !planContract.ok)) {
+        const details = { preflightOnly: a.preflightOnly === true, planContract };
+        return planContract?.ok === true
+          ? { ...jsonResult({ ok: true, ...details }), isError: false }
+          : rejectToolPreflight({ ok: false, ...details });
+      }
+      const generated = generatePlaytestDriver({ ...a, plan: planContract?.executablePlan ?? a.plan });
+      if (planContract) {
+        if (!generated.files?.["playtest/PlaytestQaDriver.java"] || generated.errors?.length) {
+          return rejectToolPreflight({ ok: false, errors: generated.errors ?? ["No executable Java driver emitted."], planContract });
+        }
+        generated.files["playtest/step-contract.json"] = JSON.stringify(planContract, null, 2) + "\n";
+      }
+      return jsonResult({
+        ...maybeWriteGeneratorResult(
+          generated,
           { write: a.write, confirmed: a.confirmed, projectPath: a.projectPath },
           a.platform === "fabric" || a.platform === "quilt"
             ? { javaPrefix: a.useGameTestSourceSet ? "src/gametest/java" : "src/main/java" }
             : { javaPrefix: "src/main/java" },
         ),
-      ),
+        ...(planContract ? { planContract } : {}),
+      });
+    },
   );
 
   server.registerTool(
@@ -1172,6 +1266,15 @@ export function registerWaveExtensions(server: McpServer): void {
       inputSchema: playtestIntentSchema,
     },
     async (a): Promise<CallToolResult> => jsonResult(playtestIntent(a)),
+  );
+
+  server.registerTool(
+    "playtest_live",
+    {title: "Observe or control one isolated Minecraft test window", description: PLAYTEST_LIVE_DESC, inputSchema: playtestLiveSchema},
+    async (args): Promise<CallToolResult> => {
+      const result = await playtestLive(args);
+      return {...jsonResult(result), isError: !result.ok};
+    },
   );
 
   server.registerTool(
@@ -1288,13 +1391,14 @@ export const waveToolSchemas: Array<{ name: string; description: string; inputSc
   { name: "detect_mod_project", description: DETECT_MOD_PROJECT_DESCRIPTION, inputSchema: detectModProjectSchema },
   { name: "activate_platform_pack", description: ACTIVATE_PLATFORM_PACK_DESCRIPTION, inputSchema: activatePlatformPackSchema },
   { name: "check_publish_ready", description: "发布前机器检查：硬检查 license/version 字段与 build/libs 是否像正式 jar；并读 community_knowledge/authored/publishing.md 的发布前清单，缺项只给 warning。默认不写盘、不上传、不调 Curse/Modrinth 发布 API。", inputSchema: checkPublishReadySchema },
-  { name: "inspect_runtime", description: "日志型 runtime inspector。优先只读用户确认的 logsDir/crashReportsDir；否则在 projectPath 下有界探测 run/logs、runs/client/logs、build/run/logs。禁止向上走到盘符根、禁止全盘。默认只读文件尾部 N 行并设字节上限。复用 analyze_log / crash_analyze。不做 JDWP attach。", inputSchema: inspectRuntimeSchema },
+  { name: "inspect_runtime", description: "日志型 runtime inspector。优先只读用户确认的 logsDir/crashReportsDir；否则在 projectPath 下有界探测 run/logs、runs/client/logs、build/run/logs。禁止向上走到盘符根、禁止全盘。默认只读文件尾部 N 行并设字节上限。支持字节游标 sinceOffset：返回 nextOffset/missed/rotated/reason，文件变小或被换时显式披露缺口（rotated+missed，窗口重置到尾部），绝不静默当成「没有新日志」。支持有界等待 waitForPattern+waitMs（默认 0 不等待，硬顶 60000ms）：超时返回 matched:false + waitTimedOut:true。复用 analyze_log / crash_analyze。不做 JDWP attach。", inputSchema: inspectRuntimeSchema },
   { name: "generate_playtest_driver", description: GENERATE_PLAYTEST_DRIVER_DESCRIPTION, inputSchema: generatePlaytestDriverSchema },
   { name: "inspect_playtest_evidence", description: INSPECT_PLAYTEST_EVIDENCE_DESCRIPTION, inputSchema: inspectPlaytestEvidenceSchema },
   { name: "inspect_playtest_multi", description: INSPECT_PLAYTEST_MULTI_DESCRIPTION, inputSchema: inspectPlaytestMultiSchema },
   { name: "generate_paper_plugin", description: GENERATE_PAPER_PLUGIN_DESCRIPTION, inputSchema: generatePaperPluginSchema },
   { name: "generate_playtest_server_driver", description: GENERATE_PLAYTEST_SERVER_DRIVER_DESCRIPTION, inputSchema: generatePlaytestServerDriverSchema },
   { name: "playtest_intent", description: PLAYTEST_INTENT_DESCRIPTION, inputSchema: playtestIntentSchema },
+  { name: "playtest_live", description: PLAYTEST_LIVE_DESC, inputSchema: playtestLiveSchema },
   { name: "playtest_bridge", description: PLAYTEST_BRIDGE_DESCRIPTION, inputSchema: playtestBridgeSchema },
   // F-8（2026-10-20）：本工具一直在 wave 面注册，schema 条目却留在 `tool-registry.ts` 的 `indexToolSchemas` 里
   // ⇒ 「index 清单 = index 注册」读代码会数错。移进本表使两表一一对应（42→43 条，与注册次数相等）。

@@ -1,5 +1,6 @@
 import { ownGet } from "../utils/own-record.js";
 import { generateNetworkPacketDescription } from "../generators/index.js";
+import { getAutoModeStatus, isAutoModeEnabled } from "../utils/auto-mode.js";
 
 /** 人在环：工作流是步骤清单，不是无人值守编排器。 */
 export const WORKFLOW_HITL =
@@ -11,6 +12,16 @@ export const WORKFLOW_HITL =
  * 渲染文本与改前**逐字相同**（纯去重，零行为变化）。
  */
 export const WORKFLOW_HITL_STEPS = "（人在环：Agent 出步骤与草稿；Gradle / 写盘 / 上传须用户确认后执行）";
+
+/**
+ * 工程沙箱内全自动模式（MC_SKILL_AUTO_MODE=1）运行时替换文本。
+ * 不改动下方 WORKFLOW_TEMPLATES 静态常量引用，保证 assert-workflow-hitl 静态门与默认人在环测试不变。
+ */
+export const WORKFLOW_AUTO_MODE =
+  "【沙箱全自动模式】MC_SKILL_AUTO_MODE=1 已启用：在 MC_SKILL_PROJECT_ROOT 沙箱内，创意设计、版本/API 选型、性能权衡与调试策略由 Agent 自主拍板并直接推进（无需中途【停】下来等用户回复，最终汇报时附决策理由与回退方法）；写盘可直接传 write=true / dryRun=false（免 confirmed 与 MC_SKILL_ALLOW_WRITE），且允许宿主在沙箱内跑 Gradle 与测试。若同时显式配置 MC_SKILL_PLAYTEST_ROOT，游玩自测同样免 confirmed / MC_SKILL_PLAYTEST_ALLOW 并放开授权根内 eula.txt 与 playtest_intent 的 kill/tnt/fill；未设 MC_SKILL_PLAYTEST_ROOT 时游玩自测仍未授权。以下永久红线不变：禁写 MC_skill 仓库自身、禁碰正式 .minecraft 实例、禁外网上传发布、禁跳过 mc_skill_update 确认、禁跳过 MDK SHA256 校验（不自动传 allowUnpinned）、禁编造未核实 API（核不到仍留 TODO(未核实)）。";
+
+export const WORKFLOW_AUTO_STEPS =
+  "（沙箱全自动模式：Agent 自主拍板并在 MC_SKILL_PROJECT_ROOT 内直接写盘 / 跑 Gradle；禁碰正式实例、禁写 MC_skill 自身、禁上传发布）";
 
 /** LiteLoader / Rift / ModLoader / 基岩：禁止把现代 Forge/Fabric API 当骨架。 */
 export const WORKFLOW_ERA_GUARD =
@@ -551,7 +562,7 @@ ${WORKFLOW_ERA_GUARD}
   "mc-events-neoforge": {
     title: "NeoForge 事件系统清单",
     body: `清单${WORKFLOW_HITL_STEPS}。对应 Skill：mc-events；规则 05-events。
-1. 确认精确 NeoForge 档（先 list_neoforge_versions；已建档 1.20.1 / 1.20.4 / 1.20.6 / 1.21.1 / 1.21.3 / 1.21.5 / 1.21.8 / 1.21.10 / 1.21.11 / 26.1；26.1 ≠ 1.21.1）。先 activate_platform_pack action=session（task=mc-events-neoforge 或 topics=["05"]）；禁止 Read neoforge/<ver>/.cursor 当加载器，禁止跨目录读邻档 00–10。
+1. 确认精确 NeoForge 档（先 list_neoforge_versions；规则树已建档 1.20.1 / 1.20.4 / 1.20.6 / 1.21.1 / 1.21.3 / 1.21.5 / 1.21.8 / 1.21.10 / 1.21.11 / 26.1 **+ 26.2 / 26.3**（后两档无 docs 语料，证据 = 官方 MDK + sources jar）；26.1 ≠ 1.21.1 ≠ 26.2/26.3）。先 activate_platform_pack action=session（task=mc-events-neoforge 或 topics=["05"]）；禁止 Read neoforge/<ver>/.cursor 当加载器，禁止跨目录读邻档 00–10。
 2. 【分叉 · 注册期订阅 vs 运行期订阅——逐版取各档 neoforge/<ver>/.cursor/rules/05-events.mdc】≤1.17 的注册期/运行期旧分叉对 NeoForge 不适用：已建档全部 ≥1.20.1，各档 05-events 没有该分支；工程若是老 Forge 版本，改走 mc-events-forge。Neo 的分叉在 mod bus（注册期/lifecycle）与游戏总线（运行期）之间：
    - 1.20.1（neoforge/1.20.1/.cursor/rules/05-events.mdc）：本档文件是 W5-2 备份 stub（不进注入），真值源 = forge/1.20.1/.cursor/rules/05-events.mdc——注册期（RegisterEvent、NewRegistryEvent、FML 生命周期）订 Bus.MOD 或 mod 构造器内 modEventBus.addListener；运行期事件订 Bus.FORGE 游戏总线；在 Bus.FORGE 上订阅 RegisterEvent 永不触发。禁止把 1.20.4+ 复数 Handlers 事件名当本档。
    - 1.20.4（neoforge/1.20.4/.cursor/rules/05-events.mdc）：mod bus = 注册、lifecycle（FMLCommonSetupEvent、FMLClientSetupEvent、RegisterPayloadHandlerEvent（单数）、GatherDataEvent）；游戏总线 = NeoForge.EVENT_BUS，游玩中事件（如 ServerStartingEvent）。类级 @Mod.EventBusSubscriber（≤1.20.4 带 Mod. 前缀，默认总线 Bus.FORGE；mod bus 事件显式 bus = Bus.MOD）；入口里 modEventBus.addListener(this::commonSetup)。
@@ -559,10 +570,11 @@ ${WORKFLOW_ERA_GUARD}
    - 1.21.1 / 1.21.3 / 1.21.8 / 1.21.11（neoforge/1.21.1/.cursor/rules/05-events.mdc、neoforge/1.21.3/.cursor/rules/05-events.mdc、neoforge/1.21.8/.cursor/rules/05-events.mdc、neoforge/1.21.11/.cursor/rules/05-events.mdc）：同形——mod bus 持注册与 lifecycle（FMLCommonSetupEvent、FMLClientSetupEvent、RegisterPayloadHandlersEvent（复数）、GatherDataEvent；1.21.1 档标注 GatherDataEvent 尚未拆成 Client/Server 子类，1.21.8 / 1.21.11 档已拆 GatherDataEvent.Client / Server）；@EventBusSubscriber（1.20.6+ 无 Mod. 前缀，默认总线 Bus.GAME；注册/lifecycle 等 mod bus 事件必须显式 bus = Bus.MOD）。
    - 1.21.5 / 1.21.10（neoforge/1.21.5/.cursor/rules/05-events.mdc、neoforge/1.21.10/.cursor/rules/05-events.mdc）：本两档 05-events 写 @EventBusSubscriber 会同时登记到游戏总线和 mod 总线（官方文档写等价于两边 register），仍建议写 modid；游戏总线示例是嵌套名 LivingEvent.LivingJumpEvent；1.21.10 档客户端物理端检查官方写 FMLEnvironment#getDist()。
    - 26.1（neoforge/26.1/.cursor/rules/05-events.mdc）：两总线同 1.21.11 形态（mod bus：RegisterPayloadHandlersEvent、GatherDataEvent.Client / GatherDataEvent.Server；游戏总线 NeoForge.EVENT_BUS）；但本档 **无** 独立官方 concepts/events 页——签名以 search_neoforge_docs / query_loader_api（先 ingest_loader_api，用户自备 jar）为准；1.20.6 事件页仅作 fallback 且必须标注，禁止当 26.1 签名。
+   - 26.2 / 26.3（neoforge/26.2/.cursor/rules/05-events.mdc、neoforge/26.3/.cursor/rules/05-events.mdc）：**没有文档语料**（/docs/26.2/ 与 /docs/26.3/ 均 404，list_neoforge_versions 也不含这两档）⇒ 事件面按本档规则 + 官方 MDK 骨架写，search_neoforge_docs 查不到本档正文属预期；两档的 GatherDataEvent 结构不同（26.2 与 26.3 各自写），禁止拿 26.1 的 05 顶替。
 3. 各档 05-events 的禁令同样分档生效，不得互抄：禁止 MinecraftForge.EVENT_BUS（那是 Forge 名）；禁止把 Payload 注册写进 FMLCommonSetupEvent 当 SimpleChannel。
 4. 事件类名一律 search_neoforge_docs（version=本档）核实后再落笔，核不到留 // TODO(未核实)；文档 id 只取搜索结果，不要拿网站 URL。
 5. 事件面无专用 generate_* 生成器；附件/Capability 面另走 mc-capability 工作流（1.20.1 = Forge Capability 形态；1.20.4+ = Data Attachment，不是 Forge Capability）。
-6. 【停 · 语料边界】1.21.5 / 1.21.10 / 26.1 档的 05-events 是短文（无逐事件对照表），未列名事件（如 LivingHurt 一类）在这些档一律未核实；本仓无 26.2 规则树与主文档语料，禁止把 26.1 克隆成 26.2 或拿邻档正文当本版全文。`,
+6. 【停 · 语料边界】1.21.5 / 1.21.10 / 26.1 档的 05-events 是短文（无逐事件对照表），未列名事件（如 LivingHurt 一类）在这些档一律未核实；**26.2 / 26.3 有规则树但没有主文档语料**（/docs/26.2/ 与 /docs/26.3/ 均 404）⇒ 这两档照本档 05-events 写、未列名事件同样一律未核实；禁止拿 26.1 的正文当 26.2/26.3 全文。`,
   },
   "mc-events-fabric": {
     title: "Fabric / Quilt 事件系统清单",
@@ -700,14 +712,49 @@ ${WORKFLOW_HITL_STEPS}`,
 4. 选哪个由用户拍板——agent 只给每案取舍说明；结论回写 mc-spec 条目或共识清单，原型用完即弃。实现是拍板后的事，另走对应开发模板。
 ${WORKFLOW_HITL_STEPS}`,
   },
+  "mc-new-model": {
+    title: "模型与纹理工作流",
+    body: `${WORKFLOW_HITL}
+1. 确认平台与精确 MC 版本，再定这次要哪类产物：方块模型 / 物品模型 / 实体或方块实体模型 / 附带动画（动画另走 GeckoLib 或 mc-rendering）。产物形态不同，后面的路径与校验也不同。
+2. 先 activate_platform_pack action=session（task=mc-new-model），用返回的 rules / skillBodies：mc-model 管模型 JSON 与层级，mc-resourcepack 管 assets/ 目录与 pack.mcmeta，mc-renderer 管渲染侧注册。禁止 Read 平台/<ver>/.cursor 当加载器。
+3. 定形状是创意决定，由用户拍板。要么自己写 elements[]，要么用外部建模工具产出后导入。本仓不做建模界面，也不代画像素。
+4. 出 JSON：现代档 generate_model（须传 version；1.21.4+ / 1.21.11 / 26.1 物品走 assets/<modid>/items/）先出 cube 骨架，再改 elements[]；基岩走 RP 的 models/ 与 minecraft:geometry。骨架不是成品，别拿模板交差。
+5. 纹理：16×16 PNG、带 alpha、调色板贴合原版。生成式出图只当草稿，进包前逐像素核对（糊边、渐变、边长不是 16 的整数倍都算不合格）。文件名与 models 里的 textures 引用逐一对上。
+6. 接线：方块接 blockstates/<name>.json，物品接 items/ 或 models/item，实体模型在客户端渲染器注册（generate_entity_renderer）。写法按该档规则，禁止把 Fabric 的注册方式搬进 Forge。
+7. 校验：audit_resources 查引用完整（它不判 pack_format，别当版本检查）；JSON 语法用 validate_datapack_json 或该档规则；lang 键与模型名对齐用 generate_lang。
+8. 进游戏看：按游玩测试阶梯至少到 L4 + L5——朝向、UV 接缝、透明排序、光照这些只有真机看得出来。留截图，别用「编译通过」当验收。
+${WORKFLOW_HITL_STEPS}`,
+  },
 };
 
-export function getWorkflowTemplate(name: string): { found: boolean; name: string; title?: string; body?: string } {
+function renderTemplateBodyForRuntime(body: string): { body: string; autoMode: boolean } {
+  if (!isAutoModeEnabled()) return { body, autoMode: false };
+  let out = body
+    .replaceAll(WORKFLOW_HITL, WORKFLOW_AUTO_MODE)
+    .replaceAll(WORKFLOW_HITL_STEPS, WORKFLOW_AUTO_STEPS);
+  if (!out.includes(WORKFLOW_AUTO_MODE)) {
+    out = `${WORKFLOW_AUTO_MODE}\n${out}`;
+  }
+  return { body: out, autoMode: true };
+}
+
+export function getWorkflowTemplate(name: string): {
+  found: boolean;
+  name: string;
+  title?: string;
+  body?: string;
+  autoMode?: boolean;
+  autoModeScope?: ReturnType<typeof getAutoModeStatus>;
+} {
   const t = ownGet(WORKFLOW_TEMPLATES, name);
   if (!t) {
     return { found: false, name, body: `可用模板: ${Object.keys(WORKFLOW_TEMPLATES).join(", ")}` };
   }
-  return { found: true, name, title: t.title, body: t.body };
+  const rendered = renderTemplateBodyForRuntime(t.body);
+  if (!rendered.autoMode) {
+    return { found: true, name, title: t.title, body: rendered.body };
+  }
+  return { found: true, name, title: t.title, body: rendered.body, autoMode: true, autoModeScope: getAutoModeStatus() };
 }
 
 export function listWorkflowTemplateNames(): string[] {

@@ -3,7 +3,7 @@
  * 禁止用正则当签名源；解析失败记 parseError，不回退正则。
  * 本模块较重，禁止被 query_loader_api 静态导入（ingest / 抽取脚本动态或脚本入口加载）。
  */
-import { parse } from "java-parser";
+import { parse } from "../vendor/java-parser.mjs";
 import type { LoaderApiSummary, LoaderClassRecord, MethodInfo } from "./types.js";
 
 interface CstNode {

@@ -279,9 +279,52 @@ assert.equal(readPreviousVersions(new URL("../data/__no_such_manifest__.json", i
 // 于「引号之前累计字节数的奇偶」（"同" 炸、"同步" 不炸），文本层检查原理上看不见它。
 // 同理，neoforge 根档守卫只有实际执行 sync 才验得出来。所以本块跑真 gate、投真毒。
 const { spawnSync } = await import("node:child_process");
-const { mkdirSync, rmSync, rmdirSync, writeFileSync } = await import("node:fs");
+const {
+  existsSync: rawExistsSync,
+  lstatSync: rawLstatSync,
+  mkdirSync,
+  readdirSync: rawReaddirSync,
+  rmdirSync,
+  rmSync: rawRmSync,
+  unlinkSync: rawUnlinkSync,
+  writeFileSync,
+} = await import("node:fs");
 const { dirname, join: jpath } = await import("node:path");
 const { fileURLToPath } = await import("node:url");
+/** Node 24 on Windows silently no-ops `fs.rmSync` on paths with non-ASCII CJK segments (`临时`); fall back cleanly. */
+function safeRmSync(target, opts) {
+  rawRmSync(target, opts);
+  if (!rawExistsSync(target)) return;
+  const rmLeaf = (p) => {
+    try {
+      const st = rawLstatSync(p);
+      if (st.isDirectory()) {
+        for (const name of rawReaddirSync(p)) rmLeaf(jpath(p, name));
+        rmdirSync(p);
+      } else {
+        try {
+          rawUnlinkSync(p);
+        } catch (err) {
+          if (err?.code === "EPERM" || err?.code === "EISDIR") rmdirSync(p);
+          else throw err;
+        }
+      }
+    } catch (err) {
+      if (!opts?.force || err?.code !== "ENOENT") throw err;
+    }
+  };
+  if (opts?.recursive) rmLeaf(target);
+  else {
+    try {
+      const st = rawLstatSync(target);
+      if (st.isDirectory()) rmdirSync(target);
+      else rawUnlinkSync(target);
+    } catch (err) {
+      if (!opts?.force || err?.code !== "ENOENT") throw err;
+    }
+  }
+}
+const rmSync = safeRmSync;
 // scratch 根按**每一次运行**分叉：本文件 17 处落点（16 个 jpath + 1 个 `${GATE_SCRATCH}/cpsync` 模板串）
 // 共用这一个常量 ⇒ 只在定义处改一次。逐点加 PID 会漏形状（普查时就漏过那枚模板串），而且只治串写、
 // 不治泄漏 —— 实测 §#23 逐点分叉的产物 `_debug_gate_selftest/rules-api-names-26808` 在盘上躺了三小时。
@@ -304,9 +347,9 @@ const {
   utimesSync: scUtimes,
   mkdirSync: scMkdir,
   mkdtempSync: scMkdtemp,
-  rmSync: scRm,
   writeFileSync: scWrite,
 } = await import("node:fs");
+const scRm = safeRmSync;
 const { tmpdir: scTmpdir } = await import("node:os");
 
 /** 递归列一个目录里的全部文件。目录不存在 = 已被某个块的 dropIfEmpty 收干净 ⇒ 0 件，不是泄漏。 */
@@ -2188,7 +2231,7 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);`);
   const fs = await import("node:fs");
   const CPSYNC_GATE = jpath(import.meta.dirname, "scripts", "assert-no-recursive-cpsync.mjs");
   const sandbox = `${GATE_SCRATCH}/cpsync`;
-  fs.rmSync(sandbox, { recursive: true, force: true });
+  safeRmSync(sandbox, { recursive: true, force: true });
   try {
     const runOn = (files) => {
       const root = `${sandbox}/${Object.keys(files)[0].replace(/\W/g, "")}-${Math.random().toString(36).slice(2, 7)}`;
@@ -2223,7 +2266,7 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);`);
       "  中文路径门 assert-no-recursive-cpsync: 真根=0 · 假根投毒 3 记全红并点名（裸递归 / filter 绕法 / copyTree 无 import）· 合法写法不误报",
     );
   } finally {
-    fs.rmSync(sandbox, { recursive: true, force: true, maxRetries: 8 });
+    safeRmSync(sandbox, { recursive: true, force: true, maxRetries: 8 });
     assert.ok(!fs.existsSync(sandbox), `§cpsync 门摊位未收干净：${sandbox}`);
     dropIfEmpty(GATE_SCRATCH);
   }
@@ -2408,6 +2451,12 @@ const REAL_RUN_GATES = [
     // 默认只跑三族离线判据（菜单契约 ×2 profile、执行器 Java 形状、工具 14 例矩阵）；真机 E2E 是 opt-in
     // （MC_SKILL_PLAYTEST_INTENT_E2E=1 + …_EVIDENCE=<abs>），不设即跳过且不静默通过。
     "./scripts/assert-playtest-intent-gate.mjs",
+    // 2026-11-04（门链普查抓到的孤儿）：26.x driver「不得调用已删除 API」回归门。
+    // 2026-10-31 的 rewriteForNeoForge26xx 修复（MouseHandler.onMove 在 26.1–26.2 不存在，
+    // 5 参重载只在 26.3 有）当时配了这道门，但**一直没挂进任何调用方** ⇒ 手跑绿也不进 npm test，
+    // 属「门在盘上、无人跑」的静默失效。它会 shell out 到本地 CLI（按档真出 driver 再查文本），
+    // 依赖已构建的 dist + 平台数据；缺件时它按 A 档逐档报红，故与 intent-gate 同列 REAL_RUN_GATES。
+    "./scripts/assert-playtest-26x-onmove-shape.mjs",
     // 2026-10-10 作者规范执法面：WRITING-FOR-AGENTS.md 的机器可判子集（J1 frontmatter 形状 /
     // J2 指针路径防过期 / J3 纯负向棘轮 + 豁免台账原文在盘）。面 = WRITING-FOR-AGENTS.md +
     // common_skill/**（CONTRIBUTING/根 AGENTS 属相对平台路径假红区，扩面另批，见门头注）。
@@ -2425,6 +2474,20 @@ const REAL_RUN_GATES = [
     // 补 assert-rules-api-names 只判类名的盲区（`Registries` 类在各档都在，而 `Registries.ENCHANTMENT`
     // 自 1.21.1 起已改挂 `RegistryKeys`）。
     "./scripts/assert-registry-field-existence.mjs",
+    // P0-A5（2026-11-04）：**工具名引用**门 —— 注册时传出去的 description / title（含 CLI list-tools 读的
+    // 那份 schema 清单 description 与 prompts/templates.ts 的模板正文）里点名的「工具名形状」标识符，
+    // 若不是已注册的工具名、且在 mcp-server/src/** 里也找不到别的出处 ⇒ 红。
+    // 立门缘起 = 对标项目的反面教材：mcp-rogal 的 FakePlayersTool.java:48 写了不存在的
+    // click_dialog_button、OpenScreenTool.java:74 把真名 options 写成 set_option ——
+    // 模型会照着 description 去调不存在的工具，而这类缺陷此前**没有任何门**看得见。
+    // 真值源两条交叉校验（registerTool 首参 ⇄ indexToolSchemas / waveToolSchemas 的 name，必须相等；
+    // **不写死 89**，加工具是合法动作）；误报靠「src/** 里另有出处」这一层 + 棘轮基线（12 条，只许降）过滤；
+    // 零写盘、不依赖 dist（直接读 src 源码）。自带 --selftest 三桶（投毒 / 对照 / 活性腿；
+    // 臂数一律以该门 --selftest 末行现印为准，此处不写死；全内存夹具，不 spawn）。
+    "./scripts/assert-tool-name-refs.mjs",
+    // T41 选项 B（2026-11-20）：bandd_playtest 可读 `.java` 单一真值源（mcp-server/playtest-mod/）↔
+    // 派生文件 src/generators/playtest-mod-{core,adapters}.ts 逐字节防漂移门（只读零写盘，自带纯内存 --selftest）。
+    "./scripts/assert-playtest-mod-sync.mjs",
   ];
 
 const SELFTEST_GATES = [
@@ -2576,6 +2639,14 @@ const SELFTEST_GATES = [
     // 判据 ⑧⑨⑩（`paper/<ver>/applicability.json` 是单一来源、md 必须由它渲染、counts 与 rows 现算一致）
     // 的自证臂没有跑过 —— 补进本数组；条数一律以该门 `--selftest` 现印为准。
     "./scripts/assert-server-rules-integrity.mjs",
+    // P0-A5（2026-11-04）：工具名引用门的判据活性自证。投毒桶按臂名逐条留：发明名 click_dialog_button /
+    // 近名真名 set_option / 少一个字母 search_forge_doc / 两条真值源漂移 / 基线陈旧条目 / 棘轮上界被抬 /
+    // 钉住条数超上界 / 台账缺 reason-sites / 相邻字面量粘连造出假名 / title 面确实进抽取；
+    // 另有对照桶与一条真盘真值源活性腿。**臂数一律以该门 --selftest 末行现印为准，此处不写死**（R-5）。
+    "./scripts/assert-tool-name-refs.mjs",
+    // T41 选项 B（2026-11-20）：bandd_playtest 可读 `.java` 单一真值源（mcp-server/playtest-mod/）↔
+    // 派生文件 src/generators/playtest-mod-{core,adapters}.ts 逐字节防漂移门（只读零写盘，自带纯内存 --selftest）。
+    "./scripts/assert-playtest-mod-sync.mjs",
   ];
 
 /**
@@ -2836,7 +2907,8 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
   const { mkdtempSync, writeFileSync, readFileSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { fileURLToPath } = await import("node:url");
-  const tmp = mkdtempSync(`${tmpdir()}\\mcp-gate-poison-`);
+  const { join } = await import("node:path");
+  const tmp = mkdtempSync(join(tmpdir(), "mcp-gate-poison-"));
   // try/finally 而不是末尾裸 rmSync：六记 expect 任何一记抛错，摊位也得收（下面 finally 里还自证收干净）。
   try {
   const runGate = (rel, env) =>
@@ -2852,15 +2924,15 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
   const led = JSON.parse(readFileSync(LED, "utf8"));
   const pk = Object.keys(led.packs)[0];
   const sym = Object.keys(led.packs[pk])[0];
-  const p1 = `${tmp}\\led-missing.json`;
+  const p1 = join(tmp, "led-missing.json");
   const o1 = JSON.parse(JSON.stringify(led));
   delete o1.packs[pk][sym];
   writeFileSync(p1, JSON.stringify(o1));
-  const p2 = `${tmp}\\led-ghost.json`;
+  const p2 = join(tmp, "led-ghost.json");
   const o2 = JSON.parse(JSON.stringify(led));
   o2.packs[pk].GhostSymbolForPoison = "01-registry.mdc:1";
   writeFileSync(p2, JSON.stringify(o2));
-  const p3 = `${tmp}\\led-anchor.json`;
+  const p3 = join(tmp, "led-anchor.json");
   const o3 = JSON.parse(JSON.stringify(led));
   o3.packs[pk][sym] = "02-block.mdc:9999";
   writeFileSync(p3, JSON.stringify(o3));
@@ -2873,16 +2945,16 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
   // api-index · 通道类名布局
   const IDX = fileURLToPath(new URL("../data/forge_1.16.5/extracted/api-index.json", import.meta.url));
   const idx = JSON.parse(readFileSync(IDX, "utf8"));
-  const q1 = `${tmp}\\idx-mojangpath.json`;
+  const q1 = join(tmp, "idx-mojangpath.json");
   const i1 = { ...idx };
   i1["net/minecraft/world/level/Level"] = idx["net/minecraft/world/World"];
   writeFileSync(q1, JSON.stringify(i1));
-  const q2 = `${tmp}\\idx-renamed.json`;
+  const q2 = join(tmp, "idx-renamed.json");
   const i2 = { ...idx };
   delete i2["net/minecraft/data/loot/BlockLootTables"];
   i2["net/minecraft/data/loot/BlockLoot"] = { methods: [], fields: [] };
   writeFileSync(q2, JSON.stringify(i2));
-  const q3 = `${tmp}\\idx-anchor.json`;
+  const q3 = join(tmp, "idx-anchor.json");
   const i3 = { ...idx };
   delete i3["net/minecraft/loot/ItemLootEntry"];
   writeFileSync(q3, JSON.stringify(i3));
@@ -2900,7 +2972,7 @@ function censusChain({ diskGates, blob, pkg, selfBlob, realRun, selftest, floorR
   const folded = {};
   for (const k of k1122) folded[k] = { javadoc: null, methods: [], fields: [] };
   folded[k1122[0]] = { javadoc: null, methods: foldM, fields: foldF };
-  const q4 = `${tmp}\\idx-fold-1122.json`;
+  const q4 = join(tmp, "idx-fold-1122.json");
   writeFileSync(q4, JSON.stringify(folded));
   expect("idx 旧档成员分布基线", runGate(H, { MC_SKILL_INDEX_LAYOUT_TEST_INDEX: IDX1122, MC_SKILL_INDEX_LAYOUT_TEST_INDEX_PACK: "forge/1.12.2" }).status, 0);
   expect("api-index 旧档成员分布投毒（全并进一类）", runGate(H, { MC_SKILL_INDEX_LAYOUT_TEST_INDEX: q4, MC_SKILL_INDEX_LAYOUT_TEST_INDEX_PACK: "forge/1.12.2" }).status, 1);

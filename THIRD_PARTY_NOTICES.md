@@ -19,12 +19,14 @@ Declared in `mcp-server/package.json` (install via `npm ci`; not vendored in git
 |---------|------|----------|
 | `@modelcontextprotocol/sdk` | MCP stdio protocol SDK | https://github.com/modelcontextprotocol |
 | `zod` | Schema validation | https://github.com/colinhacks/zod |
-| `@xenova/transformers` | 本地语义嵌入（feature-extraction） | https://github.com/xenova/transformers.js |
+| `@huggingface/transformers` | 本地语义嵌入（feature-extraction） | https://github.com/huggingface/transformers.js |
 | `onnxruntime-node` | Transformers.js ONNX 后端 | https://onnxruntime.ai |
 | `java-parser` | Java 源码 CST 抽取（loader-api） | https://github.com/jhipster/prettier-java |
 | `typescript` / `@types/node` / `tsx` (dev) | Build & types | respective upstreams |
 
-Follow each package’s license as published on npm（`@xenova/transformers` 为 Apache-2.0；`onnxruntime-node` 为 MIT；`java-parser` 为 Apache-2.0）。
+`mcp-server` embeds a pure-JavaScript Java CST parser in `dist/vendor/java-parser.mjs`. Its fixed official npm inputs are audited with the **development** graph, and reproduced by `npm ci` then `npm run build` in `mcp-server`; downstream `npm audit --omit=dev` does not resolve or audit bytes that are already embedded. The generated `dist/vendor/java-parser.provenance.json` records the actual graph, registry sources, integrities and bundle hash, and `dist/vendor/java-parser.LICENSES.txt` contains the upstream license texts and any upstream notices. Both release forms include these files. See the server README for the maintainer checks.
+
+Follow each package’s license as published on npm（`@huggingface/transformers` 为 Apache-2.0；`onnxruntime-node` 为 MIT；`java-parser` 为 Apache-2.0）。
 
 **嵌入模型缓存**（不进 npm；由 `npm run fetch:embedding-model` 写入）：
 
@@ -213,6 +215,8 @@ Follow each package’s license as published on npm（`@xenova/transformers` 为
 |------|---------|------|
 | [MCDxAI/minecraft-dev-mcp](https://github.com/MCDxAI/minecraft-dev-mcp)（MIT） | CLI flags-only / coerceFlagValue / `{success,tool,result\|error}` / isMainModule；反编译与 Mixin 字节码校验思路参照 | `mcp-server/src/cli.ts`、`src/decompile/`、`src/mixin/`（适配改写，非整体拷贝） |
 | [OGMatrix/mcmodding-mcp](https://github.com/OGMatrix/mcmodding-mcp)（MIT） | 文档分块（title/section/code/full）与 RRF 混合检索思路 | `mcp-server/src/docs-platform/semantic/`、`scripts/_lib/build-semantic-index.mjs` |
+| [junyudev/pixel-art](https://github.com/junyudev/pixel-art)（MIT） | **整套 skill 原样收录**（SKILL.md / reference 三篇 / `tools/grid.py` / LICENSE / README），未修改 | `common_skill/pixel-art-upstream/` |
+| [sulfurchi-art/claude-skills](https://github.com/sulfurchi-art/claude-skills)（**无 LICENSE**） | **仅参考思路，未拷贝任何文件与代码**：分层绘制顺序、差分参数化、特效元素分解、v1→v8 踩坑清单 | 无落点（已在 `common_skill/mc-texture/SKILL.md` 中按本仓措辞重写） |
 
 遵守 MIT 许可：以上借用保留原作者版权声明与本署名；原项目 License 见其 GitHub 仓库。
 

@@ -1,3 +1,11 @@
+import { injectGuiTransfer } from "./playtest-gui-transfer.js";
+import { renderPlaytestLiveJava, renderPlaytestLiveFrameMixin } from "./playtest-live-client.js";
+import { getLiveClientProfile } from "./playtest-live-profiles.js";
+import { rift113LiveWorld } from "./playtest-live-rift113.js";
+import { EARLY_FORGE_SOURCE, forgeEarlyLiveWorld } from "./playtest-live-forge-early.js";
+import { renderYarnGlFrameReadback } from "./playtest-live-yarn-gl-frame.js";
+import { renderLegacyForge1122Entry, renderLegacyLite1122Entry } from "./playtest-live-legacy1122.js";
+import { renderFabricCompatibleLiveEntry, renderFabricLiveFrameMixin26, renderForgeLiveEntry1201, renderNeoLiveEntry12111 } from "./playtest-live-neo12111.js";
 /**
  * generate_playtest_driver —— 游玩自测骨架生成（只吐文本；默认 driverMode=external_bridge）。
  *
@@ -16,7 +24,10 @@
  *     （见 mcp-server/scripts/assert-playtest-intent-gate.mjs）；不设该变量时一切按"未验证档"处理，不静默通过。
  */
 import { eraUpperBoundError, exactMcVersion, toPascalCase, type GeneratorResult } from "./common.js";
-import { isBridgeTarget, generateBridgeMod } from "./playtest-bridge-mod.js";
+import { isBridgeTarget, hasBridgeTemplate, generateBridgeMod } from "./playtest-bridge-mod.js";
+import { PLAYTEST_MOD_CORE_SOURCES, PLAYTEST_MOD_CORE_CLASSES } from "./playtest-mod-core.js";
+import { PLAYTEST_MOD_ADAPTERS } from "./playtest-mod-adapters.js";
+import { playtestRoundEvidenceJava } from "./playtest-round-evidence.js";
 
 export const PLAYTEST_DRIVER_MODES = ["external_bridge", "in_jvm_player_agent", "temporary_client_tick_driver"] as const;
 export const PLAYTEST_CAPABILITY_PROFILES = ["strict_survival", "operator", "creative"] as const;
@@ -30,6 +41,7 @@ export type PlaytestCapabilityProfile = (typeof PLAYTEST_CAPABILITY_PROFILES)[nu
 export type PlaytestPostcondition = (typeof PLAYTEST_POSTCONDITIONS)[number];
 
 export interface PlaytestDriverInput {
+  liveSessionId?: string;
   platform: string;
   version: string;
   modId?: string;
@@ -298,7 +310,7 @@ export function rewriteForFabric1211(java: string): string {
  * 基线模板用了两个 **Java 11** 才有的 `java.nio.file` 方法，而 `-source 8` **拦不住**它们
  * （用 JDK 17 编译能过、运行到 Java 8 上才 `NoSuchMethodError`）⇒ 见 `applyJava8LibSwaps`。
  */
-export const JAVA8_RUNTIME_VERSIONS: readonly string[] = ["1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.16.5"];
+export const JAVA8_RUNTIME_VERSIONS: readonly string[] = ["1.12.2", "1.13", "1.13.2", "1.14.4", "1.15.2", "1.16.5"];
 
 /**
  * Java 8 运行期库面收敛（2026-10-03，`fabric 1.14.4` 补档时发现并**回溯修 1.16.5 及 forge 四档**）：
@@ -587,12 +599,12 @@ function apply26xxShared(s: string, version: string): string {
     "client.screen.mouseClicked(\n" +
       "                                client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, 0)",
     "client.screen.mouseClicked(new MouseButtonEvent(\n" +
-      "                                client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, new MouseButtonInfo(0, 0)), false)",
+      "                                client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false)",
   ).replaceAll(
     "client.screen.mouseClicked(\n" +
       "                                    client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, 0)",
     "client.screen.mouseClicked(new MouseButtonEvent(\n" +
-      "                                    client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, new MouseButtonInfo(0, 0)), false)",
+      "                                    client.getWindow().getGuiScaledWidth() / 2.0, client.getWindow().getGuiScaledHeight() / 2.0, new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false)",
   );
   if (m26(version) >= 2) {
     // ② 截图：`Minecraft.getMainRenderTarget()` 已删（两种 lambda 形态一次盖住）
@@ -740,49 +752,68 @@ export function rewriteForNeoForge26xx(java: string, version: string): string {
   //   1.18/1.19（gui.screen 单数包、无该类的同名路径）会编译失败 ⇒ 改为「模板留空实现，本档整段替换」。
   //   替换锚点是那行**版本无关**的 log；本段是**改写之后**注入 ⇒ 全部写 Mojang 名。
   //   ⚠ 本段注释不许出现反引号（会终止模板字面量 ⇒ TS1005）。
+  const getScr = m26(version) >= 2 ? "client.gui.screen()" : "client.screen";
+  const setScr = (x: string) => (m26(version) >= 2 ? `client.gui.setScreen(${x})` : `client.setScreen(${x})`);
   s = s.replaceAll(
     'log("[QA] clickchat: 本档无实现（仅 26.x）");',
     `{
         try {
-            // ① 关掉可能开着的屏：探针在 PlayerJoinEvent 里 openInventory ⇒ 实测那时是 ContainerScreen
-            //    （点击只会落在容器上、点不到聊天行）
-            if (client.gui.screen() != null) { client.gui.screen().onClose(); }
-            // ② 开 ChatScreen —— 人类按 T 打开的就是它（实测 setScreen 生效，日志 screen=ChatScreen）
-            client.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false));
-            String _sc = (client.gui.screen() == null ? "null" : client.gui.screen().getClass().getSimpleName());
+            // Step 1: close any currently open screen. The probe opens an inventory on
+            // PlayerJoinEvent, so at that moment this is a ContainerScreen and clicks would
+            // land on the container, never on a chat line.
+            if (${getScr} != null) { ${getScr}.onClose(); }
+            // Step 2: open ChatScreen, which is what a human gets by pressing T
+            // (measured: setScreen takes effect, log shows screen=ChatScreen).
+            ${setScr('new net.minecraft.client.gui.screens.ChatScreen("", false)')};
+            String _sc = (${getScr} == null ? "null" : ${getScr}.getClass().getSimpleName());
             int _h = client.getWindow().getGuiScaledHeight();
+            int _w = client.getWindow().getGuiScaledWidth();
             int _hits = 0;
-            // ③ 扫 60 点：**从 h-46 起**（底部 h-8 那一排是横跨整宽的 EditBox，点了不发命令）
-            // ⚠ 每个点都要**先把"内部鼠标坐标"移过去再点**：ChatScreen 判定"点了哪条消息"读的是
-            //   MouseHandler.xpos/ypos（getScaledXPos/YPos），**不是**合成事件里的 x/y（实测：输入框能用事件
-            //   坐标命中 5 次，消息区 120 点全 0）。onMove 的字节码只有 putfield xpos/ypos，
-            //   MouseHandler 里**没有任何 glfwSetCursorPos** ⇒ **不会动 OS 光标**。
-            //   dx/dy 传 0：避免累积增量在关屏后把视角带飞。
+            int _clicks = 0;
+            // ChatComponent renders messages above chatBottom = floor((h - 40) / chatScale), with
+            // entryHeight = max(1, (int)(9.0 * (chatLineSpacing + 1.0))). ChatScreen places the
+            // input EditBox at [h - 12, h), so clamping _y < _h - 14 guarantees zero false-positive
+            // EditBox hits while probing the bottom 6 chat rows. Each point moves internal coordinates
+            // first because ChatScreen hit-testing reads cached mouseX/mouseY (and MouseHandler.xpos/ypos on 26.3).
             double _gs = client.getWindow().getGuiScale();
             if (_gs <= 0.0) { _gs = 1.0; }
-            // ⚠ 只扫**最底 4 行**（h-12 / -21 / -30 / -39，各 7 个 x）—— 消息从输入框上方开始、
-            //   每行 9 px；先把"最底行是不是我们那条"这件事问清楚（上一版 112 点扫全带、命中 7 次但
-            //   触发的不是带 clickEvent 的行，说明命中落在别的行上）。逐次记录命中坐标，便于对照。
-            int[] _ys = new int[] { _h - 12, _h - 21, _h - 30, _h - 39 };
-            for (int _i = 0; _i < 28; _i++) {
-                int _x = 8 + (_i % 7) * 32;
-                int _y = _ys[(_i / 7) % 4];
-                boolean _hit = false;
-                if (client.gui.screen() != null) {
-                    // ⚠ 三步缺一不可（2026-10-18）：
-                    //   ① onMove → 改 MouseHandler.xpos/ypos（不动 OS 光标）；
-                    //   ② **screen.mouseMoved(x,y)** → 改 **Screen 自己缓存的** mouseX/mouseY。
-                    //      Screen 的命中判定读的是后者（不是 MouseHandler），少了这步"消息带"永远 0 命中；
-                    //   ③ mouseClicked → 真正派发。
-                    client.mouseHandler.onMove(client.getWindow().handle(), _x * _gs, _y * _gs, 0.0, 0.0);
-                    client.gui.screen().mouseMoved(_x, _y);
-                    _hit = client.gui.screen().mouseClicked(
-                        new net.minecraft.client.input.MouseButtonEvent(_x, _y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+            double _cs = client.options.chatScale().get();
+            if (_cs <= 0.0) { _cs = 1.0; }
+            double _ls = client.options.chatLineSpacing().get();
+            int _eh = Math.max(1, (int) (9.0 * (_ls + 1.0)));
+            int _chatBottom = (int) Math.floor((_h - 40) / _cs);
+            for (int _row = 0; _row < 6; _row++) {
+                int _y = (int) Math.round((_chatBottom - (_row + 0.5) * _eh) * _cs);
+                if (_y < 8 || _y >= _h - 14) { continue; }
+                if (!(${getScr} instanceof net.minecraft.client.gui.screens.ChatScreen)) { break; }
+                for (int _col = 0; _col < 9; _col++) {
+                    int _x = (int) Math.round((8 + _col * 28) * _cs);
+                    if (_x >= _w - 4) { break; }
+                    if (!(${getScr} instanceof net.minecraft.client.gui.screens.ChatScreen)) { break; }
+                    _clicks++;
+                    // Three steps, none optional (2026-10-18):
+                    //   1) onMove sets MouseHandler.xpos/ypos without moving the OS cursor.
+                    //      PER-VERSION: 26.1 / 26.1.1 / 26.1.2 / 26.2 declare it PRIVATE as
+                    //      onMove(long,double,double), and xpos/ypos are private with no setter,
+                    //      so calling it there would not compile. Only 26.3 declares it PUBLIC
+                    //      as onMove(long,double,double,double,double). Where it is unavailable
+                    //      we rely on step 2 alone, which is what hit-testing actually reads.
+                    //   2) screen.mouseMoved(x, y) updates the Screen's own cached mouseX/mouseY.
+                    //      Hit-testing reads that cached pair, not MouseHandler, so skipping this
+                    //      step makes the message band score 0 forever.
+                    //   3) mouseClicked dispatches the click using InputConstants.MOUSE_BUTTON_LEFT
+                    //      (0 in 26.1-26.2, 1 in 26.3).
+                    // Emit the call only where it exists: 26.1-26.2 declare it private (would not compile),
+                    // so a runtime guard is NOT enough -- javac still type-checks the body.
+                    ${m26(version) >= 3 ? "client.mouseHandler.onMove(client.getWindow().handle(), _x * _gs, _y * _gs, 0.0, 0.0);" : "// onMove unavailable in this 26.x version; Screen.mouseMoved below is the effective path."}
+                    ${getScr}.mouseMoved(_x, _y);
+                    boolean _hit = ${getScr}.mouseClicked(
+                        new net.minecraft.client.input.MouseButtonEvent(_x, _y, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+                    if (_hit) { _hits++; log("[QA] clickchat hit at " + _x + "," + _y); }
                 }
-                if (_hit) { _hits++; log("[QA] clickchat hit at " + _x + "," + _y); }
             }
-            log("[QA] clickchat: screen=" + _sc + " clicks=60 hits=" + _hits + "（判据看服务端 v-chat-click-executed）");
-            if (client.gui.screen() != null) { client.gui.screen().onClose(); }
+            log("[QA] clickchat: screen=" + _sc + " clicks=" + _clicks + " hits=" + _hits + " (judge via server v-chat-click-executed)");
+            if (${getScr} != null) { ${getScr}.onClose(); }
         } catch (Throwable _t) {
             log("[QA] clickchat threw: " + _t);
         }
@@ -827,7 +858,7 @@ export function rewriteForNeoForge26xx(java: string, version: string): string {
        log("[QA] use diag: hit=" + _hit + " ret=" + _ret
          + " loc=" + (_hr == null ? "-" : String.valueOf(_hr.getLocation()))
          + " winActive=" + client.isWindowActive()
-         + " screen=" + (client.gui.screen() == null ? "null" : client.gui.screen().getClass().getSimpleName())
+         + " screen=" + (${getScr} == null ? "null" : ${getScr}.getClass().getSimpleName())
          + " bpos=" + _bpos + " inBorder=" + _bin + " border=" + _bsize); }`,
   );
   return s;
@@ -956,7 +987,7 @@ const FORGE_CLASS_BODY_INSERT =
 function applyNewworld26xx(s: string): string {
   const start = s.indexOf("        try {\n            // 必须丢到渲染线程的下一 tick：createFreshLevel 内部走 loadWorldDataBlocking");
   if (start < 0) return s; // 形态变了就别乱动（宁可留 forge 实现也不要切错位置）
-  const endMark = "        } catch (Throwable t) {\n            log(\"[QA] newworld 失败：\" + t);\n        }";
+  const endMark = "        } catch (Throwable t) {\n            newworldError = String.valueOf(t);\n            log(\"[QA] newworld 失败：\" + t);\n        }";
   const end = s.indexOf(endMark, start);
   if (end < 0) return s;
   return (
@@ -979,11 +1010,13 @@ function applyNewworld26xx(s: string): string {
       "                        null);",
       '                    log("[QA] newworld: createFreshLevel 已执行（渲染线程下一 tick）");',
       "                } catch (Throwable t) {",
+      "                    newworldError = String.valueOf(t);",
       '                    log("[QA] newworld 失败：" + t);',
       "                }",
       "            });",
-      '            log("[QA] newworld: 已排队创建 " + name + "（渲染线程下一 tick 执行；后续步骤留 wait 即可）");',
+      '            log("[QA] newworld: 已排队创建 " + name + "（渲染线程下一 tick 执行；等待 level.dat 落盘）");',
       '        } catch (Throwable t) {',
+      "            newworldError = String.valueOf(t);",
       '            log("[QA] newworld 失败：" + t);',
       "        }",
     ].join("\n") +
@@ -1022,8 +1055,8 @@ const FORGE_KEYS: Record<string, string> = {
  * 全部 7 档的 javac 编译验证（本机 `.gradle/caches` 的 mapped jar 做 classpath）**逐档 COMPILE_OK**。
  */
 export const FORGE_LEGACY_VERSIONS: readonly string[] = ["1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.4"];
-/** 其中 `createFreshLevel` 造世界面**未取证**（LevelSettings/WorldDimensions 构造面不同）⇒ 保留 fail-closed 桩。 */
-export const FORGE_NO_NEWWORLD_VERSIONS: readonly string[] = ["1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2"];
+/** 旧 Forge/MCP 档（无 WorldOpenFlows.createFreshLevel，改由 applyCreateWorldAfterRewrite 按该档 API 注入 createLevel / selectLevel / launchIntegratedServer）。 */
+export const FORGE_NO_NEWWORLD_VERSIONS: readonly string[] = ["1.12.2", "1.13", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2"];
 /** 旧 mojmap 族（1.14.4–1.16.5）：命名层同源，自动进世界与 `onGround` 形态逐档不同。 */
 export const FORGE_OLD_MOJMAP_VERSIONS: readonly string[] = ["1.14.4", "1.15.2", "1.16.5"];
 
@@ -1096,7 +1129,7 @@ export function applyForgeOldMojmapLegacy(s: string, version: string): string {
   if (version === "1.14.4") {
     // ⑤ 1.14.4 的字段名与 1.15.2/1.16.5 不同（1.15 才改 level/screen/options/gameDirectory）
     t = t.replaceAll("client.level", "client.world").replaceAll("client.screen", "client.currentScreen");
-    t = t.replaceAll("client.options.", "client.gameSettings.");
+    t = t.replaceAll(/client\.options(?![\w$])/g, "client.gameSettings");
     t = t.replaceAll("client.gameDirectory", "client.gameDir");
     t = t.replaceAll("client.getWindow()", "client.mainWindow");
     t = t.replaceAll("client.getMainRenderTarget()", "client.getFramebuffer()");
@@ -1167,7 +1200,7 @@ export function applyForgeMCP132(s: string): string {
   t = t.replaceAll(/\bScreen\b/g, "GuiScreen");
   // 字段名（MCP：world / currentScreen / gameSettings / gameDir / mainWindow）
   t = t.replaceAll("client.level", "client.world").replaceAll("client.screen", "client.currentScreen");
-  t = t.replaceAll("client.options.", "client.gameSettings.");
+  t = t.replaceAll(/client\.options(?![\w$])/g, "client.gameSettings");
   t = t.replaceAll("client.gameDirectory", "client.gameDir");
   t = t.replaceAll("client.getWindow()", "client.mainWindow");
   t = t.replaceAll("client.getMainRenderTarget()", "client.getFramebuffer()");
@@ -1313,6 +1346,28 @@ export function applyForgeMCP1122(s: string): string {
   // ⑧ 能力字段名 / 键码取值名
   t = t.replaceAll("player.abilities", "player.capabilities");
   t = t.replaceAll(/client\.gameSettings\.(keyBind\w+)\.getKey\(\)/g, "client.gameSettings.$1.getKeyCode()");
+  // ⑨ **点击链路的 inGameHasFocus 门**（1.12.2 独有；1.13 起改名 isGameFocused/setGameFocused、且不进该条件）。
+  //   javap（forgeBin-1.12.2-14.23.5.2847.jar）三处实证：
+  //     ① `public boolean inGameHasFocus;`（公开字段）；
+  //     ② `processKeyBinds` 末尾 = sendClickBlockToController(currentScreen == null && keyBindAttack.isKeyDown() && inGameHasFocus)
+  //        ⇒ 该字段为 false 时长按攻击键永远进不到挖方块那条分支；
+  //     ③ 全类只有 `setIngameNotInFocus()` 会把该字段写 false（窗口失焦回调里调）；对侧那个 `setIngame**Focus()` 写 true
+  //        **但会连带 MouseHelper.grab**Cursor()（把用户光标锁进游戏窗口）并把 leftClickCounter 重置。
+  //   ⇒ 只用「直接置字段」这一句（零 OS 层动作、不抓鼠标、不切前台），且**每 tick 重设**：
+  //     1.12.x 一旦窗口失焦就会被写成 false，而我们不许调那两个切焦点/抓光标的 API，
+  //     逐 tick 重设是唯一既满足用户硬约束、又保证 `break` 能挖到方块的做法。
+  t = t.replace(
+    /^([ \t]*)\/\/ \[FOCUS-HOOK\][^\n]*$/gm,
+    (_m, ind: string) =>
+      `${ind}// [FOCUS-HOOK] 1.12.2：点击链路第三道门 = Minecraft.inGameHasFocus（javap：public boolean inGameHasFocus）。\n` +
+      `${ind}//   processKeyBinds 末尾 = sendClickBlockToController(currentScreen == null && keyBindAttack.isKeyDown() && inGameHasFocus)\n` +
+      `${ind}//   ⇒ 该字段为 false 时长按攻击键永远进不到挖方块分支。\n` +
+      `${ind}//   只置字段、不抢焦点（用户硬约束）：不调 setIngame**Focus（会把游戏窗口切前台、\n` +
+      `${ind}//   并 grab 鼠标光标、还会重置 leftClickCounter），也不调 MouseHelper.grab**Cursor。\n` +
+      `${ind}//   每 tick 重设：窗口一失焦，setIngameNotInFocus() 就会把它写回 false（javap 实证：全类只有这一处写 false），\n` +
+      `${ind}//   而我们不许调回焦点的 API ⇒ 逐 tick 直接置字段是本约束下唯一的做法（落地后每 tick 在挖方块前重设）。\n` +
+      `${ind}client.inGameHasFocus = true;`,
+  );
   // 文件头：把「签名出处」那一行整行换成 1.12.2 的口径（否则产物会谎称自己的证据来自 1.13.2）
   t = t.replace(
     /签名出处 = javap 实测（forge-1\.13\.2[^\n]*/,
@@ -1326,6 +1381,7 @@ export function applyForgeMCP1122(s: string): string {
       "⑥ **`ITextComponent` 无 `getString()`** ⇒ 聊天回包 `getUnformattedText()`；`Entity.getName()` **返 `String`**；" +
       "⑦ 实体 id 走 `net.minecraft.entity.EntityList.getKey(Entity)`（**`Entity` 无 `getType()`**）；" +
       "⑧ `EntityPlayer.capabilities`（**1.13 才改叫 `abilities`**）、`KeyBinding.getKeyCode()`、`GuiScreen.mouseClicked(int,int,int)`。" +
+      "⑨ **`Minecraft.inGameHasFocus` 是 1.12.2 点击链路的门**（javap：`public boolean inGameHasFocus`；`processKeyBinds` 末尾用它做第三道条件）。切焦点 / 抓光标的 API（setIngame**Focus、MouseHelper.grab**Cursor）一律**不用**，只每 tick 直接置字段（窗口失焦时 `setIngameNotInFocus()` 会把它写回 false，而我们不调回焦点 API）。**1.13 起该门改名 `isGameFocused`/`setGameFocused` 且不进 `sendClickBlockToController` 的条件**。" +
       "其余与 1.13.2 同（IBlockState / getStackInSlot / setKeyBindState / launchIntegratedServer(String,String,WorldSettings) / loadedEntityList / posX 公开字段）。",
   );
   return t;
@@ -1337,19 +1393,22 @@ export function applyForgeMCP1122(s: string): string {
  *
  * **只改一处：tick 的挂接方式。** Forge 档是 `@SubscribeEvent onClientTick(TickEvent.ClientTickEvent)`；
  * hybrid 工程里**若同时**挂 Forge `TickEvent` 与 LiteLoader `Tickable`，同一个驱动会被两个分发器各推一遍
- * （tick 走两遍）。故本层把 Forge 的 tick 订阅**摘掉**，改成一个**静态转发入口** `onLiteLoaderTick(Minecraft)`，
- * 由**被测工程自己的 LiteMod** 转发：
+ * （tick 走两遍）。故本层把 Forge 的 tick 订阅**摘掉**，改成一个**静态转发入口** `onLiteLoaderTick(Minecraft)`（另附兼容重载 `onLiteLoaderTick(Minecraft, boolean clock)`），
+ * 由**被测工程自己的 LiteMod** **仅在 `clock == true` 时**转发：
  *
  * ```java
  * public class LiteModExample implements LiteMod, Tickable {          // com.mumfrey.liteloader.Tickable
  *     @Override public void onTick(net.minecraft.client.Minecraft mc, float partialTicks, boolean inGame, boolean clock) {
- *         PlaytestQaDriver.onLiteLoaderTick(mc);
+ *         if (clock) { PlaytestQaDriver.onLiteLoaderTick(mc); }      // 或直接 PlaytestQaDriver.onLiteLoaderTick(mc, clock);
  *     }
  * }
  * ```
  *
+ * **为什么必须只在 `clock == true` 时转发**：LiteLoader `Tickable#onTick` 每渲染帧都会被调用（游戏 tick 时 `clock == true`，
+ * 纯渲染帧 `clock == false`）；无条件每帧转发会把 `stepTicks` 放大约 3×（同游戏 tick 内多次进入），把 1 tick 的 `clear-lcc` 松键抹掉导致 `leftClickCounter` 无法归零。
+ *
  * **为什么这样切**（两条都重要）：
- * ① **产物对 LiteLoader 零类型依赖** —— `onLiteLoaderTick` 只收 `net.minecraft.client.Minecraft`，不 import 任何
+ * ① **产物对 LiteLoader 零类型依赖** —— `onLiteLoaderTick` 只收 `net.minecraft.client.Minecraft`（及 `boolean`），不 import 任何
  *    `com.mumfrey.*` ⇒ **能与 forge 1.12.2 用同一套真构件 classpath 编译验证**（本层不含未取证 API）。
  * ② **胶水的唯一外部名字来自本档核实表**，不是臆造：`com.mumfrey.liteloader.Tickable#onTick(Minecraft, float, boolean, boolean)`
  *    与 `LiteMod#{getName,getVersion,init(File),upgradeSettings(String,File,File)}` 均记在
@@ -1374,12 +1433,14 @@ export function applyLiteLoader1122(s: string): string {
     }`,
     `    /**
      * **LiteLoader 入口（本档 = liteloader hybrid）**：tick 不再挂 Forge 事件总线（否则 hybrid 里
-     * LiteLoader \`Tickable\` 与 Forge \`ClientTickEvent\` 会各推一遍）。请在被测工程的 LiteMod 里转发：
+     * LiteLoader \`Tickable\` 与 Forge \`ClientTickEvent\` 会各推一遍）。请在被测工程的 LiteMod 里**只在 \`clock == true\` 时**转发
+     * （每帧转发会在同一游戏 tick 内推 ~3x stepTicks，把 1-tick \`clear-lcc\` 松键抹掉）：
      *
      *     public class LiteModExample implements LiteMod, Tickable {
      *         @Override
      *         public void onTick(net.minecraft.client.Minecraft mc, float partialTicks, boolean inGame, boolean clock) {
-     *             PlaytestQaDriver.onLiteLoaderTick(mc);
+     *             if (clock) { PlaytestQaDriver.onLiteLoaderTick(mc); }
+     *             // 或直接：PlaytestQaDriver.onLiteLoaderTick(mc, clock);
      *         }
      *     }
      *
@@ -1387,6 +1448,15 @@ export function applyLiteLoader1122(s: string): string {
      */
     public static void onLiteLoaderTick(Minecraft client) {
         onInterpTick(client);
+    }
+
+    /**
+     * 兼容重载：直接转发 \`onTick\` 的 \`clock\` 参数，仅在 \`clock == true\` 时推进 1 个游戏 tick（避免纯渲染帧把 1-tick \`clear-lcc\` 抹掉）。
+     */
+    public static void onLiteLoaderTick(Minecraft client, boolean clock) {
+        if (clock) {
+            onLiteLoaderTick(client);
+        }
     }`,
   );
   // ② TickEvent 在本产物里已无引用 ⇒ 删掉那条 import（留着会与「tick 由 LiteLoader 推」的口径互相打脸）。
@@ -1395,11 +1465,11 @@ export function applyLiteLoader1122(s: string): string {
   // ③ register() 的日志点名 LiteLoader 前置，别让用户漏掉 Tickable 转发（漏了 = 永不 tick ⇒ 预算耗尽判红）。
   t = t.replaceAll(
     'log("[QA] driver registered（解释器引擎）PLAN=" + PLAN.length + " 步");',
-    'log("[QA] driver registered（解释器引擎 / LiteLoader 档）PLAN=" + PLAN.length + " 步；⚠ 必须由你的 LiteMod 实现 Tickable 并转发 onLiteLoaderTick，否则永不 tick");',
+    'log("[QA] driver registered（解释器引擎 / LiteLoader 档）PLAN=" + PLAN.length + " 步；⚠ 必须由你的 LiteMod 实现 Tickable 并仅在 clock==true 时转发 onLiteLoaderTick(mc, clock)，否则永不 tick 或每帧 ~3x stepTicks");',
   );
   t = t.replaceAll(
     'log("[QA] driver registered expect=" + EXPECT_ITEM + " slot=" + EXPECT_SLOT);',
-    'log("[QA] driver registered expect=" + EXPECT_ITEM + " slot=" + EXPECT_SLOT + "；⚠ LiteLoader 档：需 LiteMod 实现 Tickable 转发 onLiteLoaderTick");',
+    'log("[QA] driver registered expect=" + EXPECT_ITEM + " slot=" + EXPECT_SLOT + "；⚠ LiteLoader 档：需 LiteMod 实现 Tickable 并仅在 clock==true 时转发 onLiteLoaderTick(mc, clock)");',
   );
   // ④ 文件头 **不需要**在这里改：已验证档的表头是**生成器按 tier 条目现拼**的
   //   （`* 签名出处 = javap 实测（${tier.mappings} 命名 jar，${tier.asOf}）：` ⇒ liteloader 的表头直接取
@@ -1407,6 +1477,66 @@ export function applyLiteLoader1122(s: string): string {
   return t;
 }
 
+/**
+ * **Rift 1.13（原生档，MCP `snapshot_20180921-1.13`，Java 8）** 改写表。
+ * 逐条以本机实盘构件 `minecraftBin-1.13.jar` + `rift-1.0.4-106.jar` javap + JDK 8 javac 编译实证：
+ *   - 入口：`implements org.dimdev.rift.listener.client.ClientTickable`，**public 无参构造**，`public void clientTick()`；
+ *   - 注册表：**无 `ForgeRegistries`** ⇒ 原版 `Block.REGISTRY.getKey` / `Item.REGISTRY.getKey` / `EntityType.REGISTRY.getKey`；
+ *   - 截图：`ScreenShotHelper.saveScreenshot(File,int,int,Framebuffer)`（4 参，无 Consumer 重载）；
+ *   - 按键：`KeyBinding.setKeyBindState(b.getDefault(), boolean)`（原版无 Forge `getKey()`）；
+ *   - **无客户端聊天事件**：Rift 1.0.4-106 无聊天接收 listener ⇒ `lastGameMessage` 保持空、`goto parsed` 靠 `logs/latest.log` 兜底；
+ *   - `rift 1.13.2` 因运行期 `ClientTickable` 未分发**保持不在 `PLAYTEST_VERIFIED_TIER` 内**，不混用。
+ */
+export function rewriteForRift113(java: string): string {
+  let t = applyForgeMCP132(applyJava8LibSwaps(rewriteForForge(java, "1.13.2")));
+  // ① 替换 Forge 事件栈为 Rift ClientTickable
+  t = t.replaceAll(
+    "import net.minecraftforge.registries.ForgeRegistries;\n",
+    "import org.dimdev.rift.listener.client.ClientTickable;\n",
+  );
+  t = t.replaceAll("import net.minecraftforge.client.event.ClientChatReceivedEvent;\n", "");
+  t = t.replaceAll("import net.minecraftforge.common.MinecraftForge;\n", "");
+  t = t.replaceAll("import net.minecraftforge.fml.common.gameevent.TickEvent;\n", "");
+  t = t.replaceAll("import net.minecraftforge.eventbus.api.SubscribeEvent;\n", "");
+  t = t.replace(
+    FORGE_CLASS_BODY_INSERT,
+    `public final class PlaytestQaDriver implements ClientTickable {
+
+    @Override
+    public void clientTick() {
+        if (!registered) {
+            register();
+        }
+        if (USE_INTERPRETER) {
+            onInterpTick(Minecraft.getInstance());
+        } else {
+            onEndTick(Minecraft.getInstance());
+        }
+    }
+`,
+  );
+  t = t.replace("    private PlaytestQaDriver() {\n    }", "    public PlaytestQaDriver() {\n    }");
+  t = t.replace(
+    "            INSTANCE = new PlaytestQaDriver();\n            MinecraftForge.EVENT_BUS.register(INSTANCE);",
+    "            // Rift 1.13：由 riftmod.json 的 listeners 实例化并每帧调 clientTick()",
+  );
+  t = t.replace(
+    "        INSTANCE = new PlaytestQaDriver();\n        MinecraftForge.EVENT_BUS.register(INSTANCE);",
+    "        // Rift 1.13：同上（clientTick 按 USE_INTERPRETER 分发）",
+  );
+  // ② 原版 1.13 注册表
+  t = t.replaceAll("ForgeRegistries.BLOCKS.getKey(", "net.minecraft.block.Block.REGISTRY.getKey(");
+  t = t.replaceAll("ForgeRegistries.ITEMS.getKey(", "net.minecraft.item.Item.REGISTRY.getKey(");
+  t = t.replaceAll("ForgeRegistries.ENTITIES.getKey(", "net.minecraft.entity.EntityType.REGISTRY.getKey(");
+  // ③ 原版 1.13 4 参截图
+  t = t.replace(
+    /ScreenShotHelper\.saveScreenshot\(client\.gameDir, client\.mainWindow\.getWidth\(\), client\.mainWindow\.getHeight\(\), client\.getFramebuffer\(\), t -> \{\s*\}\);/g,
+    "ScreenShotHelper.saveScreenshot(client.gameDir, client.mainWindow.getWidth(), client.mainWindow.getHeight(), client.getFramebuffer());",
+  );
+  // ④ 原版 1.13 按键取值（无 Forge getKey()）
+  t = t.replaceAll(/client\.gameSettings\.(keyBind\w+)\.getKey\(\)/g, "client.gameSettings.$1.getDefault()");
+  return t;
+}
 
 /**
  * forge 档改写表：把 fabric（yarn 名 + fabric-api 事件）模板**机械改写**为 forge（mojmap/parchment 名 + Forge 事件总线）。
@@ -1507,9 +1637,9 @@ export function rewriteForForge(java: string, version = "1.20.1"): string {
   s = s.replaceAll("net.minecraft.entity.Entity", "net.minecraft.world.entity.Entity");
   s = s.replaceAll("net.minecraft.client.gui.screen.Screen", "net.minecraft.client.gui.screens.Screen");
   s = s.replaceAll("net.minecraft.client.gui.screen.ingame.InventoryScreen", "net.minecraft.client.gui.screens.inventory.InventoryScreen");
-  // newworld：把 fabric 档的 fail-closed 占位换成 forge 的 createFreshLevel 实现（签名逐条 javap 实测 2026-09-29）。
-  // ⚠ 搜索串必须与 `javaSource` 模板里 `createWorldPlatform` 的实际文案**逐字**一致；1.16.5–1.18.2 的
-  //   createFreshLevel 面未取证（LevelSettings/WorldDimensions 构造面不同）⇒ 保留 fail-closed 桩。
+  // newworld：把 fabric 档占位换成 forge 1.19.4+ 的 createFreshLevel 实现（签名逐条 javap 实测 2026-09-29）；
+  //   1.12.2–1.18.2（FORGE_NO_NEWWORLD_VERSIONS）无 createFreshLevel，随后由 applyCreateWorldAfterRewrite
+  //   注入各档实测 createLevel / selectLevel / launchIntegratedServer 实现。
   if (!FORGE_NO_NEWWORLD_VERSIONS.includes(version)) {
     s = s.replaceAll(
       '        finish(false, "newworld：本档（fabric 基表，≤1.21.x）未取证造世界 API（createAndStart / LevelInfo / GeneratorOptions 构造面）——请先在客户端建一次世界再复用（用 --quickPlaySingleplayer / enterWorld），或先取证后补本钩子");',
@@ -1524,15 +1654,16 @@ export function rewriteForForge(java: string, version = "1.20.1"): string {
                             net.minecraft.world.Difficulty.NORMAL, true, new net.minecraft.world.level.GameRules(),
                             net.minecraft.world.level.WorldDataConfiguration.DEFAULT),
                         net.minecraft.world.level.levelgen.WorldOptions.defaultWithRandomSeed(),
-                        ra -> new net.minecraft.world.level.levelgen.WorldDimensions(
-                            ra.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)));
+                        net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions);
                     log("[QA] newworld: createFreshLevel 已执行（渲染线程下一 tick）");
                 } catch (Throwable t) {
+                    newworldError = String.valueOf(t);
                     log("[QA] newworld 失败：" + t);
                 }
             });
-            log("[QA] newworld: 已排队创建 " + name + "（渲染线程下一 tick 执行；后续步骤留 wait 即可）");
+            log("[QA] newworld: 已排队创建 " + name + "（渲染线程下一 tick 执行；等待 level.dat 落盘）");
         } catch (Throwable t) {
+            newworldError = String.valueOf(t);
             log("[QA] newworld 失败：" + t);
         }`,
     );
@@ -1682,8 +1813,8 @@ export function applyWorldOpenFlows1204Plus(s: string): string {
     'client.createWorldOpenFlows().checkForBackupAndLoad(WORLD, () -> log("[QA] open world failed"))',
   );
   t = t.replaceAll(
-    "ra.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)));",
-    "ra.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)), null);",
+    "net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions);",
+    "net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions, null);",
   );
   return t;
 }
@@ -1702,8 +1833,8 @@ export function applyWorldOpenFlows1206Plus(s: string): string {
     'client.createWorldOpenFlows().openWorld(WORLD, () -> log("[QA] open world failed"))',
   );
   t = t.replaceAll(
-    "ra.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)));",
-    "ra.registryOrThrow(net.minecraft.core.registries.Registries.LEVEL_STEM)), null);",
+    "net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions);",
+    "net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions, null);",
   );
   return t;
 }
@@ -1767,6 +1898,16 @@ export function rewriteForNeoForge(java: string, version = "1.20.4"): string {
     s = s.replace(
       "import net.minecraft.client.Minecraft;",
       "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.input.MouseButtonEvent;\nimport net.minecraft.client.input.MouseButtonInfo;",
+    );
+  }
+  // NeoForge 1.21.3+: GameRules(FeatureFlags.VANILLA_SET)（1.21.11 移包 net.minecraft.world.level.gamerules.GameRules）
+  // createFreshLevel 第 4 参已在 rewriteForForge 统一为 WorldPresets::createNormalWorldDimensions（并由 applyWorldOpenFlows1206Plus 补上尾参 , null）
+  if (["1.21.3", "1.21.5", "1.21.8", "1.21.10", "1.21.11"].includes(version)) {
+    const grClass =
+      version === "1.21.11" ? "net.minecraft.world.level.gamerules.GameRules" : "net.minecraft.world.level.GameRules";
+    s = s.replaceAll(
+      "new net.minecraft.world.level.GameRules()",
+      `new ${grClass}(net.minecraft.world.flag.FeatureFlags.VANILLA_SET)`,
     );
   }
   return s;
@@ -1974,7 +2115,10 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
     platform: "neoforge",
     version: "26.1.1",
     mappings:
-      "**去混淆档**。javap 实测 2026-10-03：NeoForge 26.1 线（26.1.2.114 universal）事件栈与 vanilla（client-26.1.x，patch 级同形）均同 26.1 ⇒ 共用 rewriteForNeoForge26xx。未取证同 26.1。",
+      "**去混淆档**。javap 实测 2026-10-03：NeoForge 26.1 线（26.1.2.114 universal）事件栈与 vanilla（client-26.1.x，patch 级同形）均同 26.1 ⇒ 共用 rewriteForNeoForge26xx。" +
+      "**已取证（2026-12-15）**：26.1.1 上游只有 **beta** 件（`neoforge-26.1.1.15-beta`，pom 依赖 `neoform:26.1.1-1`）；" +
+      "用该件新建工程真机跑通（运行期日志 `NeoForge mod loading, version 26.1.1.15-beta, for MC 26.1.1`）⇒ **26.1.1 线不再是「未取证同 26.1」**。" +
+      "⚠ 上游对 MC 26.1 / 26.1.1 / 26.3 **只有 beta 构件**（26.3.0.1-beta 同例）——按 beta 件取证，勿当 release 构件引用。",
     asOf: "2026-10-03",
   },
   {
@@ -2114,7 +2258,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "javap 实测（本机缓存 `1.18.2-40.1.80_mapped_parchment_2022.08.21-1.18.2`）：① 无 `WorldOpenFlows` ⇒ `Minecraft.loadLevel(String)` ✓；" +
       "② 无 `ClientPacketListener.sendCommand` ⇒ `LocalPlayer.chat(String)` ✓；③ 注册表 = `net.minecraft.core.Registry` 静态字段（`BLOCK/ITEM/ENTITY_TYPE`，DefaultedRegistry，`getKey(T)`）✓；" +
       "④ `Entity.isOnGround()`（无 `onGround()`）✓；⑤ `Screenshot.grab(File,RenderTarget,Consumer<Component>)` ✓；`Minecraft.gameDirectory`/`getMainRenderTarget()` ✓。" +
-      "**`newworld` 未取证**（LevelSettings/WorldDimensions 构造面不同）⇒ fail-closed。",
+      "`newworld` 已实装（`createLevel(..., WorldGenSettings.makeDefault(ra))`）✓；`cmdReceipt` 已实装（`Commands#performCommand`）✓。",
     asOf: "2026-10-03",
   },
   {
@@ -2123,7 +2267,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
     mappings:
       "forge-1.17.1-37.1.1（mapped official；方法/字段名 = official）。改写表 = rewriteForForgeLegacy。与 1.18.2 **逐条同形**（javap 两档互证）：" +
       "`Minecraft.loadLevel(String)` ✓、`LocalPlayer.chat(String)` ✓、`net.minecraft.core.Registry` 静态字段 ✓、`Entity.isOnGround()` ✓、" +
-      "`Screenshot.grab(File,RenderTarget,Consumer<Component>)` ✓。**`newworld` 未取证**⇒ fail-closed。",
+      "`Screenshot.grab(File,RenderTarget,Consumer<Component>)` ✓。`newworld` 已实装（`createLevel` + `RegistryAccess.builtin()`）✓；`cmdReceipt` 已实装（`Commands#performCommand`）✓。",
     asOf: "2026-10-03",
   },
   {
@@ -2137,7 +2281,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "⑥ `Minecraft.options`（类型 `net.minecraft.client.GameSettings`）+ `net.minecraft.client.settings.KeyBinding.setDown(boolean)`，键名仍 `keyUp/…`；" +
       "⑦ `Minecraft.loadLevel(String)`/`gameDirectory`/`getMainRenderTarget()`（返回 `shader.Framebuffer`）✓；" +
       "⑧ `Entity.yRot·xRot` **公开字段**（无 setYRot/getYRot()）+ `isOnGround()`；`PlayerEntity.inventory`/`abilities` **公开字段**（`inventory.getItem(int)`）✓。" +
-      "**`newworld` 未取证**⇒ fail-closed。",
+      "`newworld` 已实装（`createLevel` + `DimensionGeneratorSettings.makeDefault`）✓；`cmdReceipt` 已实装（`Commands#performCommand` + `ICommandSource`）✓。",
     asOf: "2026-10-03",
   },
   {
@@ -2152,7 +2296,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "`Minecraft.level/screen/player/options/getWindow()/getMainRenderTarget()/gameDirectory` ✓、`ClientPlayerEntity.chat(String)/onUpdateAbilities()` ✓、" +
       "`ClientWorld.entitiesForRendering()` ✓、`GameSettings.keyUp…` + `KeyBinding.setDown(boolean)` ✓、`Entity.yRot·xRot` 公开字段 ✓、" +
       "`PlayerEntity.inventory`(`getItem(int)`)/`abilities` 公开字段（`PlayerAbilities.flying`）✓、`Screen.onClose()` ✓、" +
-      "**BlockPos 是新面**：`below()/above()/immutable()/offset(int,int,int)`，`MainWindow.getGuiScaledWidth/Height()` ✓。**`newworld` 未取证**⇒ fail-closed。",
+      "**BlockPos 是新面**：`below()/above()/immutable()/offset(int,int,int)`，`MainWindow.getGuiScaledWidth/Height()` ✓。`newworld` 已实装（`selectLevel(..., WorldSettings.enableSinglePlayerCommands())`）✓；`cmdReceipt` 已实装（`Commands#performCommand`）✓。",
     asOf: "2026-10-03",
   },
   {
@@ -2169,7 +2313,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "`util.registry.Registry`+`getKey`、**`util.ScreenShotHelper.saveScreenshot(File,int,int,Framebuffer,Consumer)`（不是 grab）**、" +
       "**`EntityPlayerSP.sendChatMessage(String)`（不是 chat）**、`Screen.onClose()`/`mouseClicked(double,double,int)` 均在。" +
       "**BlockPos 是旧面**：`up()/down()/toImmutable()/add(int,int,int)`（1.15.2 才改 below/immutable/offset）；`MainWindow.getScaledWidth/Height()`（无 getGuiScaled*）。" +
-      "**`newworld` 未取证**⇒ fail-closed。",
+      "`newworld` 已实装：`launchIntegratedServer(name,name,WorldSettings.enableCommands())` ✓；`cmdReceipt` 已实装（`Commands#handleCommand`）✓。",
     asOf: "2026-10-03",
   },
   {
@@ -2183,7 +2327,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "`com.mumfrey.liteloader.Tickable#onTick(Minecraft, float, boolean, boolean)`（由工程自己的 LiteMod 实现并转发）与 `com.mumfrey.liteloader.LiteMod#{getName(), getVersion(), init(File), upgradeSettings(String, File, File)}`（scaffold `hybrid` 的既有写法）。" +
       "**产物对 LiteLoader 零类型依赖**（不 import `com.mumfrey.*`）⇒ **编译验证 = JDK 8 `javac` 对上面那只真构件、两种模式各 COMPILE_OK**（与 `forge 1.12.2` 共用同一 classpath）。" +
       "**前置 = hybrid 工程**（`apply plugin: 'net.minecraftforge.gradle.liteloader'`，见 `liteloader/1.12.2/scaffold/hybrid`）：**纯 litemod（`scaffold/pure`）不在本链** —— 无 Gradle（无 `gradlew runClient` 载体）、无 Forge（产物里的 `MinecraftForge`/`ClientChatReceivedEvent` 编译不过）。" +
-      "聊天回包**继续走 Forge** `ClientChatReceivedEvent`（hybrid 有该事件 ⇒ `EVENT_BUS.register` 保留）。`newworld` 与 forge 1.12.2 一样 **fail-closed**。" +
+      "聊天回包**继续走 Forge** `ClientChatReceivedEvent`（hybrid 有该事件 ⇒ `EVENT_BUS.register` 保留）。`newworld`（`launchIntegratedServer`）与 `cmdReceipt`（`ICommandSender`/`executeCommand`）均与 forge 1.12.2 同实装。" +
       "**真机跑通**（主对话实跑：`exit-code=0` + 16/16 步 + 截图，`scan blocks hits=760`；期间定案并修掉该实例 `options.txt` 的 `fov:70.0` 单位缺陷，见 `mcp-server/CHANGELOG.md` 第六十六批）——逐档读数与证据位置见仓库根 `README.md` 的 LiteLoader 1.12.2 行；**证据文件留主对话授权根、本仓不复制**。",
     asOf: "2026-10-04",
   },
@@ -2205,7 +2349,7 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "⑧ **`EntityPlayer.capabilities`**（`PlayerCapabilities.isFlying`，1.13 才改叫 `abilities`）、`KeyBinding.getKeyCode()`（1.13.2 已叫 `getKey()`）、`GuiScreen.mouseClicked(int,int,int)`（1.13.2 起是 `(double,double,int)`）。" +
       "**与 1.13.2 相同、无需再改的面**：`net.minecraft.block.state.IBlockState`（`World.getBlockState()` 返接口）、`net.minecraft.item.ItemStack`、`net.minecraft.util.math.BlockPos`（旧面 `add(int,int,int)/up()/down()/toImmutable()`）、`net.minecraft.client.gui.inventory.GuiInventory(EntityPlayer)`、`net.minecraft.client.entity.EntityPlayerSP`（`sendChatMessage(String)`/`sendPlayerAbilities()`）、" +
       "`World.loadedEntityList`（**无 getAllEntities()**）、`Entity.rotationYaw/rotationPitch/onGround` 公开字段 + 位置字段 `posX/posY/posZ`（**无 getX/getY/getZ**）、`getPosition()`、`InventoryPlayer.getStackInSlot(int)`、`Minecraft.getFramebuffer()/displayGuiScreen(GuiScreen)/launchIntegratedServer(String,String,WorldSettings)`、`WorldSettings(long,GameType,boolean,boolean,WorldType)`（**5 参**，`WorldType.DEFAULT`）。" +
-      "**`newworld` 未取证**⇒ fail-closed（`FORGE_NO_NEWWORLD_VERSIONS`）。" +
+      "`newworld` 已实装（`launchIntegratedServer(..., WorldSettings.enableCommands())`）✓；`cmdReceipt` 已实装（`ICommandSender` + `executeCommand`）✓。" +
       "**编译验证 = JDK 8 `javac` 对上面这只真构件 COMPILE_OK**；" +
       "**真机跑通**（主对话实跑：`exit-code=0` + 14/14 步 + 截图，`land y=64`、`scan blocks hits=743`）——逐档读数与证据位置见仓库根 `README.md` 的 Forge 1.12.2 行（同一行右列另记了该档的**桥路线**整轮）；**证据文件留主对话授权根、本仓不复制**。",
     asOf: "2026-10-04",
@@ -2225,8 +2369,20 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
       "`Entity.rotationYaw/rotationPitch/onGround` 公开字段 + `getPosition()` + **位置字段 `posX/posY/posZ`（无 getX/getY/getZ）**；`GameSettings.keyBindForward…` + 静态 `KeyBinding.setKeyBindState(Input,boolean)`；" +
       "`GuiScreen.onGuiClosed()`（**不叫 onClose**）/`mouseClicked(double,double,int)`；**`util.ScreenShotHelper.saveScreenshot(File,int,int,Framebuffer,Consumer)`（不是 grab）**；" +
       "**BlockPos 旧面**：`add(int,int,int)/up()/down()/toImmutable()`；`MainWindow.getScaledWidth/Height()`；`WorldClient` 取实体用公开字段 `loadedEntityList`（**无 getAllEntities()**）。" +
-      "**`newworld` 未取证**⇒ fail-closed。",
+      "`newworld` 已实装（`launchIntegratedServer`）✓；`cmdReceipt` 已实装（`Commands#handleCommand`）✓。",
     asOf: "2026-10-03",
+  },
+  {
+    platform: "rift",
+    version: "1.13",
+    mappings:
+      "rift-1.0.4-106 + `minecraftBin-1.13.jar`（**MCP `snapshot_20180921-1.13`**，Java 8，本机实盘构件 javap + JDK 8 `javac` 实证）。" +
+      "改写表 = **`rewriteForRift113`**（`rewriteForForge` + `applyJava8LibSwaps` + `applyForgeMCP132`，再换为 Rift 入口 `implements org.dimdev.rift.listener.client.ClientTickable` + public 无参构造 + `clientTick()`、" +
+      "`net.minecraft.{block.Block,item.Item,entity.EntityType}.REGISTRY.getKey`、4 参 `ScreenShotHelper.saveScreenshot(File,int,int,Framebuffer)`、`KeyBinding.getDefault()`、`Entity#getType()`）；" +
+      "**无客户端聊天接收事件**（Rift 无 listener ⇒ `lastGameMessage` 保持空、`goto parsed` 靠 `logs/latest.log` `[CHAT]` 兜底）；" +
+      "`newworld`（`launchIntegratedServer(..., WorldSettings.enableCommands())`）✓、`cmdReceipt`（`Commands#handleCommand` + `CommandSource#withResultConsumer`）✓。" +
+      "⚠ **`rift 1.13.2` 因运行期 `ClientTickable` 未分发保持不在本表**，不借用 1.13。",
+    asOf: "2026-12-09",
   },
   {
     platform: "neoforge",
@@ -2266,6 +2422,307 @@ export const PLAYTEST_VERIFIED_TIER: ReadonlyArray<{ platform: string; version: 
     asOf: "2026-10-03",
   },
 ];
+/**
+ * **二合一 mod 形态**的真机验证表（2026-11-03 回填；2026-12-14 回填 T3 步骤 B 的 7 档）。
+ *
+ * ⚠ 与 `PLAYTEST_VERIFIED_TIER` **不是同一件事**，别混：
+ *   - `PLAYTEST_VERIFIED_TIER` 管的是**本文件产出的单文件解释器**（`temporary_client_tick_driver` / `in_jvm_player_agent`）；
+ *   - **本表**管的是**另一个产物**：`playtest/core/com/bandd/playtest/core/*.java`（版本无关 core，21 类；即 `PLAYTEST_MOD_CORE_CLASSES.length`）+ `playtest/mod/<适配层>`，
+ *     走 `GameBridge` 适配层架构。**两者并存，互不替代。**
+ *
+ * 因此**不要**把本表的档塞进上面那张表 —— 那会让生成器对它们声明「解释器已验」，而实际验的是 mod 形态。
+ *
+ * 判据一律 = **驱动动作真的驱动玩家**（`open_world` → `press forward` → `query_player_state` **坐标真的变**），
+ * 不是「调用返回 ok」。读数原文见 `F:\B AND D MOD\artifacts\`；2026-12-14 那 7 档见 `F:\mc-skill-temp\reports\T3.md` §4
+ * 与逐档证据 `F:\mc-skill-temp\t3\b\mod-<档>\`（同档同会话同视角的 state-before / state-after 等 json 配对）。
+ */
+export const PLAYTEST_MOD_VERIFIED_TIER: ReadonlyArray<{
+  platform: string;
+  version: string;
+  /** 这一档跑通所用的路线（写进生成物头注释）*/
+  route: string;
+  /** 真机读数（判据原文）*/
+  reading: string;
+  asOf: string;
+}> = [
+  {
+    platform: "rift",
+    version: "1.13",
+    route: "原生 Rift + **生产（官方混淆）客户端 + reobfJar**（dev 环境 refmap 对不上：实测 42 个 mixin miss；生产 0）",
+    reading: "press forward ⇒ dz = +12.800 格",
+    asOf: "2026-11-03",
+  },
+  {
+    platform: "modloader",
+    version: "1.2.5",
+    route: "**默认包 + 直接对官方混淆 client.jar 编译**（零映射件、零 reobf）",
+    reading: "press forward ⇒ dz = +0.2000；四向 back 4.5050 / forward 5.4000 / left 2.2000 / right 2.4000；jump 真弧线",
+    asOf: "2026-11-03",
+  },
+  {
+    platform: "modloader",
+    version: "1.5.2",
+    route: "同上（默认包 + 混淆名直编）",
+    reading: "press forward ⇒ dz = +0.2000；四向 back 0.0000(地形挡) / forward 0.4000 / left 3.2000 / right 5.4000",
+    asOf: "2026-11-03",
+  },
+  {
+    platform: "modloader",
+    version: "1.6.2",
+    route: "同上（默认包 + 混淆名直编）",
+    reading: "press forward ⇒ dz = +4.2000；四向对照与 jump 弧线均正常",
+    asOf: "2026-11-03",
+  },
+  {
+    platform: "fabric",
+    version: "1.20.1",
+    route: "fabric 1.20.1 dev 实例 + 二合一 mod 形态 jar（`fabric.mod.json`，client entrypoint），Java 17",
+    reading: "press forward ⇒ dz = +4.2000 格；walk_to reached=true（实际位移 1.75 格）",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "quilt",
+    version: "1.20.1",
+    route: "quilt 1.20.1 dev 实例 + mod 形态 jar（`quilt.mod.json`）",
+    reading:
+      "press forward ⇒ dz = +1.2184 格；walk_to reached=true（实际位移 1.75 格）。附注：配对两帧 screen=ExampleScreen 全程开屏",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "fabric",
+    version: "1.21.11",
+    route: "fabric 1.21.11 dev 实例 + mod 形态 jar（`fabric.mod.json`），Java 21",
+    reading: "press forward ⇒ dz = +33.4871 格（≈11 格/秒）；walk_to reached=true（实际位移 1.75 格）",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "fabric",
+    version: "26.2",
+    route:
+      "MC 26.2 fabric 工程（`F:\\MOD_TEST\\fabric262-scaffold`）+ mod 形态 jar；**非严格**：Gradle 9.7.1 代替 wrapper 声明的 9.8.1（9.8.1 dist 是悬空 junction）",
+    reading: "press forward ⇒ dz = +2.2000 格（dy=-3.5000，Δx=0 ⇒ 纯水平）；walk_to reached=true（实际位移 1.68 格）",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "forge",
+    version: "1.20.1",
+    route: "forge 1.20.1 dev 实例 + mod 形态 jar（`META-INF\\mods.toml`），Java 17",
+    reading:
+      "press forward ⇒ dz = +93.0046 格（按住 10 秒，yaw=0，无 tp）；walk_to reached=true（实际位移 1.75 格）。附注：press 回执 windowFocused=false 属判焦误报，实测确有位移",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "neoforge",
+    version: "1.21.1",
+    route: "neoforge 1.21.1 dev 实例 + mod 形态 jar（`META-INF\\neoforge.mods.toml`），Java 21",
+    reading:
+      "press forward ⇒ dz = +11.3428 格（12 秒仅 11.3 格 ≈0.94 格/秒，原因未查明）；walk_to reached=true（实际位移 0.63 格）。附注：**非严格**（mergetool 2.0.0-api→2.0.7-api）",
+    asOf: "2026-12-14",
+  },
+  {
+    platform: "neoforge",
+    version: "26.2",
+    route:
+      "MC 26.2 NeoForge 工程（`F:\\MOD_TEST\\neoforge262-scaffold`）+ mod 形态 jar；`look` 回执 LOOK_UNSUPPORTED —— 仓内适配层**已实现** `look`（`NeoForgeAdapter.java:432-438`，仅 `mc.player == null` 时返回 false），本次失败是调用时玩家尚未进场 ⇒ 本次拿不到视角，非适配层缺陷；press 位移按实际 yaw 报告",
+    reading:
+      "press forward ⇒ dz = +5.2000 格（Δx=+14.2000，dy=-3.5000；记录 yaw 恒为 -24.13°，按 MC 朝向公式 (-sin yaw, cos yaw) 应偏 +z，与实测位移方向不自洽（反推约 -69.9°），原因未查明；press 窗口内无 tp）；walk_to reached=true（实际位移 4.33 格）",
+    asOf: "2026-12-14",
+  },
+];
+
+/**
+ * **「生成器文本已与仓内单一真值源对齐」表**（2026-11-11 立，T27；单源化迁移见 `mcp-server/playtest-mod/README.md`）。
+ *
+ * 语义**只有一个**，请逐字读：
+ *   > 该 (platform, version) 的适配层源码字面量（PLAYTEST_MOD_ADAPTERS 里那一份）
+ *   > 已与仓内单一真值源 `mcp-server/playtest-mod/adapters/**` 逐字符相等（由 `assert-playtest-mod-sync.mjs` 守卫，diff = -0/+0）。
+ *
+ * ⇒ 发射这一档**只是同步仓内已有的可读单源文本**，生成器不会引入任何新的、未核实的文本。
+ *
+ * ⚠ **本表与真机验证无关**（它不回答「能不能跑」）：
+ *   - 进本表**不**代表该档跑过游戏、**不**代表签名在该档运行期可用、**不**代表编译过；
+ *   - 真机事实**只在** PLAYTEST_MOD_VERIFIED_TIER 里（那是另一张表，每条带 route / reading）；
+ *   - ⇒ **禁止**把真机读数写进本表，也**禁止**把本表的档当「已验证」讲。
+ *
+ * **逐档依据**：由 `mcp-server/scripts/sync-playtest-mod.mjs` 与 `assert-playtest-mod-sync.mjs` 对每条 entry 的每个文件，
+ * 比对「`PLAYTEST_MOD_ADAPTERS` 字面量」vs「`mcp-server/playtest-mod/adapters/<platform>-<version>/` 源文件」= 逐字节相等；
+ * 53/53 档全部相等（core 21 类同样逐字节相等；原外部工作树 `F:\B AND D MOD\mod` 真机读数归档见 `F:\B AND D MOD\artifacts\`）。
+ *
+ * **与 PLAYTEST_MOD_VERIFIED_TIER 的关系**：真机验证过的 11 档**同时也是**文本对齐的 ⇒ 那 11 档也在本表内
+ * （本表是「文本对齐」的**全集**，不看验证与否）。发射判据取两表**并集**，理由见 playtestModTier 的注释。
+ */
+export const PLAYTEST_MOD_GENERATOR_READY: ReadonlyArray<{
+  platform: string;
+  version: string;
+  /** 文本对齐复核日期（**不是**真机验证日期）*/
+  asOf: string;
+}> = [
+  { platform: "fabric", version: "1.14.4", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.16.5", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.17.1", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.18.2", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.19.4", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.20.1", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.20.4", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.21.1", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.21.10", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.21.11", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.21.3", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.21.4", asOf: "2026-11-11" },
+  { platform: "fabric", version: "1.21.8", asOf: "2026-11-11" },
+  { platform: "fabric", version: "26.1.2", asOf: "2026-11-11" },
+  { platform: "fabric", version: "26.2", asOf: "2026-11-11" },
+  { platform: "forge", version: "1.12.2", asOf: "2026-11-11" },
+  { platform: "forge", version: "1.13.2", asOf: "2026-11-11" },
+  { platform: "forge", version: "1.14.4", asOf: "2026-11-11" },
+  { platform: "forge", version: "1.15.2", asOf: "2026-11-11" },
+  { platform: "forge", version: "1.16.5", asOf: "2026-11-11" },
+  { platform: "forge", version: "1.17.1", asOf: "2026-11-11" },
+  { platform: "forge", version: "1.18.2", asOf: "2026-11-11" },
+  { platform: "forge", version: "1.19.4", asOf: "2026-11-11" },
+  { platform: "forge", version: "1.20.1", asOf: "2026-11-11" },
+  { platform: "forge", version: "1.20.4", asOf: "2026-11-11" },
+  { platform: "liteloader", version: "1.12.2", asOf: "2026-11-11" },
+  { platform: "modloader", version: "1.2.5", asOf: "2026-11-11" },
+  { platform: "modloader", version: "1.5.2", asOf: "2026-11-11" },
+  { platform: "modloader", version: "1.6.2", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "1.20.1", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "1.20.4", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "1.20.6", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "1.21.1", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "1.21.10", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "1.21.11", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "1.21.3", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "1.21.5", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "1.21.8", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "26.1", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "26.2", asOf: "2026-11-11" },
+  { platform: "neoforge", version: "26.3", asOf: "2026-11-11" },
+  { platform: "quilt", version: "1.18.2", asOf: "2026-11-11" },
+  { platform: "quilt", version: "1.19.4", asOf: "2026-11-11" },
+  { platform: "quilt", version: "1.20.1", asOf: "2026-11-11" },
+  { platform: "quilt", version: "1.20.4", asOf: "2026-11-11" },
+  { platform: "quilt", version: "1.21.1", asOf: "2026-11-11" },
+  { platform: "quilt", version: "1.21.10", asOf: "2026-11-11" },
+  { platform: "quilt", version: "1.21.11", asOf: "2026-11-11" },
+  { platform: "quilt", version: "1.21.3", asOf: "2026-11-11" },
+  { platform: "quilt", version: "1.21.4", asOf: "2026-11-11" },
+  { platform: "quilt", version: "1.21.8", asOf: "2026-11-11" },
+  { platform: "rift", version: "1.13", asOf: "2026-11-11" },
+  { platform: "rift", version: "1.13.2", asOf: "2026-11-11" },
+];
+
+/** 产物证据标记：真机验证过（有真机读数）。 */
+export const PLAYTEST_MOD_MARKER_VERIFIED = "【证据等级 = 真机验证过】";
+/** 产物证据标记：仅生成器文本与磁盘逐字符对齐，**未**真机验证。 */
+export const PLAYTEST_MOD_MARKER_ALIGNED = "【证据等级 = 仅文本对齐，未真机验】";
+
+/**
+ * 查该档有没有「二合一 mod 形态」的适配层，以及**凭什么**发射它。
+ *
+ * 发射判据 = PLAYTEST_MOD_VERIFIED_TIER（真机验证过）**或** PLAYTEST_MOD_GENERATOR_READY（仅文本对齐）。
+ * **为什么取并集**：两张表回答的是**不同问题**，但各自都足以支持「发射」这个动作 ——
+ *   - verified 支 = 更强的证据（真机读过数）⇒ 产物标「真机验证过」；
+ *   - ready 支 = 较弱的证据（只保证与仓内单源文本对齐，未真机验）⇒ 产物标「仅文本对齐、未真机验」。
+ * 保留 verified 独立成支还有一个实际作用：**真机事实不该被磁盘变更撤销** —— 日后磁盘改了文本、
+ * 该档从本表掉出时，它仍是真机验过的档，照旧发射（只是不再声称「文本对齐」）。
+ *
+ * ⚠ 返回的 tier 只在 verified 支非 null ⇒ 调用方**必须**按 reason 分支，别无条件读 tier.route。
+ */
+export function playtestModTier(platform: string, version: string) {
+  const adapter = PLAYTEST_MOD_ADAPTERS.find((a) => a.platform === platform && a.version === version);
+  if (!adapter) return null;
+  const tier = PLAYTEST_MOD_VERIFIED_TIER.find((t) => t.platform === platform && t.version === version);
+  if (tier) return { reason: "real_machine_verified" as const, tier, adapter };
+  const ready = PLAYTEST_MOD_GENERATOR_READY.find((r) => r.platform === platform && r.version === version);
+  if (ready) return { reason: "text_aligned_only" as const, tier: null, adapter, asOf: ready.asOf };
+  return null;
+}
+
+/**
+ * 每档「二合一 mod 形态」产物的证据等级头（playtest/mod/EVIDENCE-HEADER.md）。
+ *
+ * 为什么要有这个文件：发射面在 2026-11-11 由「4 档真机验证」扩到「53 档（4 真机 + 49 仅文本对齐）」；
+ * 2026-12-14 真机档扩到 11 档 ⇒ 仍是 53 档发射面（11 真机 + 42 仅文本对齐）
+ * ⇒ 产物里必须能**一眼看出**这一档是哪一种证据，否则「文本对齐」会冒充「真机验证」。
+ * 本文件是每条 entry 的产物头，写在 core / 适配层文件**之前**（files 键序里排最前）。
+ * 它**只**描述证据等级，不修改任何 Java 载荷 ⇒ 发射的 .java 仍逐字节等于 javadocSafe(仓内单源文本)。
+ */
+function buildModEvidenceHeader(
+  modTier: NonNullable<ReturnType<typeof playtestModTier>>,
+  platform: string,
+  version: string,
+): string {
+  const adapterCount = Object.keys(modTier.adapter.files).length;
+  const coreCount = Object.keys(PLAYTEST_MOD_CORE_SOURCES).length;
+  const head = [
+    `# 二合一 mod 形态 · 发射证据等级（${platform} ${version}）`,
+    "",
+    `> **${modTier.reason === "real_machine_verified" ? PLAYTEST_MOD_MARKER_VERIFIED : PLAYTEST_MOD_MARKER_ALIGNED}**`,
+    "",
+  ];
+  const tail = [
+    "",
+    "## 判据来源",
+    "",
+    "- 发射判据 = PLAYTEST_MOD_VERIFIED_TIER（真机验证表）**或** PLAYTEST_MOD_GENERATOR_READY（文本对齐表）。",
+    "- 本档命中：" + modTier.reason + "。",
+    "",
+    "```json",
+  ];
+  if (modTier.reason === "real_machine_verified") {
+    const payload = {
+      emissionEvidence: modTier.reason,
+      marker: PLAYTEST_MOD_MARKER_VERIFIED,
+      platform,
+      version,
+      adapterFiles: adapterCount,
+      coreFiles: coreCount,
+      asOf: modTier.tier.asOf,
+      route: modTier.tier.route,
+      reading: modTier.tier.reading,
+    };
+    return [
+      ...head,
+      "本档在**真机**上验过：驱动动作真的驱动了玩家。",
+      "",
+      "## 这一档的证据证明了什么 / 没证明什么",
+      "",
+      "- ✅ **真机验证过**：路线 = " + modTier.tier.route,
+      "- ✅ **真机读数**：" + modTier.tier.reading,
+      "- ✅ 同时也满足「文本对齐」（在本表 PLAYTEST_MOD_GENERATOR_READY 内）",
+      ...tail,
+      JSON.stringify(payload, null, 2),
+      "```",
+      "",
+    ].join("\n");
+  }
+  const payload = {
+    emissionEvidence: modTier.reason,
+    marker: PLAYTEST_MOD_MARKER_ALIGNED,
+    platform,
+    version,
+    adapterFiles: adapterCount,
+    coreFiles: coreCount,
+    asOf: modTier.asOf,
+  };
+  return [
+    ...head,
+    "本档**只**证明了「生成器文本已与仓内单一真值源（`mcp-server/playtest-mod/`）逐字符对齐」——**没有**真机验证，**没有**编译验证。",
+    "",
+    "## 这一档的证据证明了什么 / 没证明什么",
+    "",
+    `- ✅ 适配层 ${adapterCount} 件 + core ${coreCount} 类的字面量 = 仓内单源 \`mcp-server/playtest-mod/\`（由 \`assert-playtest-mod-sync.mjs\` 逐字节守卫）⇒ 发射只是**同步**仓内已有的文本。`,
+    "- ❌ **未**真机验证（没跑过游戏、没有真机读数）",
+    "- ❌ **未**编译验证（本仓不为该档跑 javac / Gradle）",
+    "- ❌ **不**代表这些签名在该档运行期可用",
+    ...tail,
+    JSON.stringify(payload, null, 2),
+    "```",
+    "",
+  ].join("\n");
+}
+
 /**
  * 意图空间定稿 v2（2026-10-01 用户审改）—— 口径单源见
  * `community_knowledge/authored/ingame-playtest-automation.md` §意图空间。
@@ -2482,6 +2939,14 @@ const PLAYTEST_OBSERVATION_CONTRACT = {
   nearby: "追踪范围（≈48 格）内的实体摘要（id/距离/坐标，最多 NEARBY_MAX 个）—— 0 条 ≠ 世界上没有该实体",
   logTail: "runDir 下 logs/latest.log 的尾部 LOG_TAIL_MAX 行（分诊用）",
   lastStep: { intent: "string", ok: "boolean", postcondition: "string（判过后置条件时 = 该 kind）", failure: "string（步级失败原因，如 goto_timeout / param_not_number）", detail: "string" },
+  /**
+   * A1 命令回执（cmd 步的真值通道；**区分「命令发出去了」与「效果发生了」**）。
+   * 形状 = {success, result, error, errorType, executedAs, observed, command, messages, note}；
+   * errorType ∈ {parse, runtime, safety, skipped, unobserved}（null = 无错）。
+   * ⚠ observed:false / errorType:"unobserved" = **投递了但没观测**（多人档、本档未取证、服务端超时）——
+   *   **不得**读成通过；要判绿必须另有独立观测（assert / waitfor / query_*）。
+   */
+  lastCommand: "object|null（本轮最近一次 cmd 步的回执；null = 本轮没有 cmd 步）",
   lastStepNote: "ok:true ⇒ postcondition 非空、failure 空；ok:false ⇒ 二者恰一非空（判了后置条件没过 = postcondition 非空；步级失败 = failure 非空）",
   remainingBudget: "tick + 意图数 + 总时长",
   availableIntents: "按 capabilityProfile 过滤后的意图名列表",
@@ -2524,11 +2989,1085 @@ function buildIntentMenu(input: PlaytestDriverInput, profile: PlaytestCapability
 const isVerifiedTier = (platform: string, version: string) =>
   PLAYTEST_VERIFIED_TIER.some((t) => t.platform === platform && t.version === version);
 
+/**
+ * ── A1 · 命令回执（cmd receipt）真代码覆盖表 ─────────────────────────────────────────
+ *
+ * **与 PLAYTEST_VERIFIED_TIER 不是同一件事，别混**：
+ *   - PLAYTEST_VERIFIED_TIER 管「本档整体能不能出真 driver」（玩家挂接 / 截图 / 进世界整套签名）；
+ *   - 本表只管**命令回执这一条链路**（分发器 + 回执回调 + 取玩家源）。两者都满足才出真回执；
+ *   **本表外的已验证档一律回 errorType="unobserved" 的结构壳（fail-closed，不假装成功）**。
+ *
+ * 为什么单独一张表（逐档 javap 实测）：回执链路的 API 在各档**不同名/不同型** ——
+ *   ① Yarn `1.21.10+` = `parseAndExecute` + `withReturnValueConsumer`；`1.20.4–1.21.8` = `executeWithPrefix` + `withReturnValueConsumer`；
+ *      `1.19.4–1.20.1` = `executeWithPrefix` + `withConsumer(ResultConsumer)`；`1.14.4–1.18.2` = `execute` + `withConsumer(ResultConsumer)`（`1.14.4` `sendMessage`/`sendCommandFeedback`）；
+ *   ② Mojmap / MCP（非 Yarn 变体）在 `rewriteFor*` **之后**由 `applyCmdReceiptAfterRewrite` 注入，避免改写表误伤服务端命令类：
+ *      `26.x / 1.20.4+` (`performPrefixedCommand` + `CommandResultCallback`)、`1.19.4–1.20.1` (`performPrefixedCommand` + `ResultConsumer`)、
+ *      `1.17.1–1.18.2` (`performCommand`)、`1.15.2–1.16.5` (`ICommandSource` + `new CommandSource`)、`1.13–1.14.4` (`Commands#handleCommand`)、`1.12.2` (`ICommandSender#executeCommand`)；
+ *   ③ 表外未核实档仍一律走 `CMD_RECEIPT_SHELL`（`errorType="unobserved"`，fail-closed，不假装成功）。
+ *
+ * 取证件（**本机 loom 缓存里的 yarn-named merged jar**，不是 obf 件）：
+ *   ~/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-merged/<ver>-net.fabricmc.yarn.../minecraft-merged-<ver>-....jar
+ *   —— 逐条 javap 读数见交付报告；quilt 同版本共用同一 yarn 命名层（故并列）。
+ *
+ * ⚠ **本表只增不减**：删条目 = 把该档悄悄降级成 unobserved（可以做，但必须在报告里说明）。
+ */
+export type PlaytestCmdReceiptVariant =
+  | "yarn_1210"
+  | "yarn_1213"
+  | "yarn_1211"
+  | "yarn_1194_1201"
+  | "yarn_1171_1182"
+  | "yarn_1165"
+  | "yarn_1144"
+  | "mojmap_26xx"
+  | "mojmap_1194_1201"
+  | "mojmap_1171_1182"
+  | "mojmap_1165"
+  | "mojmap_1152"
+  | "mcp_1144"
+  | "mcp_113"
+  | "mcp_1122";
+
+export const PLAYTEST_CMD_RECEIPT_TIERS: ReadonlyArray<{
+  platform: string;
+  version: string;
+  variant: PlaytestCmdReceiptVariant;
+  asOf: string;
+}> = [
+  // Yarn 1.21.10+ : parseAndExecute(ServerCommandSource,String) + ServerPlayerEntity.getCommandSource() + withReturnValueConsumer(ReturnValueConsumer)
+  { platform: "fabric", version: "1.21.11", variant: "yarn_1210", asOf: "2026-11-04" },
+  { platform: "quilt", version: "1.21.11", variant: "yarn_1210", asOf: "2026-11-04" },
+  { platform: "fabric", version: "1.21.10", variant: "yarn_1210", asOf: "2026-11-04" },
+  { platform: "quilt", version: "1.21.10", variant: "yarn_1210", asOf: "2026-11-04" },
+  // Yarn 1.20.4 / 1.21.3–1.21.8 : executeWithPrefix(ServerCommandSource,String) + ServerPlayerEntity.getCommandSource() + withReturnValueConsumer
+  { platform: "fabric", version: "1.21.8", variant: "yarn_1213", asOf: "2026-11-04" },
+  { platform: "quilt", version: "1.21.8", variant: "yarn_1213", asOf: "2026-11-04" },
+  { platform: "fabric", version: "1.21.4", variant: "yarn_1213", asOf: "2026-11-04" },
+  { platform: "quilt", version: "1.21.4", variant: "yarn_1213", asOf: "2026-11-04" },
+  { platform: "fabric", version: "1.21.3", variant: "yarn_1213", asOf: "2026-11-04" },
+  { platform: "quilt", version: "1.21.3", variant: "yarn_1213", asOf: "2026-11-04" },
+  { platform: "fabric", version: "1.20.4", variant: "yarn_1213", asOf: "2026-12-09" },
+  { platform: "quilt", version: "1.20.4", variant: "yarn_1213", asOf: "2026-12-09" },
+  // Yarn 1.21.1 : executeWithPrefix + MinecraftServer.getCommandSource().withEntity(sp) + withReturnValueConsumer
+  { platform: "fabric", version: "1.21.1", variant: "yarn_1211", asOf: "2026-11-04" },
+  { platform: "quilt", version: "1.21.1", variant: "yarn_1211", asOf: "2026-11-04" },
+  // Yarn 1.19.4 / 1.20.1 : executeWithPrefix + withConsumer(ResultConsumer) + CommandOutput#sendMessage(Text)
+  { platform: "fabric", version: "1.20.1", variant: "yarn_1194_1201", asOf: "2026-12-09" },
+  { platform: "quilt", version: "1.20.1", variant: "yarn_1194_1201", asOf: "2026-12-09" },
+  { platform: "fabric", version: "1.19.4", variant: "yarn_1194_1201", asOf: "2026-12-09" },
+  { platform: "quilt", version: "1.19.4", variant: "yarn_1194_1201", asOf: "2026-12-09" },
+  // Yarn 1.17.1 / 1.18.2 : execute + withConsumer(ResultConsumer) + CommandOutput#sendSystemMessage(Text,UUID)
+  { platform: "fabric", version: "1.18.2", variant: "yarn_1171_1182", asOf: "2026-12-09" },
+  { platform: "quilt", version: "1.18.2", variant: "yarn_1171_1182", asOf: "2026-12-09" },
+  { platform: "fabric", version: "1.17.1", variant: "yarn_1171_1182", asOf: "2026-12-09" },
+  // Yarn 1.16.5 : new ServerCommandSource(sink, ...) + withConsumer(ResultConsumer) + sendSystemMessage(Text,UUID)
+  { platform: "fabric", version: "1.16.5", variant: "yarn_1165", asOf: "2026-12-09" },
+  // Yarn 1.14.4 : new ServerCommandSource(sink, ...) + withConsumer(ResultConsumer) + sendMessage(Text)
+  { platform: "fabric", version: "1.14.4", variant: "yarn_1144", asOf: "2026-12-09" },
+  // Mojmap 26.x / 1.20.4+ (CommandResultCallback + performPrefixedCommand + sendSystemMessage)
+  { platform: "fabric", version: "26.1", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "fabric", version: "26.1.1", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "fabric", version: "26.1.2", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "fabric", version: "26.2", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "fabric", version: "26.3", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "26.1", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "26.1.1", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "26.1.2", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "26.2", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "26.3", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.11", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.10", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.8", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.5", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.3", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.21.1", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.20.6", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "neoforge", version: "1.20.4", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.20.4", variant: "mojmap_26xx", asOf: "2026-12-09" },
+  // Mojmap 1.19.4 / 1.20.1 (ResultConsumer + performPrefixedCommand + sendSystemMessage)
+  { platform: "neoforge", version: "1.20.1", variant: "mojmap_1194_1201", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.20.1", variant: "mojmap_1194_1201", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.19.4", variant: "mojmap_1194_1201", asOf: "2026-12-09" },
+  // Mojmap 1.17.1 / 1.18.2 (ResultConsumer + performCommand + CommandSource#sendMessage(Component,UUID))
+  { platform: "forge", version: "1.18.2", variant: "mojmap_1171_1182", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.17.1", variant: "mojmap_1171_1182", asOf: "2026-12-09" },
+  // Old Mojmap 1.16.5 / 1.15.2 (Commands#performCommand + new CommandSource + ICommandSource)
+  { platform: "forge", version: "1.16.5", variant: "mojmap_1165", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.15.2", variant: "mojmap_1152", asOf: "2026-12-09" },
+  // MCP 1.14.4 / 1.13.x / 1.12.2
+  { platform: "forge", version: "1.14.4", variant: "mcp_1144", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.13.2", variant: "mcp_113", asOf: "2026-12-09" },
+  { platform: "rift", version: "1.13", variant: "mcp_113", asOf: "2026-12-09" },
+  { platform: "forge", version: "1.12.2", variant: "mcp_1122", asOf: "2026-12-09" },
+  { platform: "liteloader", version: "1.12.2", variant: "mcp_1122", asOf: "2026-12-09" },
+];
+
+/** 本档的命令回执变体；null = 未取证 ⇒ 出 fail-closed 结构壳（unobserved）。 */
+const cmdReceiptVariantOf = (platform: string, version: string): PlaytestCmdReceiptVariant | null => {
+  const hit = PLAYTEST_CMD_RECEIPT_TIERS.find((t) => t.platform === platform && t.version === version);
+  return hit ? hit.variant : null;
+};
+
+const CMD_RECEIPT_REAL = String.raw`    // >>>CMD_RECEIPT_BEGIN（生成期整块替换：真回执 / fail-closed 结构壳；档表 = PLAYTEST_CMD_RECEIPT_TIERS）
+    /** A1 命令回执：最近一次 cmd 步的**真值**。null = 无待结算回执（服务端线程**整对象发布**，避免逐字段竞态）。 */
+    private static volatile CmdReceipt cmdReceipt;
+    /** 最近一次**已结算**回执的 JSON（state.json 的 lastCommand 用它；空串 = 本轮还没有 cmd 步）。 */
+    private static String lastCmdJson = "";
+    private static String cmdLine = "";
+    private static int cmdAtTick;
+    /** 等回执的最长 tick 数（超时 ⇒ unobserved，**不**塌成成功）。 */
+    private static final int CMD_WAIT_TICKS = 100;
+
+    /**
+     * 命令回执形状（判读侧 playtest-evidence 消费）。
+     * errorType ∈ {parse, runtime, safety, skipped, unobserved}；**unobserved = 未观测**，判读侧不得读成通过。
+     * executedAs 记「这条命令以什么身份跑的」（server_player / server / client_chat）。
+     */
+    private static final class CmdReceipt {
+        final boolean ok;
+        final int result;
+        final String err;
+        final String errType;
+        final String executedAs;
+        final String messages;
+        final String rawMessages;
+        final String note;
+
+        CmdReceipt(boolean ok, int result, String err, String errType, String executedAs, String messages, String rawMessages, String note) {
+            this.ok = ok;
+            this.result = result;
+            this.err = err == null ? "" : err;
+            this.errType = errType == null ? "" : errType;
+            this.executedAs = executedAs == null ? "" : executedAs;
+            this.messages = messages == null ? "" : messages;
+            this.rawMessages = rawMessages == null ? "" : rawMessages;
+            this.note = note == null ? "" : note;
+        }
+
+        boolean observed() {
+            return !"unobserved".equals(errType);
+        }
+
+        String json() {
+            return "{\"success\":" + ok
+                + ", \"result\":" + result
+                + ", \"error\":" + (err.isEmpty() ? "null" : "\"" + jsonEsc(err) + "\"")
+                + ", \"errorType\":" + (errType.isEmpty() ? "null" : "\"" + jsonEsc(errType) + "\"")
+                + ", \"executedAs\":\"" + jsonEsc(executedAs) + "\""
+                + ", \"observed\":" + observed()
+                + ", \"command\":\"" + jsonEsc(cmdLine) + "\""
+                + ", \"messages\":[" + messages + "]"
+                + ", \"note\":\"" + jsonEsc(note) + "\"}";
+        }
+    }
+
+    /**
+     * cmd 步（A1）：**在集成服务端线程上**分发命令并取回执，区分「发出去了」与「效果发生了」。
+     *
+     * 为什么必须排队到服务端线程：客户端 tick 与服务端 tick 是两个线程，直接分发会与服务端世界状态竞态
+     * ⇒ 走 MinecraftServer.execute(Runnable)（= ThreadExecutor.execute(Runnable)，javap 实测）。
+     *
+     * javap 实测（yarn 1.21.11 named merged jar，2026-11-04；逐档见 PLAYTEST_CMD_RECEIPT_TIERS）：
+     *   CommandManager.parseAndExecute(ServerCommandSource,String):void
+     *   CommandManager.getDispatcher():CommandDispatcher<ServerCommandSource>
+     *   CommandManager.getException(ParseResults<S>):CommandSyntaxException（static）
+     *   ServerCommandSource.withOutput(CommandOutput) / .withReturnValueConsumer(ReturnValueConsumer)
+     *   ReturnValueConsumer.onResult(boolean,int)
+     *   ServerPlayerEntity.getCommandSource():ServerCommandSource
+     *   PlayerManager.getPlayer(String):ServerPlayerEntity
+     *   MinecraftServer.execute(Runnable)（ThreadExecutor）
+     *   GameOptions.pauseOnLostFocus:boolean（PauseGuard 用）
+     *
+     * 语义：parse 失败 ⇒ parse；分发抛异常 ⇒ runtime；回调 onResult(success,result) ⇒ 真成功/真失败；
+     *      超时或通道不存在 ⇒ **unobserved**（明说未观测，不假装成功）。
+     */
+    private static void cmdStep(MinecraftClient client, ClientPlayerEntity player, String raw) {
+        if (cmdAtTick == 0) {
+            cmdLine = raw;
+            cmdAtTick = stepTicks;
+            final net.minecraft.server.integrated.IntegratedServer server = client.getServer();
+            if (server == null) {
+                // 无集成服务端（多人 / 未进世界）⇒ 回执通道不存在：仍然投递（真实玩家路径），但**明说未观测**
+                sendCommand(client, raw);
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "client_chat", "", "",
+                    "无集成服务端（多人 / 未进世界）⇒ 命令已投递，但无回执通道：未观测");
+            } else {
+                final String cmdText = raw.startsWith("/") ? raw.substring(1) : raw;
+                final String wantName = player == null ? "" : player.getName().getString();
+                server.execute(() -> cmdRunOnServer(server, cmdText, wantName));
+            }
+        }
+        if (cmdReceipt == null) {
+            if (stepTicks - cmdAtTick > CMD_WAIT_TICKS) {
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server_player", "", "",
+                    "服务端 " + CMD_WAIT_TICKS + " tick 内未回报（世界未加载 / 服务端线程未在跑？）⇒ 未观测");
+            } else {
+                return;
+            }
+        }
+        CmdReceipt r = cmdReceipt;
+        cmdReceipt = null;
+        cmdAtTick = 0;
+        if (!r.rawMessages.isEmpty()) {
+            lastGameMessage = r.rawMessages;
+        }
+        lastCmdJson = r.json();
+        log("[QA] cmd-receipt " + lastCmdJson);
+        writeState(client, player);
+        next();
+    }
+
+    /** 服务端线程侧：分发 + 收集反馈 + 拿 (success, result)。**不要**在客户端线程直接调它。 */
+    private static void cmdRunOnServer(net.minecraft.server.MinecraftServer server, String cmdText, String wantName) {
+        final StringBuilder msgs = new StringBuilder();
+        final StringBuilder rawMsgs = new StringBuilder();
+        try {
+            net.minecraft.server.network.ServerPlayerEntity sp = server.getPlayerManager().getPlayer(wantName);
+            if (sp == null) {
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "", "",
+                    "集成服务端里找不到该玩家实体（还没进世界？）⇒ 未观测");
+                return;
+            }
+            net.minecraft.server.command.CommandOutput sink = new net.minecraft.server.command.CommandOutput() {
+                public void sendMessage(net.minecraft.text.Text message) {
+                    String txt = message.getString();
+                    if (msgs.length() > 0) {
+                        msgs.append(", ");
+                        rawMsgs.append("\n");
+                    }
+                    msgs.append('"').append(jsonEsc(txt)).append('"');
+                    rawMsgs.append(txt);
+                }
+
+                public boolean shouldReceiveFeedback() {
+                    return true;
+                }
+
+                public boolean shouldTrackOutput() {
+                    return true;
+                }
+
+                public boolean shouldBroadcastConsoleToOps() {
+                    return false;
+                }
+            };
+            final boolean[] ok = new boolean[] { false };
+            final int[] res = new int[] { 0 };
+            net.minecraft.server.command.ServerCommandSource src = sp.getCommandSource().withOutput(sink)
+                .withReturnValueConsumer((success, value) -> {
+                    ok[0] = success;
+                    res[0] = value;
+                });
+            net.minecraft.server.command.CommandManager cm = server.getCommandManager();
+            // ⚠ brigadier 的 CommandDispatcher.parse(String,S) **不声明 throws**（javap 实测 brigadier-1.0.17/1.0.18：
+            //   public ParseResults<S> parse(java.lang.String, S)）⇒ 解析失败只能从 ParseResults.getExceptions() 读；
+            //   写成 try/catch(CommandSyntaxException) 会报「exception is never thrown」（真 javac 实测，2026-11-04）。
+            com.mojang.brigadier.ParseResults<net.minecraft.server.command.ServerCommandSource> pr =
+                cm.getDispatcher().parse(cmdText, src);
+            if (!pr.getExceptions().isEmpty()) {
+                cmdReceipt = new CmdReceipt(false, 0,
+                    String.valueOf(net.minecraft.server.command.CommandManager.getException(pr).getMessage()),
+                    "parse", "server_player", msgs.toString(), rawMsgs.toString(), "命令解析失败（没进分发器）");
+                return;
+            }
+            try {
+                cm.parseAndExecute(src, cmdText);
+            } catch (Throwable t) {
+                cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player",
+                    msgs.toString(), rawMsgs.toString(), "命令分发抛异常");
+                return;
+            }
+            if (ok[0]) {
+                cmdReceipt = new CmdReceipt(true, res[0], "", "", "server_player", msgs.toString(), rawMsgs.toString(), "");
+            } else {
+                cmdReceipt = new CmdReceipt(false, res[0], "命令已执行但回报 success=false（result=" + res[0] + "）",
+                    "", "server_player", msgs.toString(), rawMsgs.toString(), "跑了但没成功（与 parse 失败可区分）");
+            }
+        } catch (Throwable t) {
+            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(), rawMsgs.toString(),
+                "服务端回执采集异常");
+        }
+    }
+    // <<<CMD_RECEIPT_END
+`;
+
+const CMD_RECEIPT_SHELL = String.raw`    // >>>CMD_RECEIPT_BEGIN（本档**未核实**命令分发器签名 ⇒ 结构壳：投递但不声称生效）
+    /** 本档没有真回执通道 ⇒ 恒为 null。 */
+    private static volatile CmdReceipt cmdReceipt;
+    /** 最近一次**已结算**回执的 JSON（state.json 的 lastCommand 用它；空串 = 本轮还没有 cmd 步）。 */
+    private static String lastCmdJson = "";
+    private static String cmdLine = "";
+    private static int cmdAtTick;
+
+    /**
+     * 命令回执形状（判读侧 playtest-evidence 消费）。
+     * 本档恒为 errorType="unobserved"（**未观测**）——判读侧不得读成通过。
+     */
+    private static final class CmdReceipt {
+        final boolean ok;
+        final int result;
+        final String err;
+        final String errType;
+        final String executedAs;
+        final String messages;
+        final String rawMessages;
+        final String note;
+
+        CmdReceipt(boolean ok, int result, String err, String errType, String executedAs, String messages, String rawMessages, String note) {
+            this.ok = ok;
+            this.result = result;
+            this.err = err == null ? "" : err;
+            this.errType = errType == null ? "" : errType;
+            this.executedAs = executedAs == null ? "" : executedAs;
+            this.messages = messages == null ? "" : messages;
+            this.rawMessages = rawMessages == null ? "" : rawMessages;
+            this.note = note == null ? "" : note;
+        }
+
+        boolean observed() {
+            return !"unobserved".equals(errType);
+        }
+
+        String json() {
+            return "{\"success\":" + ok
+                + ", \"result\":" + result
+                + ", \"error\":" + (err.isEmpty() ? "null" : "\"" + jsonEsc(err) + "\"")
+                + ", \"errorType\":" + (errType.isEmpty() ? "null" : "\"" + jsonEsc(errType) + "\"")
+                + ", \"executedAs\":\"" + jsonEsc(executedAs) + "\""
+                + ", \"observed\":" + observed()
+                + ", \"command\":\"" + jsonEsc(cmdLine) + "\""
+                + ", \"messages\":[" + messages + "]"
+                + ", \"note\":\"" + jsonEsc(note) + "\"}";
+        }
+    }
+
+    /**
+     * cmd 步（A1 结构壳）：**本档未核实**集成服务端分发器签名（见 PLAYTEST_CMD_RECEIPT_TIERS）⇒
+     * 只投递（真实玩家路径），回执一律 {success:false, errorType:"unobserved"}：**不假装成功**。
+     * // TODO(未核实)：按该档 jar javap 核 CommandManager / ServerCommandSource / ReturnValueConsumer 等价签名后开真回执。
+     */
+    private static void cmdStep(MinecraftClient client, ClientPlayerEntity player, String raw) {
+        cmdLine = raw;
+        cmdAtTick = 0;
+        sendCommand(client, raw);
+        CmdReceipt r = new CmdReceipt(false, -1, "", "unobserved", "client_chat", "", "",
+            "本档未核实命令分发器签名（回执通道未取证）⇒ 命令已投递，但**未观测**：不得读成通过");
+        if (!r.rawMessages.isEmpty()) {
+            lastGameMessage = r.rawMessages;
+        }
+        lastCmdJson = r.json();
+        log("[QA] cmd-receipt " + lastCmdJson);
+        writeState(client, player);
+        next();
+    }
+    // <<<CMD_RECEIPT_END
+`;
+
+/**
+ * 把 driver 模板里的命令回执块换成该档的形态：
+ *   - Yarn 变体（`yarn_*`）：在改写表**之前**于此处替换（锚串均为模板原生 Yarn 名）；
+ *   - 非 Yarn 变体（`mojmap_*` / `mcp_*`）或 `null`：此处先放 `CMD_RECEIPT_SHELL`（无 Yarn 专名，不被 `rewriteFor*` 误伤），
+ *     待 `rewriteFor*` 完成后由 `applyCmdReceiptAfterRewrite` 注入对应包与方法名的真回执。
+ */
+function applyCmdReceipt(java: string, variant: PlaytestCmdReceiptVariant | null): string {
+  const BEGIN = "    // >>>CMD_RECEIPT_BEGIN";
+  const END = "    // <<<CMD_RECEIPT_END";
+  const i = java.indexOf(BEGIN);
+  const j = java.indexOf(END);
+  if (i < 0 || j < 0) {
+    throw new Error("applyCmdReceipt: 模板里找不到 CMD_RECEIPT 块标记（BEGIN/END）—— 生成器坏了，拒绝产出。");
+  }
+  let block: string;
+  if (variant === null || !variant.startsWith("yarn_")) {
+    block = CMD_RECEIPT_SHELL;
+  } else {
+    let b = CMD_RECEIPT_REAL;
+    if (variant === "yarn_1213" || variant === "yarn_1211" || variant === "yarn_1194_1201") {
+      b = b.replaceAll("cm.parseAndExecute(src, cmdText);", "cm.executeWithPrefix(src, cmdText);");
+    }
+    if (variant === "yarn_1211") {
+      b = b.replaceAll(
+        "sp.getCommandSource().withOutput(sink)",
+        "server.getCommandSource().withEntity(sp).withOutput(sink)",
+      );
+    }
+    if (variant === "yarn_1194_1201" || variant === "yarn_1171_1182" || variant === "yarn_1165" || variant === "yarn_1144") {
+      b = b.replaceAll(
+        ".withReturnValueConsumer((success, value) -> {",
+        ".withConsumer((ctx, success, value) -> {",
+      );
+    }
+    if (variant === "yarn_1171_1182" || variant === "yarn_1165" || variant === "yarn_1144") {
+      b = b.replaceAll("cm.parseAndExecute(src, cmdText);", "cm.execute(src, cmdText);");
+      b = b.replaceAll(
+        "if (!pr.getExceptions().isEmpty()) {\n" +
+          "                cmdReceipt = new CmdReceipt(false, 0,\n" +
+          "                    String.valueOf(net.minecraft.server.command.CommandManager.getException(pr).getMessage()),\n" +
+          '                    "parse", "server_player", msgs.toString(), rawMsgs.toString(), "命令解析失败（没进分发器）");\n' +
+          "                return;\n" +
+          "            }",
+        "String parseErr = !pr.getExceptions().isEmpty()\n" +
+          "                ? String.valueOf(pr.getExceptions().values().iterator().next().getMessage())\n" +
+          "                : (!pr.getReader().getRemaining().isEmpty()\n" +
+          '                    ? "命令未解析完：剩余 \\"" + pr.getReader().getRemaining() + "\\""\n' +
+          '                    : (pr.getContext().getLastChild().getCommand() == null ? "没有匹配到可执行命令" : null));\n' +
+          "            if (parseErr != null) {\n" +
+          '                cmdReceipt = new CmdReceipt(false, 0, parseErr, "parse", "server_player", msgs.toString(), rawMsgs.toString(), "命令解析失败（没进分发器）");\n' +
+          "                return;\n" +
+          "            }",
+      );
+    }
+    if (variant === "yarn_1171_1182" || variant === "yarn_1165") {
+      b = b.replaceAll(
+        "public void sendMessage(net.minecraft.text.Text message) {",
+        "public void sendSystemMessage(net.minecraft.text.Text message, java.util.UUID sender) {",
+      );
+    }
+    if (variant === "yarn_1165" || variant === "yarn_1144") {
+      b = b.replaceAll(
+        "sp.getCommandSource().withOutput(sink)",
+        "new net.minecraft.server.command.ServerCommandSource(sink, sp.getPos(), sp.getRotationClient(), sp.getServerWorld(), 4, sp.getName().getString(), sp.getDisplayName(), server, sp)",
+      );
+    }
+    if (variant === "yarn_1144") {
+      b = b.replaceAll(
+        "                public boolean shouldReceiveFeedback() {\n                    return true;\n                }",
+        "                public boolean sendCommandFeedback() {\n                    return true;\n                }",
+      );
+    }
+    block = b;
+  }
+  return java.slice(0, i) + block + java.slice(j + END.length);
+}
+
+/** `Mojmap / MCP` 各档在 `rewriteFor*` 之后注入真命令回执（Java 8 兼容：绝不使用 Java 9+ 库调用）。 */
+function renderPostRewriteCmdReceipt(variant: PlaytestCmdReceiptVariant): string {
+  const header = `    // >>>CMD_RECEIPT_BEGIN（生成期整块替换：真回执；档表 = PLAYTEST_CMD_RECEIPT_TIERS）
+    private static volatile CmdReceipt cmdReceipt;
+    private static String lastCmdJson = "";
+    private static String cmdLine = "";
+    private static int cmdAtTick;
+    private static final int CMD_WAIT_TICKS = 100;
+
+    private static final class CmdReceipt {
+        final boolean ok;
+        final int result;
+        final String err;
+        final String errType;
+        final String executedAs;
+        final String messages;
+        final String rawMessages;
+        final String note;
+
+        CmdReceipt(boolean ok, int result, String err, String errType, String executedAs, String messages, String rawMessages, String note) {
+            this.ok = ok;
+            this.result = result;
+            this.err = err == null ? "" : err;
+            this.errType = errType == null ? "" : errType;
+            this.executedAs = executedAs == null ? "" : executedAs;
+            this.messages = messages == null ? "" : messages;
+            this.rawMessages = rawMessages == null ? "" : rawMessages;
+            this.note = note == null ? "" : note;
+        }
+
+        boolean observed() {
+            return !"unobserved".equals(errType);
+        }
+
+        String json() {
+            return "{\\"success\\":" + ok
+                + ", \\"result\\":" + result
+                + ", \\"error\\":" + (err.isEmpty() ? "null" : "\\"" + jsonEsc(err) + "\\"")
+                + ", \\"errorType\\":" + (errType.isEmpty() ? "null" : "\\"" + jsonEsc(errType) + "\\"")
+                + ", \\"executedAs\\":\\"" + jsonEsc(executedAs) + "\\""
+                + ", \\"observed\\":" + observed()
+                + ", \\"command\\":\\"" + jsonEsc(cmdLine) + "\\""
+                + ", \\"messages\\":[" + messages + "]"
+                + ", \\"note\\":\\"" + jsonEsc(note) + "\\"}";
+        }
+    }
+`;
+  const stepCommon = (playerType: string, srvType: string, srvExpr: string, nameExpr: string, queueFn: string) => `
+    private static void cmdStep(Minecraft client, ${playerType} player, String raw) {
+        if (cmdAtTick == 0) {
+            cmdLine = raw;
+            cmdAtTick = stepTicks;
+            final ${srvType} server = ${srvExpr};
+            if (server == null) {
+                sendCommand(client, raw);
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "client_chat", "", "",
+                    "无集成服务端（多人 / 未进世界）⇒ 命令已投递，但无回执通道：未观测");
+            } else {
+                final String cmdText = raw.startsWith("/") ? raw.substring(1) : raw;
+                final String wantName = player == null ? "" : ${nameExpr};
+                server.${queueFn}(() -> cmdRunOnServer(server, cmdText, wantName));
+            }
+        }
+        if (cmdReceipt == null) {
+            if (stepTicks - cmdAtTick > CMD_WAIT_TICKS) {
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server_player", "", "",
+                    "服务端 " + CMD_WAIT_TICKS + " tick 内未回报（世界未加载 / 服务端线程未在跑？）⇒ 未观测");
+            } else {
+                return;
+            }
+        }
+        CmdReceipt r = cmdReceipt;
+        cmdReceipt = null;
+        cmdAtTick = 0;
+        if (!r.rawMessages.isEmpty()) {
+            lastGameMessage = r.rawMessages;
+        }
+        lastCmdJson = r.json();
+        log("[QA] cmd-receipt " + lastCmdJson);
+        writeState(client, player);
+        next();
+    }
+`;
+  if (variant === "mcp_1122") {
+    return (
+      header +
+      stepCommon(
+        "net.minecraft.client.entity.EntityPlayerSP",
+        "net.minecraft.server.integrated.IntegratedServer",
+        "client.getIntegratedServer()",
+        "player.getName()",
+        "addScheduledTask",
+      ) +
+      `
+    private static void cmdRunOnServer(final net.minecraft.server.MinecraftServer server, String cmdText, String wantName) {
+        final StringBuilder msgs = new StringBuilder();
+        final StringBuilder rawMsgs = new StringBuilder();
+        try {
+            final net.minecraft.entity.player.EntityPlayerMP sp = server.getPlayerList().getPlayerByUsername(wantName);
+            if (sp == null) {
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "", "",
+                    "集成服务端里找不到该玩家实体（还没进世界？）⇒ 未观测");
+                return;
+            }
+            net.minecraft.command.ICommandSender sender = new net.minecraft.command.ICommandSender() {
+                public String getName() { return sp.getName(); }
+                public net.minecraft.util.text.ITextComponent getDisplayName() { return sp.getDisplayName(); }
+                public void sendMessage(net.minecraft.util.text.ITextComponent message) {
+                    String txt = message.getUnformattedText();
+                    if (msgs.length() > 0) { msgs.append(", "); rawMsgs.append("\\n"); }
+                    msgs.append('"').append(jsonEsc(txt)).append('"');
+                    rawMsgs.append(txt);
+                }
+                public boolean canUseCommand(int permLevel, String commandName) { return sp.canUseCommand(permLevel, commandName); }
+                public net.minecraft.util.math.BlockPos getPosition() { return sp.getPosition(); }
+                public net.minecraft.util.math.Vec3d getPositionVector() { return sp.getPositionVector(); }
+                public net.minecraft.world.World getEntityWorld() { return sp.getEntityWorld(); }
+                public net.minecraft.entity.Entity getCommandSenderEntity() { return sp; }
+                public boolean sendCommandFeedback() { return true; }
+                public void setCommandStat(net.minecraft.command.CommandResultStats.Type type, int amount) { sp.setCommandStat(type, amount); }
+                public net.minecraft.server.MinecraftServer getServer() { return server; }
+            };
+            int r = server.getCommandManager().executeCommand(sender, cmdText);
+            if (r > 0) {
+                cmdReceipt = new CmdReceipt(true, r, "", "", "server_player", msgs.toString(), rawMsgs.toString(), "");
+            } else {
+                cmdReceipt = new CmdReceipt(false, r, "executeCommand 返回 result=0（失败 / 未知命令 / 0 目标）",
+                    "", "server_player", msgs.toString(), rawMsgs.toString(), "跑了但没成功");
+            }
+        } catch (Throwable t) {
+            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(), rawMsgs.toString(),
+                "服务端回执采集异常");
+        }
+    }
+    // <<<CMD_RECEIPT_END
+`
+    );
+  }
+  const mkSink = (sig: string, modernFlags: boolean) =>
+    `public void ${sig} {
+                    String txt = message.getString();
+                    if (msgs.length() > 0) { msgs.append(", "); rawMsgs.append("\\n"); }
+                    msgs.append('"').append(jsonEsc(txt)).append('"');
+                    rawMsgs.append(txt);
+                }
+                ${
+                  modernFlags
+                    ? "public boolean acceptsSuccess() { return true; }\n                public boolean acceptsFailure() { return true; }\n                public boolean shouldInformAdmins() { return false; }"
+                    : "public boolean shouldReceiveFeedback() { return true; }\n                public boolean shouldReceiveErrors() { return true; }\n                public boolean allowLogging() { return false; }"
+                }`;
+  const specByVariant: Record<
+    string,
+    {
+      playerType: string;
+      srvType: string;
+      srvExpr: string;
+      queueFn: string;
+      spLookup: string;
+      spType: string;
+      cmType: string;
+      cmGetter: string;
+      srcType: string;
+      sinkType: string;
+      sinkBody: string;
+      srcBuild: string;
+      execStmt: string;
+    }
+  > = {
+    mojmap_26xx: {
+      playerType: "LocalPlayer",
+      srvType: "net.minecraft.client.server.IntegratedServer",
+      srvExpr: "client.getSingleplayerServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByName(wantName)",
+      spType: "net.minecraft.server.level.ServerPlayer",
+      cmType: "net.minecraft.commands.Commands",
+      cmGetter: "server.getCommands()",
+      srcType: "net.minecraft.commands.CommandSourceStack",
+      sinkType: "net.minecraft.commands.CommandSource",
+      sinkBody: mkSink("sendSystemMessage(net.minecraft.network.chat.Component message)", true),
+      srcBuild: `sp.createCommandSourceStack().withSource(sink).withCallback((success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.performPrefixedCommand(src, cmdText);`,
+    },
+    mojmap_1194_1201: {
+      playerType: "LocalPlayer",
+      srvType: "net.minecraft.client.server.IntegratedServer",
+      srvExpr: "client.getSingleplayerServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByName(wantName)",
+      spType: "net.minecraft.server.level.ServerPlayer",
+      cmType: "net.minecraft.commands.Commands",
+      cmGetter: "server.getCommands()",
+      srcType: "net.minecraft.commands.CommandSourceStack",
+      sinkType: "net.minecraft.commands.CommandSource",
+      sinkBody: mkSink("sendSystemMessage(net.minecraft.network.chat.Component message)", true),
+      srcBuild: `sp.createCommandSourceStack().withSource(sink).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.performPrefixedCommand(src, cmdText);`,
+    },
+    mojmap_1171_1182: {
+      playerType: "LocalPlayer",
+      srvType: "net.minecraft.client.server.IntegratedServer",
+      srvExpr: "client.getSingleplayerServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByName(wantName)",
+      spType: "net.minecraft.server.level.ServerPlayer",
+      cmType: "net.minecraft.commands.Commands",
+      cmGetter: "server.getCommands()",
+      srcType: "net.minecraft.commands.CommandSourceStack",
+      sinkType: "net.minecraft.commands.CommandSource",
+      sinkBody: mkSink("sendMessage(net.minecraft.network.chat.Component message, java.util.UUID sender)", true),
+      srcBuild: `sp.createCommandSourceStack().withSource(sink).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.performCommand(src, cmdText);`,
+    },
+    mojmap_1165: {
+      playerType: "net.minecraft.client.entity.player.ClientPlayerEntity",
+      srvType: "net.minecraft.server.integrated.IntegratedServer",
+      srvExpr: "client.getSingleplayerServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByName(wantName)",
+      spType: "net.minecraft.entity.player.ServerPlayerEntity",
+      cmType: "net.minecraft.command.Commands",
+      cmGetter: "server.getCommands()",
+      srcType: "net.minecraft.command.CommandSource",
+      sinkType: "net.minecraft.command.ICommandSource",
+      sinkBody: mkSink("sendMessage(net.minecraft.util.text.ITextComponent message, java.util.UUID sender)", true),
+      srcBuild: `new net.minecraft.command.CommandSource(sink, sp.position(), sp.getRotationVector(), sp.getLevel(), 4, sp.getGameProfile().getName(), sp.getDisplayName(), server, sp).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.performCommand(src, cmdText);`,
+    },
+    mojmap_1152: {
+      playerType: "net.minecraft.client.entity.player.ClientPlayerEntity",
+      srvType: "net.minecraft.server.integrated.IntegratedServer",
+      srvExpr: "client.getSingleplayerServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByName(wantName)",
+      spType: "net.minecraft.entity.player.ServerPlayerEntity",
+      cmType: "net.minecraft.command.Commands",
+      cmGetter: "server.getCommands()",
+      srcType: "net.minecraft.command.CommandSource",
+      sinkType: "net.minecraft.command.ICommandSource",
+      sinkBody: mkSink("sendMessage(net.minecraft.util.text.ITextComponent message)", true),
+      srcBuild: `new net.minecraft.command.CommandSource(sink, sp.position(), sp.getRotationVector(), sp.getLevel(), 4, sp.getGameProfile().getName(), sp.getDisplayName(), server, sp).withCallback((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.performCommand(src, cmdText);`,
+    },
+    mcp_1144: {
+      playerType: "net.minecraft.client.entity.player.ClientPlayerEntity",
+      srvType: "net.minecraft.server.integrated.IntegratedServer",
+      srvExpr: "client.getIntegratedServer()",
+      queueFn: "execute",
+      spLookup: "server.getPlayerList().getPlayerByUsername(wantName)",
+      spType: "net.minecraft.entity.player.ServerPlayerEntity",
+      cmType: "net.minecraft.command.Commands",
+      cmGetter: "server.getCommandManager()",
+      srcType: "net.minecraft.command.CommandSource",
+      sinkType: "net.minecraft.command.ICommandSource",
+      sinkBody: mkSink("sendMessage(net.minecraft.util.text.ITextComponent message)", false),
+      srcBuild: `new net.minecraft.command.CommandSource(sink, sp.getCommandSource().getPos(), sp.getCommandSource().getRotation(), sp.getCommandSource().getWorld(), 4, sp.getCommandSource().getName(), sp.getDisplayName(), server, sp).withResultConsumer((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.handleCommand(src, cmdText);`,
+    },
+    mcp_113: {
+      playerType: "net.minecraft.client.entity.EntityPlayerSP",
+      srvType: "net.minecraft.server.integrated.IntegratedServer",
+      srvExpr: "client.getIntegratedServer()",
+      queueFn: "addScheduledTask",
+      spLookup: "server.getPlayerList().getPlayerByUsername(wantName)",
+      spType: "net.minecraft.entity.player.EntityPlayerMP",
+      cmType: "net.minecraft.command.Commands",
+      cmGetter: "server.getCommandManager()",
+      srcType: "net.minecraft.command.CommandSource",
+      sinkType: "net.minecraft.command.ICommandSource",
+      sinkBody: mkSink("sendMessage(net.minecraft.util.text.ITextComponent message)", false),
+      srcBuild: `new net.minecraft.command.CommandSource(sink, sp.getCommandSource().getPos(), sp.getCommandSource().getPitchYaw(), sp.getCommandSource().getWorld(), 4, sp.getCommandSource().getName(), sp.getDisplayName(), server, sp).withResultConsumer((ctx, success, value) -> { ok[0] = success; res[0] = value; })`,
+      execStmt: `cm.handleCommand(src, cmdText);`,
+    },
+  };
+  const cfg = specByVariant[variant];
+  if (!cfg) {
+    throw new Error(`renderPostRewriteCmdReceipt: 未知变体 ${variant}`);
+  }
+  return (
+    header +
+    stepCommon(
+      cfg.playerType,
+      cfg.srvType,
+      cfg.srvExpr,
+      "player.getName().getString()",
+      cfg.queueFn,
+    ) +
+    `
+    private static void cmdRunOnServer(net.minecraft.server.MinecraftServer server, String cmdText, String wantName) {
+        final StringBuilder msgs = new StringBuilder();
+        final StringBuilder rawMsgs = new StringBuilder();
+        try {
+            ${cfg.spType} sp = ${cfg.spLookup};
+            if (sp == null) {
+                cmdReceipt = new CmdReceipt(false, -1, "", "unobserved", "server", "", "",
+                    "集成服务端里找不到该玩家实体（还没进世界？）⇒ 未观测");
+                return;
+            }
+            ${cfg.sinkType} sink = new ${cfg.sinkType}() {
+                ${cfg.sinkBody}
+            };
+            final boolean[] ok = new boolean[] { false };
+            final int[] res = new int[] { 0 };
+            ${cfg.srcType} src = ${cfg.srcBuild};
+            ${cfg.cmType} cm = ${cfg.cmGetter};
+            com.mojang.brigadier.ParseResults<${cfg.srcType}> pr = cm.getDispatcher().parse(cmdText, src);
+            String parseErr = !pr.getExceptions().isEmpty()
+                ? String.valueOf(pr.getExceptions().values().iterator().next().getMessage())
+                : (!pr.getReader().getRemaining().isEmpty()
+                    ? "命令未解析完：剩余 \\"" + pr.getReader().getRemaining() + "\\""
+                    : (pr.getContext().getLastChild().getCommand() == null ? "没有匹配到可执行命令" : null));
+            if (parseErr != null) {
+                cmdReceipt = new CmdReceipt(false, 0, parseErr, "parse", "server_player", msgs.toString(), rawMsgs.toString(), "命令解析失败（没进分发器）");
+                return;
+            }
+            try {
+                ${cfg.execStmt}
+            } catch (Throwable t) {
+                cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player",
+                    msgs.toString(), rawMsgs.toString(), "命令分发抛异常");
+                return;
+            }
+            if (ok[0]) {
+                cmdReceipt = new CmdReceipt(true, res[0], "", "", "server_player", msgs.toString(), rawMsgs.toString(), "");
+            } else {
+                cmdReceipt = new CmdReceipt(false, res[0], "命令已执行但回报 success=false（result=" + res[0] + "）",
+                    "", "server_player", msgs.toString(), rawMsgs.toString(), "跑了但没成功（与 parse 失败可区分）");
+            }
+        } catch (Throwable t) {
+            cmdReceipt = new CmdReceipt(false, 0, String.valueOf(t), "runtime", "server_player", msgs.toString(), rawMsgs.toString(),
+                "服务端回执采集异常");
+        }
+    }
+    // <<<CMD_RECEIPT_END
+`
+  );
+}
+
+/** 对非 Yarn 的已验证档（在 `rewriteFor*` 之后）把结构壳替换成真实服务端命令回执。 */
+function applyCmdReceiptAfterRewrite(java: string, variant: PlaytestCmdReceiptVariant | null): string {
+  if (variant === null || variant.startsWith("yarn_")) {
+    return java;
+  }
+  const BEGIN = "    // >>>CMD_RECEIPT_BEGIN";
+  const END = "    // <<<CMD_RECEIPT_END";
+  const i = java.indexOf(BEGIN);
+  const j = java.indexOf(END);
+  if (i < 0 || j < 0) {
+    throw new Error("applyCmdReceiptAfterRewrite: 找不到 CMD_RECEIPT 块标记（BEGIN/END）");
+  }
+  return java.slice(0, i) + renderPostRewriteCmdReceipt(variant) + java.slice(j + END.length);
+}
+
+/**
+ * 造世界钩子（`newworld`）按实测签名的后置注入（针对 `rewriteFor*` 未提前替换的 Yarn 与 Forge 旧版 / Rift / LiteLoader 档）。
+ * `26.x`（applyNewworld26xx）与 `forge/neoforge 1.19.4+`（rewriteForForge）已替换成 `createFreshLevel`，本函数只接管仍停在 fail-closed 桩的档位。
+ */
+function applyCreateWorldAfterRewrite(java: string, platform: string, version: string): string {
+  const wrap = (stmt: string) =>
+    `try {\n            ${stmt}\n            log("[QA] newworld: 已请求创建 " + name);\n        } catch (Throwable t) {\n            newworldError = String.valueOf(t);\n            log("[QA] newworld 失败：" + t);\n        }`;
+  let body: string | null = null;
+  if (platform === "fabric" || platform === "quilt") {
+    if (version === "1.21.11") {
+      body = wrap(
+        `client.createIntegratedServerLoader().createAndStart(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.rule.GameRules(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES),
+                    net.minecraft.resource.DataConfiguration.SAFE_MODE),
+                net.minecraft.world.gen.GeneratorOptions.createRandom(),
+                wl -> wl.getOrThrow(net.minecraft.registry.RegistryKeys.WORLD_PRESET)
+                    .getOrThrow(net.minecraft.world.gen.WorldPresets.DEFAULT)
+                    .value().createDimensionsRegistryHolder(),
+                null);`,
+      );
+    } else if (["1.21.3", "1.21.4", "1.21.8", "1.21.10"].includes(version)) {
+      body = wrap(
+        `client.createIntegratedServerLoader().createAndStart(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES),
+                    net.minecraft.resource.DataConfiguration.SAFE_MODE),
+                net.minecraft.world.gen.GeneratorOptions.createRandom(),
+                wl -> wl.getOrThrow(net.minecraft.registry.RegistryKeys.WORLD_PRESET)
+                    .getOrThrow(net.minecraft.world.gen.WorldPresets.DEFAULT)
+                    .value().createDimensionsRegistryHolder(),
+                null);`,
+      );
+    } else if (version === "1.20.4" || version === "1.21.1") {
+      body = wrap(
+        `client.createIntegratedServerLoader().createAndStart(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(),
+                    net.minecraft.resource.DataConfiguration.SAFE_MODE),
+                net.minecraft.world.gen.GeneratorOptions.createRandom(),
+                dr -> dr.get(net.minecraft.registry.RegistryKeys.WORLD_PRESET)
+                    .entryOf(net.minecraft.world.gen.WorldPresets.DEFAULT)
+                    .value().createDimensionsRegistryHolder(),
+                null);`,
+      );
+    } else if (version === "1.19.4" || version === "1.20.1") {
+      body = wrap(
+        `client.createIntegratedServerLoader().createAndStart(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(),
+                    net.minecraft.resource.DataConfiguration.SAFE_MODE),
+                net.minecraft.world.gen.GeneratorOptions.createRandom(),
+                dr -> dr.get(net.minecraft.registry.RegistryKeys.WORLD_PRESET)
+                    .entryOf(net.minecraft.world.gen.WorldPresets.DEFAULT)
+                    .value().createDimensionsRegistryHolder());`,
+      );
+    } else if (version === "1.18.2") {
+      body = wrap(
+        `net.minecraft.util.registry.DynamicRegistryManager.Immutable drm = net.minecraft.util.registry.DynamicRegistryManager.BUILTIN.get();
+            client.createWorld(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(),
+                    net.minecraft.resource.DataPackSettings.SAFE_MODE),
+                drm,
+                net.minecraft.world.gen.GeneratorOptions.getDefaultOptions(drm));`,
+      );
+    } else if (version === "1.17.1" || version === "1.16.5") {
+      const genKey =
+        version === "1.17.1"
+          ? "net.minecraft.util.registry.Registry.CHUNK_GENERATOR_SETTINGS_KEY"
+          : "net.minecraft.util.registry.Registry.NOISE_SETTINGS_WORLDGEN";
+      body = wrap(
+        `net.minecraft.util.registry.DynamicRegistryManager.Impl drm = net.minecraft.util.registry.DynamicRegistryManager.create();
+            client.createWorld(
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    name,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(),
+                    net.minecraft.resource.DataPackSettings.SAFE_MODE),
+                drm,
+                net.minecraft.world.gen.GeneratorOptions.getDefaultOptions(
+                    drm.get(net.minecraft.util.registry.Registry.DIMENSION_TYPE_KEY),
+                    drm.get(net.minecraft.util.registry.Registry.BIOME_KEY),
+                    drm.get(${genKey})));`,
+      );
+    } else if (version === "1.14.4") {
+      body = wrap(
+        `client.startIntegratedServer(
+                name,
+                name,
+                new net.minecraft.world.level.LevelInfo(
+                    0L,
+                    net.minecraft.world.GameMode.CREATIVE,
+                    true,
+                    false,
+                    net.minecraft.world.level.LevelGeneratorType.DEFAULT).enableCommands());`,
+      );
+    }
+  } else if (platform === "forge") {
+    if (version === "1.18.2") {
+      body = wrap(
+        `net.minecraft.core.RegistryAccess.Frozen ra = net.minecraft.core.RegistryAccess.BUILTIN.get();
+            client.createLevel(
+                name,
+                new net.minecraft.world.level.LevelSettings(
+                    name,
+                    net.minecraft.world.level.GameType.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.level.GameRules(),
+                    net.minecraft.world.level.DataPackConfig.DEFAULT),
+                ra,
+                net.minecraft.world.level.levelgen.WorldGenSettings.makeDefault(ra));`,
+      );
+    } else if (version === "1.17.1") {
+      body = wrap(
+        `net.minecraft.core.RegistryAccess.RegistryHolder ra = net.minecraft.core.RegistryAccess.builtin();
+            client.createLevel(
+                name,
+                new net.minecraft.world.level.LevelSettings(
+                    name,
+                    net.minecraft.world.level.GameType.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.level.GameRules(),
+                    net.minecraft.world.level.DataPackConfig.DEFAULT),
+                ra,
+                net.minecraft.world.level.levelgen.WorldGenSettings.makeDefault(
+                    ra.registryOrThrow(net.minecraft.core.Registry.DIMENSION_TYPE_REGISTRY),
+                    ra.registryOrThrow(net.minecraft.core.Registry.BIOME_REGISTRY),
+                    ra.registryOrThrow(net.minecraft.core.Registry.NOISE_GENERATOR_SETTINGS_REGISTRY)));`,
+      );
+    } else if (version === "1.16.5") {
+      body = wrap(
+        `net.minecraft.util.registry.DynamicRegistries.Impl ra = net.minecraft.util.registry.DynamicRegistries.builtin();
+            client.createLevel(
+                name,
+                new net.minecraft.world.WorldSettings(
+                    name,
+                    net.minecraft.world.GameType.CREATIVE,
+                    false,
+                    net.minecraft.world.Difficulty.NORMAL,
+                    true,
+                    new net.minecraft.world.GameRules(),
+                    net.minecraft.util.datafix.codec.DatapackCodec.DEFAULT),
+                ra,
+                net.minecraft.world.gen.settings.DimensionGeneratorSettings.makeDefault(
+                    ra.dimensionTypes(),
+                    ra.registryOrThrow(net.minecraft.util.registry.Registry.BIOME_REGISTRY),
+                    ra.registryOrThrow(net.minecraft.util.registry.Registry.NOISE_GENERATOR_SETTINGS_REGISTRY)));`,
+      );
+    } else if (version === "1.15.2") {
+      body = wrap(
+        `client.selectLevel(
+                name,
+                name,
+                new net.minecraft.world.WorldSettings(
+                    0L,
+                    net.minecraft.world.GameType.CREATIVE,
+                    true,
+                    false,
+                    net.minecraft.world.WorldType.NORMAL).enableSinglePlayerCommands());`,
+      );
+    } else if (["1.14.4", "1.13.2", "1.12.2"].includes(version)) {
+      body = wrap(
+        `client.launchIntegratedServer(
+                name,
+                name,
+                new net.minecraft.world.WorldSettings(
+                    0L,
+                    net.minecraft.world.GameType.CREATIVE,
+                    true,
+                    false,
+                    net.minecraft.world.WorldType.DEFAULT).enableCommands());`,
+      );
+    }
+  } else if ((platform === "liteloader" && version === "1.12.2") || (platform === "rift" && version === "1.13")) {
+    body = wrap(
+      `client.launchIntegratedServer(
+                name,
+                name,
+                new net.minecraft.world.WorldSettings(
+                    0L,
+                    net.minecraft.world.GameType.CREATIVE,
+                    true,
+                    false,
+                    net.minecraft.world.WorldType.DEFAULT).enableCommands());`,
+    );
+  }
+  if (!body) {
+    return java;
+  }
+  return java.replace(
+    /(private static void createWorldPlatform\((?:MinecraftClient|Minecraft) client, String name\) \{\n)\s*finish\(false, "newworld：[^"\n]+"\);(\n\s*\})/,
+    `$1        ${body}$2`,
+  );
+}
+
+
 const sanitizeId = (s: string) => s.replace(/[^A-Za-z0-9_-]/g, "");
 const javaIdent = (s: string) => {
   const cleaned = sanitizeId(s).replace(/-/g, "_");
   return /^[A-Za-z_]/.test(cleaned) ? cleaned : `_${cleaned}`;
 };
+
+/**
+ * **禁令：生成物里不许出现基于反射的 MC 访问。**
+ *
+ * 为什么（**真机实测 2026-11-02，rift 1.13**）：反射版按键表在生产环境报
+ * `未知按键：forward`，进一步查是 `NoSuchFieldException: keyCode`。
+ * 根因 —— **reobf 只改写字节码里的字段/方法引用，不改反射用的字符串**：
+ * 源码写 `getField("keyBindForward")`，reobf 后字段已变混淆名，字符串却还是可读名 ⇒ **生产必失败**。
+ * 正确做法 = **直接字段/方法访问**（编译期引用会被 reobf 正确改写）。
+ *
+ * 本函数在**生成期**把这条钉死：命中即 throw，不产出。
+ * 今天生成器里 0 处反射（实测），所以这条禁令不会误伤既有产物。
+ */
+const REFLECTIVE_MC_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/Class\s*\.\s*forName\s*\(\s*"net\.minecraft/, 'Class.forName("net.minecraft…")'],
+  [/\.\s*getDeclaredField\s*\(/, "getDeclaredField("],
+  [/\.\s*getDeclaredMethod\s*\(/, "getDeclaredMethod("],
+  [/\.\s*getField\s*\(\s*"/, 'getField("…")'],
+  [/\.\s*getMethod\s*\(\s*"/, 'getMethod("…")'],
+];
+
+function assertNoReflectiveMcAccess(files: Record<string, string>): void {
+  for (const [name, body] of Object.entries(files)) {
+    if (!name.endsWith(".java") || typeof body !== "string") continue;
+    for (const [re, label] of REFLECTIVE_MC_PATTERNS) {
+      if (re.test(body)) {
+        throw new Error(
+          `generate_playtest_driver: 生成物 ${name} 里出现了基于反射的 MC 访问（${label}）—— 按铁律拒绝发射。` +
+            `原因：**reobf 不改写反射用的字符串** ⇒ 生产环境里 getField("可读名") 必然 NoSuchFieldException` +
+            `（真机实测 2026-11-02：未知按键：forward）。处方：改成直接的字段/方法访问（编译期引用会被 reobf 正确改写）。`,
+        );
+      }
+    }
+  }
+}
 
 export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorResult {
   const errors: string[] = [];
@@ -2563,8 +4102,140 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
     return { code: null, errors: [`未知 capabilityProfile "${profile}"：只支持 ${PLAYTEST_CAPABILITY_PROFILES.join(" | ")}。`], warnings };
   }
 
+  const liveSessionId = input.liveSessionId;
+  const liveNativeProfile = getLiveClientProfile(platform,version,mode);
+  if (liveSessionId !== undefined && (
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(liveSessionId)
+    || !liveNativeProfile
+    || input.watchPlan === true || input.plan !== undefined || !!input.enterWorld
+  )) {
+    return { code: null, errors: ["LIVE_UNSUPPORTED: use a lowercase session UUID and an enabled exact client adapter (see liveCoverageOnly); do not supply plan, watchPlan=true or enterWorld."], warnings };
+  }
   const modId = sanitizeId(input.modId?.trim() || "") || "examplemod";
   const pkg = `com.example.${javaIdent(modId)}`;
+  if (liveSessionId && liveNativeProfile?.gameApi==="mcp-forge-early" && liveNativeProfile.earlyForge) {
+    if (!/^[a-z][a-z0-9_]{1,63}$/.test(modId))
+      return {code:null,errors:["LIVE_UNSUPPORTED: exact early Forge needs a dedicated lowercase modId with 2-64 alphanumeric/underscore characters."],warnings};
+    const exact=EARLY_FORGE_SOURCE[liveNativeProfile.earlyForge], packageName=pkg+".playtest";
+    const entry=`package ${packageName};
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import ${exact.tickEvent};
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+@Mod(${JSON.stringify(modId)})
+public final class PlaytestQaDriver {
+    @Mod.EventBusSubscriber(modid=${JSON.stringify(modId)},value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.FORGE)
+    public static final class Client {
+        private static final String ROUND=java.util.UUID.randomUUID().toString();
+        private static final String SESSION=${JSON.stringify(liveSessionId)};
+        @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
+            if(event.phase!=TickEvent.Phase.END || !SESSION.equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_SESSION"))) return;
+            Minecraft client=Minecraft.getInstance();
+            if(client==null) return;
+            try { PlaytestLive.tick(client,SESSION,ROUND); }
+            catch (RuntimeException failed) { PlaytestLive.stop(); }
+        }
+    }
+}
+`;
+    const owner=forgeEarlyLiveWorld(liveSessionId);
+    const registration="Dedicated client mod only. Add the generated @Mod entry and exact dependency metadata; use Java 8. Do not install on a server or reuse another mod's ID.";
+    const ownership={worldFolder:owner.world,markerFile:"mc-skill-live-owner.json",markerArtifact:"playtest/mc-skill-live-owner.json",instructions:"Create only a fresh disposable local world under saves with the exact folder name. Put the generated owner marker in that new world only."};
+    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,forgeVersion:exact.mod,transport:"isolated-game-dir-mailbox",observation:"structured",registration,ownership,frameObservation:{supported:false,reason:"No exact framebuffer bridge for this early Forge renderer."},runtimeVerification:"not_run"};
+    const toml=`modLoader="javafml"
+loaderVersion="[${exact.loader},${exact.loader+1})"
+license="UNLICENSED"
+[[mods]]
+modId="${modId}"
+version="0.1.0"
+displayName="MC Skill near-live dedicated test"
+[[dependencies.${modId}]]
+modId="forge"
+mandatory=true
+versionRange="[${exact.mod}]"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.${modId}]]
+modId="minecraft"
+mandatory=true
+versionRange="[${version}]"
+ordering="NONE"
+side="CLIENT"
+`;
+    return {code:entry,files:{
+      "playtest/PlaytestQaDriver.java":entry,
+      "playtest/PlaytestLive.java":renderPlaytestLiveJava(packageName,liveNativeProfile),
+      "playtest/META-INF/mods.toml":toml,
+      "playtest/mc-skill-live-owner.json":JSON.stringify(owner,null,2)+"\n",
+      "playtest/live-session.json":JSON.stringify(meta,null,2)+"\n",
+    },errors,warnings:[...warnings,"Forge "+version+" control source only: packaged client runtime and frames have not been verified. Requires a disposable owned world and unshared default WASD."]};
+  }
+  if (liveSessionId && liveNativeProfile?.gameApi==="mcp-rift113") {
+    const packageName=pkg+".playtest", listener=packageName+".PlaytestQaDriver";
+    const entry=`package ${packageName};
+import net.minecraft.client.Minecraft;
+import org.dimdev.rift.listener.client.ClientTickable;
+public final class PlaytestQaDriver implements ClientTickable {
+    private static final String ROUND=java.util.UUID.randomUUID().toString();
+    private static final String SESSION=${JSON.stringify(liveSessionId)};
+    public PlaytestQaDriver(){}
+    @Override public void clientTick() {
+        if(!SESSION.equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_SESSION"))) return;
+        Minecraft client=Minecraft.getInstance();
+        if(client==null) return;
+        try { PlaytestLive.tick(client,SESSION,ROUND); }
+        catch (RuntimeException failed) { PlaytestLive.stop(); }
+    }
+}
+`;
+    const owner=rift113LiveWorld(liveSessionId);
+    const registration="Add "+listener+" to your dedicated client JAR's riftmod.json listeners (see generated sample); use the exact Rift 1.13 loader and Java 8.";
+    const ownership={worldFolder:owner.world,markerFile:"mc-skill-live-owner.json",markerArtifact:"playtest/mc-skill-live-owner.json",instructions:"Create a new disposable local world in this sandbox with the exact world folder. Put the generated owner marker in just that new world folder under saves; never mark an existing player world."};
+    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,transport:"isolated-game-dir-mailbox",observation:"structured",registration,ownership,frameObservation:{supported:false,reason:"No exact Rift 1.13 framebuffer bridge is provided."},runtimeVerification:"not_run"};
+    return {code:entry,files:{
+      "playtest/PlaytestQaDriver.java":entry,
+      "playtest/PlaytestLive.java":renderPlaytestLiveJava(packageName,liveNativeProfile),
+      "playtest/riftmod.json":JSON.stringify({id:"mcskill_playtest_"+modId,name:"MC Skill near-live test",listeners:[listener]},null,2)+"\n",
+      "playtest/mc-skill-live-owner.json":JSON.stringify(owner,null,2)+"\n",
+      "playtest/live-session.json":JSON.stringify(meta,null,2)+"\n",
+    },errors,warnings:[...warnings,"Rift 1.13 exact control source only; game launch and re-obfuscated mod discovery are not verified. Only default, unshared WASD bindings in the owned disposable world are eligible."]};
+  }
+  if (liveSessionId && liveNativeProfile?.gameApi==="mcp-legacy1122") {
+    const forge=platform==="forge";
+    if (forge && !/^[a-z][a-z0-9_]{1,63}$/.test(modId))
+      return {code:null,errors:["LIVE_UNSUPPORTED: provide the dedicated Forge mod ID (2-64 lowercase alphanumeric/underscore, starting with a letter)."],warnings};
+    const className=forge ? "ForgeLiveClient1122" : "LiteModPlaytestLive1122";
+    const packageName=pkg+".playtest";
+    const code=forge ? renderLegacyForge1122Entry(packageName,liveSessionId,modId) : renderLegacyLite1122Entry(packageName,liveSessionId);
+    const native=renderPlaytestLiveJava(packageName,liveNativeProfile);
+    const registration=forge
+      ? "Include the client-only event subscriber in the dedicated @Mod JAR with matching modId; do not install on a server."
+      : "Package the emitted LiteMod class in the dedicated .litemod with compatible legacy metadata; discovery was not runtime-tested.";
+    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,transport:"isolated-game-dir-mailbox",observation:"structured",registration,frameObservation:{supported:false,reason:"No asynchronous frame bridge is provided for this legacy renderer."},runtimeVerification:"not_run"};
+    return {code,files:{["playtest/"+className+".java"]:code,"playtest/PlaytestLive.java":native,"playtest/live-session.json":JSON.stringify(meta,null,2)+"\n"},errors,warnings:[...warnings,platform+" 1.12.2 source only: no evidence of actual client runtime or LiteLoader packaging."]};
+  }
+  if (liveSessionId && liveNativeProfile && (liveNativeProfile.gameApi!=="yarn" || liveNativeProfile.framebuffer==="none" || liveNativeProfile.framebuffer==="yarn-gl-pbo")) {
+    const frame=liveNativeProfile.framebuffer!=="none";
+    const yarnGlPbo=liveNativeProfile.framebuffer==="yarn-gl-pbo";
+    const fabric=liveNativeProfile.gameApi==="mojmap-fabric26" || liveNativeProfile.gameApi==="yarn" || liveNativeProfile.gameApi==="yarn-legacy1165" || liveNativeProfile.gameApi==="yarn-legacy1144";
+    const packageName=pkg+".playtest";
+    const entry=fabric ? renderFabricCompatibleLiveEntry(packageName,liveSessionId) :
+      liveNativeProfile.gameApi==="mojmap-neo12111" ? renderNeoLiveEntry12111(packageName,liveSessionId,frame,liveNativeProfile.neoEndPhase) :
+      renderForgeLiveEntry1201(packageName,liveSessionId,liveNativeProfile.forgePost);
+    const native=renderPlaytestLiveJava(pkg+".playtest",liveNativeProfile);
+    const registration=fabric ? "Set PlaytestQaDriver as the client-only entrypoint."+(frame ? " Register its frame mixin client-only." : "") : "Call PlaytestQaDriver.register() from the dedicated client-only entrypoint.";
+    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,transport:"isolated-game-dir-mailbox",observation:"structured",registration,frameObservation:frame?{supported:true,optIn:"MC_SKILL_PLAYTEST_LIVE_FRAME=1",mimeType:"image/jpeg",host:"local-only",perRequest:true,...(yarnGlPbo?{backend:"opengl-private-pbo",requires:"OpenGL 3.2 in the game window"}:{})}:{supported:false,reason:"No current asynchronous framebuffer bridge for this renderer."},runtimeVerification:"not_run"};
+    const files:Record<string,string>={"playtest/PlaytestQaDriver.java":entry,"playtest/PlaytestLive.java":native,"playtest/live-session.json":JSON.stringify(meta,null,2)+"\n"};
+    if (fabric && frame) {
+      files["playtest/mixin/PlaytestLiveFrameMixin.java"]=yarnGlPbo ? renderPlaytestLiveFrameMixin(packageName,true) : renderFabricLiveFrameMixin26(packageName,liveNativeProfile.mojmapRevision);
+      if(yarnGlPbo) files["playtest/YarnGlFrameReadback.java"]=renderYarnGlFrameReadback(packageName);
+      files["playtest/PlaytestLive-required-mixins.json"]=JSON.stringify({
+        required:true,package:packageName+".mixin",compatibilityLevel:yarnGlPbo?(liveNativeProfile.pboJava===17?"JAVA_17":"JAVA_21"):"JAVA_25",client:["PlaytestLiveFrameMixin"],injectors:{defaultRequire:1},
+      },null,2)+"\n";
+    }
+    return {code:entry,files,errors,warnings:[...warnings,platform+" "+version+" client-only registration is an exact source adapter, not a runtime test."]};
+  }
   const cls = toPascalCase(modId) || "ExampleMod";
   const post = input.postconditions?.length ? input.postconditions : (["inventory_contains", "marker_log"] as PlaytestPostcondition[]);
   const evidenceDir = input.evidenceDir?.trim() || "playtest-evidence/<runId>";
@@ -2626,29 +4297,48 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
     "playtest/README.playtest.md": readme,
   };
 
-  // ── 老平台「最小桥 mod」附加产物（forge 1.7.10–1.12.2 + rift 1.13.2 + modloader 1.6.4）──
+  // ── 老平台「最小桥 mod」附加产物（forge 1.7.10–1.12.2 + rift 1.13.2 + modloader 1.6.2 / 1.6.4）──
   // 桥路线与 driver 链**互相隔离**：本模板不进 PLAYTEST_VERIFIED_TIER、不参与 driver 派发。
   // 只在用户走 external_bridge（默认模式）时附赠一份**逐版本正确**的自建桥源码 —— 因为这些档里
-  // 1.7.10–1.11.2 / rift 1.13.2 / modloader 1.6.4 **没有现成桥件**
+  // 1.7.10–1.11.2 / rift 1.13.2 / modloader 1.6.2 / 1.6.4 **没有现成桥件**
+  // modloader 两档**形态不同**：1.6.2 = 默认包 / obf 路线的**三件真源码（逐字节、无插值，真机已达成驱动面）**；
+  // 1.6.4 = 骨架 + fail-closed（Risugami 自 1.6.2 停更，1.6.4 无官方发布物）⇒ caveat 必须按 version 分叉。
   // （BlackBoxPro 只覆盖 fabric/neoforge 1.21.1 + 1.21.11、forge 1.12.2），
   // 而协议与 playtest_bridge 一致（GET /status、POST /execute）⇒ 老平台不必改工具面就能走桥。
-  if (mode === "external_bridge" && isBridgeTarget(platform, version)) {
+  if (mode === "external_bridge" && hasBridgeTemplate(platform, version)) {
     const bridgeFiles = generateBridgeMod(platform, version, modId).files;
     Object.assign(files, bridgeFiles);
     const caveat = platform === "modloader"
-      ? `⚠️ **modloader 1.6.4 只出到「骨架」**：本仓对该档已实证三类出处（\`ModLoader.setInGameHook\` 注册 / ` +
-        `\`BaseMod.onTickInGame(float, Minecraft)\` 回调实名 / \`ModLoader.getMinecraftInstance()\` 客户端单例），` +
-        `玩家与位置 / 发聊天（语义）/ 截图 / 读方块 **4 项仍无来源** ⇒ MC 半边逐条 \`TODO(未核实)\` + throw，` +
-        `\`/status\` 可用但 \`/execute\` 一律 fail-closed；补齐清单在 README.bridge.md。`
+      ? version === "1.6.2"
+        ? `⚠️ **modloader 1.6.2 = 默认包 / obf 路线的「真源码」**：\`mod_bandd_playtest.java\` / \`ObfAdapter.java\` / \`BanddTickProxy.java\` 三件**逐字节**产出、**零插值**（与仓内单源 \`mcp-server/playtest-mod/adapters/modloader-1.6.2/\` 及归档 \`F:\\B AND D MOD\\mod\\modloader-1.6.2\\src\\\` 一致），` +
+          `该档**真机已达成驱动面**（记录件 \`F:\\B AND D MOD\\artifacts\\modloader-1.6.2-lb-record.md\`）⇒ 不走 1.6.4 的「骨架 + fail-closed」口径。`
+        : `⚠️ **modloader 1.6.4 只出到「骨架」**：本仓对该档已实证三类出处（\`ModLoader.setInGameHook\` 注册 / ` +
+          `\`BaseMod.onTickInGame(float, Minecraft)\` 回调实名 / \`ModLoader.getMinecraftInstance()\` 客户端单例），` +
+          `玩家与位置 / 发聊天（语义）/ 截图 / 读方块 **4 项仍无来源** ⇒ MC 半边逐条 \`TODO(未核实)\` + throw，` +
+          `\`/status\` 可用但 \`/execute\` 一律 fail-closed；补齐清单在 README.bridge.md。`
       : platform === "rift"
         ? `⚠️ rift 1.13.2 的 MC 侧名字来自本仓 1.13.2 MCP 快照（与 rift scaffold 同快照）**逐名有出处**；` +
           `但 \`Minecraft.getInstance()\` 的 **static 性本仓证不出**、\`block_at\` **只回 translation key 不回注册名**（见 README.bridge.md）；` +
-          `另：Rift 官方依赖源 dimdev.org **DNS 已死** ⇒ 需自备 Rift API jar。`
+          `另：Rift 官方依赖源 dimdev.org **DNS 已死** ⇒ 需自备 Rift API jar。` +
+          `**两条真机才抓得到的坑（2026-11-02，rift 1.13 L-b 实测）**：① **reobf 不改写反射用的字符串** ⇒ 反射按名字找 MC 字段/方法在生产必失败` +
+          `（实测 \`未知按键：forward\` / \`NoSuchFieldException: keyCode\`）⇒ 一律用**直接字段/方法访问**；` +
+          `② **正确运行形态 = 生产（reobf）+ 真机**：dev 环境 refmap 对不上（实测 **42 个 mixin miss**）⇒ dev 的红不是真红。`
         : `⚠️ 1.7.10–1.11.2 的 Minecraft 字段名只有 javadoc 出处（**未编译验证**），1.12.2 已按 stable_39 真构件 javap 兑过。`;
     warnings.push(
       `已附赠「最小桥 mod」模板（${Object.keys(bridgeFiles).join(" / ")}）：${platform} ${version} 无现成桥件` +
         `（BlackBoxPro 覆盖面 = fabric/neoforge 1.21.1 + 1.21.11、forge 1.12.2）⇒ 本模板自带 tick 钩子 + 内嵌 HTTP` +
         `（协议同 playtest_bridge）⇒ 零工具面改动。${caveat} 装 jar / 跑 Gradle 前先按 README.bridge.md 确认，测完即删。`,
+    );
+  } else if (mode === "external_bridge" && isBridgeTarget(platform, version)) {
+    const hasModTier = playtestModTier(platform, version) !== null;
+    warnings.push(
+      `⚠️ ${platform} ${version} 在 \`BRIDGE_MOD_TARGETS\` 目标表中，但暂无独立「最小桥 mod」模板` +
+        `（fail-closed：不拿 \`rift 1.13.2\` 等邻版桥模板顶替 ${version}，因为 1.13.2 的 MC 映射与 Rift 构件未对 ${version} 逐名核证）⇒ ` +
+        `未生成 \`playtest/bridge/**\`，已正常返回 \`playtest/actions.json\` 与 \`playtest/README.playtest.md\`` +
+        `${hasModTier ? "，并附带了下方 `playtest/mod/**` 二合一 mod 产物" : ""}。` +
+        `下一步：① 要无桥直接驱动 ${platform} ${version}：改用 \`driverMode="temporary_client_tick_driver"\`（或 \`in_jvm_player_agent\`），` +
+        `${isVerifiedTier(platform, version) ? `本档已入 \`PLAYTEST_VERIFIED_TIER\`，可直接产出真单文件 \`PlaytestQaDriver.java\`` : `可直接产出二合一 \`playtest/mod/**\` 适配层`}` +
+        `；② 若必须走 \`playtest/bridge/**\` 最小桥模板：可先改用 \`version="1.13.2"\`（逐名有 1.13.2 MCP 快照出处）。`,
     );
   }
 
@@ -2696,13 +4386,13 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
       "cmd locate structure minecraft:village_plains",
       "goto parsed tol=24 fly=1 max=9000 wait=400",
       "look pitch=5",
-      "scan radius=128 entities=minecraft:villager blocks=minecraft:bell,minecraft:hay_block,minecraft:composter",
+      "scan radius=48 stride=1 entities=minecraft:villager blocks=minecraft:bell,minecraft:hay_block,minecraft:composter",
       "assert scan_entities",
       "mark village:evidence",
       "shot testId=village",
       `assert inv slot=${slot} item=${expectItem}`,
     ];
-    const planSteps = input.plan?.length ? input.plan : scenario === "village" ? villagePlan : smokePlan;
+    const planSteps = liveSessionId ? ["live_idle"] : input.plan?.length ? input.plan : scenario === "village" ? villagePlan : smokePlan;
     if (!input.plan?.length && mode === "in_jvm_player_agent") {
       // in_jvm：默认剧本 = 一条 waitintent 长驻守候（LLM 每写一条 <evidenceDir>/intent.json 就执行一条，
       // 执行器停在同一步继续守候；LLM 发 {"intent":"stop"} 收本轮）。
@@ -2723,7 +4413,7 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
     /** 引擎选择：解释器（数据驱动，③-a）为默认；置 false 可切回内置 playproof 相位机。 */
     const useInterpreter = true;
     /** 长驻 + 热重载剧本：游戏只起一次，改 plan.txt 即在同一进程内开新一轮（默认开）。 */
-    const watchPlan = input.watchPlan !== false;
+    const watchPlan = !liveSessionId && input.watchPlan !== false;
     const planFileDisplay = `${evidenceDir}/plan.txt`;
     const budgetTicks = Number.isInteger(input.budgetTicks)
       ? Math.max(200, input.budgetTicks as number)
@@ -2798,6 +4488,13 @@ public final class PlaytestQaDriver {
     /** 解释器 shot 步「等新截图落盘」的最长 tick 数：截图是**异步写盘**的，慢盘 / U 盘上 3 s 不够
      * （实测 2026-10-03 fabric-26.1.2 的 E: 盘：请求到落盘 4 s+ ⇒ 60 tick 预算直接判红，而 PNG 其实已写出）⇒ 给到 10 s。 */
     private static final int SHOT_WAIT_TICKS = 200;
+    /**
+     * A8-② 等帧：关屏 / 改视角之后到**抓帧**之间必须等够的 tick 数。
+     * 为什么：setScreen(null) 只是改了「下一帧要画什么」，当前帧缓冲里仍是**上一帧**（含 GUI / 改视角前的画面）
+     * ⇒ 立刻抓会得到「新文件 + 旧内容」。5 tick = 至少 5 帧（60fps 下远不止），足够覆盖关屏与视角切换；
+     * ⚠ **不覆盖**「长距离传送后区块还没渲染完」——那类要在剧本里补 wait（见 doc/playtest-loops.md 坑位段）。
+     */
+    private static final int SHOT_SETTLE_TICKS = 5;
     /** 硬预算：超时判红，绝不静默（含世界加载与启动期，180s @20tps）。 */
     private static final int BUDGET_TICKS = ${budgetTicks};
     /** 真游玩证明①：按前进键的 tick 数 + 最小水平位移（格）；出生点可能被地形卡住 ⇒ 4 向轮试。 */
@@ -2826,6 +4523,8 @@ public final class PlaytestQaDriver {
     private static String blockPosText = "";
     private static String blockBefore = "";
     private static String blockAfter = "";
+    private static boolean breakClearedLcc;
+    private static int breakAttackTicks;
     /** 破坏证明的**固定目标坐标**：进相位时定死，之后只复读同一坐标（否则玩家移动会把"换了个位置"误判成"方块被破坏"）。 */
     private static BlockPos targetPos;
     private static boolean guiOpened;
@@ -2854,8 +4553,27 @@ public final class PlaytestQaDriver {
      */
     private static final String PLAN_FILE = EVIDENCE_DIR + "/plan.txt";
     private static final int WATCH_EVERY_TICKS = 20;
+    private static final String EXIT_CODE_FILE = "exit-code.txt";
+${playtestRoundEvidenceJava}
+    /**
+     * [T4h / 台账坑位 191] 环境问题的**专用失败原因码**（日志与 reason 逐字一致 ⇒ 可 grep）。
+     *
+     * <p>为什么不能沿用 assert_failed：那会把「环境坏了」说成「驱动的断言不成立」，排查方向会被带偏
+     * （真机踩过：玩家已死 / 世界没加载 ⇒ 位移恒 0 ⇒ 报成 assert_failed + delta=0.00）。
+     */
+    private static final String ENV_PLAYER_DEAD = "env_player_dead";
+    private static final String ENV_WORLD_NOT_LOADED = "env_world_not_loaded";
+    /**
+     * [T4h / 坑位 191] 「世界一直没来」的耐心：连续多少 tick 仍无世界/无玩家 ⇒ 判 env_world_not_loaded。
+     *
+     * <p>900 tick ≈ 45 s @20tps（正常读档十几秒 ⇒ 留 3 倍余量）。只在**驱动自己要进世界**（WORLD 非空）时用 ——
+     * 「人手动进世界」的老用法不该被这条误伤。
+     */
+    private static final int ENV_WORLD_WAIT_TICKS = 900;
 
     private static boolean planStarted;
+    /** [T4h / 坑位 191] 连续「等世界」的 tick 数（只在世界相关步骤上累加；拿到世界即清零）。 */
+    private static int worldWaitTicks;
     private static boolean roundActive;
     private static int roundNo;
     private static long planMtime = -1L;
@@ -2879,7 +4597,19 @@ public final class PlaytestQaDriver {
     private static int gotoClimb;
     private static double moveStartX;
     private static double moveStartZ;
+    /** 飞行意图（剧本里 fly on=1 已生效过）—— move 步据此判断「flying 被服务端复位」。 */
+    private static boolean flyIntent;
+    /** 本 episode 内 flying 被复位的次数（move 步）：重申之后仍被复位 ⇒ 判「飞不起来」。 */
+    private static int moveFlyResetCount;
+    /** 重申 fly=true 后仍被服务端复位 ⇒ mayfly 不成立 ⇒ 移动实际按步行执行（必须如实上报）。 */
+    private static boolean moveFlyRejected;
+    /** 「flying 被复位 → 重申 fly=true」这行日志本步是否已打过（避免每 tick 刷屏）。 */
+    private static boolean moveFlyLogged;
+    private static volatile String newworldError = "";
+    private static int newworldFoundAt;
     private static final StringBuilder QA = new StringBuilder();
+
+${CMD_RECEIPT_REAL}
 
     // ─────────────── 意图引擎（in_jvm_player_agent：菜单校验 + 原语展开 + 类型化后置条件） ───────────────
     /** 意图菜单（生成器从 PLAYTEST_INTENTS 落成；一行 = name|budgetTicks|profiles，profiles 空 = 全档）。 */
@@ -2907,6 +4637,8 @@ public final class PlaytestQaDriver {
     private static long intentStartMillis;
     /** 截图请求时刻（ms；异步落盘，0 = 无待落盘请求）。 */
     private static long shotRequestMillis;
+    /** A8-② 等帧：shot 步里 setScreen(null) 落在哪个 tick（0 = 本步还没关屏）。 */
+    private static int shotSettleAt;
     /** 观测面刷新闩：会话起步时玩家可能还在标题屏（player==null）⇒ 进世界后的第一条 waitintent tick 再补种一次。 */
     private static boolean stateSeeded;
     private static String[] savedPlan;
@@ -2926,6 +4658,9 @@ public final class PlaytestQaDriver {
     private static boolean intentScanWantedEntity;
     private static boolean intentScanWantedBlock;
     private static String intentShotTestId = "";
+    /** wait 意图的请求 tick 与实际等到的 tick（判定时 stepTicks 已归零 ⇒ 单独留读数）。 */
+    private static int intentWaitRequested;
+    private static int intentWaitElapsed;
     private static double scanNearestX;
     private static double scanNearestY;
     private static double scanNearestZ;
@@ -2951,6 +4686,15 @@ public final class PlaytestQaDriver {
         if (registered) {
             return;
         }
+        ${liveSessionId ? `
+        // Live Playtest owns its private mailbox and round. Do not initialize or touch scripted evidence.
+        ClientTickEvents.END_CLIENT_TICK.register(PlaytestQaDriver::onInterpTick);
+        registered = true;
+        System.out.println("[QA] live session registered; awaiting the authorized private game");
+        ` : `
+        if (!beginRoundEvidence(Path.of(EVIDENCE_DIR), EXIT_CODE_FILE)) {
+            return;
+        }
         if (USE_INTERPRETER) {
             ClientTickEvents.END_CLIENT_TICK.register(PlaytestQaDriver::onInterpTick);
             ClientReceiveMessageEvents.GAME.register((message, overlay) -> lastGameMessage = message.getString());
@@ -2961,6 +4705,25 @@ public final class PlaytestQaDriver {
         ClientTickEvents.END_CLIENT_TICK.register(PlaytestQaDriver::onEndTick);
         registered = true;
         log("[QA] driver registered expect=" + EXPECT_ITEM + " slot=" + EXPECT_SLOT);
+        `}
+    }
+
+    /**
+     * [T4h / 坑位 193] 自动进世界的闸门：只在**标题屏**才由驱动开档。
+     *
+     * <p>为什么要这层闸门：build.gradle 若已配 vanilla quick play（{@code --quickPlaySingleplayer <存档>}），
+     * 客户端会自己直接进档；此时屏幕是加载屏（或已在世界里），驱动若照旧再调
+     * {@code start(WORLD)} / {@code openWorld(WORLD)} 会去抢同一份存档的 session.lock
+     * （实测 neoforge 1.21.5：日志出现 {@code Failed to read level … 另一个程序已锁定文件的一部分}，
+     * 而同一份日志随后玩家正常登录、rounds 也绿 —— 一条假的「坏现场」）。
+     * 标题屏类名：1.14+ 为 {@code TitleScreen}，1.7.10–1.12.2 为 {@code GuiMainMenu} ⇒ 两个都认。
+     */
+    private static boolean atTitleScreen(MinecraftClient client) {
+        if (client.currentScreen == null) {
+            return false;
+        }
+        String screenName = client.currentScreen.getClass().getSimpleName();
+        return screenName.contains("Title") || screenName.contains("MainMenu");
     }
 
     private static void onEndTick(MinecraftClient client) {
@@ -2968,6 +4731,7 @@ public final class PlaytestQaDriver {
             return;
         }
         ticks++;
+        applyPauseGuard(client); // A8-①（相位机路径同样要关，见方法注释）
         if (ticks > BUDGET_TICKS) {
             finish(false, "budget exhausted (" + BUDGET_TICKS + " ticks) —— 未进世界或条件永不成立");
             return;
@@ -2985,13 +4749,23 @@ public final class PlaytestQaDriver {
                     return; // 让客户端先过启动期
                 }
                 if (!WORLD.isEmpty() && !openRequested) {
-                    openRequested = true;
-                    log("[QA] open world requested: " + WORLD);
-                    try {
-                        client.createIntegratedServerLoader().start(WORLD, () -> log("[QA] open world cancelled"));
-                    } catch (Throwable t) {
-                        finish(false, "open world failed：" + t);
-                        return;
+                    // [T4h / 坑位 193] 只在**标题屏**才由驱动开档：build.gradle 已配 quickPlay 时客户端会自己直接进档，
+                    // 此时屏幕是加载屏/已在世界里，再调 start(WORLD) 会撞同一存档的 session.lock（假「坏现场」）。
+                    if (player != null && client.world != null) {
+                        openRequested = true; // quickPlay / 人工已进世界 ⇒ 不重复开档
+                    } else if (!atTitleScreen(client)) {
+                        return; // 还没到标题屏（quickPlay 正在进档 / 启动加载中）⇒ 等，别抢着开档
+                    } else {
+                        openRequested = true;
+                        log("[QA] open world requested: " + WORLD);
+                        try {
+                            client.createIntegratedServerLoader().start(WORLD, () -> log("[QA] open world cancelled"));
+                        } catch (Throwable t) {
+                            // [T4h / 坑位 191] 同上：进世界失败 = 环境问题（env_world_not_loaded），不是断言失败。
+                            log(envProblemHint(ENV_WORLD_NOT_LOADED, "自动进世界失败：" + t));
+                            finish(false, ENV_WORLD_NOT_LOADED + " :: 自动进世界失败：" + t);
+                            return;
+                        }
                     }
                 }
                 phase = 1;
@@ -3111,12 +4885,12 @@ public final class PlaytestQaDriver {
                         } catch (Throwable t) {
                             log("[QA] gui proof: click threw " + t);
                         }
-                        client.currentScreen.close();
+                        if (client.currentScreen != null) client.currentScreen.close();
                         guiClosed = client.currentScreen == null;
                         log("[QA] gui proof: class=" + guiClass + " clicked=" + guiClicked + " closed=" + guiClosed);
                     }
-                    if (!guiOpened) {
-                        finish(false, "GUI 证明失败：InventoryScreen 未能打开");
+                    if (!guiOpened || !guiClicked || !guiClosed) {
+                        finish(false, "GUI 证明失败：InventoryScreen 未打开、未消费点击或未关闭");
                         return;
                     }
                     phase = 7;
@@ -3124,18 +4898,21 @@ public final class PlaytestQaDriver {
                 }
                 break;
             case 7:
-                if (ticks >= SCREENSHOT_AFTER) {
+                if (ticks == 1) client.setScreen(null);
+                if (shotRequestMillis == 0 && ticks >= SCREENSHOT_AFTER) {
                     try {
-                        client.setScreen(null);
+                        shotRequestMillis = System.currentTimeMillis();
                         ScreenshotRecorder.saveScreenshot(client.runDirectory, client.getFramebuffer(), t -> {
                         });
                         log("[QA] screenshot requested under " + new File(client.runDirectory, "screenshots"));
                     } catch (Throwable t) {
                         finish(false, "screenshot 失败：" + t);
-                        return;
                     }
+                } else if (shotRequestMillis > 0 && newestShotMillis(client) >= shotRequestMillis) {
                     phase = 8;
                     ticks = 0;
+                } else if (ticks > SCREENSHOT_AFTER + SHOT_WAIT_TICKS) {
+                    finish(false, "screenshot 超时：没有新非空截图");
                 }
                 break;
             case 8:
@@ -3146,7 +4923,7 @@ public final class PlaytestQaDriver {
                 }
                 finish(true, "游玩证明全过：inventory_contains（slot " + EXPECT_SLOT + " = " + observedItem + "）+ 移动 delta=" + fmt(moveDelta)
                     + " + 破方块 " + blockPosText + "：" + blockBefore + " → " + blockAfter
-                    + " + GUI " + guiClass + "（clicked=" + guiClicked + "）+ 截图已请求");
+                    + " + GUI " + guiClass + "（clicked=" + guiClicked + "）+ 新截图已落盘");
                 break;
             default:
                 break;
@@ -3154,13 +4931,15 @@ public final class PlaytestQaDriver {
     }
 
     // ─────────────────────────────── 解释器：主循环 ───────────────────────────────
+    ${liveSessionId ? 'private static final String LIVE_ROUND_ID = java.util.UUID.randomUUID().toString();' : ""}
     private static void onInterpTick(MinecraftClient client) {
         // 兜底边界（2026-10-01 质量批）：步骤级 try 只包住 switch；预算 / 自动进世界 / 热重载 / completeIntent
         // 都在它外面 —— 任一处抛异常会打穿 END_CLIENT_TICK ⇒ 客户端崩、本轮无证据（NPE 崩过一先例）。
         // 整段包一层 fail-closed：意外只判红收轮，绝不打穿 tick。
         try {
-            interpTickBody(client);
+            ${liveSessionId ? "PlaytestLive.tick(client, " + JSON.stringify(liveSessionId) + ", LIVE_ROUND_ID);" : "interpTickBody(client);"}
         } catch (Throwable t) {
+            ${liveSessionId ? "PlaytestLive.stop(); if (t != null) { System.out.println(\"[QA] live session stopped on an unexpected error\"); return; }" : ""}
             try {
                 finish(false, "onInterpTick 未捕获异常（fail-closed 兜底）：" + t);
             } catch (Throwable t2) {
@@ -3174,6 +4953,7 @@ public final class PlaytestQaDriver {
             return;
         }
         ticks++;
+        applyPauseGuard(client); // A8-①（一次性；见方法注释的为什么与回退）
         // 只在"本轮进行中"判预算：否则轮末 ticks 继续增长会让**每一 tick 都把刚结束的这轮再判一次红**
         // （实测：卡在世界外的旧版驱动刷出 800+ 条 round 0 budget exhausted 与 82KB rounds.jsonl）。
         if (roundActive && ticks > BUDGET_TICKS) {
@@ -3188,7 +4968,8 @@ public final class PlaytestQaDriver {
         ClientPlayerEntity player = client.player;
         // 自动进世界（一次性；**与剧本是否起跑无关**）：剧本可在标题屏就开跑（newworld 等世界无关步骤），
         // 进世界必须独立于剧本 —— 放进 !planStarted 分支会因剧本先起跑而永不执行（实测 2026-09-29 forge 1.20.1）。
-        if (ticks >= 20 && !WORLD.isEmpty() && !openRequested && client.currentScreen != null) {
+        // [T4h / 坑位 193] 只在标题屏且还没进世界时才自动开档（避免与 build.gradle 的 quickPlay 重复开档 ⇒ session.lock 自锁）。
+        if (ticks >= 20 && !WORLD.isEmpty() && !openRequested && client.player == null && client.world == null && atTitleScreen(client)) {
             openRequested = true;
             // 预检 level.dat：存档不存在（或只剩上次失败残留的半成品目录）时**不要**调 loadLevel —— 实测会抛
             // IllegalStateException: Failed to load data pack config 并打穿 tick 处理器（2026-09-29 forge 1.20.1）。
@@ -3199,7 +4980,11 @@ public final class PlaytestQaDriver {
                 try {
                     client.createIntegratedServerLoader().start(WORLD, () -> log("[QA] open world cancelled"));
                 } catch (Throwable t) {
-                    finish(false, "open world failed：" + t);
+                    // [T4h / 坑位 191] 进世界失败（典型：存档被上一个会话锁住 ⇒ Failed to read level … 另一个程序已锁定文件的一部分）
+                    //   ⇒ 归到**环境问题**这一类并给专用原因码，别读成「驱动的断言不成立」。
+                    log(envProblemHint(ENV_WORLD_NOT_LOADED, "自动进世界失败：" + t));
+                    finish(false, ENV_WORLD_NOT_LOADED + " :: 自动进世界失败：" + t);
+                    return;
                 }
             }
         }
@@ -3224,18 +5009,22 @@ public final class PlaytestQaDriver {
                 // 标题屏就起跑（newworld 这类步骤需要）⇒ player 可能为 null，绝不能在这里解引用（实测崩过：NPE on getName）
                 log("[QA] client ready（尚未进世界）—— 剧本开跑；需要世界的步骤会自动等世界；PLAN 步数=" + PLAN.length);
             }
-            if (WATCH_PLAN) {
-                loadPlan();
+            if (!startRound()) return;
+            if (WATCH_PLAN && !loadPlan(false)) {
+                finish(false, "plan.txt 无法读取或没有有效步骤；没有运行内置/上一轮剧本");
+                return;
             }
-            startRound();
             writeState(client, player); // 会话起步即发布观测面（player 坐标 / intentState / 菜单）—— LLM 写第一条意图前要读它
             return;
         }
         if (!roundActive) {
             // 空闲：不退出、不空转消耗 —— 每 WATCH_EVERY_TICKS tick 查一次剧本文件
             if (WATCH_PLAN && ticks % WATCH_EVERY_TICKS == 0 && planFileChanged()) {
-                loadPlan();
-                startRound();
+                if (!startRound()) return;
+                if (!loadPlan(true)) {
+                    finish(false, "新 plan.txt 无法读取或没有有效步骤；没有重跑上一轮剧本");
+                    return;
+                }
                 writeState(client, player);
             }
             return;
@@ -3262,14 +5051,37 @@ public final class PlaytestQaDriver {
         // 等待期间 stepTicks 不推进、但 ticks（预算）照走 ⇒ 超时仍是 fail-closed 判红，不静默。
         boolean worldIndependent = verb.equals("wait") || verb.equals("newworld") || verb.equals("cmd")
             || verb.equals("mark") || verb.equals("stop")
-            || verb.equals("touch") || verb.equals("waitfile");
+            || verb.equals("touch") || verb.equals("waitfile") || verb.equals("gui_transfer");
         if (!worldIndependent && (player == null || client.world == null)) {
+            // [T4h / 坑位 191] 「世界一直没来」：驱动自己要进世界（WORLD 非空）却等够耐心仍无世界/无玩家
+            //   ⇒ 判 env_world_not_loaded（而不是 budget 超时那种含糊的红）。WORLD 为空（人手动进世界）时**不判**。
+            if (!WORLD.isEmpty() && worldWaitTicks >= ENV_WORLD_WAIT_TICKS) {
+                log(envProblemHint(ENV_WORLD_NOT_LOADED, "已等 " + worldWaitTicks + " tick 仍无世界/无玩家（客户端的世界对象="
+                        + (client.world == null ? "null" : "有") + "）"));
+                finish(false, ENV_WORLD_NOT_LOADED + " :: 等了 " + worldWaitTicks
+                        + " tick 仍未进世界（存档被上一个会话锁住 / 读档失败）⇒ 位移类断言不成立是环境问题，不是驱动或模组的 bug");
+                return;
+            }
+            worldWaitTicks++;
             return;
+        }
+        worldWaitTicks = 0;
+        // [T4h / 坑位 191] 玩家已死 ⇒ 立刻判红（别让「位移恒 0」这条断言背这口锅）。
+        // 读不到血量就不判（宁可少判），绝不拿环境问题冒充断言失败。
+        if (!worldIndependent && player != null) {
+            float envHp = player.getHealth();
+            if (envHp <= 0.0f) {
+                log(envProblemHint(ENV_PLAYER_DEAD, "玩家血量=" + fmt(envHp) + "（≤0 ⇒ 已死亡）"));
+                finish(false, ENV_PLAYER_DEAD + " :: 玩家已死亡（血量=" + fmt(envHp)
+                        + "）⇒ 位移恒 0 是环境问题，不是驱动或模组的 bug");
+                return;
+            }
         }
         try {
             switch (verb) {
                 case "wait":
                     if (stepTicks >= intOf(rest, 20)) {
+                        intentWaitElapsed = stepTicks;
                         next();
                     }
                     break;
@@ -3295,7 +5107,7 @@ public final class PlaytestQaDriver {
                         try {
                             Path parent = mp.getParent();
                             Files.createDirectories(parent == null ? Path.of(EVIDENCE_DIR) : parent);
-                            Files.writeString(mp, "round=" + roundNo + " at=" + Instant.now() + nl(), StandardCharsets.UTF_8);
+                            writeSyncMarker(mp, roundNo);
                             log("[QA] touch " + mp);
                         } catch (IOException e) {
                             finish(false, "touch 写失败：" + e);
@@ -3334,6 +5146,7 @@ public final class PlaytestQaDriver {
                         return;
                     }
                     if (Files.exists(mp)) {
+                        log(syncMarkerWitness(mp));
                         log("[QA] waitfile " + mp + " -> OK after " + stepTicks + " tick");
                         next();
                         break;
@@ -3363,6 +5176,7 @@ public final class PlaytestQaDriver {
                     boolean on = optI(rest, "on", 1) == 1;
                     player.getAbilities().flying = on;
                     player.sendAbilitiesUpdate();
+                    flyIntent = on; // 飞行意图：move 步据此判断 flying 是否被服务端复位（与 goto 的飞行权重申对称）
                     log("[QA] fly on=" + on);
                     next();
                     break;
@@ -3371,20 +5185,50 @@ public final class PlaytestQaDriver {
                     if (stepTicks == 1) {
                         moveStartX = player.getX();
                         moveStartZ = player.getZ();
+                        moveFlyResetCount = 0;
+                        moveFlyRejected = false;
+                        moveFlyLogged = false;
                     }
                     String key = optS(rest, "key", "forward");
                     press(client, key, true);
+                    // 与 goto 对称的飞行权重申（坑位 160）：剧本里 fly on=1 已生效（flyIntent）时，服务端若把
+                    // flying 复位（gamemode 变更后按 mayfly 回滚）⇒ 重申飞行权，否则移动会静默降级成步行。
+                    if (flyIntent) {
+                        if (player.getAbilities().flying) {
+                            // 飞行权稳住了 ⇒ 本 episode 结束（下次再被复位会另打一行日志）
+                            moveFlyResetCount = 0;
+                            moveFlyLogged = false;
+                        } else {
+                            if (moveFlyResetCount > 0 && !moveFlyRejected) {
+                                // 已经重申过还是被复位 ⇒ 服务端不接受（mayfly 不成立 ⇒ 根本飞不起来）
+                                moveFlyRejected = true;
+                                log("[QA] move: 飞行被服务端复位（重申 fly=true 后仍被复位 ⇒ mayfly 不成立，飞不起来）→ 移动按步行执行");
+                            }
+                            moveFlyResetCount++;
+                            player.getAbilities().flying = true;
+                            player.sendAbilitiesUpdate();
+                            if (!moveFlyLogged) {
+                                moveFlyLogged = true;
+                                log("[QA] move: flying 被复位 → 重申 fly=true @ y=" + fmt(player.getY()));
+                            }
+                        }
+                    }
                     if (stepTicks >= optI(rest, "ticks", 40)) {
                         press(client, key, false);
+                        if (moveFlyRejected) {
+                            // 如实说明：这一段位移不是飞行位移（别让读数的人把步行位移读成飞行位移）
+                            log("[QA] move done: key=" + key + " mode=walk（飞行被服务端复位，移动按步行执行）");
+                        }
                         next();
                     }
                     break;
                 }
                 case "cmd":
-                    lastGameMessage = "";
-                    sendCommand(client, rest);
-                    log("[QA] cmd: /" + rest);
-                    next();
+                    if (stepTicks == 1) {
+                        lastGameMessage = "";
+                    }
+                    // A1：回执走 cmdStep（真回执 / unobserved 结构壳由生成期按档决定，见 PLAYTEST_CMD_RECEIPT_TIERS）
+                    cmdStep(client, player, rest);
                     break;
                 case "goto": {
                     if (!gotoTargetSet) {
@@ -3444,6 +5288,7 @@ public final class PlaytestQaDriver {
                     double dist = Math.sqrt(dx * dx + dz * dz);
                     if (dist <= gotoTol) {
                         client.options.forwardKey.setPressed(false);
+                        client.options.sprintKey.setPressed(false);
                         client.options.jumpKey.setPressed(false);
                         if (gotoFly) {
                             // 到达即关闭飞行 ⇒ 重力把人带到地面再扫（创意档无摔伤）。否则会悬在巡航高度，
@@ -3451,6 +5296,7 @@ public final class PlaytestQaDriver {
                             //（实测 2026-09-29：y≈141 悬停时 entities 8 只村民 / blocks hits=0 判红）。
                             player.getAbilities().flying = false;
                             player.sendAbilitiesUpdate();
+                            flyIntent = false; // 剧本显式落地 ⇒ 飞行意图结束（否则后续 move 步会把人重新拉起来）
                         }
                         log("[QA] goto arrived dist=" + fmt(dist) + " @ " + fmt(player.getX()) + "," + fmt(player.getY()) + "," + fmt(player.getZ()));
                         gotoArrived = true;
@@ -3460,6 +5306,8 @@ public final class PlaytestQaDriver {
                     }
                     if (stepTicks > gotoMax) {
                         client.options.forwardKey.setPressed(false);
+                        client.options.sprintKey.setPressed(false);
+                        client.options.jumpKey.setPressed(false);
                         failIntent(client, player, "goto_timeout", "goto 超时：还差 " + fmt(dist) + " 格（max=" + gotoMax + "）");
                         return;
                     }
@@ -3516,7 +5364,11 @@ public final class PlaytestQaDriver {
                         String nearest = "";
                         double nd = Double.MAX_VALUE;
                         for (net.minecraft.entity.Entity e : client.world.getEntities()) {
-                            String id = Registries.ENTITY_TYPE.getId(e.getType()).toString();
+                            Object _eid = Registries.ENTITY_TYPE.getId(e.getType());
+                            if (_eid == null) {
+                                continue;
+                            }
+                            String id = _eid.toString();
                             if (!contains(want, id)) {
                                 continue;
                             }
@@ -3586,6 +5438,9 @@ public final class PlaytestQaDriver {
                         scanBlockFound = hits > 0;
                     }
                     log("[QA] scan: " + scanEntityText + (scanBlockText.isEmpty() ? "" : " | " + scanBlockText));
+                    if (!blks.isEmpty() && !scanBlockFound && !rest.contains("stride=") && stride > 1) {
+                        log("[QA] hint: scan 缺省 stride=" + stride + "（跳采）可能漏检 bell/composter 等 1 格稀疏方块；若目标存在请显式传 stride=1");
+                    }
                     next();
                     break;
                 }
@@ -3646,7 +5501,17 @@ public final class PlaytestQaDriver {
                     break;
                 }
                 case "shot": {
-                    client.setScreen(null);
+                    // A8-② 等帧（2026-11-04 补）：见 SHOT_SETTLE_TICKS 注释 —— 关屏 / 改视角后帧缓冲还是上一帧，
+                    // 立刻抓 = 「新文件 + 旧内容」。紧随其后的 newestShotMillis 只防「读到旧**文件**当新证据」，
+                    // **不防**「新文件里是旧帧」；两条是两回事，故先等够帧再请求截图。
+                    if (shotSettleAt == 0) {
+                        client.setScreen(null);
+                        shotSettleAt = stepTicks;
+                        break;
+                    }
+                    if (stepTicks - shotSettleAt < SHOT_SETTLE_TICKS) {
+                        break;
+                    }
                     if (shotRequestMillis == 0) {
                         shotRequestMillis = System.currentTimeMillis();
                         ScreenshotRecorder.saveScreenshot(client.runDirectory, client.getFramebuffer(), t -> { });
@@ -3667,10 +5532,16 @@ public final class PlaytestQaDriver {
                     break;
                 }
                 case "break": {
-                    int bt = optI(rest, "ticks", 40);
+                    int bt = Math.max(1, optI(rest, "ticks", 40));
                     if (stepTicks == 1) {
                         client.setScreen(null);
                         player.setPitch(90.0f);
+                        breakClearedLcc = false;
+                        breakAttackTicks = 0;
+                        targetPos = null;
+                        blockPosText = "";
+                        blockBefore = "";
+                        blockAfter = "";
                     }
                     if (!player.isOnGround()) {
                         if (stepTicks > 200) {
@@ -3679,14 +5550,27 @@ public final class PlaytestQaDriver {
                         }
                         break;
                     }
-                    if (blockBefore.isEmpty()) {
+                    if (targetPos == null) {
                         targetPos = player.getBlockPos().down();
                         blockPosText = targetPos.toShortString();
                         blockBefore = blockId(client, targetPos);
                         log("[QA] break target " + blockPosText + " before=" + blockBefore);
                     }
-                    client.options.attackKey.setPressed(true);
-                    if (stepTicks >= bt) {
+                    // [FOCUS-HOOK] 版本相关：输入焦点门（1.12.x 点击链路要求 inGameHasFocus=true；1.13+ 无此字段，本注释原样保留）
+                    // [LCC-FIX] 进世界后 leftClickCounter 停在 10000（Minecraft 加载屏期间
+                    //   「currentScreen != null ⇒ leftClickCounter = 10000」的防误击副作用），
+                    //   而攻击链路要求 leftClickCounter <= 0 才真的挖（sendClickBlockToController(true) 首句即
+                    //   if (leftClickCounter > 0) return），每 tick 只减 1 ⇒ 前 10000 tick（约 8 分钟）内
+                    //   长按攻击键全部被吞（forge 1.12.2 / 1.13.2 / 1.14.4 三档实测 break_unchanged）。
+                    //   松一次攻击键会经 sendClickBlockToController(false) 的
+                    //   if (!leftClick) leftClickCounter = 0; 立即归零 ⇒ 本 tick 先松、下一 tick 再按。
+                    if (!breakClearedLcc) {
+                        breakClearedLcc = true;
+                        client.options.attackKey.setPressed(false);
+                        log("[QA] break clear-lcc: 松攻击键 1 tick（leftClickCounter 应归零）");
+                        break;
+                    }
+                    if (breakAttackTicks >= bt) {
                         client.options.attackKey.setPressed(false);
                         blockAfter = blockId(client, targetPos);
                         log("[QA] break after=" + blockAfter + "（同坐标 " + blockPosText + " 复读）");
@@ -3695,6 +5579,9 @@ public final class PlaytestQaDriver {
                             return;
                         }
                         next();
+                    } else {
+                        client.options.attackKey.setPressed(true);
+                        breakAttackTicks++;
                     }
                     break;
                 }
@@ -3711,6 +5598,12 @@ public final class PlaytestQaDriver {
                     //   ⚠ 时序：**屏一出现就点**（从第 5 tick 起每 tick 查），不能等到窗口末尾才查 ——
                     //   服务端开的容器可能几秒后就被它自己关掉（本仓探针就在 60 tick 后 closeInventory），
                     //   等到 120 tick 才看就必然看到 null（首版如此，会白跑）。
+                    if (stepTicks == 1) {
+                        guiOpened = false;
+                        guiClicked = false;
+                        guiClosed = false;
+                        guiClass = "";
+                    }
                     if (stepTicks >= 5 && client.currentScreen != null) {
                         guiOpened = true;
                         guiClass = client.currentScreen.getClass().getSimpleName();
@@ -3726,9 +5619,13 @@ public final class PlaytestQaDriver {
                         } catch (Throwable t) {
                             log("[QA] gui click threw " + t);
                         }
-                        client.currentScreen.close();
+                        if (client.currentScreen != null) client.currentScreen.close();
                         guiClosed = client.currentScreen == null;
                         log("[QA] gui class=" + guiClass + " clicked=" + guiClicked + " closed=" + guiClosed);
+                        if (!guiClicked || !guiClosed) {
+                            failIntent(client, player, "gui_failed", "GUI 没有消费点击或未关闭：" + guiClass);
+                            return;
+                        }
                         next();
                         break;
                     }
@@ -3783,15 +5680,55 @@ public final class PlaytestQaDriver {
                         finish(false, "newworld：既未给 name= 且 WORLD 也为空");
                         return;
                     }
+                    int nwMax = optI(rest, "max", 600);
                     // 用 level.dat 判存在（只看目录会把失败残留的半成品目录当成"已建好"而跳过，实测踩过）
                     Path saveLevel = Path.of(client.runDirectory.getPath(), "saves", wn, "level.dat");
-                    if (Files.exists(saveLevel)) {
-                        log("[QA] newworld: 存档已存在（level.dat 在），跳过 → " + wn);
-                    } else {
+                    if (stepTicks == 1) {
+                        if (Files.exists(saveLevel)) {
+                            log("[QA] newworld: 存档已存在（level.dat 在），跳过 → " + wn);
+                            next();
+                            break;
+                        }
+                        if (client.world != null) {
+                            finish(false, "newworld：当前已在世界内，无法安全新建世界（会挂死会话）；请从标题屏执行 newworld");
+                            return;
+                        }
+                        newworldError = "";
+                        newworldFoundAt = 0;
                         createWorldPlatform(client, wn);
-                        log("[QA] newworld: 已请求创建 " + wn + "（客户端会自动进入；后续步骤留 wait 即可）");
+                        if (!roundActive) {
+                            return;
+                        }
+                        if (!newworldError.isEmpty()) {
+                            finish(false, "newworld 失败：" + newworldError);
+                            return;
+                        }
+                        log("[QA] newworld: 已请求创建 " + wn + "（等待 saves/" + wn + "/level.dat 落盘，max=" + nwMax + " tick）");
+                        break;
                     }
-                    next();
+                    if (!newworldError.isEmpty()) {
+                        finish(false, "newworld 失败：" + newworldError);
+                        return;
+                    }
+                    if (Files.exists(saveLevel)) {
+                        if (newworldFoundAt == 0) {
+                            newworldFoundAt = stepTicks;
+                        }
+                        if (stepTicks - newworldFoundAt >= 2 || stepTicks >= nwMax) {
+                            log("[QA] newworld: 已确认 level.dat 存在 → " + wn);
+                            next();
+                            break;
+                        }
+                        break;
+                    }
+                    newworldFoundAt = 0;
+                    if (stepTicks > nwMax) {
+                        finish(false, "newworld 失败：超过 " + nwMax + " tick 仍未生成 saves/" + wn + "/level.dat（请查 logs/latest.log 是否有 datapack/registry 异常）");
+                        return;
+                    }
+                    if (stepTicks % 20 == 1) {
+                        log("[QA] newworld 等待 level.dat 中 " + stepTicks + "/" + nwMax + " → " + wn);
+                    }
                     break;
                 }
                 case "stop":
@@ -3852,8 +5789,30 @@ public final class PlaytestQaDriver {
                     break;
                 }
                 case "land": {
+                    // 落地 = 飞行意图结束（与 goto 到达同源）：**先解除飞行** ⇒ 重力把人带到地面，再等触地。
+                    // 飞行中直接 land 会永远悬停（真机实测 2026-12-16：fly on=1 → land ⇒ land_timeout，y 停在 130 不变）。
+                    // 剧本显式落地 ⇒ 飞行权收工（否则后续 move 步会因 flyIntent 仍为真把人重新拉飞）。
+                    if (flyIntent || player.getAbilities().flying) {
+                        player.getAbilities().flying = false;
+                        player.sendAbilitiesUpdate();
+                        flyIntent = false;
+                        log("[QA] land: 关闭飞行 → 等待落地");
+                    }
                     if (player.isOnGround()) {
+                        String footId = blockId(client, player.getBlockPos());
+                        if (footId.equals("minecraft:water") || footId.contains("water")) {
+                            log("[QA] WARN land: 落点位于水中（" + footId + " @ y=" + fmt(player.getY()) + "），地表 scan 可能因水下地形偏低或漏检");
+                            if (optI(rest, "allowWater", 1) == 0) {
+                                failIntent(client, player, "land_in_water", "land：落点位于水中（" + footId + " @ y=" + fmt(player.getY()) + "，allowWater=0）");
+                                return;
+                            }
+                        }
                         log("[QA] land y=" + fmt(player.getY()));
+                        // 落地 = 飞行意图结束（与 goto 到达同源）：剧本显式落地 ⇒ 飞行权收工。
+                        // 否则后续 move 步会因 flyIntent 仍为真把人重新拉飞（坑位 160 的对称面）。
+                        player.getAbilities().flying = false;
+                        player.sendAbilitiesUpdate();
+                        flyIntent = false;
                         next();
                         break;
                     }
@@ -3871,10 +5830,28 @@ public final class PlaytestQaDriver {
         }
     }
 
+    private static void resetGotoState() {
+        gotoTargetSet = false;
+        gotoArrived = false;
+        gotoArrivedDist = -1;
+        gotoLastX = 0;
+        gotoLastZ = 0;
+        gotoStuckCheck = 0;
+        gotoClimb = 0;
+    }
+
     private static void next() {
         stepIdx++;
         stepTicks = 0;
+        // 兼容 find_and_goto (locate)：completeIntent 在 goto 的 next() 之后才运行，verdictFor 要读 gotoArrived / gotoArrivedDist；
+        // 因此 next() 不得清 gotoArrived / gotoArrivedDist，只复位游标与防卡状态（失败出口 failIntent 才调 resetGotoState()）。
         gotoTargetSet = false;
+        gotoLastX = 0;
+        gotoLastZ = 0;
+        gotoStuckCheck = 0;
+        gotoClimb = 0;
+        shotSettleAt = 0; // A8-②：等帧闸随步复位，下一步重新关屏+等帧
+        newworldFoundAt = 0;
     }
 
     // ─────────────────────────────── 意图引擎：校验 / 展开 / 判定 / 证据 ───────────────────────────────
@@ -3981,6 +5958,8 @@ public final class PlaytestQaDriver {
         activeIntentFromMailbox = intentFromMailbox;
         intentStartMillis = System.currentTimeMillis();
         shotRequestMillis = 0;
+        intentWaitRequested = 0;
+        intentWaitElapsed = 0;
         String[] steps = expandIntent(client, player, name, opts);
         if (steps == null) {
             activeIntent = "";
@@ -4156,7 +6135,8 @@ public final class PlaytestQaDriver {
                 failIntent(client, player, "wait_until_unimplemented", "wait until= 形态（chunk/daylight）未实现（v1 只支持 ticks=）—— 换 wait{ticks} / observe");
                 return null;
             }
-            return new String[] { "wait " + optI(o, "ticks", 20) };
+            intentWaitRequested = optI(o, "ticks", 20);
+            return new String[] { "wait " + intentWaitRequested };
         }
         if (name.equals("tp")) {
             if (!CAPABILITY_PROFILE.equals("operator") && !CAPABILITY_PROFILE.equals("creative")) {
@@ -4197,6 +6177,12 @@ public final class PlaytestQaDriver {
      * 它们在 startIntent 里直接 finish(false)。
      */
     private static void failIntent(MinecraftClient client, ClientPlayerEntity player, String kind, String detail) {
+        resetGotoState();
+        shotSettleAt = 0;
+        newworldFoundAt = 0;
+        if (activeIntentFromMailbox) {
+            releaseAll();
+        }
         if (!activeIntentFromMailbox) {
             // activeIntent 为空 = 非意图步骤（脚本里的普通步骤）抛异常走到这里 —— 文案别写成 "intent  失败"
             String who = activeIntent.isEmpty() ? "脚本步骤" : ("intent " + activeIntent);
@@ -4342,7 +6328,7 @@ public final class PlaytestQaDriver {
             v.detail = "file=" + fn + " bytes=" + sz + " ageMs=" + (System.currentTimeMillis() - newest) + " testId=" + intentShotTestId;
         } else if (intentPostMode.equals("wait")) {
             v.ok = true;
-            v.detail = "ticks=" + stepTicks;
+            v.detail = "requested=" + intentWaitRequested + " elapsed=" + intentWaitElapsed;
         } else if (intentPostMode.equals("tp")) {
             double d = dist2(player.getX(), player.getZ(), intentTargetX, intentTargetZ);
             v.ok = d <= intentTol + 1.0;
@@ -4364,7 +6350,7 @@ public final class PlaytestQaDriver {
         long newest = -1;
         if (files != null) {
             for (File f : files) {
-                if (f.getName().endsWith(".png") && f.length() > 0 && f.lastModified() > newest) {
+                if (f.isFile() && f.getName().endsWith(".png") && f.length() > 0 && f.lastModified() > newest) {
                     newest = f.lastModified();
                 }
             }
@@ -4458,7 +6444,11 @@ public final class PlaytestQaDriver {
         return "";
     }
 
-    private static void startRound() {
+    private static boolean startRound() {
+        if (!beginRoundEvidence(Path.of(EVIDENCE_DIR), EXIT_CODE_FILE)) {
+            done = true;
+            return false;
+        }
         roundNo++;
         stepIdx = 0;
         stepTicks = 0;
@@ -4474,22 +6464,39 @@ public final class PlaytestQaDriver {
         intentFromMailbox = false;
         activeIntentFromMailbox = false;
         stateSeeded = false;
+        // [T4h / 坑位 191] 轮边界清「等世界」的计数（新一轮重新计）。
+        worldWaitTicks = 0;
         lastIntentName = "";
         lastIntentOk = false;
         lastIntentPost = "";
         lastIntentFailure = "";
         lastIntentDetail = "";
+        // A1：轮边界重置命令回执 —— 否则第 2 轮的 state.json 会带着上一轮的 lastCommand（与 A19 同一条纪律）。
+        lastCmdJson = "";
+        cmdReceipt = null;
+        cmdAtTick = 0;
+        shotSettleAt = 0;
+        newworldError = "";
+        newworldFoundAt = 0;
+        resetGotoState();
+        // 轮边界重置飞行意图：飞行意图属于本轮剧本（fly on=1 才成立）—— 否则上一轮的 fly 会漏进下一轮。
+        flyIntent = false;
+        moveFlyResetCount = 0;
+        moveFlyRejected = false;
+        moveFlyLogged = false;
         // A19：轮边界重置「破坏 / GUI 观测静态位」——否则第 2 轮起 blockBefore 非空会跳过取基准、
         // guiOpened 等沿用上一轮的值（currentScreen 打开失败时会假绿），证据用的是上一轮的坐标与状态。
         blockPosText = "";
         blockBefore = "";
         blockAfter = "";
+        breakClearedLcc = false;
         targetPos = null;
         guiOpened = false;
         guiClicked = false;
         guiClosed = false;
         guiClass = "";
         log("[QA] ROUND " + roundNo + " START（steps=" + plan.length + "）");
+        return true;
     }
 
     /** 剧本文件是否存在且 mtime 变了（变了 ⇒ 开新一轮；同一游戏进程内，不重启）。 */
@@ -4506,14 +6513,17 @@ public final class PlaytestQaDriver {
         }
     }
 
-    /** 从剧本文件读步骤（跳过空行与 # 注释）；读不到就沿用内置 PLAN。 */
-    private static boolean loadPlan() {
+    /** 只有初次启动且 plan.txt 不存在才允许使用内置计划。 */
+    private static boolean loadPlan(boolean required) {
         try {
             Path p = Path.of(PLAN_FILE);
-            if (!Files.exists(p)) {
-                warnPlanUnused("文件不存在");
-                return false;
+            if (!required && Files.notExists(p)) {
+                log("[QA] plan.txt 不存在，运行内置计划");
+                return true;
             }
+            // Claim this revision even if its contents are invalid, so watch mode
+            // waits for an edit instead of retrying an unchanged broken file.
+            planMtime = Files.getLastModifiedTime(p).toMillis();
             java.util.List<String> lines = new java.util.ArrayList<>();
             for (String l : Files.readAllLines(p, StandardCharsets.UTF_8)) {
                 String t = l.trim();
@@ -4523,11 +6533,14 @@ public final class PlaytestQaDriver {
                 lines.add(t);
             }
             if (lines.isEmpty()) {
-                warnPlanUnused("文件里没有有效步骤（只剩空行/# 注释）");
+                log("[QA] plan.txt 没有有效步骤（只剩空行/# 注释）");
+                return false;
+            }
+            if (Files.getLastModifiedTime(p).toMillis() != planMtime) {
+                log("[QA] plan.txt 在读取期间已改变；请原子替换后再跑");
                 return false;
             }
             plan = lines.toArray(new String[0]);
-            planMtime = Files.getLastModifiedTime(p).toMillis();
             log("[QA] plan loaded from " + PLAN_FILE + " steps=" + plan.length);
             return true;
         } catch (Exception e) {
@@ -4536,19 +6549,6 @@ public final class PlaytestQaDriver {
         }
     }
 
-    /**
-     * **回落内置剧本时必须出声**（2026-10-05 补）。
-     *
-     * 此前「读不到 plan.txt」的两个分支都**静默** return false，于是驱动照跑内置 smoke 剧本 ——
-     * 表面只表现为某个断言红，极易被误判成「驱动坏了 / goto 坏了 / 世界有问题」。
-     * PLAN_FILE 已改成从 EVIDENCE_DIR 派生（不会再有人单独改错），但**读不到就必须看得见**：
-     * 这一行是那类坑的唯一现场证据。
-     */
-    private static void warnPlanUnused(String why) {
-        log("[QA] WARN plan file unusable (" + why + ") at " + PLAN_FILE
-                + " —— 沿用内置剧本 " + (plan == null ? 0 : plan.length) + " 步；"
-                + "若你本意是跑自定义剧本，请确认 EVIDENCE_DIR 指向正确目录（plan.txt 应在其下）");
-    }
 
     private static MinecraftClient mc;
 
@@ -4567,7 +6567,7 @@ public final class PlaytestQaDriver {
         if (mc == null) {
             return;
         }
-        for (String k : new String[] { "forward", "back", "left", "right", "jump", "sneak", "attack", "use" }) {
+        for (String k : new String[] { "forward", "back", "left", "right", "jump", "sneak", "sprint", "attack", "use" }) {
             press(mc, k, false);
         }
     }
@@ -4595,6 +6595,37 @@ public final class PlaytestQaDriver {
             case "use": client.options.useKey.setPressed(down); break;
             default: log("[QA] 未知键位：" + key);
         }
+    }
+
+    /**
+     * A8-① PauseGuard：启动时关掉 pauseOnLostFocus（失焦不弹暂停菜单）。
+     *
+     * 为什么必须关：切窗口 / 切输入法 / 焦点被别的窗口抢走时，原版会立刻弹出暂停菜单 —— 它**盖住画面**，
+     * 于是 ① 截图里是暂停菜单而不是被测画面；② 屏幕读取（currentScreen / GUI 断言）也一起失真。
+     * 症状是「明明操作对了，证据却是暂停菜单」，极难归因 ⇒ 在驱动里一次性钉死。
+     *
+     * javap 实测（2026-11-04）：GameOptions.pauseOnLostFocus 是 **public 字段**，在 yarn
+     *   1.20.1 / 1.21.1 / 1.21.3 / 1.21.4 / 1.21.8 / 1.21.10 / 1.21.11 七档 named merged jar 上逐档 ✓
+     *   （mojmap 同名 GameOptions.pauseOnLostFocus；本档 driver 的 options 访问走既有改写表）。
+     *
+     * **怎么回退**：① 把下面那行注释掉即恢复原版行为；② 或把 PAUSE_GUARD 改成 false（保留日志）。
+     * 注意回退后截图前必须先手动确认窗口有焦点，否则会得到「暂停菜单」的假证据。
+     */
+    private static final boolean PAUSE_GUARD = true;
+    private static boolean pauseGuardApplied;
+
+    private static void applyPauseGuard(MinecraftClient client) {
+        if (pauseGuardApplied || client.options == null) {
+            return;
+        }
+        pauseGuardApplied = true;
+        if (!PAUSE_GUARD) {
+            log("[QA] PauseGuard DISABLED（PAUSE_GUARD=false）—— 截图前请确认窗口有焦点");
+            return;
+        }
+        boolean was = client.options.pauseOnLostFocus;
+        client.options.pauseOnLostFocus = false;
+        log("[QA] PauseGuard: pauseOnLostFocus " + was + " -> false（失焦不弹暂停菜单，防止截图/屏幕读取被暂停菜单盖住；回退 = 删本行或 PAUSE_GUARD=false）");
     }
 
     private static void sendCommand(MinecraftClient client, String command) {
@@ -4709,11 +6740,26 @@ public final class PlaytestQaDriver {
         }
     }
 
+
+    /**
+     * [T4h / 坑位 191] 环境问题的统一提示语（**两种可能都写上**）。
+     *
+     * <p>为什么两种都写：现场到底是哪一个不重要 —— 重要的是「**这不是驱动的 bug**」，
+     * 排查方向从「改驱动」改成「查存档 / 查上一个会话是不是还开着」。
+     */
+    private static String envProblemHint(String code, String detail) {
+        return "[QA] 环境问题：驱动判红，根因在**环境**不在断言 —— 原因码 " + code
+            + "；两种可能：① 玩家已死亡（存档里进来就是死的，界面是 GuiGameOver / GameOverScreen）"
+            + "；② 世界未加载（存档被上一个会话锁住：Failed to read level … 另一个程序已锁定文件的一部分）。"
+            + " 细节：" + detail;
+    }
+
     /**
      * 结束**本轮**（不是结束游戏）：写证据 + 松键；长驻模式下继续守候下一次剧本变更。
      * 判读口径不变：[QA] DONE / [QA] ERROR 仍会出现（前缀带 round 号），qa.log 追加全量 [QA] 段。
      */
     private static void finish(boolean ok, String detail) {
+        log("[QA] RESULT " + roundId);
         log((ok ? "[QA] DONE :: " : "[QA] ERROR: ") + "[round " + roundNo + "] " + detail);
         releaseAll();
         if (client0Screen() != null) {
@@ -4722,7 +6768,6 @@ public final class PlaytestQaDriver {
         }
         try {
             Files.createDirectories(Path.of(EVIDENCE_DIR));
-            Files.writeString(Path.of(EVIDENCE_DIR, "exit-code.txt"), (ok ? "0" : "1") + nl(), StandardCharsets.UTF_8);
             // 成功轮也要重写 state.json（首版只在断言失败路径写 ⇒ 成功轮留的是上一轮的旧读数，实测 2026-09-29）
             Files.writeString(Path.of(EVIDENCE_DIR, "state.json"), stateJson(), StandardCharsets.UTF_8);
             // 文件名必须是 .log：inspect_playtest_evidence 的 [QA] 段约定 =「证据目录内任意 .log 尾部」（首版写 qa.txt ⇒ 判读报 absent，实测 2026-09-29）
@@ -4731,10 +6776,21 @@ public final class PlaytestQaDriver {
             // steps/done 记「外层计划」的进度（意图子计划跑一半时判红也要能读懂整轮进度）
             int outerSteps = activeIntent.isEmpty() ? plan.length : (savedPlan == null ? plan.length : savedPlan.length);
             int outerDone = activeIntent.isEmpty() ? stepIdx : savedStepIdx;
+            String[] evidencePlan = activeIntent.isEmpty() || savedPlan == null ? plan : savedPlan;
+            StringBuilder guiTransferStepIds = new StringBuilder();
+            for (int index = 0; index < evidencePlan.length; index++) {
+                String step = evidencePlan[index].trim();
+                if (!step.equals("gui_transfer") && !step.startsWith("gui_transfer ")) continue;
+                if (guiTransferStepIds.length() > 0) guiTransferStepIds.append(",");
+                guiTransferStepIds.append("\"").append(String.format(java.util.Locale.ROOT, "step-%03d", index + 1)).append("\"");
+            }
             Files.writeString(Path.of(EVIDENCE_DIR, "rounds.jsonl"),
-                "{\"round\":" + roundNo + ",\"ok\":" + ok + ",\"steps\":" + outerSteps + ",\"done\":" + outerDone
-                    + ",\"intents\":" + intentsThisRound + ",\"intentLog\":[" + INTENT_LOG + "],\"detail\":\"" + jsonEsc(detail) + "\"}" + nl(),
+                "{\"round\":" + roundNo + ",\"roundId\":\"" + roundId + "\",\"ok\":" + ok + ",\"steps\":" + outerSteps + ",\"done\":" + outerDone
+                    + ",\"guiTransferStepIds\":[" + guiTransferStepIds + "],\"intents\":" + intentsThisRound + ",\"intentLog\":[" + INTENT_LOG + "],\"detail\":\"" + jsonEsc(detail) + "\"}" + nl(),
                 StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            String code = ok ? "0" : "1";
+            writeEvidenceAtomically(Path.of(EVIDENCE_DIR, EXIT_CODE_FILE), code + nl());
+            publishRoundStatus(Path.of(EVIDENCE_DIR), "complete", code);
         } catch (IOException e) {
             System.out.println("[QA] ERROR: 证据写入失败：" + e);
         }
@@ -4777,6 +6833,7 @@ public final class PlaytestQaDriver {
         } else if (kind.equals("moved")) {
             double min = optF(opts, "min", 1.0);
             double d = Math.sqrt(Math.pow(player.getX() - moveStartX, 2) + Math.pow(player.getZ() - moveStartZ, 2));
+            moveDelta = d;
             v.ok = d >= min;
             v.detail = "delta=" + fmt(d) + " min=" + fmt(min);
         } else if (kind.equals("inv")) {
@@ -4838,10 +6895,14 @@ public final class PlaytestQaDriver {
                 if (d > 48.0 || n >= NEARBY_MAX) {
                     continue;
                 }
+                Object _eid = Registries.ENTITY_TYPE.getId(e.getType());
+                if (_eid == null) {
+                    continue;
+                }
                 if (n > 0) {
                     sb.append(", ");
                 }
-                sb.append("{\"id\": \"").append(jsonEsc(Registries.ENTITY_TYPE.getId(e.getType()).toString()))
+                sb.append("{\"id\": \"").append(jsonEsc(_eid.toString()))
                         .append("\", \"d\": ").append(fmt(d))
                         .append(", \"x\": ").append(e.getX())
                         .append(", \"y\": ").append(e.getY())
@@ -4897,15 +6958,20 @@ public final class PlaytestQaDriver {
         String q = "\"";
         return "{" + nl()
             + "  " + q + "at" + q + ": " + q + Instant.now() + q + "," + nl()
+            + "  " + q + "roundId" + q + ": " + q + roundId + q + "," + nl()
             + "  " + q + "player" + q + ": " + q + jsonEsc(playerName) + q + "," + nl()
             + "  " + q + "x" + q + ": " + px + ", " + q + "y" + q + ": " + py + ", " + q + "z" + q + ": " + pz + "," + nl()
             + "  " + q + "slot" + q + ": " + EXPECT_SLOT + "," + nl()
             + "  " + q + "itemId" + q + ": " + q + jsonEsc(observedItem) + q + "," + nl()
             + "  " + q + "expect" + q + ": " + q + jsonEsc(EXPECT_ITEM) + q + "," + nl()
-            + "  " + q + "move" + q + ": {" + q + "delta" + q + ": " + moveDelta + ", " + q + "min" + q + ": " + MOVE_MIN_HORIZONTAL + ", " + q + "dir" + q + ": " + q + DIR_NAMES[Math.min(dirIdx, DIR_NAMES.length - 1)] + q + "}," + nl()
-            + "  " + q + "block" + q + ": {" + q + "pos" + q + ": " + q + jsonEsc(blockPosText) + q + ", " + q + "before" + q + ": " + q + jsonEsc(blockBefore) + q + ", " + q + "after" + q + ": " + q + jsonEsc(blockAfter) + q + "}," + nl()
-            + "  " + q + "gui" + q + ": {" + q + "opened" + q + ": " + guiOpened + ", " + q + "class" + q + ": " + q + jsonEsc(guiClass) + q + ", " + q + "clicked" + q + ": " + guiClicked + ", " + q + "closed" + q + ": " + guiClosed + "}," + nl()
-            + "  " + q + "plan" + q + ": {" + q + "steps" + q + ": " + PLAN.length + ", " + q + "done" + q + ": " + stepIdx + "}," + nl()
+            // [T4h / 坑位 193] 解释器模式不跑旧探针相位机 ⇒ 这三块恒是默认值，写 null 免得被误读成「没移动/没开 GUI」（实际读数看 intents/lastIntent）。
+            + "  " + q + "move" + q + ": " + (USE_INTERPRETER ? "null" : "{" + q + "delta" + q + ": " + moveDelta + ", " + q + "min" + q + ": " + MOVE_MIN_HORIZONTAL + ", " + q + "dir" + q + ": " + q + DIR_NAMES[Math.min(dirIdx, DIR_NAMES.length - 1)] + q + "}") + "," + nl()
+            + "  " + q + "block" + q + ": " + (USE_INTERPRETER ? "null" : "{" + q + "pos" + q + ": " + q + jsonEsc(blockPosText) + q + ", " + q + "before" + q + ": " + q + jsonEsc(blockBefore) + q + ", " + q + "after" + q + ": " + q + jsonEsc(blockAfter) + q + "}") + "," + nl()
+            + "  " + q + "gui" + q + ": " + (USE_INTERPRETER ? "null" : "{" + q + "opened" + q + ": " + guiOpened + ", " + q + "class" + q + ": " + q + jsonEsc(guiClass) + q + ", " + q + "clicked" + q + ": " + guiClicked + ", " + q + "closed" + q + ": " + guiClosed + "}") + "," + nl()
+            + "  " + q + "plan" + q + ": {" + q + "steps" + q + ": " + (plan == null ? PLAN.length : plan.length) + ", " + q + "done" + q + ": " + stepIdx + "}," + nl()
+            // A1：最近一次 cmd 步的**回执**（null = 本轮没有 cmd 步）。判读侧 playtest-evidence 读它 ——
+            // errorType=unobserved 表示「投递了但没观测」，**不得**读成通过。
+            + "  " + q + "lastCommand" + q + ": " + (lastCmdJson.isEmpty() ? "null" : lastCmdJson) + "," + nl()
             + "  " + q + "nearby" + q + ": " + nearbyJson() + "," + nl()
             + "  " + q + "logTail" + q + ": " + logTailJson() + "," + nl()
             + "  " + q + "scan" + q + ": {" + q + "entities" + q + ": " + q + jsonEsc(scanEntityText) + q + ", " + q + "blocks" + q + ": " + q + jsonEsc(scanBlockText) + q
@@ -4966,11 +7032,13 @@ public final class PlaytestQaDriver {
 `;
     // neoforge 1.20.1 仍用 net.minecraftforge 包名（Forge 兼容层）⇒ 共用 forge 表；
     // neoforge 1.20.2+ 起是 net.neoforged 命名层 ⇒ 走 rewriteForNeoForge（= forge 表 + 事件栈换包，javap 实测）。
-    // forge 1.16.5–1.19.4（旧 mojmap 面）⇒ 独立 legacy 表；其余 forge 走 forge 表。
+    // forge 1.12.2–1.19.4（MCP + 旧 mojmap 面）⇒ 独立 legacy 表；其余 forge 走 forge 表。
     const useForgeLegacyTable = platform === "forge" && FORGE_LEGACY_VERSIONS.includes(version);
-// liteloader = hybrid（liteloader_forge）：vanilla/Forge 面走 forge 1.12.2 那两张表，再叠加 LiteLoader 的 tick 挂接层。
-// **按版本钉住**（只有 1.12.2 取证过）——别让 liteloader 的其它版本静默借 1.12.2 的表。
-const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
+    // liteloader = hybrid（liteloader_forge）：vanilla/Forge 面走 forge 1.12.2 那两张表，再叠加 LiteLoader 的 tick 挂接层。
+    // **按版本钉住**（只有 1.12.2 取证过）——别让 liteloader 的其它版本静默借 1.12.2 的表。
+    const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
+    // rift 1.13 = 原生 1.13（MCP 20180921 + Rift ClientTickable）；1.13.2 因运行期 ClientTickable 未分发不入表。
+    const useRift113Table = platform === "rift" && version === "1.13";
     const useForgeTable = (platform === "forge" && !useForgeLegacyTable) || (platform === "neoforge" && version === "1.20.1");
     // neoforge 26.1+ = 去混淆层 + **NeoForge 26.x 事件栈**（ClientTickEvent.Post，无 phase）⇒ 独立表
     const useNeoForge26Table = platform === "neoforge" && /^26\./.test(version);
@@ -4987,27 +7055,73 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
     // MC 26.1+ = 去混淆层（jackpot：vanilla 名 = mojmap，免 remap）+ Fabric API 事件 ⇒ 独立表。
     // 只覆盖 fabric（本仓 quilt 无 26.x 档，quilt 26.x 仍走结构壳，别越界借 fabric 表）。
     const useFabric26Table = platform === "fabric" && /^26\./.test(version);
-    const emittedJava = useLiteLoaderTable
-      ? applyLiteLoader1122(rewriteForForgeLegacy(javaSource, version))
-      : useForgeLegacyTable
-      ? rewriteForForgeLegacy(javaSource, version)
-      : useForgeTable
-      ? rewriteForForge(javaSource, version)
-      : useNeoForge26Table
-        ? rewriteForNeoForge26xx(javaSource, version)
-        : useNeoForgeTable
-          ? rewriteForNeoForge(javaSource, version)
-          : useFabric26Table
-            ? rewriteForFabric26xx(javaSource, version)
-            : useFabric1201Table
-              ? rewriteForFabric1201(javaSource)
-              : useFabricLegacyTable
-                ? rewriteForFabricLegacy(javaSource, version)
-                : useFabric1211Table
-                  ? rewriteForFabric1211(javaSource)
-                  : javaSource;
-    files["playtest/PlaytestQaDriver.java"] = javadocSafe(emittedJava);
-    if (useLiteLoaderTable) {
+    // ── A1 · 命令回执块按档替换（Yarn 变体在改写表之前换，Mojmap/MCP 变体在改写表之后注入）──
+    const cmdReceiptVariant = cmdReceiptVariantOf(platform, version);
+    if (cmdReceiptVariant === null) {
+      warnings.push(
+        `platform=${platform} version=${version} 档的 \`cmd\` 步回 fail-closed 结构壳：` +
+          `回执恒为 {success:false, errorType:"unobserved"}（**命令已投递但未观测**，不得读成通过）。` +
+          `原因 = 本档未逐条 javap 核实「集成服务端分发器 + 回执回调 + 取玩家源」这条链路` +
+          `（真回执覆盖表 = PLAYTEST_CMD_RECEIPT_TIERS，由该表现算，此处不数档）。` +
+          `// TODO(未核实)：核到签名后把该档加进 PLAYTEST_CMD_RECEIPT_TIERS 即可开真回执。`,
+      );
+    }
+    const javaSourceCmd = applyCmdReceipt(javaSource, cmdReceiptVariant);
+    const rewrittenJava = useLiteLoaderTable
+      ? applyLiteLoader1122(rewriteForForgeLegacy(javaSourceCmd, version))
+      : useRift113Table
+        ? rewriteForRift113(javaSourceCmd)
+        : useForgeLegacyTable
+          ? rewriteForForgeLegacy(javaSourceCmd, version)
+          : useForgeTable
+            ? rewriteForForge(javaSourceCmd, version)
+            : useNeoForge26Table
+              ? rewriteForNeoForge26xx(javaSourceCmd, version)
+              : useNeoForgeTable
+                ? rewriteForNeoForge(javaSourceCmd, version)
+                : useFabric26Table
+                  ? rewriteForFabric26xx(javaSourceCmd, version)
+                  : useFabric1201Table
+                    ? rewriteForFabric1201(javaSourceCmd)
+                    : useFabricLegacyTable
+                      ? rewriteForFabricLegacy(javaSourceCmd, version)
+                      : useFabric1211Table
+                        ? rewriteForFabric1211(javaSourceCmd)
+                        : javaSourceCmd;
+    const emittedJava = applyCreateWorldAfterRewrite(
+      applyCmdReceiptAfterRewrite(rewrittenJava, cmdReceiptVariant),
+      platform,
+      version,
+    );
+    files["playtest/PlaytestQaDriver.java"] = javadocSafe(injectGuiTransfer(emittedJava, platform, version, mode));
+    if (liveSessionId && liveNativeProfile) {
+      files["playtest/PlaytestLive.java"] = javadocSafe(renderPlaytestLiveJava(pkg + ".playtest", liveNativeProfile));
+      if (liveNativeProfile.framebuffer!=="none") {
+      files["playtest/mixin/PlaytestLiveFrameMixin.java"] = renderPlaytestLiveFrameMixin(pkg + ".playtest");
+      files["playtest/mc-skill-playtest-live-frame.mixins.json"] = JSON.stringify({
+        required: false, minVersion: "0.8", package: pkg + ".playtest.mixin", compatibilityLevel: "JAVA_21",
+        client: ["PlaytestLiveFrameMixin"], injectors: { defaultRequire: 1 },
+      }, null, 2) + "\n";
+      }
+      files["playtest/live-session.json"] = JSON.stringify({
+        schema: "mc-skill/playtest-live@1", sessionId: liveSessionId, platform, version,
+        transport: "isolated-game-dir-mailbox", observation: "structured",
+        nativeAdapter: liveNativeProfile.adapterFamily,
+        frameObservation: liveNativeProfile.framebuffer === "none" ? { supported: false, reason: "No native frame adapter for this exact client." } : { optIn: "MC_SKILL_PLAYTEST_LIVE_FRAME=1", mimeType: "image/jpeg", host: "local-only", perRequest: true },
+        runtimeVerification: "not_run",
+      }, null, 2) + "\n";
+      warnings.push("Live mode is opt-in and emits structured observations; an exact supported render hook can provide local, per-request JPEG frames. No video or desktop capture.");
+    }
+
+    if (useRift113Table) {
+      warnings.push(
+        `platform=rift version=${version} 档 = **Rift 1.0.4-106 原生单文件解释器**（rewriteForRift113，JDK 8 + \`minecraftBin-1.13.jar\` 实测）：` +
+          `入口实现 \`org.dimdev.rift.listener.client.ClientTickable#clientTick()\`（public 无参构造），须把 \`${pkg}.playtest.PlaytestQaDriver\` ` +
+          `放进 \`src/main/resources/riftmod.json\` 的 \`listeners\` 数组；Rift 无客户端聊天接收事件（\`goto parsed\` 靠 \`logs/latest.log\` 兜底）；` +
+          `\`cmdReceipt\`（\`Commands#handleCommand\` + \`withResultConsumer\`）与 \`newworld\`（\`launchIntegratedServer\`）均已实装。` +
+          `**真机铁律（2026-11-02 实测）**：① 禁止基于反射的 MC 访问（reobf 不改反射字符串）；② 正确运行形态 = 生产（reobf）+ 真机（dev 环境有 42 个 mixin miss）；③ \`rift 1.13.2\` 因运行期 \`ClientTickable\` 未分发未入表。`,
+      );
+    } else if (useLiteLoaderTable) {
       warnings.push(
         `platform=liteloader version=${version} 档 = **hybrid（liteloader_forge）**：vanilla/Forge 面与 \`forge ${version}\` 同表（\`applyForgeMCP132\` + \`applyForgeMCP1122\`），` +
           `再叠 \`applyLiteLoader1122\` —— **只改 tick 挂接**：摘掉 Forge \`ClientTickEvent\` 订阅、换成静态转发入口 \`PlaytestQaDriver.onLiteLoaderTick(Minecraft)\`，` +
@@ -5015,7 +7129,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
           `**产物对 LiteLoader 零类型依赖**（不 import \`com.mumfrey.*\`）⇒ 与 forge 1.12.2 共用同一套真构件 classpath 编译验证。` +
           `LiteLoader 侧只用两个名字，签名出自本档核实表 \`liteloader/1.12.2/knowledge/common/verified-api.md\`（该 loader **许可证禁止再分发** ⇒ 本仓不内置其 jar、不 javap）。` +
           `**纯 litemod（\`scaffold/pure\`，无 Gradle、无 Forge）不在本链**：没有 \`gradlew runClient\` 载体，产物里的 \`MinecraftForge\`/\`ClientChatReceivedEvent\` 也编译不过。` +
-          `聊天回包继续走 Forge \`ClientChatReceivedEvent\`。**真机未跑**。`,
+          `聊天回包继续走 Forge \`ClientChatReceivedEvent\`；\`cmdReceipt\` 与 \`newworld\` 已同 forge 1.12.2 实装。**真机未跑**。`,
       );
     } else if (useForgeLegacyTable) {
       warnings.push(
@@ -5025,7 +7139,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
           `**\`1.12.2\` = MCP 命名层 + \`applyForgeMCP1122\` 再退一层**（\`fml.common.registry.ForgeRegistries\` / \`fml.common.eventhandler.SubscribeEvent\` / **无 \`Minecraft.getInstance()\`**⇒\`getMinecraft()\` / **无 \`mainWindow\`**⇒\`displayWidth·displayHeight\`+` +
           `\`GuiScreen.width·height\` / **截图无 Consumer 变体**（\`ScreenShotHelper.saveScreenshot(File,int,int,Framebuffer)\` 返 \`ITextComponent\`）/ \`ITextComponent\` 无 \`getString()\`⇒\`getUnformattedText()\` / \`Entity.getName()\` 返 \`String\` / 实体 id 走 \`EntityList.getKey(Entity)\` / \`EntityPlayer.capabilities\`（非 \`abilities\`）/ \`KeyBinding.getKeyCode()\` / \`mouseClicked(int,int,int)\`；` +
           `构件 = 本机 \`forgeBin-1.12.2-14.23.5.2847.jar\`（FG2.3 的 MCP 命名 + Forge 合并件，**免下载**），**编译验证 = JDK 8 \`javac\` 通过**）。` +
-          `**\`newworld\`（造世界）在 1.16.5–1.18.2 与 1.12.2 未取证 ⇒ 保持 fail-closed**；1.19.4 已实现。真机验证状态见 \`mcp-server/CHANGELOG.md\`。`,
+          `**\`newworld\`（造世界）与 \`cmdReceipt\`（真命令回执）在 1.12.2–1.19.4 已全线实装**。真机验证状态见 \`mcp-server/CHANGELOG.md\`。`,
       );
     } else if (useForgeTable) {
       warnings.push(
@@ -5077,9 +7191,9 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
             : version === "1.16.5"
               ? `**运行期 JVM = Java 8** ⇒ \`Path.of\`/\`Files.writeString\` 已换 Java 7 形（\`applyJava8LibSwaps\`）。` +
                 `**编译验证 = JDK 8 javac 对真 jar（named MC jar + 真 yarn-remapped Fabric API 模块 jar）通过**。` +
-                `**\`newworld\`（造世界）未取证** ⇒ 保持 fail-closed。`
+                `\`newworld\`（\`createWorld\`）与 \`cmdReceipt\`（\`ServerCommandSource\` + \`execute\`）均已实装。`
               : `**编译验证 = JDK 17 javac（该档 release 级）对 named MC jar + FAPI 替身（\`Event\`/\`ClientTickEvents\`）通过**` +
-                `（本机无这两档的 yarn-remapped FAPI 模块 jar）。**\`newworld\`（造世界）未取证** ⇒ 保持 fail-closed。`) +
+                `（本机无这两档的 yarn-remapped FAPI 模块 jar）。\`newworld\`（\`createWorld\`）与 \`cmdReceipt\`（\`CommandManager#execute\`）均已实装。`) +
           `真机验证状态见 \`mcp-server/CHANGELOG.md\`。`,
       );
     } else if (useFabric1211Table) {
@@ -5157,7 +7271,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
 测完必须把驱动从被测工程里撤掉（**绝不提交**）：
 
 1. 删 \`src/main/java/${pkg.replace(/\./g, "/")}/playtest/PlaytestQaDriver.java\`（若 \`playtest/\` 目录只放驱动，连目录一并删）
-2. 删客户端初始化处的调用行 \`PlaytestQaDriver.register();\`
+2. ${useRift113Table ? `从 \`src/main/resources/riftmod.json\` 的 \`listeners\` 里删掉 \`${pkg}.playtest.PlaytestQaDriver\`（如额外调用了 \`PlaytestQaDriver.register();\` 一并删）` : "删客户端初始化处的调用行 \`PlaytestQaDriver.register();\`"}
 3. 证据不入正式分支：\`${evidenceDir}\` 与 \`<runDirectory>/screenshots/\` 只留本地；提交前 \`git status\` 自检两处零命中
 4. 撤除后复跑一次构建（\`mc-build-mod\`）确认仍能编译
 `;
@@ -5191,7 +7305,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
           expect: { slot, itemId: expectItem },
           evidence: {
             dir: evidenceDir,
-            files: ["state.json", "exit-code.txt", "qa.log"],
+            files: ["state.json", "exit-code.txt", "qa.log", "round-status.json"],
             screenshots: "<runDirectory>/screenshots/（由截图 API 落盘；判读时传 inspect_playtest_evidence 的 screenshotsDir）",
             markers: ["[QA] driver registered", "[QA] open world requested:", "[QA] entered world as", "[QA] observe slot", "[QA] DONE ::", "[QA] ERROR:"],
           },
@@ -5241,7 +7355,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
 游戏**只起一次**：驱动进世界后进入守候，每 1 秒查一次 \`<evidenceDir>/plan.txt\` 的 mtime，**文件一变就在同一进程内开新一轮**（不重启游戏、不重编译）。
 
 - 换场景：直接覆盖 \`plan.txt\`（每行一步，空行与 \`#\` 注释忽略）。
-- 每轮结束写：\`state.json\` / \`exit-code.txt\` / \`qa.log\`（全量 \`[QA]\` 段），并追加一行 \`rounds.jsonl\`（round / ok / steps / done / detail）。
+- 每轮先作废上一轮退出码，将 \`round-status.json\` 标为 running；收尾写 \`state.json\` / \`qa.log\` / \`rounds.jsonl\` / \`exit-code.txt\`，再原子提交同一 roundId 的 complete 标记。
 - 收工：剧本最后一行写 \`stop\` ⇒ 驱动器停止接新轮；**游戏进程不关**（何时关由人/编排决定）。
 - 判读口径与一次性模式一致：\`[QA] DONE :: [round n] …\` / \`[QA] ERROR: [round n] …\`。
 - **边界（别误解）**：只改**动作/断言**不用重启；改**被测 mod 的 Java 代码**仍要重建 + 重启（JVM 不能热换类）。所以正确姿势是"一批代码改动 → 重启一次 → 在同一次会话里连做多轮场景"。
@@ -5264,7 +7378,7 @@ const useLiteLoaderTable = platform === "liteloader" && version === "1.12.2";
 | \`break ticks=<n>\` | 俯视破脚下方块（断言**同坐标** id 变化） |
 | \`gui\` | 开背包 → 真实 \`mouseClicked(Click,boolean)\` → 关闭 |
 | \`land max=<n>\` | 等到落地（\`isOnGround\`；失败判红）——飞行到达后的落地面 |
-| \`newworld name=<存档目录名>\` | **造世界**（标题屏即可跑）：\`run/saves/<name>/level.dat\` 已在就跳过；否则走 \`createFreshLevel\`（26.x/forge 已取证）或 fail-closed 判红（未取证档）。**注意是 \`name=\` 具名参数**，不是位置参数 |
+| \`newworld name=<存档目录名>\` | **造世界**（标题屏即可跑）：\`<gameDir>/saves/<name>/level.dat\` 已在就跳过；否则按平台实测 API 建世界（26.x / 1.19.4+ 用 \`createFreshLevel\` / \`createAndStart\`；1.16.5–1.18.2 用 \`createLevel\` / \`createWorld\`；1.12.2–1.15.2 用 \`selectLevel\` / \`launchIntegratedServer\`）；表外未验证档才判红。**注意是 \`name=\` 具名参数**，不是位置参数 |
 | \`goto nearest …\` | 走向最近一次 scan 的命中坐标（与 \`goto parsed\` 并列的第三种坐标来源） |
 | \`intent <name> k=v…\` | **意图**：菜单校验 → 复用原语展开 → 类型化后置条件 → 证据；不在菜单/禁列/档位不符一律判红 |
 | \`waitintent max=<n>\` | **LLM 邮箱**：守候 \`<evidenceDir>/intent.json\`（扁平 JSON），每条执行完**停在本步继续守候** |
@@ -5299,6 +7413,18 @@ ${mode === "in_jvm_player_agent" ? `## 意图（in_jvm_player_agent 的玩法）
     warnings.push(
       `driverMode=${mode} 在本档（${platform} ${version}）仍是**结构壳**：已 javap 实测签名的档只有 ${verifiedHint}；其余档须先取证（该档 search_*_docs / 自备 jar 反编译）再填。`,
     );
+    if (platform === "rift") {
+      // 两条**真机才抓得到**的坑（2026-11-02，rift 1.13 L-b 实测）——不写下来下一位必重踩。
+      warnings.push(
+        `**rift 的两条真机坑（2026-11-02 实测）**：` +
+          `① **reobf 不改写反射用的字符串** ⇒ 用反射按名字找 MC 字段/方法，在**生产环境必然失败**` +
+          `（真机实测 \`未知按键：forward\`、\`NoSuchFieldException: keyCode\`）` +
+          `⇒ 生成器**禁止**发射基于反射的 MC 访问（本文件 \`assertNoReflectiveMcAccess\` 已把这条钉死：命中即拒绝产出）；` +
+          `正确做法是**直接字段/方法访问**，编译期引用会被 reobf 正确改写。` +
+          `② **正确运行形态 = 生产（reobf）+ 真机**：dev 环境 refmap 对不上，实测 **42 个 mixin miss**` +
+          `⇒ 拿 dev 跑出来的"红"**不是**真红，别据此改代码。`,
+      );
+    }
     files["playtest/PlaytestQaDriver.java"] = `// TODO(未核实)：本壳不含任何已核实的玩家挂接 / tick 钩子 / 截图 API 签名。
 // 取证顺序：① 该档 search_*_docs 核 tick 钩子与截图 API；② 需要玩家行为 AI 时，对用户自备的 mc_aiplayer jar 走 decompile_mod_jar 后按签名填。
 // 已实测可参照的档：${verifiedHint}（其生成物见 generate_playtest_driver 的同档输出，可作 API 对照，但**不要**跨版本照抄签名）。
@@ -5320,7 +7446,7 @@ public final class PlaytestQaDriver {
       files["playtest/intent-menu.json"] = JSON.stringify(buildIntentMenu(input, profile), null, 2) + "\n";
       warnings.push(
         `driverMode=in_jvm_player_agent 在本档（${platform} ${version}）**未 javap 取证** ⇒ 只产出意图菜单契约（playtest/intent-menu.json），` +
-          `Java 执行器仍是结构壳；要真执行器请换已验证档（fabric 1.20.4 / 1.21.1 / 1.21.3 / 1.21.11 / quilt 1.21.11）或先取证。` +
+          `Java 执行器仍是结构壳；要真执行器请换已验证档（清单见上一条 warning，由 PLAYTEST_VERIFIED_TIER 现算；**此处不数档**）或先取证。` +
           `菜单按 capabilityProfile=${profile} 过滤后列出 ${intentsForProfile(profile).length} 条。`,
       );
     }
@@ -5332,6 +7458,39 @@ public final class PlaytestQaDriver {
 - 证据（截图 / state / calls）不入正式分支，放独立 evidence 目录。
 `;
   }
+
+    // ── 二合一 mod 形态（2026-11-03 回填；2026-11-11 接上发射闸）──────────────────────
+    // 与上面的单文件解释器**并存**：上面那份是默认产物；闸内各档**额外**发 core + 适配层。
+    // 发射闸 = PLAYTEST_MOD_VERIFIED_TIER（真机验证过）∪ PLAYTEST_MOD_GENERATOR_READY（仅文本对齐）。
+    // ⇒ 产物头必须写明**是哪一种**，不得让「文本对齐」冒充「真机验证」。
+    const modTier = playtestModTier(platform, version);
+    if (modTier) {
+      // 每档的产物头：先写（files 键序里排最前），让证据等级不会被忽略。
+      // 它**不**改任何 Java 载荷 ⇒ 下面每个 .java 仍逐字节等于 javadocSafe(仓内单源文本)。
+      files["playtest/mod/EVIDENCE-HEADER.md"] = buildModEvidenceHeader(modTier, platform, version);
+      for (const [rel, src] of Object.entries(PLAYTEST_MOD_CORE_SOURCES)) {
+        files[rel] = javadocSafe(src);
+      }
+      for (const [rel, src] of Object.entries(modTier.adapter.files)) {
+        files["playtest/mod/" + rel] = javadocSafe(src);
+      }
+      const evidenceLine =
+        modTier.reason === "real_machine_verified"
+          ? `${PLAYTEST_MOD_MARKER_VERIFIED} 路线：${modTier.tier.route}。**真机读数**：${modTier.tier.reading}（as-of ${modTier.tier.asOf}）。`
+          : `${PLAYTEST_MOD_MARKER_ALIGNED} **本档只有「文本对齐」这一条证据**：适配层 ${Object.keys(modTier.adapter.files).length} 件的字面量已与仓内单源 \`mcp-server/playtest-mod/\` 逐字符相等（as-of ${modTier.asOf}）` +
+            `⇒ 发射只是同步仓内已有的文本；**没有跑过真机、没有编译过**，也不代表这些签名在该档运行期可用。`;
+      warnings.push(
+        `platform=${platform} version=${version} 档：**另发二合一 mod 形态** —— ` +
+          `\`playtest/core/\`（版本无关 core，${PLAYTEST_MOD_CORE_CLASSES.length} 类）+ \`playtest/mod/\`（适配层，唯一与平台相关的一层）。` +
+          evidenceLine +
+          `⚠ 这是**与 PlaytestQaDriver.java 不同的产物**：core 走 GameBridge 适配层架构，HttpApi 在 HTTP 线程只入队、PlaytestCore.onTick() 在客户端 tick 线程执行。` +
+          `⚠ 该形态**禁止反射**访问 MC（reobf 不改反射字符串 ⇒ 生产环境必失败），且 HTTP 端口**动态**（HttpApi.start() 从首选端口往后试 20 个）。` +
+          `⚠ 证据等级的机读字段在 \`playtest/mod/EVIDENCE-HEADER.md\` 的 \`emissionEvidence\`。`,
+      );
+    }
+
+  // 铁律闸：生成物里**不许**有基于反射的 MC 访问（真机教训，2026-11-02；命中即 throw，不产出）
+  assertNoReflectiveMcAccess(files);
 
   return { code: null, files, warnings, experimental: true };
 }

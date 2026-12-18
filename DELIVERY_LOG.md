@@ -6,6 +6,839 @@
 - 只追加，不改写历史节。要更正旧节，写进新节第 6 块「自我更正」并点名旧节。
 - 夜跑、交接、事后抽查读本文件，不依赖聊天记录。夜批（阶 1）的队列与抽查记账仍在 [`NIGHT_BATCH.md`](./NIGHT_BATCH.md)，本文件不顶替它。
 
+## 2026-12-16 · T4h 续：neoforge-1.21.5 真机绿轮 + 新发现 7 条处置（坑位 193）（维护档）
+
+**第 0 块 · 结论**：子代理完成 neoforge-1.21.5 现场核查/清理与真机绿轮（**实测玩家没死 Health=20.0f，未改 level.dat；只归档旧 latest.log**），证据目录 `F:\mc-skill-playtest\T4h-20261216\neoforge-1.21.5` 末轮 6/6 intent 全 `ok=true`、`exit-code.txt` `30 0D 0A`、`qa.log` 1 DONE / 0 ERROR、判读器 `verdict=pass`；主控回盘复核撤除/复编译/体检全过。子代理报告 7 条新发现：**#1/#3/#4/#5 已修**（坑位 193），**#2 核实非 bug（未改存档）**，**#6/#7 记为口径**；判绿口径一条未放宽、tier 计数 54/11/53 未动。
+
+1. **改了哪些文件（按显式路径提交）**
+   - `mcp-server/src/generators/playtest-driver.ts`：坑位 193 —— 自动开世界加 `atTitleScreen` 闸门（解释器 + 相位机两条路，避免与 quickPlay 重复开档自锁）；`wait` 意图 detail 用 `requested/elapsed`；解释器模式 `state.json` 的 `move/block/gui` 输出 `null`。
+   - `mcp-server/scripts/check-playtest-preflight.mjs`：`judgeLevelLockText()` 消歧（同日志后文有 `logged in`/`joined the game`/`[QA] DONE` ⇒ 降级 `downgraded`，不计 residue）；selftest 15/15。
+   - `mcp-server/scripts/playtest-build-env.mjs`：`artifactsReady()` 只按必需件判 `--offline`（提示件缺失不挡）；文案改为按实测；selftest 21/21。
+   - `community_knowledge/authored/ingame-playtest-automation.md`：T4h 节补 §6 neoforge 真机读数 + §7 新发现处置 + 坑位 193 条目；`DELIVERY_LOG.md`：本节。
+   - **未改**：`PLAYTEST_VERIFIED_TIER`（54）/ `PLAYTEST_MOD_VERIFIED_TIER`（11）/ `PLAYTEST_MOD_GENERATOR_READY`（53）/ 判读器 / `level.dat`（未复活）。
+   - **仓外报告**：`F:\mc-skill-temp\t4h\C-neoforge-run.md`。
+
+3. **真机绿轮（neoforge 1.21.5 · driver 形态 · 2026-12-16 20:42 CST；子代理执行 + 主控回盘）**
+   - 现场：`level.dat` 实测 `Player.Health=20.0f`（未死，复活 no-op）、三个存档无 `session.lock`；体检 rc=1 来源为旧 `run\logs\latest.log` 的重复开档自锁 WARN（同日志后文有 `Dev joined the game` / `[QA] RESULT ok=true`），归档后体检 rc=0。
+   - 绿轮：新证据目录 `F:\mc-skill-playtest\T4h-20261216\neoforge-1.21.5`（bootstrap 轮 1 + 热载 round 2）；6/6 intent 全 `ok=true`（screenshot 234690 B / observe / wait / walk_to `dist=2.73 traveled=1.80 min=1.53` / inventory / stop）；`rounds.jsonl` 末行 `ok=true steps=7 done=6 intents=6`；`exit-code.txt` `30 0D 0A`；`qa.log` 1 DONE / 0 ERROR；截图 234690 B；判读器 `verdict=pass`。
+   - 撤除复核（主控回盘）：`BaseModClient.java` sha256 还原 `7296ac9e…`、无 driver 残留、`run\mods`=0、`session.lock`=0、复编译 BUILD SUCCESSFUL、体检 rc=0；旧证据未动。
+
+4. **门链（修后主控实跑，as-of 2026-12-16）**
+   - `npm run build` rc=0；`assert-playtest-mod-sync` rc=0；`assert-playtest-driver-compiles` 4 档真 javac 通过/SKIP=0；`assert-playtest-intent-gate` rc=0；`test-core.mjs` rc=0；`check-playtest-preflight --selftest` 15/15；`playtest-build-env --selftest` 21/21；`assert-scripts-parse` rc=0（263）；`assert-test-chain-coverage` rc=0；`assert-script-write-guard` rc=0；文档门全 0。真档复核：neoforge-1.21.5 体检 rc=0；build-env `--check` rc=0 且建议 `--offline`。
+
+5. **诚实边界**
+   - 新证据目录原本无旧 `exit-code.txt` ⇒ 「会话开始已清掉…」日志未出现；`env_player_dead` / `env_world_not_loaded` 判红路径本轮未触发；#2/#6/#7 未改代码只记口径；完整 `npm test` 未跑（以定向门 + 链门收口）；因 Token Plan/敲字限制未再做一轮新驱动真机复跑（改动经 4 档真 javac 编译门 + 生成物逐项抽查）。
+
+## 2026-12-16 · T4h：三条遗留未修项收口（坑位 182 / 191 / 192）（维护档）
+
+**第 0 块 · 结论**：T4g 末尾「本轮明确未修」的三条本轮全部做掉并提交（`e5a2a28c6` / `cfe44e729`）：**坑位 182**（`exit-code.txt` 跨会话残留 ⇒ 会话开始**删**陈旧件，不是覆盖成 0）；**坑位 191**（玩家已死 / 世界未加载 ⇒ 专用原因码 `env_player_dead` / `env_world_not_loaded` + `[QA] 环境问题：…` 日志 + 只读前置体检脚本 `check-playtest-preflight.mjs`）；**坑位 192**（本机 Gradle 复编译三件套 env ⇒ `playtest-build-env.mjs`）。**判绿口径一条没放宽**；tier 计数 54/11/53 未动；两个新脚本无本机绝对路径。**真机绿轮（fabric 1.21.11）判读器 `verdict=pass`，按用户「绿后推送」指示推送。**
+
+1. **改了哪些文件（2 个提交，按显式路径提交）**
+   - `mcp-server/src/generators/playtest-driver.ts`、`mcp-server/playtest-mod/core/com/bandd/playtest/core/PlaytestCore.java`、`mcp-server/src/generators/playtest-mod-core.ts`：坑位 182 + 191（`e5a2a28c6`）。
+   - `mcp-server/scripts/check-playtest-preflight.mjs`（新）、`mcp-server/scripts/playtest-build-env.mjs`（新）、`mcp-server/scripts/fixtures/playtest-preflight-{clean,dirty}/**`、`mcp-server/scripts/fixtures/playtest-build-env-{legacy,neoforge}/**`、`mcp-server/package.json`（两个 `--selftest` 挂进 `npm test` 链）：坑位 191 体检 + 192（`cfe44e729`）。
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「T4h」节 + 坑位 182/191/192 闭环标记；`DELIVERY_LOG.md`：本节。
+   - **未改**：`PLAYTEST_VERIFIED_TIER`（54）/ `PLAYTEST_MOD_VERIFIED_TIER`（11）/ `PLAYTEST_MOD_GENERATOR_READY`（53）/ 判读器 `src/playtest-evidence/**`、`src/playtest-multi/**` / `data/**`。
+   - **仓外报告**：`F:\mc-skill-temp\t4h\{A-exitcode-and-envdiag.md, B-preflight-and-buildenv.md}`。
+
+3. **验证台账（as-of 2026-12-16，主控独立复核）**
+   - **门链**：`npm run build` rc=0；`assert-playtest-mod-sync` rc=0（core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致）；`assert-playtest-driver-compiles` **4 档真 javac 通过 / SKIP=0**；`assert-playtest-intent-gate` rc=0；`test-core.mjs` rc=0；`assert-scripts-parse` rc=0（261 脚本）；`assert-test-chain-coverage` rc=0（盘上 10 / 链上 11 / 差集 0）；`assert-script-write-guard` rc=0；`check-playtest-preflight --selftest` 12/12；`playtest-build-env --selftest` 18/18；`assert-playtest-mod-sync --selftest` 10/10；**JDK8 编译 core 21 类 rc=0（49 class）**。
+   - **体检脚本真档**：`F:\MOD_TEST\dev\neoforge-1.21.5` rc=1（捞出 `run\logs\latest.log` 的 `Failed to read level playtest_demo data`，其余三项 0 命中）；脏夹具 rc=1 / 干净夹具 rc=0；脚本只读不改盘。
+   - **逻辑生效证据（仓库外 JVM 探针 + 双向投毒，A 报告 §4）**：clear ⇒ `CLEARED(缺件)`；投毒 B（删改写成 0）⇒ `STALE_STILL_THERE`（复现坑位 182）；env 0 ⇒ `RED:env_player_dead`；noworld 900 ⇒ `RED:env_world_not_loaded`；env 20 / noworld 0 ⇒ 无判定；投毒 A（`<=0f` 改 `<0f`）⇒ 血量 0 不再判。
+   - **真机绿轮（fabric 1.21.11 · driver 形态 · 2026-12-16 20:22 CST）**：前置体检 rc=0；新 dist 生成驱动 132025 B（含 `clearStaleExitCode` / `env_player_dead` / `env_world_not_loaded`）；启动日志命中「会话开始：已清掉上一会话遗留的 exit-code.txt」（20:22:19，清点前旧值 `30 0D 0A`，轮末 20:22:42 重写，见坑位 182）；末轮 6/6 intent 全 `ok=true`（walk_to `traveled=5.71 min=5.10`）；`exit-code.txt` `30 0D 0A`、`qa.log` 1 条 `[QA] DONE :: [round 2]` + 0 `[QA] ERROR`、截图 187391 B；判读器 **`verdict=pass`**（4 条正向理由）；第 1 次东向 walk_to 红轮（goto_timeout，同坑位 187）如实保留在 `rounds.jsonl`；撤除：挂载 sha 还原 `62e8a3df…` / mods=0 / session.lock=0 / src 命中 0 / 进程 0 / 复编译 BUILD SUCCESSFUL；原 T2 证据未动，证据在 `F:\mc-skill-playtest\T4h-20261216\fabric-1.21.11`。
+   - **诚实边界**：`neoforge-1.21.5` 的 `playtest_demo` 仍是「玩家已死 + 曾被锁」坏现场（体检 rc=1），该档绿轮需先清死局 + 解锁（env 码的逻辑生效证据另有仓库外 JVM 探针 + 双向投毒）；完整 `npm test` 单机过慢未跑完（`test-scripts.mjs` 单条 CPU 数百秒），以定向门 + 链门收口。**push 按用户「绿后推送」指示在真机绿后执行**。
+
+## 2026-12-16 · T4g：9 个「发现的问题」逐条处置 + #7 四档重跑真绿（维护档）
+
+**第 0 块 · 结论**：上一轮盘出的 **9 个问题**本轮全部处置完 —— **2 个**（判读器假绿 / 假红两处口径缺陷）在 T4e 已修并推送；**4 个**（#3 validate 的 `loaderVersion` 校验、#4 mod 形态 exit-code、#5 move 步飞行状态复位检测、#6 门脚本去本机绝对路径）本轮修掉并提交；**1 个**由主控当场补齐并两次追加（#5b：`land` 步落地未清飞行意图 ⇒ 后又发现「飞行中 `land` 必 timeout」⇒ `land` 进入时先解除飞行）；**1 条**（#7 四个此前判绿的目录）按「**重跑一轮全绿**」处理完毕 —— 四档**追加**第 2 轮后**判读器全部读 `verdict=pass`**，旧轮次行**一条未删未改**；**2 条明确不改**（`wait` 意图 60 tick 预算 = 坑位 128「设计如此」；`--require` 既有语义）。**绿口径一条没放宽。**
+
+1. **改了哪些文件（4 个提交，按显式路径提交）**
+   - `mcp-server/src/generators/playtest-driver.ts`：#5 + #5b + `land` 先解除飞行（提交 `dd0bf3f19` / `a17dc4b86`）。
+   - `mcp-server/src/validate/javafml-versions.ts`（新增）、`mcp-server/src/validate/index.ts`：#3（提交 `bc5651868`）。
+   - `mcp-server/scripts/assert-playtest-driver-compiles.mjs`、`mcp-server/scripts/audit-content-claims.mjs`：#6 去本机绝对路径（同上提交）。
+   - `mcp-server/playtest-mod/core/com/bandd/playtest/core/PlaytestCore.java`、`mcp-server/src/generators/playtest-mod-core.ts`：#4（提交 `b992efc6e`）。
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4g」+「T4g 续」两节 + **坑位 180–192**（并修掉上一节遗留的一句重复尾句）。
+   - `DELIVERY_LOG.md`：本节。
+   - **未改**：`PLAYTEST_VERIFIED_TIER`（54 档）/ `PLAYTEST_MOD_VERIFIED_TIER`（11 档）/ `PLAYTEST_MOD_GENERATOR_READY`（53 档）/ `data/**` / `community_knowledge` 其余节。
+   - **仓外报告**：`F:\mc-skill-temp\t4g\{A-validate-and-paths.md, B-move-fly-check.md, C-modexitcode.md, D-rerun-4dirs.md}`（E 代理因 Token Plan 配额上限在写报告前被掐断，其读数已由主控直接回盘取证并写入台账 T4g 续节）。
+   - **证据根**：`F:\mc-skill-playtest\T2-20261213\{fabric-1.21.11, forge-1.20.1}`、`F:\mc-skill-playtest\T4b-20261214\{r2-fabric-1.21.1, r2-quilt-1.21.1}`、`F:\mc-skill-playtest\T4g-20261216\neoforge-1.21.5-flycheck`。
+
+3. **验证台账（as-of 2026-12-16，主控独立复核）**
+   - **门链**：8 道全绿（`CHAIN2_FAIL_COUNT=0`）；另实跑 `npm run build` rc=0、`test-core.mjs` rc=0（含 `[community-index] 索引=115 源=115 陈旧=0`）、`assert-cli-full.mjs` rc=0、`assert-playtest-driver-compiles` **4 档真 javac 通过 / SKIP=0**、`assert-playtest-mod-sync` rc=0（core=21 类 · adapters=53 档/110 件 · tests=16 件）、`assert-playtest-intent-gate` rc=0。
+   - **#3 投毒**：forge 1.15.2 档 `loader_version_range` `[31,)` → `[36,)`：修前 **passed**（缺陷复现）、修后 **failed** 并点名该档应有的 javafml **31**；改回后复跑 passed。主控另核：本仓 `data/mdk-checksums.json` 官方 MDK 坐标 + 各档 `gradle.properties` 与映射表逐项一致（**1.18.2→40 / 1.19.4→45**，不是 39/41）。
+   - **#4 真机（forge 1.12.2 mod 形态）**：绿轮 exit-code `30 0a`；**红轮（故意 `assert health > 100`）`31 0a`**；**红轮 → 关停仍是 `31 0a`**；无轮 → 关停 `30 0a` 且日志注明「不代表绿」；绿轮 → 关停 `30 0a`。
+   - **#5 / #5b 真机（neoforge 1.21.5 driver 形态）**：复位检测命中 `move: flying 被复位 → 重申 fly=true @ y=96.00` + `mayfly 不成立` + `move done … mode=walk`；**新 `land` 修复生效**：`land: 关闭飞行 → 等待落地` + `land y=96.00`（不再卡在 130）+ land 之后位移 `assert moved -> PASS :: delta=1.20`；判读器 `verdict=pass`、exit-code `30 0D 0A`。
+   - **#7 四档重跑（主控用判读器独立复核）**：四档**末轮 6/6 intent 全 `ok=true`**、`exit-code.txt` = `30 0D 0A`、`qa.log` 有 `[QA] DONE :: [round 2] …` 且 **0 条 `[QA] ERROR`**、截图非空（192 606 / 293 687 / 144 968 / 167 131 B）、判读器 **四档全 pass**。过程中的红轮（fabric-1.21.11 的 `walk_to` 被墙挡、forge-1.20.1 的 `observe` 真 miss）**如实保留未删改**。
+   - **撤除复核（主控独立回磁盘）**：四档 `run\mods`=0、`session.lock`=0、`src` 内 `PlaytestQaDriver` 命中=0、**挂载文件逐字节还原**（live sha256 == 进场备份 sha256，4/4 match）、无本档残留客户端进程、撤除后 `compileJava` **BUILD SUCCESSFUL**（四档）；neoforge-1.21.5 同样 **BUILD SUCCESSFUL in 13s**（rc=0，需 JDK 21 + `GRADLE_USER_HOME=F:\MOD_TEST_T1CA` + `--no-configuration-cache`，见坑位 192）。
+
+5. **未做清单**
+   - **`exit-code.txt` 跨会话残留**（坑位 182）⇒ 判读前要确认它属于本轮；**本轮未修**。
+   - **`--require` 语义**、**`wait` 意图 60 tick 预算**：按既有裁定不改（坑位 128）。
+   - **neoforge 1.21.x 复编译要三件套 env**（坑位 192）：已记为操作事实，未做进仓（属本机环境，不是仓库逻辑）。
+   - **本轮 4 个提交**（`dd0bf3f19` / `bc5651868` / `b992efc6e` / `a17dc4b86`）**尚未 push** —— 等用户拍板。
+
+## 2026-12-16 · T4f：mod 形态 `openWorld` 运行期闭环扩到 legacy forge 家族四档（维护档）
+
+**第 0 块 · 结论**：上一节（T4d）「未做清单」里那条「**mod 形态 `openWorld` 运行期只闭环 forge 1.12.2；
+1.13.2 / 1.14.4 / 1.15.2 / liteloader-1.12.2 仍是「只编译」** ⇒ **不得**说「legacy forge 家族全闭环」」——
+**本轮全部收口**：这四档都做成**运行期**闭环，同一改动（`newWorldSettings` / 适配层 `openWorld`）在
+**forge 1.12.2 / 1.13.2 / 1.14.4 / 1.15.2 + liteloader 1.12.2** 五档全部跑通
+「HTTP `open_world` → 新存档落盘 → 类型化断言 → 截图 → 收尾」。
+两个执行子代理各跑两档；**主控逐档回磁盘独立复核**（不采信自述）：回执原文、`qa.log`、`rounds.jsonl` 末行、
+`exit-code.txt` 字节、新存档 `level.dat` / `region` / NBT、客户端日志的世界落盘行、玩家状态、撤除后重编译读数。
+**本轮对仓库零改动**（两个代理都只读仓库；仓库的唯一改动仍是 T4e 那三个文件）。
+
+1. **改了哪些文件**
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4f」小节（逐档运行期读数表 + 撤除复核 + 新增上游/工具事实）；新增**坑位 169–179**；坑位组由 143–168 扩为 **143–179**。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`mcp-server/src/**`（本节**一行未动**）· `mcp-server/playtest-mod/**`（Java 载荷）· `PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_VERIFIED_TIER`（11 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）· `data/**` · 门脚本。
+   - **仓外报告**（不在仓库）：`F:\mc-skill-temp\reports\RESULT-modform-openworld-legacy.md`（23 995 B）· `RESULT-modform-openworld-legacy2.md`（40 491 B）。
+   - **证据根**（仓外）：`F:\mc-skill-temp\modform-openworld-legacy\{forge-1.14.4,forge-1.15.2}` · `F:\mc-skill-temp\modform-openworld-legacy2\{forge-1.13.2,liteloader-1.12.2}`。
+
+3. **验证台账**（as-of 2026-12-16，主控独立复核）
+   - **逐档判绿三件**：四档的 `exit-code.txt` 字节都是 **`30 0A`**（mod 形态的 `"0\n"`，**不是** driver 形态的 `48 10`）；`qa.log` 都有 `ROUND n DONE ok=true steps=6/7` 且**无 ERROR**；`rounds.jsonl` 末行 `ok=true`（forge 1.13.2 的**第 1 行是 ok=false** —— 上一轮崩溃遗留的 `plan.txt` 被新客户端热载，末轮才绿）。
+   - **新存档落盘硬证据**：forge 1.13.2 = level.dat **20 939 B** / region **4 文件 5 578 752 B**；forge 1.14.4 = **25 073 B** / **3 317 760 B**；forge 1.15.2 = **25 459 B**（+ level.dat_old 25 449 B）/ **3 916 724 B** / playerdata+stats+advancements 齐全；liteloader 1.12.2 = **13 164 B**（raw 62 732）/ **3 244 032 B**。NBT 四档均 `LevelName=<新世界> / GameType=1 / allowCommands=1 / RandomSeed=0 / initialized=1`。
+   - **客户端日志世界行（逐档挑该档真有的那行）**：liteloader 1.12.2 有 **`Loading dimension 0 (qa_modform_ll122)`**；1.13.2 / 1.14.4 / 1.15.2 的等价证据是 `Preparing start region for dimension minecraft:overworld` + `Saving chunks for level '<名>'/minecraft:overworld` + `Unloading dimension …`。
+   - **玩家状态**：1.13.2 Dev (11.5, 72.0, 23.5) hp20；1.14.4 (11.5, 74.0, 40.5) hp20；1.15.2 Dev (17.5, 72.0, 41.5) hp20；liteloader Player62 (44.5, 68.0, 175.5) hp20 —— 全部 creative + cheats=true。
+   - **撤除复核（主控复核四档）**：`run\mods` **0**、`plan.txt` **不存在**、`session.lock` **0**、**无本档残留 MC java 进程**；jar/plan/lock 一律走 `mavis-trash` 可恢复删除；撤除后 `compileJava` **BUILD SUCCESSFUL**（1.14.4 15 s / 1.15.2 11 s，全 exit 0）；`git diff --stat HEAD -- mcp-server/playtest-mod` = **空**。
+   - **并发隔离读数**：两个代理同时起客户端时 HTTP 端口漂移（1.13.2 = 38082、1.15.2 = 38081）⇒ 驱动按 platform+mcVersion 过滤 `/status`（坑位 177）。
+
+5. **未做清单**
+   - **仓库 `validate` 仍不校验 `mods.toml` 的 `loaderVersion` 是否匹配目标 Forge**（`validate/index.ts:604-608` 只查「有没有声明」）⇒ 写错要到 mod 预加载才炸；本轮**未修**（要补一张 per-tier javafml 版本表，超出本轮范围）。
+   - **`/save-all` 在 forge 1.15.2 单人局被服务端拒**（Unknown command）⇒ 1.15.2 的 region 只能靠**优雅退出**落盘（强杀时 region = 0 B）。
+   - **mod 形态 `exit-code.txt` 关停时无条件写 0**（旧问题，坑位 156）⇒ 该形态下 exit-code 判据近乎失效，**本轮未改**。
+   - **`--require` 的既有语义未改**（只有「0 档真跑」才 exit 2，部分档缺件仍 exit 0）。
+   - **4 个此前判绿的目录（T2 fabric-1.21.11 / forge-1.20.1、T4b r2-fabric-1.21.1 / r2-quilt-1.21.1）绿标注未更正** —— 工具口径下读 fail（T4e 节），**待拍板**：重跑一轮全绿 还是 标注为「实质意图全过但含未恢复意图失败」。
+   - **未 push**（远端仍 `435ee0882`）；`dsh-plugin/*` 与 `doc/dsh-plugin-design.md` 属**别会话**改动，本轮未碰、未提交。
+
+6. **自我更正**
+   - **更正 T4d 节的「mod 形态 `openWorld` 运行期只闭环 forge 1.12.2；1.13.2 / 1.14.4 / 1.15.2 / liteloader-1.12.2 仍是「只编译」」**：该状态**本轮已收口** —— 四档都拿到**运行期**闭环读数（见本节第 3 块）。T4d 节按「只追加不改写」保留原文。
+   - **更正「forge 1.13.2 / 1.14.4 / 1.15.2 没有 `Loading dimension 0 (`name>)` 那行 ⇒ 没切世界」的推断**：那行是 **1.12.2 独有文案**；三档的等价证据是 `Preparing start region…` + `Saving chunks for level…` + 新存档落盘（坑位 179）。
+
+## 2026-12-15 · T4e：判读器假绿 / 假红两处口径缺陷修复 + neoforge 26.1.1 注释回填（维护档）
+
+**第 0 块 · 结论**：查「有没有新问题」查出**两处判读器（工具层）口径缺陷**，都被本轮真机证据实证并**已修**：
+① **假绿通道** —— 判读器只读 `rounds.jsonl` 末行的**顶层** `ok`，**不读 `intentLog` 的 intent 级 `ok`**
+⇒ 邮箱形态下「意图失败 → 换意图 → stop」的一轮会被判成 `verdict=pass`（顶层 `ok=true` 的真实语义只是
+**收尾意图 stop 通过**）；② **假红通道** —— 判读器把证据目录里**所有** `.log` 聚合统计
+⇒ 归档的**历史轮次**失败日志把**当前已绿**轮次判成 `fail`。修复**只收紧不放宽**（与台账坑位 146 / 153 对齐）。
+修后全盘复算：**此前判绿的 4 个目录读 fail**（末轮有 intent 失败）⇒ **绿标注须更正或重跑一轮全绿**（本轮**未**擅自改绿标注，
+已在下面列为待拍板项）。本轮另把 **neoforge 26.1.1 的 mappings 注释回填为 beta 构件实证**（原写「未取证同 26.1」）。
+
+1. **改了哪些文件**
+   - `mcp-server/src/playtest-evidence/index.ts`：**判读器两处口径修复** —— ① `readRoundsSummary` 增解析末行
+     `intentLog[]` ⇒ `intentFailures` / `unrecoveredIntentFailures`，**末轮只要有 intent `ok=false` ⇒ fail**
+     （已被同名后续成功「翻案」的失败照样判红，清单里标 `(已翻案)` 便于定位重跑面）；② `[QA]` 段**优先读 canonical
+     `qa.log`**（缺则退回 mtime 最新的一份 `.log`），**不再聚合目录内全部 `.log`**。
+   - `mcp-server/src/playtest-multi/index.ts`：`lastRound()` 增解析末行 `intentLog[]` ⇒ 未恢复的意图失败进 `reasons`。
+   - `mcp-server/src/generators/playtest-driver.ts`：**只改 neoforge 26.1.1 那条 mappings 注释** —— 「未取证同 26.1」
+     ⇒ 「**已取证（2026-12-15）**：26.1.1 上游只有 beta 件 `neoforge-26.1.1.15-beta`（pom 依赖 `neoform:26.1.1-1`），
+     用该件新建工程真机跑通（运行期日志 `NeoForge mod loading, version 26.1.1.15-beta, for MC 26.1.1`）+
+     「上游对 MC 26.1 / 26.1.1 / 26.3 只有 beta 构件」警示。**档数口径与 `asOf` 一字未动**。
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4e」小节；新增**坑位 165–168**；
+     坑位组由 143–164 扩为 **143–168**。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_VERIFIED_TIER`（11 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）·
+     `mcp-server/playtest-mod/**`（Java 载荷）· `data/**` · 门脚本 · 意图菜单与预算（**未**动 `wait` 的 60 tick 预算 —— 坑位 128「设计如此」）。
+   - **未 push**（远端仍 `435ee0882`）；`dsh-plugin/*` 与 `doc/dsh-plugin-design.md` 属**别会话**改动，本轮未碰、未提交。
+
+3. **验证台账**（as-of 2026-12-15）
+   - **全盘扫描（真机证据）**：`F:\mc-skill-playtest` + `F:\mc-skill-temp\modform-openworld` 下 **289 份 `rounds.jsonl`**；
+     末行不可解析 **0**；末行顶层 `ok=true` **140**；**末轮含 intent 失败（ok=false）的 5 份**。
+   - **假绿实证**：`T4b-20261214\fabric-26.1.1\old\prev-20261214-2157` 第 2 轮 = `walk_to:goto_timeout`（ok=false）+ `stop`（ok=true）
+     ⇒ 顶层 `ok=true` / exit-code=0 / qa.log 有 DONE 无 ERROR ⇒ **修前读 verdict=pass**。
+   - **假红实证**：`T4b-20261214\neoforge-1.21.5\` 下 `qa-round3-moved-FAIL.log`（ERROR=1，历史归档）与 `qa.log`（ERROR=0 / DONE=1）并存
+   - **假红影响面（全盘扫描）**：证据目录里**有 1 份以上 `.log`** 的目录共 **13 个**，其中 **8 个目录的非 `qa.log` 带 `[QA] ERROR`**；修后 **3 个 `qa.log` 自身干净的目录**（`T1a forge-1.12.2`=12 条 / `T1c village-1.21.3`=3 条 / `T4b neoforge-1.21.5`=1 条）改按当前轮读，**另 5 个 `qa.log` 自身有 ERROR ⇒ 仍 fail**。
+     ⇒ **修前读 verdict=fail**；修后只读 canonical `qa.log` ⇒ **verdict=pass**。
+   - **修后复算（10 个目录，同一套 CLI 读数）**：修前读 fail 的 5 个（4 个绿目录 + 1 个归档目录）**修后仍 fail，且理由精确到意图名与失败种类**；
+     对照档 fabric-26.1.1 / neoforge-1.21.5 / neoforge-26.1.1 / neoforge-1.21.5-move / neoforge-26.1.2 **修后仍 pass**。
+   - **门链（本轮实跑，全 rc=0）**：`npm run build`（tsc）rc=0；`test-scripts.mjs` rc=0；`test-core.mjs` rc=0；`test-auto-mode.mjs` rc=0（9 cases passed）；`test-wave-bcd.mjs` rc=0；`assert-authoring-lint.mjs` rc=0（目标 16 件 · J1 技能 13 份 · J2 路径指针 30 枚全在盘 · J3 纯负向现数 0（豁免 2））；`assert-community-attribution.mjs` rc=0；`assert-playtest-mod-sync.mjs` rc=0（core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致）；`assert-playtest-intent-gate.mjs` rc=0（菜单 13 意图 / 禁列 kill+tnt+fill / 矩阵 15 例）；`assert-playtest-driver-compiles.mjs` **默认档 4/4 + `--require` 4/4，SKIP=0，两遍 rc=0**。
+   - **修后判读器复算读数（10 个目录，同一套 CLI + 同一授权环境）**：**5 个含失败意图的目录读 `fail`**（理由精确到意图名与失败种类：`wait:budget_exhausted` / `open_gui:budget_exhausted` / `walk_to:goto_timeout` / `observe:observe_need_scan`）；**5 个对照档读 `pass`**（fabric 26.1.1 · neoforge 1.21.5 · neoforge 26.1.1 · neoforge 1.21.5-move · neoforge 26.1.2）。其中 **neoforge 1.21.5 在修前读 fail**（假红通道），修后读 pass。
+
+5. **未做清单**
+   - **4 个此前判绿的目录绿标注未更正**（T2 fabric-1.21.11 / T2 forge-1.20.1、T4b r2-fabric-1.21.1 / r2-quilt-1.21.1）——
+     工具口径下读 fail（根因：坑位 128 的 `wait` 预算用法 + `open_gui` 100 tick 耗尽 + observe 协议违规后重发）。
+     **本轮未擅自改绿标注，也未擅自重跑** ⇒ 待拍板：**重跑一轮全绿**（恢复绿口径）还是**标注为「实质意图全过但含未恢复意图失败」**。
+   - `wait` 意图的单意图预算（60 tick）**未改** —— 坑位 128 明写「设计如此，不是缺陷」；本轮只记录它的**实际后果**
+     （真机脚本里 `wait ticks=200` 必然失败 ⇒ 邮箱形态下「用 wait 做同步」这条路不可用）。
+   - mod 形态的 `exit-code.txt` **关停时无条件写 0**（旧问题，坑位 156 已记）⇒ 该形态下 exit-code 判据近乎失效，**本轮未改**。
+   - `--require` 的**既有语义未改**（只有「0 档真跑」才 exit 2，部分档缺件仍 exit 0）。
+   - 门脚本新增本机路径 `F:/MOD_TEST`（CI 无此根 ⇒ 退回「缺件降级 + 吼未验证」）。
+   - **未 push**（远端仍 `435ee0882`）。
+
+6. **自我更正**
+   - **更正「此前判绿的 4 档满足绿口径」**：那 4 档我此前是**人读**证据目录判的绿（exit-code=0 + `[QA] DONE` + 无 `[QA] ERROR` + 末轮顶层 ok=true），
+     **没有逐条看 intent 级 `ok`** ⇒ 按坑位 146 / 153（该轮只要有 intent 失败就不判绿）它们**不满足绿口径**。
+     本轮把这条口径**做进工具**（判读器）后，全盘复算才把这 4 档暴露出来 —— 这说明「人读绿」本身不可靠（坑位 168）。
+
+## 2026-12-15 · T4d 收尾：把「明确未做」四项全部做掉（维护档）
+
+**第 0 块 · 结论**：上一节列的「明确未做 / 仍未定性」四项**本轮全部收口**：① **neoforge 1.21.5 的移动原语定性 = 可用**（开阔地面 `delta=12.14`，与同机对照 1.21.3 的 `12.15` 逐位一致；此前两次失败是**落点被墙遮挡** + **`fly on=1` 早于 `gamemode creative`**）；② **mod 适配层 `openWorld` 运行期闭环**（**forge 1.12.2** —— 跑的就是 commit `1b4f42161` 修的 `newWorldSettings`）；③ **`assert-playtest-driver-compiles` 的 4 档假 SKIP 收口为真编译 4/4**（仓库改动仅 1 个门脚本，commit `bf0c5a6f1`）；④ **`mcp-server/test-scripts.mjs` 总门链首次取得读数：rc=0**。本轮**只改了 1 个仓库文件**（门脚本定位器）+ 文档；**档数口径不变**（解释器真源 54 档 / mod 真机表 11 档 / 文本对齐表 53 档）。
+
+1. **改了哪些文件**
+   - `mcp-server/scripts/assert-playtest-driver-compiles.mjs`：**定位器修复** —— ① Gradle 根改为 `GRADLE_USER_HOME` → `~/.gradle` → `F:/MOD_TEST` 三处；② loom 缓存根**按平台**取（fabric → `fabric-loom`，quilt → `quilt-loom`）；③ 认**新一代 loom 命名** `minecraft-merged-<ver>-net.fabricmc.yarn…-v2.jar` 并**显式排除 intermediary 件**；④ MC 库件改按该版官方 manifest（`minecraft-info.json`）逐条精确取（旧口径「com.mojang 全量并入」会因 brigadier 多版本而假红）；⑤ javac 加 `-proc:none`、长 classpath 走 `@argfile`。**判定口径与退出码语义一条未放宽**（SKIP 语义原样）。
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4d」小节（① movement 定性 ② mod-form `openWorld` 运行期闭环 ③ driver-compiles 收口 ④ 总门链读数）；新增**坑位 156–164**；坑位组由 143–155 扩为 **143–164**。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`mcp-server/src/**`（生成器 / 表数据一行未动）· `mcp-server/playtest-mod/**`（Java 载荷）· `PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_VERIFIED_TIER`（11 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）· `doc/playtest-loops.md` · `data/**`。
+   - **仓外报告**（不在仓库）：`F:\mc-skill-temp\reports\RESULT-nf1215-movement.md`（13 561 B）· `RESULT-modform-openworld.md`（20 091 B）· `RESULT-driver-compiles-4tiers.md`（29 071 B）。
+   - **证据目录**：`F:\mc-skill-playtest\T6-20261215\{neoforge-1.21.5-move, neoforge-1.21.3-move}` · `F:\mc-skill-temp\modform-openworld\forge-1.12.2\`。
+
+3. **验证台账**（as-of 2026-12-15）
+   - **门链（本轮实跑）**：`node mcp-server/test-scripts.mjs`（**总门链，首次取得读数**）**rc=0**（`script helper regression tests passed`；含 §S18/S19/S20/S25a/S30/S32/S34 新门真跑、§A5/§idx 投毒自检、§S3 数据链、§S4 G1/G2 门、assert-powershell 自检 25 例、assert-java-spawn-cwd、assert-no-yarn-json-slurp、#17–#23、§scratch 分叉清理）；`assert-authoring-lint` / `assert-community-attribution` / `assert-playtest-mod-sync` / `test-core`（在 `mcp-server` 目录）**全 rc=0**；`assert-playtest-driver-compiles` **默认档 4/4 + `--require` 4/4，SKIP=0，两遍 rc=0**（改前 `--require` exit 2）。
+   - **movement 定性读数（min=5.00 未动）**：neoforge 1.21.5 = R1 recon 绿 · R2 对照脚本复刻 FAIL 0.20 · **R3 开阔平原步行 PASS 12.14** · R4/R5/R6 村庄 yaw=0/180/90 FAIL 1.20 / 2.20 / 0.20 · **R7 村庄 yaw=270 PASS 5.20** · R8 `fly on=1` 早于 `gamemode creative` FAIL 0.00 · **R9 同脚本修正顺序 PASS 48.89**；**对照 neoforge 1.21.3**（同机同脚本同阈值同片平原）= **C1 步行 PASS 12.15** · C2 飞行 PASS 19.50。
+   - **差分证据**：1.21.5↔1.21.3 驱动生成物逐行 diff **只差 4 行**（全注释/路径），移动原语字节级一致；vanilla 侧两档采样路径同为 `KeyboardInput.tick()` → `options.keyUp.isDown()` ⇒ 改写表/API/事件栈**均非根因**。
+   - **mod-form `openWorld` 运行期读数（forge 1.12.2）**：HTTP `open_world` 回执 ok ×2 · `[QA] open_world: qa_modform_1122` · 客户端 `Unloading dimension 0 (playtest_demo)` → `Loading dimension 0 (qa_modform_1122)` · 新存档 `level.dat` 12 452 → **13 181 B**、`region\` 4 文件共 **3 309 568 B** · level.dat NBT `LevelName=qa_modform_1122 / GameType=1(creative) / allowCommands=1 / RandomSeed=0 / initialized=1`（**正是 `new WorldSettings(0L, CREATIVE, …).enableCommands()` 的产物**）· 玩家 `(49.5, 65.0, 173.5)` hp 20 onGround 越界 `dimension=overworld` `cheats=true` · 截图 148 677 B + 143 758 B · **客户端日志 `com.bandd.playtest` 栈帧 0**（对照 T3 修复前同动作为 `EXEC_FAILED / NullPointerException`）· `exit-code` 字节 `48 10` · `rounds.jsonl` = `{"round":1,"ok":true,"steps":6,"total":7,"reason":"stop"}`。
+   - **撤除复核（主控复核 3 档）**：neoforge-1.21.5 / neoforge-1.21.3 / forge-1.12.2 —— `src` 内 `PlaytestQaDriver` 命中 **0**、`run\mods` **0**、`session.lock` **0**、挂载文件已还原且 sha256 与进场前逐字节一致、**无残留 MC java 进程**；撤除后复编译 **BUILD SUCCESSFUL**（1.21.5 为真 javac 重跑，20 class）。
+   - **档数口径**：本轮无任何新绿档进表；movement 定性与 mod-form 闭环都**只进台账**，**不改** `PLAYTEST_MOD_VERIFIED_TIER`（11 档），**不得**据此改 `PLAYTEST_VERIFIED_TIER` 的语义（54 档编译覆盖真源）。
+
+5. **未做清单**
+   - **movement 结论的适用范围**：只覆盖「站稳 + 开阔地面 + 步行/飞行」；村内落点的**具体遮挡几何未量化**（只记了四向 delta 分化）。
+   - **mod-form `openWorld` 运行期只闭环 forge 1.12.2**；1.13.2 / 1.14.4 / 1.15.2 / liteloader-1.12.2 **仍是「只编译」** ⇒ 不得说「legacy forge 家族全闭环」。
+   - **neoforge 1.20.4 的驱动形态 `newworld` 本轮未跑**（mod 形态**没有** `newworld` 动词，造世界走 HTTP `open_world`）。
+   - `--require` 的**既有语义未改**：只有「0 档真跑」才 exit 2，**部分档缺件仍 exit 0**（既有逻辑，本轮只报不改）。
+   - 门脚本新增本机路径 `F:/MOD_TEST`（CI 无此根 ⇒ 退回「缺件降级 + 吼未验证」）。
+   - **未 push**（远端仍 `435ee0882`）；`dsh-plugin/*` 与 `doc/dsh-plugin-design.md` 属**别会话**改动，本轮未碰、未提交。
+
+6. **自我更正**
+   - **修正「neoforge 1.20.4 的运行期 `open_world` 未闭环」的归属档位**：被修的 `newWorldSettings` 在 **legacy forge 家族五档**（forge 1.12.2 / 1.13.2 / 1.14.4 / 1.15.2 + liteloader 1.12.2）的 **mod 适配层**，**不在 neoforge-1.20.4** ⇒ 本轮按正确归属改去 forge 1.12.2 闭环（上一节把两者混写成 neoforge 1.20.4）。
+   - **推翻「neoforge 1.21.5 移动原语不可用」的暗示**：差分取证（驱动 diff 只差 4 行 + vanilla 采样路径同形 + 同机对照 12.15）证明**原语可用**；此前 T1c 的 `delta=0.00` 与 T4b 的 `delta=1.20` 分别是**落点遮挡**与**飞行时序**所致。该档「绿是村庄口径」的限定**本轮起解除**（移动原语亦已验证）。
+   - **推翻「T3 的 `FabricAdapter.openWorld:287` 是适配层缺陷」**：根因是 MC 自己的 `SessionLock.create`（目标世界已被占用）IOException，**不是适配层**。
+
+---
+
+## 2026-12-15 · T4c 补跑收尾：4 档「从未覆盖」全部转绿 + forge 1.20.4 路线2 转绿（维护档）
+
+**第 0 块 · 结论**：T4b 盘点里列为「从未跑过真机」的 4 档（fabric 26.1.1 / fabric 26.3 / neoforge 26.1.1 / neoforge 26.1.2）**全部补跑完成**，另补上 **forge 1.20.4 的路线2** ⇒ **本轮新增 5 档真机绿**：fabric 26.3、neoforge 26.1.2、forge 1.20.4（路线2）、fabric 26.1.1、neoforge 26.1.1。其中 **neoforge 26.1.1 是本轮新建工程**（此前不存在），且只能用**上游 beta 构件 `26.1.1.15-beta`**（上游对 MC 26.1 / 26.1.1 / 26.3 线**没有正式版**，这是本轮最重要的上游事实）。两个补跑代理各跑完一档；**上一批被配额打断的两个代理其实已在耗尽前跑出 3 档绿**，只是报告没落盘，本轮主控回磁盘复核后补写报告。台账新增「T4c」节 + **坑位 143–154**。本轮**只改文档**（台账 + 本文件），未改任何生成器 / Java 载荷 / 表数据；档数口径不变（解释器真源 54 档 / mod 真机表 11 档 / 文本对齐表 53 档）。
+
+1. **改了哪些文件**
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4c：补跑收尾（2026-12-15）」一节（5 档逐档读数 + 撤除复核 + 口径）；新增**坑位 143–154**（Forge 战利品崩服且规避不持久化 / 树冠出生点使 `find_and_goto` 假 PASS / `cmd` 步 `@s` 解析不了 / 末轮顶层 `ok` 口径 / 证据目录串档 / 每轮须 `stop` 收尾 / `reject-seq` 留 `intent.json` / 夜天首轮全黑 / 世界 DataVersion 跨档不兼容 / `fly off` 语法 / 单轮混账不可判绿 / 26.1 线只有 beta 构件）；T4b 表里那行「未完成 / 未跑」改为「本批次四档全部 absent；后续补跑结果见 T4c 节」；追认 142 的再一例（fabric 26.1.1 再次停在「已装驱动、未撤除」）。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`mcp-server/src/**`（生成器 / 表数据一行未动）· `mcp-server/playtest-mod/**`（Java 载荷）· `doc/playtest-loops.md` · `PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_VERIFIED_TIER`（11 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）· `data/**`。
+   - **仓外报告**（不在仓库）：`F:\mc-skill-temp\reports\RESULT-uncov-6tiers.md`（§7 = fabric 26.3 + neoforge 26.1.2，§8 = fabric 26.1.1；23 296 B）、`RESULT-reeval-route2.md`（§7 = forge 1.20.4 路线2）、`RESULT-neoforge-26.1.1.md`（新建，9 963 B）。
+   - **证据目录**：`F:\mc-skill-playtest\T4b-20261214\{fabric-26.3, neoforge-26.1.2, r2-forge-1.20.4, fabric-26.1.1}` + 新批次根 `F:\mc-skill-playtest\T5-20261215\neoforge-26.1.1\`。
+
+3. **验证台账**（as-of 2026-12-15）
+   - **门链（本轮实跑，全 rc=0）**：`npm --prefix mcp-server run build` rc=0（tsc）；`assert-authoring-lint.mjs` rc=0（`目标 16 件 · J1 技能 13 份 · J2 路径指针 30 枚全在盘 · J3 纯负向现数 0（豁免 2）`）；`assert-community-attribution.mjs` rc=0；`assert-playtest-mod-sync.mjs` rc=0（`core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致`）；`test-core.mjs`（**须在 `mcp-server` 目录跑**）rc=0（`core regression tests passed`）。
+   - **判绿三件（回磁盘实读，非采信自述）**：fabric 26.3 = exit-code 字节 `48 13 10` / qa.log 31 行 DONE 1 ERROR 0 / rounds 1 轮末轮 ok=true(steps=9 done=8 intents=4) · neoforge 26.1.2 = `48 13 10` / 19 行 DONE 1(round 5) ERROR 0 / 5 轮末轮 ok=true(steps=2 done=1 intents=4) · forge 1.20.4 路线2 = `48 13 10` / DONE 1 ERROR 0 / 1 轮末轮 ok=true(steps=6 done=5 intents=5，**5 条 intent 全 ok=true**)，另**六拒绝码齐** · fabric 26.1.1 = `48 13 10` / 32 行 DONE 1 ERROR 0 / 3 轮末轮 ok=true(steps=12 done=11 intents=4，**全 ok=true**) · neoforge 26.1.1 = `48 13 10` / 29 行 DONE 1(round 4) ERROR 0 / 4 轮末轮 ok=true(steps=8 done=7 intents=4，**全 ok=true**)。
+   - **状态变化硬证据**（`walk_to` 的 dist / traveled / min，min 由驱动按目标距离实时算出、**未放宽**）：fabric 26.3 = 2.68 / 3.31 / 2.99 · neoforge 26.1.2 = 2.68 / 3.31 / 2.99 · forge 1.20.4 = 2.27 / 7.58 / 6.85 · fabric 26.1.1 = 2.83 / 3.14 / 2.98 · neoforge 26.1.1 = 2.80 / 1.30 / 1.10。
+   - **官方判读器交叉验证**：fabric 26.1.1 与 neoforge 26.1.1 两档 `inspect_playtest_evidence` → `ok=true, verdict="pass"`。
+   - **截图**：440 270 B / 326 190 B / 283 458 B / 133 367 B / 399 348 B（neoforge 26.1.1 那张由游戏目录归档进证据目录）。
+   - **撤除复核（主控逐档实查）**：5 档 `src` 内 `PlaytestQaDriver` 命中 **0** · `session.lock` **0** · `run\mods` **0** · MC 客户端 JVM **0**；**撤除后复编译全部 BUILD SUCCESSFUL**（fabric 26.1.1 与 neoforge 26.1.1 由代理执行、主控复核日志与残留；fabric 26.3 / neoforge 26.1.2 / forge 1.20.4 由主控上一轮复核）。
+   - **档数口径**：本轮 5 个绿档走**路线1 / 路线2（解释器路线）** ⇒ 真机事实只进台账，**不进** `PLAYTEST_MOD_VERIFIED_TIER`（mod 形态表，11 档），**不得**据此改 `PLAYTEST_VERIFIED_TIER` 的语义（54 档编译覆盖真源）；`PLAYTEST_MOD_GENERATOR_READY` 53 档不变。
+
+5. **未做清单**
+   - **未 push**：本地 `main` 领先远端（远端仍 `435ee0882`），是否推送由用户决定。
+   - **neoforge 26.1.1 只验证到 beta 构件**：`26.1.1.15-beta`（上游无正式版）。仓库 `mcp-server/src/generators/playtest-driver.ts` 里 neoforge 26.1.1 条目原文仍写「未取证同 26.1」，本轮**未回填**（本轮纪律：只改台账与交付日志，不动生成器 / 表数据）⇒ **需合并人拍板是否回填该标注**。
+   - **「真机台账」仍是 `community_knowledge/authored/ingame-playtest-automation.md` 一份**，**未新建独立台账文件** ⇒ **需用户拍板**（此前已提出、未获回复）。
+   - **neoforge 1.21.5 的 movement `delta=1.20 < min=5.00` 仍未定性**；**neoforge 1.20.4 的运行期 `open_world` 仍未闭环**（只证编译期）。
+   - `assert-playtest-driver-compiles` 因 loom 缺件 **4/4 SKIP**（与改动前同基线）；`mcp-server/test-scripts.mjs` 总门链本轮未跑。
+   - 仓库里**另有会话**正在改 `dsh-plugin/*` 与 `doc/dsh-plugin-design.md`；本轮**未碰**这两处，提交时按显式路径只提交本轮两个文件。
+
+6. **自我更正**
+   - **推翻「上一批两个代理失败 ⇒ 那 4 档全无产出」**：它们在配额耗尽前**已跑出 3 档绿**（fabric 26.3 / neoforge 26.1.2 / forge 1.20.4 路线2），只是报告没落盘、收尾被打断；本轮回磁盘逐件复核后补写报告与台账。
+   - **纠正 fabric 26.1.1 上一轮「玩家东面被挡、`walk_to` 超时」的归因**：那一轮的 `rounds.jsonl` 里 `intentLog` 的 `params` 写的是 `testId=t4b-neoforge-26.1.2` ⇒ **那是 neoforge 的意图链写进了 fabric 档的证据目录（串档）**，「东面被挡」是把 neoforge 落点坐标套到 fabric 世界上得出的假结论。已立为坑位 147。
+   - **修正「forge 1.20.4 路线2 未跑」**：第三次尝试已绿（exit-code 0 / 5 条 intent 全 PASS / 六拒绝码齐），报告 §7 已补。
+   - **更正「把 `doMobLoot=false` 写进 level.dat 就能长期规避 Forge 1.20.4 骷髅掉战利品崩溃」**：该改动**没有持久化** —— MC 退出重写 `level.dat` 时 `doMobLoot` 恢复为 `true`（被改过的那份只剩在 `level.dat_old`）⇒ **下次跑同一世界仍可能复现**，必须重新改并当场确认。
+
+---
+
+## 2026-12-14 · T4b 补跑：7 档新真机绿 + 追认驱动缺陷已修（维护档）
+
+**第 0 块 · 结论**：本轮补跑了「全路线从未跑过任何真机」的 6 档、重评估了此前判定「不要跑」的 3 档、并做路线2 扩面首批 3 档 ⇒ **新增 7 档真机绿**（fabric 1.16.5、fabric 26.1、neoforge 1.20.4、neoforge 1.21.3、neoforge 1.21.5、fabric 1.21.1、quilt 1.21.1），**4 档未完成 / 未跑**（fabric 26.1.1、fabric 26.3、neoforge 26.1.1、neoforge 26.1.2，判绿三件全部 absent）。两个执行子代理在收尾阶段被**账户 Token Plan 用量上限**打断 ⇒ **撤除复核与两份报告由主控补做**（5 档「已装驱动、未撤除」现场已清干净并逐档复编译通过）。台账同时**追认**坑位 125（`goto` 失败路径不复位）与坑位 131（老 forge 适配层 `openWorld` 传 null WorldSettings）**已修**（仓库 commit `1b4f42161`）⇒ T2 那 3 档的「绿」自此不再附带该缺陷。本轮**只改文档**，未改任何生成器 / Java 载荷 / 表数据；档数口径不变（MOD 真机表 11 档、解释器表 54 档、文本对齐表 53 档）。
+
+1. **改了哪些文件**
+   - `community_knowledge/authored/ingame-playtest-automation.md`：新增「本轮真机复跑 · T4b」一节（7 档逐档读数 + 撤除复核 + 口径）；新增**坑位 136–142**；**追认**坑位 125（状态 未修→已修，附修法与回归断言出处）与坑位 131（补「已修」状态行）；T2 节那三档的「绿是带着缺陷取得的」段落改为「当初带着缺陷 + 已修追认」。为什么：台账是 agent 的读面，缺陷状态与新事实必须同步，否则下游会把已修缺陷当未修、把新绿档当不存在。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`mcp-server/src/**`（生成器 / 表数据一行未动）· `mcp-server/playtest-mod/**`（Java 载荷）· `doc/playtest-loops.md`（11 档快照已正确）· `PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_VERIFIED_TIER`（11 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）· `data/**`。
+   - **仓外报告**（不在仓库）：`F:\mc-skill-temp\reports\RESULT-uncov-6tiers.md`（6,420 B）、`RESULT-reeval-route2.md`（8,567 B）。
+
+3. **验证台账**（as-of 2026-12-14）
+   - **门链（本轮实跑）**：`node mcp-server/scripts/assert-authoring-lint.mjs` **rc=0**（`ok: 目标 16 件 · J1 技能 13 份 · J2 路径指针 30 枚全在盘 · J3 纯负向现数 0（豁免 2）`）；`node mcp-server/scripts/assert-community-attribution.mjs` **rc=0**；`node test-core.mjs`（在 `mcp-server` 目录）**rc=0**。
+   - **判绿三件（回磁盘实读，非采信自述）**：fabric 1.16.5 = exit-code `30 0D 0A` / qa.log 25 行 DONE 1 ERROR 0 / rounds 1 轮末轮 ok=true(steps=7 done=6) · fabric 26.1 = `30 0D 0A` / 23 行 DONE 1 ERROR 0 / 1 轮 ok=true(steps=2 done=1) · neoforge 1.20.4 = `30 0D 0A` / 9 行 DONE 1(round 5) ERROR 0 / 5 轮末轮 ok=true(steps=9 done=9) · neoforge 1.21.3 = 12 行 DONE 1(round 5) ERROR 0 / 5 轮 failedRounds=0 末轮 ok=true(steps=11 done=11) · neoforge 1.21.5 = 12 行 DONE 1(round 4) ERROR 0 / 4 轮末轮 ok=true(steps=11 done=11) · fabric 1.21.1 = 官方 `inspect_playtest_evidence` **verdict=pass**（reasons 四条齐） · quilt 1.21.1 = `30 0D 0A` / 38 行 DONE 1 ERROR 0 / 1 轮末轮 ok=true(steps=6 done=5)。
+   - **撤除复核（主控补做，5 档）**：fabric 26.1.1 / fabric 26.3 / quilt 1.21.1 / forge 1.20.4 / neoforge 26.1.2 —— 驱动文件已删、挂载文件按进场备份**逐字节还原**（sha256 与备份一致：85E894AF→DBBEEB35、85E894AF→DBBEEB35、449EB7BE→62E8A3DF、26D68B14→BBDBEA02、4DB04658→C8F1582F；还原后 `playtest` 关键字命中 **0**）、`session.lock` 已删（含 `26.1-neoforge` 1 份）、**撤除后复编译 5/5 BUILD SUCCESSFUL**（rc=0，无 `error:` 行）、MC 客户端 JVM 残留 **0**、`run\mods` 注入 jar 残留 **0**。
+   - **档数口径**：本轮 7 个绿档走**路线1 / 路线2（解释器路线）** ⇒ 真机事实进台账，**不进** `PLAYTEST_MOD_VERIFIED_TIER`（mod 形态表），**不得**据此改 `PLAYTEST_VERIFIED_TIER` 的语义（54 档编译覆盖真源）。
+
+5. **未做清单**
+   - **未跑**：fabric 26.1.1（`walk_to` 卡树叶丛，仅移动 0.2 格，改「新建世界」重跑时被打断）、fabric 26.3、neoforge 26.1.1、neoforge 26.1.2 —— 四档判绿三件**全部 absent**（不是 0）。
+   - **forge 1.20.4 的路线2 未跑**：只完成编译（`_work\compile-forge1204.log`），未起客户端。
+   - **neoforge 1.21.5 的移动原语仍未定性**：`delta=1.20 min=5.00`（未达阈值）⇒ 该档的绿是**村庄口径**，不得写成「移动已验证」；上游 `BlockDropsEvent` NPE 本轮未复现（未崩服）。
+   - **neoforge 1.20.4 的运行期 `open_world` 未验证**：适配层修复只证明了**编译期**成立（真构件 javac exit 0 + `javap` 确认 `newWorldSettings` 进字节码），运行期行为仍需真机跑一次 `open_world` 才闭环。
+   - **未 push**；仓库改动留在本地分支。
+   - **未起游戏客户端**（收尾阶段未起新客户端）、**未触碰** `D:\Minecraft\.minecraft` 等正式实例。
+
+6. **自我更正**
+   - **推翻「neoforge 1.20.4 无构件、连编译都没做」**：实测 `neoforge:20.4.251` + `mergetool:2.0.2` 均已缓存，该档**真机跑通并判绿**。首次编译曾因 `mergetool-2.0.2-api.jar` **走代理 TLS 握手失败**而红 —— 那是传输问题、不是缺件（改直连即通过）。
+   - **修正「neoforge 1.21.3 村庄红 = land 沉水底」**：服务端 `execute if entity` 实测该 plains 村庄 **0 村民**（空村），换 taiga / desert / savanna / snowy 村庄（8 / 8 / 4 / 13 村民）即判绿 ⇒ D9 修复后该档由红转绿。
+   - **更新坑位 125 / 131 的状态**：两者均**已修**（commit `1b4f42161`），T2 那 3 档的「绿」不再附带 goto 缺陷。
+
+---
+
+## 2026-12-14 · T2/T3 合入终检必修：neoforge 26.2 的 `look` 口径与 yaw 方向表述修正（维护档）
+
+**第 0 块 · 结论**：按第四轮终检的 2 处必修（M1 / M2）改掉了 neoforge 26.2 这一行的两处错口径 —— 台账原写「适配层**未实现** `look`」（与仓内源码矛盾：实为调用时玩家尚未进场 ⇒ `mc.player == null` ⇒ 回执 `LOOK_UNSUPPORTED`），以及「与 yaw=-24.13° **自洽**」（该 yaw 按 MC 朝向公式应对应偏 +z，而实测位移偏 +x ⇒ 推不出来）。生成器表、台账、仓外报告三处已统一为同一口径，**Δx / Δz / Δy 三个读数一字未改**；本轮只改口径文本，**未改档数、未改任何 Java 载荷、未 commit / 未 push**（提交由用户统一执行）。门链 5 项本轮实跑全绿。
+
+1. **改了哪些文件**
+   - `mcp-server/src/generators/playtest-driver.ts`（`PLAYTEST_MOD_VERIFIED_TIER` 的 neoforge 26.2 条的 `route` / `reading`）：删掉读数里的「与 yaw=-24.13° 自洽」断言，改成只报原始量 + 明写「与所记 yaw 不自洽（反推约 -69.9°），原因未查明；press 窗口内无 tp」；`route` 补明 `LOOK_UNSUPPORTED` 的成因是「调用时玩家尚未进场 ⇒ 本次拿不到视角」，并写清仓内适配层**已实现** `look`。为什么：这张表是发射进产物的真机读数面，错口径会被下游 agent 当成「该档缺能力」或「方向已解释」。
+   - `community_knowledge/authored/ingame-playtest-automation.md`（T3 步骤 B 八档表的 neoforge-26.2 行 + 坑位 133）：改成同一口径；坑位 133 补上源码行号、`PlaytestCore.java:2174` 的回执语义、`status.json` / `look.json` / 首个 `player.present=true` 的时间戳，以及「实跑生成副本与仓内副本 SHA256 相同」这一条。为什么：台账是 agent 的读面，「适配层未实现」会让读者去找一个并不存在的缺口。
+   - `F:\mc-skill-temp\reports\T3.md`（**仓外报告**，§4 逐档表 / §4.1 回执表 / §5 第 4 条）：改成同一口径。为什么：报告与仓内口径必须一致，否则会再起一次「报告有解释、仓内说没解释」的冲突。
+   - `mcp-server/CHANGELOG.md`（顶部追加一条 `Unreleased` 批次）：为什么：本轮动了工具面（`mcp-server/src/**`），按 `WRITING-FOR-AGENTS.md` §8 第 6 步记一条批次。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`doc/playtest-loops.md`（11 档快照已正确）· `mcp-server/playtest-mod/**`（Java 载荷与 `PLAYTEST_MOD_ADAPTERS` 字面量）· `PLAYTEST_VERIFIED_TIER`（54 档）· `PLAYTEST_MOD_GENERATOR_READY`（53 档）· `data/**` · `D:\Minecraft\.minecraft` 等正式实例。
+
+3. **验证台账**（as-of 2026-12-14；分母 + 口径写死）
+   - **门链（本轮实跑，rc 逐条）**：`npm --prefix mcp-server run build`（tsc）**rc=0**；`node mcp-server/scripts/assert-authoring-lint.mjs` **rc=0**（`ok: 目标 16 件 · J1 技能 13 份 · J2 路径指针 30 枚全在盘 · J3 纯负向现数 0（豁免 2）`）；`node mcp-server/scripts/assert-community-attribution.mjs` **rc=0**（`ok · 豁免 1 条全部有解释且原文仍在盘上`）；`node mcp-server/scripts/assert-playtest-mod-sync.mjs` **rc=0**（`ok（core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致）`）；`node test-core.mjs` **rc=0**（`core regression tests passed`）。⚠ `test-core.mjs` 须在 `mcp-server` 目录跑（与 `package.json` 的 `test:core` 约定一致）：该脚本的缓存根夹具用 `join(process.cwd(), "..")` 指仓库根，**从仓库根跑**时 `..` 落在仓库外 ⇒ 「仓库内缓存根必须被拒」那条断言必红（`rejected: null`），与本轮改动无关。
+   - **口径复核（回原件复算，不采信自述）**：`mcp-server/playtest-mod/adapters/neoforge-26.2/com/bandd/playtest/neoforge262/NeoForgeAdapter.java:432-438` **已实现** `look`（仅 `mc.player == null` 返回 false）· `mcp-server/playtest-mod/core/com/bandd/playtest/core/PlaytestCore.java:2174` 是 `LOOK_UNSUPPORTED` 的**唯一**产生点 · 实跑生成副本 `F:\mc-skill-temp\t3\b\src\neoforge-26.2\com\bandd\playtest\neoforge262\NeoForgeAdapter.java` 与仓内副本 **SHA256 相同**（`7C8AB24F…C957`，57,549 B）· 时序 `status.json` 00:56:27（`ready=false` / `clientPhase="connecting"`）→ `look.json` 00:56:35 失败 → 首个 `player.present=true` = `state-before.json` 00:57:08。
+   - **位移读数（口径未动）**：`state-before.json` x=−991.5 / y=67.5 / z=−1327.5 / yaw=−24.128357 → `state-after.json` x=−977.3000032942612 / y=64.0 / z=−1322.300000011921 / yaw=−24.128357 ⇒ Δx=+14.2000 / Δz=+5.2000 / Δy=−3.5000（**1 档 / 1 组配对**；press 窗口 00:57:08–00:57:20 内**无 tp**）。方向不自洽的推导：按 (−sin yaw, cos yaw)，yaw=−24.13° 对应 (+0.409, +0.913) 偏 **+z**；实测 (+14.2, +5.2) 偏 **+x** ⇒ 反推 yaw ≈ **−69.9°**（差约 46°）⇒ **原因未查明**（下坠 3.5 格可由坡面滑移解释，但仓内与报告均无地形证据 ⇒ 不写成结论）。
+   - **档数口径**：MOD 真机表仍 **11 档** / 解释器表仍 **54 档** / 文本对齐表仍 **53 档**，本轮未改（以生成器内表现读为准，as-of 2026-12-14）。
+   - **工作区外临时脚本清理**：第四轮终检留在 `%TEMP%` 的 2 个脚本（`verify-readings-round4.mjs` / `verify-tiers-round4.mjs`）已走受信任 launcher `C:\Users\rhy\.minimax\bin\mavis-trash-7a657f3626fc.cmd` **逐条**删除（未用 rm / Remove-Item、未做递归拷贝）。
+
+5. **未做清单**
+   - **未 commit / 未 push**：改动留在工作区（HEAD 仍 `435ee0882`），按纪律由用户统一提交。
+   - **未改 `mcp-server/playtest-mod/core/.../PlaytestCore.java:2174` 的 message 文案**（「本档未实现本机玩家转视角」）：该文案在 core 载荷与 `src/generators/playtest-mod-core.ts` 字面量里必须逐字节同步，改它要动受管面且不在本轮授权文件清单内 ⇒ 只在本轮台账与报告里写清「回执语义 = 本次调用拿不到视角」，文案本身**未改**（**未修**，记在此处）。
+   - **未查清位移方向与所记 yaw 不自洽的原因**：仓内与真机证据里都没有地形 / 滑移读数 ⇒ 按「缺证据 = 没通过」记为**未查明**，不补推测。
+   - **未跑 `mcp-server/test-scripts.mjs`**：第四轮终检已记为「未取得」（超时），本轮任务书未列入该门 ⇒ 未复跑，**不写成通过**。
+   - **未起游戏客户端、未跑 Gradle 编译真实构件、未触碰 `D:\Minecraft\.minecraft`**。
+
+6. **自我更正**
+   - **推翻「neoforge 26.2 适配层未实现 `look`」**（原写在台账 T3 步骤 B 表与坑位 133、以及仓外 `T3.md` §4.1 / §5 第 4 条）：仓内适配层 `look` 已实现（`NeoForgeAdapter.java:432-438`），实跑副本与仓内副本 SHA256 相同 ⇒ 真实成因是**调用时玩家尚未进场**（`mc.player == null`）。旧句本轮改为如实表述，**历史节不回改**。
+   - **推翻「与 yaw=-24.13° 自洽」**（原写在台账 L1384、生成器 `reading`、仓外 `T3.md` §4 表）：该结论推不出来 —— yaw=−24.13° 按 MC 朝向公式对应偏 +z，实测偏 +x（反推 ≈ −69.9°）。⇒ 改为只报原始量 + 明写不自洽、原因未查明；**Δx / Δz / Δy 三个数字一字未改**。
+
+---
+
+## 2026-11-20 · bandd_playtest T41c：两档构建 + NeoForge 1.20.1 全项真机验证（生存钻石镐 / DANGER 火走廊 / 容器同步）+ 仓库选项 B 单源树与防漂移门（混合：主档 + 维护档）
+
+**第 0 块 · 结论**：已完成两档 Gradle 构建（NeoForge 1.20.1 `T41c` 与 Fabric 1.21.11 `T41c`）、NeoForge 1.20.1 **全项真机验证**（A/B 捡取对照排除回退、`walk_to` 真实位移与假到达回执、`select_slot` 非 0 槽服务端同步与掉落、`closeScreen()` 容器协议同步修复、真实火走廊 `DANGER` 分支与灭火正对照、生存模式 0 死 0 作弊合成 `minecraft:diamond_pickaxe` 并由服务端 `/data get` 证真），并落地 `MC_skill` 选项 B 可读 `.java` 单一真值源（`mcp-server/playtest-mod/`）与逐字节防漂移门禁 + 全部文档回灌。离线纯 JDK 14 套 **853/853 PASS（`FAIL=0`）**、`test-scripts.mjs`（88/88 可达、64 真跑、54 selftest、`本轮未执法腿=0`）与 `test-core.mjs`（1605 档、失效引用 0）均 `exit 0`；**仅 Fabric 1.21.11 为编译 + 单测通过、未做 Fabric 实机游戏内验证**，游戏 JVM 已精确终止（残留 Java=0）。
+
+### A. 主档 · 模组工程部分（`F:\B AND D MOD`）
+
+1. **改了哪些文件 / 给了什么**（在上一节 T41 基础上，本轮新增实机发现并落地以下修复与文档）：
+   - `F:\B AND D MOD\mod\neoforge-1.20.1\src\main\java\com\bandd\playtest\neoforge1201\NeoForgeAdapter.java`（`:360-384`）：`closeScreen()` 改为存在打开容器菜单时调 `mc.player.closeContainer()`（发送 `ServerboundContainerClosePacket` 并重置 `containerMenu = inventoryMenu`），根治 `CraftingScreen` 关屏后服务端停留在 `containerId=1` 导致后续 `InventoryScreen(containerId=0)` 点击静默丢包的协议脱节（坑位 116 根源）。
+   - `F:\B AND D MOD\mod\fabric-1.21.11\src\main\java\com\bandd\playtest\fabric1211\FabricAdapter.java`（`:429-450`）：同步修复 `closeScreen()`，存在容器菜单时调 `c.player.closeHandledScreen()`（发送 `CloseHandledScreenC2SPacket` 并重置 `currentScreenHandler = playerScreenHandler`）。
+   - `F:\B AND D MOD\mod\shared\core\com\bandd\playtest\core\PlaytestCore.java`（`timeoutMsFor`）：将 `walk_to` 的 HTTP 等待预算由默认 `5000 ms` 提升至 `35000 ms`（匹配 `DEFAULT_MAX_TICKS=600` = 30s + 5s 余量），消除 >15 格正常行走的 HTTP 误超时。
+   - `F:\B AND D MOD\mod\shared\core\com\bandd\playtest\core\DangerTable.java`（`:186-200`）& `Pathfinder.java`（`:255-266`）：新增 `DangerTable.isWalkableHazardFeet(int)` 放行真实占据**脚所在格 `y`** 的非实心危险（`FIRE` / `SWEET_BERRY` / `POWDER_SNOW` / `WITHER_ROSE`；不含实心 `MAGMA` 与碰撞柱 `CACTUS`），修复真机火走廊误报 `BLOCKED` 而非 `DANGER` 的路径规划缺陷。
+   - `F:\B AND D MOD\tests\src\com\bandd\playtest\test\WalkToTest.java`（`:65`、`:973-1055`）：补齐 L17-8（35s HTTP 预算）与 L18-1..L18-5（1 格宽密封走廊脚部格 `minecraft:fire` 无许可 `DANGER` / `plan_only` / `allow:["fire"]` 穿行与 `cactus` 实心柱不可穿）。
+   - `F:\B AND D MOD\STATUS.md`（末尾追加：`141,004 → 149,241 B`，sha16 `97cfb73132e2393a → 36c79ca06472a3f8`）& `F:\B AND D MOD\交付底稿.md`（末尾追加：`167,653 → 172,573 B`，sha16 `4de0292dd7423a0c → 055fde3d7fc3a17a`）：追加 T40–T41 真机实证与选项 B 落点记录（历史旧段逐字节未改）。
+   - 两档构建产物：
+     - NeoForge 1.20.1 `T41c`：`F:\B AND D MOD\mod\neoforge-1.20.1\build\libs\bandd_playtest-0.1.0.jar`（`237,050 B`，SHA256 `35E8FC8E746A04A72EB5C6CED49540318DBA35664C39B3A9E160D2C997C8654F`），已部署为 `F:\MC_GAME\forge-1.20.1-AIBot\mods\bandd_playtest-0.1.0-forge-1.20.1.jar`（且确认 `mods\*bandd*.jar` 唯一）。
+     - Fabric 1.21.11 `T41c`：`F:\B AND D MOD\mod\fabric-1.21.11\build\libs\bandd_playtest-0.1.0.jar`（`231,048 B`，SHA256 `D8DCA9DFF58E1E176B8E738F5EB59527065D763A69193C1B321F6F6DF0266E0B`）。
+
+2. **怎么验（先报已测证据，再给续跑清单）**
+   - **本轮实际已测层与证据**（as-of 2026-11-20）：
+     - **离线单测层**：`F:\B AND D MOD\tests\run-tests.ps1` **14/14 套、853/853 PASS, 0 FAIL**（`javac_exit=0`，全套 `*_exit=0`；`WalkToTest` 133/133）。
+     - **编译与重映射层**：NeoForge 1.20.1 `gradlew.bat build --no-daemon --offline` `BUILD SUCCESSFUL in 45s`；Fabric 1.21.11 `gradlew.bat build --no-daemon --offline` `BUILD SUCCESSFUL in 1m 3s`。
+     - **真机生存游戏内层（NeoForge 1.20.1，`F:\MC_GAME\forge-1.20.1-AIBot`，世界 `新的世界 (12)`，全程 `survival`、0 死亡、0 作弊、0 窗口置前/OS 输入注入）**：
+       1. **A/B 捡取对照**：同存档备份（`D:\mc-skill-temp\t41\backup\save-world12`，初态 `sand×2`）下 `preT40`（`192,048 B`，SHA `E656DEB1…`）与 `T41`（`236,844 B`，SHA `7E9B9F1E…`）挖 `(34,64,5)` 沙均 `757 ms`、`sand 2→3` ⇒ 无回退。
+       2. **`walk_to` 实机位移**：假到达 `reached=true, ticks=0, moved=false, actualDisplacement=0, alreadyWithinTolerance=true`；6 格平走 `(40,63,5)` (`tolerance=0.45`) `reached=true, ticks=34, distance=0.3, moved=true, actualDisplacement=5.99, arb={mode:AUTO,aiOwns:true,yields:0,ownedKeys:0}`；回走上台阶 (`allowJump:true`) `ticks=47, distance=0.29, actualDisplacement=6.31`。
+       3. **`select_slot` 非 0 槽服务端同步**：槽 2 持木镐 `serverSynced=true`（`ServerboundSetCarriedItemPacket`），`1548 ms` 挖 `(51,67,-24)` 石头并拾得圆石 `0→1`。
+       4. **`closeScreen()` 容器同步修复复验（`T41b`）**：`CraftingScreen` 合成石镐/熔炉 → `close_screen` → `InventoryScreen` 移物 → 只读 `/data get entity AIBot Inventory` 与客户端 `query_inventory` 逐格吻合，石镐挖石 `746 ms`。
+       5. **真机 DANGER 火走廊（`T41c`）**：自制打火石在 `y=-23` 密封深板岩走廊点燃 `(53,-23,-27)` `minecraft:fire`，无 `allow:["fire"]` 时 `walk_to(55,-23,-27)` 回 `WALK_BLOCKED + stopReason="DANGER" + dangerKind="fire" + dangerAt={x:53,y:-23,z:-27} + dangerBlock="minecraft:fire" + detourAvailable=false + riskRouteLength=4 + riskRouteDangerCount=1 + riskRouteDamage=4 + needAllow=["fire"] + moved=false`（`posDelta=0, hp=20`）；`plan_only:true` 同回 `planStopReason="DANGER"`；灭火复查 `minecraft:air` 后正对照 `walk_to(55,-23,-27)` 回 `REACHED`（`ticks=28, moved=true, actualDisplacement=3.63, distance=0.37, hpAfter=20`）；证据见 `qa.log:13896`/`:13910` 与截图 `F:\MC_GAME\forge-1.20.1-AIBot\screenshots\2026-11-20_15.10.29.png`。
+       6. **生存钻石镐（0 死 0 作弊）**：手掘安全井 `y=64→18→11→-6→-22`、炼 4 铁合铁镐、挖 3 深板岩钻石矿（2750/1550/1500 ms）合 `minecraft:diamond_pickaxe` 并切槽 0；只读 `/data get entity AIBot SelectedItem` 证实服务端真值 `{id:"minecraft:diamond_pickaxe", Count:1b, tag:{Damage:0}}`，`/data get entity AIBot DeathTime` = `0s`，`logs\latest.log` 零死亡记录；截图 `F:\MC_GAME\forge-1.20.1-AIBot\screenshots\2026-11-20_15.00.52.png`。
+     - **实例清理确认**：测完已精确杀游戏 JVM，`REMAINING_JAVA=0`，`PORT_38090_BUSY=False`。
+   - **续跑清单**：如需在 Fabric 1.21.11 实机复核，将 `F:\B AND D MOD\mod\fabric-1.21.11\build\libs\bandd_playtest-0.1.0.jar` 拷入 Fabric 1.21.11 测试实例 `mods\`，启动客户端后在生存世界依次跑 `walk_to` / `close_screen` 容器同步 / 火走廊 `DANGER` 测试并查看 `bandd-playtest-evidence/qa.log`。
+
+3. **未核实项与影响面**
+   - **未核实项**：Fabric 1.21.11 `T41c` 仅完成 Gradle 编译 + 重映射 + 字节码核对 + core 纯 JDK 单测，**尚未在 Fabric 1.21.11 真实客户端运行验证**；其余 51 档适配层仍维持仅文本对齐口径。
+   - **影响面**：改动仅落 `shared/core` 5 类、`NeoForgeAdapter.java`、`FabricAdapter.java`、`WalkToTest.java` 及实例 `mods\bandd_playtest-0.1.0-forge-1.20.1.jar`；未动任何 `build.gradle`、平台元数据、mappings、依赖与其余 54 档适配层。
+
+4. **需要你拍板 + 风险与回退**
+   - **待拍板**：无（用户已于本轮拍板方案 B、驱动选项 1、假到达选项 1、仓库单源选项 B 及授权项 1；`MC_skill\3` 与 git 提交仍留归用户自行处理）。
+   - **风险与回退**：实例旧版备份位于 `D:\mc-skill-temp\t40\backup\bandd_playtest-0.1.0-forge-1.20.1.jar.192048B.preT40` 与 `D:\mc-skill-temp\t41\backup\bandd_playtest-0.1.0-forge-1.20.1.jar.T40.234028B`，存档备份位于 `D:\mc-skill-temp\t41\backup\save-world12`，随时可直接拷回恢复。
+
+### B. 维护档 · 仓库受管面部分（`MC_skill`）
+
+1. **改了哪些文件**
+   - **新建可读 `.java` 单一真值源树**：`mcp-server/playtest-mod/`
+     - `core/com/bandd/playtest/core/*.java`（21 个核心类，同步自 T41c 最新代码）
+     - `adapters/manifest.json` + `adapters/<platform>-<version>/**/*.java`（53 档 / 110 个 `.java` 文件，含 T41c 最新 `NeoForgeAdapter.java` 与 `FabricAdapter.java`）
+     - `tests/src/com/bandd/playtest/test/*.java`（16 个纯 JDK 离线测试源码）
+     - `README.md`（目录说明、单一真源派生与离线复跑口径）
+   - **新建派生脚本（走 `write-guard.mjs`）**：`mcp-server/scripts/sync-playtest-mod.mjs`（默认 dry-run，`--write` 确定性渲染并落盘 `src/generators/playtest-mod-{core,adapters}.ts`，零裸写盘原语）。
+   - **新建防漂移门禁（只读 + 纯内存 `--selftest`）**：`mcp-server/scripts/assert-playtest-mod-sync.mjs`（逐字节校验 `playtest-mod/` ↔ `playtest-mod-{core,adapters}.ts` + 孤儿/缺失/空树检查）。
+   - **派生与接线**：
+     - `mcp-server/src/generators/playtest-mod-core.ts`（`588,319 B`）& `mcp-server/src/generators/playtest-mod-adapters.ts`（`1,486,319 B`）+ `mcp-server/dist/**`（由 `sync-playtest-mod.mjs --write` + `npm run build` 确定性生成）。
+     - `mcp-server/test-scripts.mjs`（`:2445-2448`、`:2604-2607`）：将 `./scripts/assert-playtest-mod-sync.mjs` 同时接入 `REAL_RUN_GATES` 与 `SELFTEST_GATES`。
+     - `mcp-server/package.json`（`:55-57`）：新增 `sync:playtest-mod`、`assert:playtest-mod-sync` 并将 `--selftest` + 真跑接入 `scripts.test`。
+   - **文档回灌**：
+     - `community_knowledge/authored/ingame-playtest-automation.md`（末尾追加坑位 **119–124**，`401,189 → 410,228 B`，sha16 `7d7b04d7a976de44 → 832ede424839575b`）。
+     - `doc/playtest-loops.md`（更新二合一 mod 21 类/单源树口径与 L4 坑 2 进展，追加 T41 补遗，`15,437 → 17,660 B`，sha16 `ff2748d2400df77c → 4cafa1b1eb27d96a`）。
+     - `DELIVERY_LOG.md`：顶部追加本节。
+
+2. **判据与反证**
+   - **真盘活证（同步前必红、同步后必绿）**：落盘 `playtest-mod/` 后、执行 `--write` 前直跑 `node scripts/assert-playtest-mod-sync.mjs` 实测 `rc=1`，准确点名 `[CORE_TS_DRIFT]`（`disk=494339 chars, expected=495286 chars`）与 `[ADAPTERS_TS_DRIFT]`（`disk=1330383 chars, expected=1331571 chars`）；执行 `node scripts/sync-playtest-mod.mjs --write` 后复跑 `rc=0`（`core=21 类 · adapters=53 档/110 件 · tests=16 件 · 逐字节一致`）。
+   - **内存自证（`--selftest`）**：`node scripts/assert-playtest-mod-sync.mjs --selftest` 实测 `自检 8/8 通过（1 正控 + 7 投毒）`（正控绿；7 记投毒：core 漂移 `[CORE_TS_DRIFT]`、adapter 漂移 `[ADAPTERS_TS_DRIFT]`、孤儿 `.java` `[ORPHAN_ADAPTER_FILE]`、manifest 缺件 `[MISSING_ADAPTER_FILE]`、core 空树 `[EMPTY_CORE_TREE]`、tests 空树 `[EMPTY_TESTS_TREE]`、缺失派生 TS `[MISSING_ADAPTERS_TS]` 全红并命中锚点）。
+
+3. **验证台账**（as-of 2026-11-20；分母 + 口径写死）
+   - `powershell -NoProfile -ExecutionPolicy Bypass -File 'F:\B AND D MOD\tests\run-tests.ps1'`：`javac_exit=0`，14/14 套 `*_exit=0`，**853/853 PASS, 0 FAIL**（`WalkToTest` 133/133）。
+   - 仓内独立编译复跑（仅用 `mcp-server/playtest-mod/{core,tests}`）：`STANDALONE_CORE=21 STANDALONE_TESTS=16`、`STANDALONE_JAVAC_EXIT=0`，12/14 纯 core 套件（含 `WalkToTest` 133/133）零外部依赖全绿（另 2 套源码形态套件 `T20CorrectnessTest`/`T22ActionsTest` 按设计读 `<modRoot>/<tier>/src/main/java/...`，已在 `playtest-mod/README.md` 写明口径）。
+   - NeoForge 1.20.1 `.\gradlew.bat build --no-daemon --offline`：`GRADLE_EXIT=0`（`45s`），`237,050 B`，SHA256 `35E8FC8E746A04A72EB5C6CED49540318DBA35664C39B3A9E160D2C997C8654F`。
+   - Fabric 1.21.11 `.\gradlew.bat build --no-daemon --offline`：`GRADLE_EXIT=0`（`1m 3s`），`231,048 B`，SHA256 `D8DCA9DFF58E1E176B8E738F5EB59527065D763A69193C1B321F6F6DF0266E0B`。
+   - `cd mcp-server`:
+     - `node scripts/sync-playtest-mod.mjs`（dry-run）：`exit=0`；`--write`：`exit=0`；`npm run build`（`tsc`）：`exit=0`。
+     - `node scripts/assert-playtest-mod-sync.mjs --selftest` & 真跑：`exit=0`（8/8 自检 + 21 类/53 档 110 件/16 测试逐字节一致）。
+     - `node scripts/assert-script-write-guard.mjs --selftest` & 真跑：`exit=0`（222 脚本，范围外违规 0）。
+     - `node scripts/assert-scripts-parse.mjs`：`exit=0`（259 跟踪脚本可解析，`.test.mjs` 10/10 孤儿 0）。
+     - `node scripts/assert-test-harness.mjs`：`exit=0`（R-1..R-5 全部通过，R-5 命中 0 / 自证 16/16）。
+     - `node test-scripts.mjs`：`TEST_SCRIPTS_EXIT=0`（`§S4` 盘上 88 道 / 可达 88 道 / 真跑 64 道 / selftest 54 道、`#23` 62/62 红 0、`本轮未执法腿=0`）。
+     - `node test-core.mjs`：`TEST_CORE_EXIT=0`（`[assertion-provenance]` 189 根 / 1605 档 / 失效引用 0、`[community-index]` 115=115 陈旧 0、`core regression tests passed`）。
+     - `node scripts/assert-archive-pointers.mjs` & `node scripts/assert-community-attribution.mjs`：均 `exit=0`。
+
+5. **未做清单**
+   - **未做 Fabric 1.21.11 真机运行**：本轮仅完成编译重映射与离线单测，无现成 Fabric 1.21.11 实机测试实例启动授权，故明确标为仅编译+单测。
+   - **未触碰未追踪文件 `MC_skill\3`、未执行 `git add/commit/push`**：删除与提交权归用户。
+   - **未改 `mcp-server/CHANGELOG.md` 与 `data/**`**：未发版亦未改动语料数据面。
+
+6. **自我更正**
+   - **纠正旧坑 115 / `HANDOFF-2026-11-20.md` §6.5 对「失焦下移动按键完全无效」的过宽断言**：2026-11-20 真机证实，在 `pauseOnLostFocus=false` 且 `screen == null` 的未置前后台窗口下，`KeyMapping#setDown` 驱动的 `walk_to` 可以正常完成移动、跳跃与整轮生存钻石镐闭环；失焦失效的真实边界是 GLFW 点击计数动作（`attack`/`use`）或暂停屏弹出（已写入坑位 119）。
+   - **纠正 T39 `WalkToTest` L8 将火块嵌在 `y-1` 地板格造成的测试盲区**：实机火走廊暴露出真实 Minecraft 中 `fire`/`sweet_berry_bush`/`powder_snow`/`wither_rose` 位于脚部格 `y`，旧 `Pathfinder.standable()` 拦截了这些方块导致误报 `BLOCKED`；已于 T41c 修复并用 L18 密封走廊单测 + 实机火走廊（`T41c`）双向闭环。
+   - **纠正 T41c 首轮部署时未覆盖旧文件名 `bandd_playtest-0.1.0-forge-1.20.1.jar` 导致的双 jar 误载**：已删去多余副本 `bandd_playtest-0.1.0.jar`，确认 `mods\*bandd*.jar` 唯一且 SHA256 与最新构建一致后重跑实机通过，并将该排查纪律写入坑位 124。
+
+## 2026-11-20 · bandd_playtest T41：`walk_to` 按键驱动修复 + `Arbitration` 联动 +「假到达」位移回执（混合：主档 + 维护档）
+
+**第 0 块 · 结论**：已完成 `walk_to` 两端适配层按键驱动修复（NeoForge 1.20.1 `KeyMapping#setDown` 与 Fabric 1.21.11 `KeyBinding#setPressed`）、`PlaytestCore` 与 `Arbitration` 移动键归属联动、「假到达」位移回执（`startPos`/`actualDisplacement`/`moved`/`alreadyWithinTolerance`）及末段 `(tolerance, 1.15]` 路点防跳过修复，并已同步进 `MC_skill` TS 生成器单源。离线层 14 套 / **847 条**纯 JDK 单测全绿（含新增 L16–L17 共 **13 条**，`WalkToTest` 127/127 `FAIL=0`），`MC_skill` `tsc` 构建 `exit=0` 且 core 21/21 与两档 adapter 往返逐字节一致。**尚未执行 Gradle 构建、未替换实例 `mods\` jar、未启动游戏做真机验证与 A/B 捡取对照**（等用户授权高风险操作）。
+
+### A. 主档 · 模组工程部分（`F:\B AND D MOD`）
+
+1. **改了哪些文件 / 给了什么**
+   - `F:\B AND D MOD\mod\shared\core\com\bandd\playtest\core\GameBridge.java`（`:717-768`）：更新 `walkDrive`/`walkStop` 接口契约注释，标明 T40/T41 字节码根因（`KeyboardInput#tick` 每 tick 覆写 `Input` 字段）及 `strafe` 遵循原版 `leftImpulse` 符号（`>0` 左、`<0` 右）。
+   - `F:\B AND D MOD\mod\shared\core\com\bandd\playtest\core\WalkTo.java`（`:12-16`、`:286-292`、`:381-390`）：`WalkTo.Session` 新增 `startX/startY/startZ`；`WalkTo.receipt` 新增 `startPos`、`actualDisplacement`、`moved`、`alreadyWithinTolerance` 字段，诚实区分「初始已在容差内未移动」与「实际走到目标」。
+   - `F:\B AND D MOD\mod\shared\core\com\bandd\playtest\core\PlaytestCore.java`（`:349-650`、`:1655-1845`、`:2279-2295`）：
+     - 新增 `walkOwnedKeys`、`applyWalkDrive`、`syncWalkOwnedKey`、`stopWalkBridge`、`abortActiveWalks`、`checkAutoYield`：`walk_to` 驱动移动键时同步写入 `Arbitration.owned`，防止 `AUTO` 仲裁自我让位；真人按键介入时先查 `checkAutoYield` 立刻让位并中止 `walk_to`（`stopReason=YIELDED`），不覆盖真人键；`release_all` / `set_arbitration(DUAL)` / `onShutdown` 同步停走释键；
+     - `walk_to` 非 `plan_only` 分支增加 `DUAL`（`DRIVER_DISABLED`）与 `!aiOwns`（`NOT_OWNING`）门控，记录起步精确坐标 `startX/Y/Z`；
+     - `advanceWalk` ② 步在 `ticks==0 && !moved` 时写明「初始已在容差内，未发生位移」；④ 步将路点跳过循环改为 `idx < s.route.size() - 1`，修复低步速（~0.215 格/tick）在 `(tolerance, 1.15]` 环内跳过终点误报 `BLOCKED-at-end` 的缺陷。
+   - `F:\B AND D MOD\mod\neoforge-1.20.1\src\main\java\com\bandd\playtest\neoforge1201\NeoForgeAdapter.java`（`:185-198`、`:1554-1648`）：`walkDrive` 改为驱动 `mc.options.keyUp/keyDown/keyLeft/keyRight/keyJump.setDown(boolean)`（`mc.screen != null` 返回 `false`），`walkHeld[5]` 记账式释放，`setPressed(key, false)` 同步复位 `walkHeld`。
+   - `F:\B AND D MOD\mod\fabric-1.21.11\src\main\java\com\bandd\playtest\fabric1211\FabricAdapter.java`（`:239-247`、`:1401-1481`）：`walkDrive` 改为驱动 `c.options.forwardKey/backKey/leftKey/rightKey/jumpKey.setPressed(boolean)`（`c.currentScreen != null` 返回 `false`），同步修正 `strafe` 方向与 `walkHeld[5]` 记账式释放。
+   - `F:\B AND D MOD\tests\src\com\bandd\playtest\test\WalkToTest.java`（`:61-68`、`:807-971`）：新增 L16（假到达回执 + 0.215 步速 `tolerance=0.4` 末段防跳过，6 条）与 L17（`KeyedMapBridge` 模拟真实按键状态验证 `AUTO` 不自让位 / 真人按 `jump` 让位并保留真人键 / `NOT_OWNING` / `DUAL` 门控与 `plan_only` 放行，7 条）。
+
+2. **怎么验（先报已测证据，再给续跑清单）**
+   - **本轮已测层**：离线纯 JDK 单测（`F:\B AND D MOD\tests\run-tests.ps1`，as-of 2026-11-20）**14/14 套、847/847 条全绿（`FAIL=0`，全部 `*_exit=0`）**；具体分项：`CoreTest` 124 · `StateTest` 102 · `SettingsTest` 27 · `SettingsActionsTest` 45 · `InventoryEntityTest` 68 · `ColumnSearchTest` 86 · `YLayerTest` 47 · `T16VoidAirTest` 8 · `T16ConfigKnobsTest` 19 · `T16CommandFallbackTest` 12 · `GuiActionsTest` 75 · `T20CorrectnessTest` 45 · `T22ActionsTest` 62 · `WalkToTest` 127。**本轮未跑 Gradle 构建、未拷 jar、未做真机游戏内验证**。
+   - **续跑清单（待用户确认授权后执行）**：
+     1. 分别在 `F:\B AND D MOD\mod\neoforge-1.20.1` 与 `F:\B AND D MOD\mod\fabric-1.21.11` 跑 Gradle `build`，确认两档编译与重映射 jar 产出；
+     2. 启动 `F:\MC_GAME\forge-1.20.1-AIBot` 实例：先用 `D:\mc-skill-temp\t40\backup\bandd_playtest-0.1.0-forge-1.20.1.jar.192048B.preT40`（`192048 B`）与本次新 jar 在同坐标做挖块捡取 A/B 对照；
+     3. 在新 jar 下依次真机验：`walk_to` 真实位移与到位停止（含 `tolerance=0.4` 与 `ticks=0` 假到达回执字段）、`select_slot` 切镐挖石/矿掉落（`requiresCorrectToolForDrops`）、构造火/仙人掌等可许可危险测 DANGER 分支、生存模式无死亡无作弊合成钻石镐；
+     4. 读 `F:\MC_GAME\forge-1.20.1-AIBot\bandd-playtest-evidence\qa.log` / `logs\latest.log` 与截图落证，用完精确杀游戏 JVM 进程。
+
+3. **未核实项与影响面**
+   - **未核实项**：`NeoForgeAdapter.java` 与 `FabricAdapter.java` 本轮仅按 1.20.1 / 1.21.11 `javap` 字节码编写，**尚未通过对应 Gradle 工程编译与真机运行**；1.20.1 捡取疑似回退尚未完成真机 A/B 对照；Fabric 1.21.11 后台失焦下的 `KeyBinding.isPressed` 真机表现未实测（仅核过 `KeyBinding.java` 字节码）。
+   - **影响面**：只改了 `shared/core` 3 个文件 + 2 个适配层文件 + 1 个单测文件；未动 `build.gradle`、平台元数据、mappings、依赖与其余 54 档适配层。
+
+4. **需要你拍板 + 风险与回退**
+   - **待拍板**：① 是否授权执行两档 Gradle 构建、更新 `F:\MC_GAME\forge-1.20.1-AIBot\mods\` jar 并启停该实例跑 A/B 捡取 + 全项真机验证；② `MC_skill` 内是否继续只留生成器 TS 单源还是改成 `.java` 真源；③ `MC_skill` 根目录未追踪空文件 `3` 的处置。
+   - **风险与回退**：改动全在 `walkDrive`/`walkStop`/`PlaytestCore` 走动与仲裁分支；若真机发现按键驱动异常，回退上述 5 个 Java 文件并重新执行 `sync-core.mjs`/`sync-adapters.mjs` 即可恢复到 T40 状态，实例恢复 `D:\mc-skill-temp\t40\backup\bandd_playtest-0.1.0-forge-1.20.1.jar.192048B.preT40`。
+
+### B. 维护档 · 仓库受管面部分（`MC_skill`）
+
+1. **改了哪些文件**
+   - `mcp-server/src/generators/playtest-mod-core.ts`（`587,080 B`，21 个 core 类）：由 `D:\mc-skill-temp\t39\sync-core.mjs` 同步更新 `GameBridge.java`、`PlaytestCore.java`、`WalkTo.java`。
+   - `mcp-server/src/generators/playtest-mod-adapters.ts`（`1,485,249 B`）：由 `D:\mc-skill-temp\t39\sync-adapters.mjs` 同步更新 `com/bandd/playtest/neoforge1201/NeoForgeAdapter.java`（`100,270 B`）与 `com/bandd/playtest/fabric1211/FabricAdapter.java`（`93,307 B`）。
+   - `mcp-server/dist/**`：`npm run build`（`tsc`）重新编译产物。
+   - `DELIVERY_LOG.md`：顶部追加本节。
+
+3. **验证台账**（as-of 2026-11-20；分母 + 口径写死）
+   - `powershell -NoProfile -ExecutionPolicy Bypass -File 'F:\B AND D MOD\tests\run-tests.ps1'`：`javac_exit=0`，14/14 套 `*_exit=0`，**847/847 PASS, 0 FAIL**（其中 `WalkToTest` 127/127，较 T39 的 114 新增 13 条）。
+   - `node 'D:\mc-skill-temp\t39\sync-core.mjs'` + `sync-adapters.mjs` + `roundtrip.mjs`：退出码 `0`，core 往返 `EQUAL=21 DIFF=0 MISSING=0 TOTAL=21`。
+   - `npm run build`（`MC_skill\mcp-server`，`tsc`）：`tsc_exit=0`；随后对 `dist/generators/playtest-mod-adapters.js` 做盘面字节比对：`neoforge 1.20.1 ADAPTER_ROUNDTRIP=true`、`fabric 1.21.11 ADAPTER_ROUNDTRIP=true`（2/2）。
+   - `javap -c -p` 取证：`D:\mc-skill-temp\t40\cls\net$minecraft$client$player$KeyboardInput.class`（1.20.1）与 `F:\MOD_TEST\caches\fabric-loom\minecraftMaven\net\minecraft\minecraft-merged\1.21.11-net.fabricmc.yarn.1_21_11.1.21.11+build.6-v2\minecraft-merged-1.21.11-net.fabricmc.yarn.1_21_11.1.21.11+build.6-v2.jar` 中 `KeyBinding` 均退出码 `0`，确认两版 `getMovementMultiplier(left, right)` 均为 `left=+1 / right=-1` 且 `KeyBinding.setPressed/isPressed` 直接读写 `pressed` 字段。
+
+5. **未做清单**
+   - **未跑两档 Gradle 构建、未替换实例 jar、未启游戏做真机与 A/B 捡取对照**：属 `AGENTS.md` 高风险操作，等用户明确授权后执行。
+   - **未回灌社区知识 / 文档**（`community_knowledge/authored/ingame-playtest-automation.md`、`doc/playtest-loops.md`、`F:\B AND D MOD\STATUS.md`、`F:\B AND D MOD\交付底稿.md`）：按方案 B 待真机实测拿齐读数后再一并回灌，避免无真机证据先写文档。
+   - **未碰 `MC_skill\3` 空文件、未做 `git add/commit/push`**：删除/提交权归用户。
+
+6. **自我更正**
+   - 更正 T39 在 `GameBridge.java` / `NeoForgeAdapter.java` / `FabricAdapter.java` 注释中「`Input.tick` 为空、直接写 `forwardImpulse` / `playerInput` 可生效」的误判（运行时 `LocalPlayer.input` 是 `KeyboardInput`，每 tick 从按键重算并覆写）；同时修正 `FabricAdapter.walkDrive` 原先 `strafe` 左右反向的映射（原写 `left = strafe < -0.05f`，实际 1.21.11 `KeyboardInput.getMovementMultiplier(left, right)` 与 1.20.1 `leftImpulse` 一致，均为 `left=+1 / right=-1`）。另外在审计 `PlaytestCore.advanceWalk` ④ 步时发现并一并修复了低速末段在 `(tolerance, 1.15]` 环内跳过终点导致 `BLOCKED-at-end` 的隐蔽缺陷。
+
+## 2026-11-18 · bandd_playtest T29–T36 回灌：真机 L4（**生存模式**）+ `drop_item` 修复 + 仓库门修复（维护档）
+
+**第 0 块 · 结论**：把 bandd_playtest 的 **T29–T36 轮**（2026-11-12 真机 L4 与当天三条修复，2026-11-18 文档轮收口）**只写文档、不碰代码**地回灌进仓：`community_knowledge/authored/ingame-playtest-automation.md` 追加坑位 **116–118**，`doc/playtest-loops.md` 追加一小节「判据怎么写才不假绿」，本文件追加本节。**主链三条（生存挖矿 / 原木→木板→工作台→3×3 合成 / 切快捷栏）在生存模式下真机全绿**；同场抓到 **3 个新坑**，其中 `drop_item` 无容器界面时**静默无效**是真缺陷（已修 + 两档重建 + 13 套 **706 条**单测全绿，但**修复后的真机复验与落地校验绿灯臂均未取得读数** ✗）。另把仓库 `test-core.mjs` 那条「5 处 `temp/` 失效引用」的**归因**写清：11-11 的生成器大同步把 F 盘**旧注释**搬回仓里，抵掉了 11-04 的修复。
+
+1. **改了哪些文件**
+   - `community_knowledge/authored/ingame-playtest-automation.md`（追加 **19 行 / +5,060 B**，起于 **:1262**）：坑位 **116**（`drop_item` 无屏静默无效：真机原形 + 反编译源根因 + 处方 + 仍缺项）、**117**（`mine` 跨 tick 且 `lastStopReason` 粘滞 ⇒ 出口只能是目标格真实 id）、**118**（跨维度 `ReceivingLevelScreen` 期间读到 `y=-377.7` 这类未同步读数）。为什么：该文件的唯一落点职责就是「游玩自测口径、坑位与逐轮取证史」，编号接着既有 1–115 往后排（116 起）。
+   - `doc/playtest-loops.md`（追加 **10 行 / +2,177 B**，起于 **:109**，落在文件末 §三 之后）：新增「真机 L4 的三条『判据怎么写才不假绿』」一小节（挖矿出口 / 容器动作要复读 / 跨维度等界面消失），并回指编号 116–118。为什么：本文件是两条 loop 的执行面落点，判据形状比档位清单更容易被读糊。
+   - `F:\B AND D MOD\STATUS.md`（追加，起于 **:829**）与 `F:\B AND D MOD\交付底稿.md`（追加，起于 **:1265**）：那两份是本轮任务书点名的落点，**只追加、不改写旧段**，历史保留、就地补注。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`mcp-server/src/**`（含三个 mod 生成器）· `mcp-server/dist/**` · `mcp-server/CHANGELOG.md` · `data/**` · 任何 `.java` / `.ts` / `.mjs` / `.ps1` · `F:\B AND D MOD\mod\**`（**只读**）。
+
+3. **验证台账**（as-of 2026-11-18；分母 + 口径写死）
+   - **真机 L4（2026-11-12，forge/neoforge 1.20.1，生存）**：A1 挖矿 32 发 / 8.0 s，同一目标 **31** 个 `miningTicks` 采样 0→150 单调增、`targetStillThere` **31/31 true**，末发 `MINE_BROKEN`，复查该格 `andesite → minecraft:air`；A2 全链（`birch_log×2` → `birch_planks×4` → `crafting_table` → `place_block` 复查 → `CraftingScreen` **3×3 九格 + 结果格** → 结果格 `empty:true → birch_planks×4` → `query_inventory` 多出 4 个）；A3 `S0=8 → 0`、`consistent=true`、再查逐字相等；B1/B2/B5/B6/B8 全绿，B3 开屏绿 + 无屏红（缺陷），B4 绿但 `cheats` 两支**未验** ✗，**B7 失焦分支未验** ✗。
+   - **修复与测试**：两档 jar `BUILD SUCCESSFUL`（`53s` / `2m 41s`）；**13 套 / 706 条** `FAIL=0` 且逐套 `*_exit=0`（core 124 / state 102 / settings 27 / settings-actions 45 / inventory-entity 68 / column-search 86 / ylayer 47 / t16-voidair 8 / t16-knobs 19 / t16-cmd 12 / gui-actions 75 / T20 45 / T22 **48**）。⚠ T22 的**改前**锚点是 **43**（`t22/run-tests-t22b.log`），任务书里的「45」**盘上找不到** ⇒ 按 **43 → 48** 记。
+   - **本轮文档改动实测**（本 agent 现读盘；进场锚全部一致才落笔）：`ingame-playtest-automation.md` `396,129 → 401,189 B`（sha `30f2f75f… → 7d7b04d7…`）；`doc/playtest-loops.md` `13,260 → 15,437 B`（`02ab9b53… → ff2748d2…`）；`STATUS.md` `118,844 → 141,004 B`（`f770fe48… → 97cfb731…`）；`交付底稿.md` `150,832 → 167,653 B`（`d0ff1792… → 4de0292d…`）。**四份的前缀逐字节未动**（追加式写入，旧段零改写）。
+   - **门**：本轮**未跑任何门** ✗。理由：任务书明令并发期不跑 `test-core.mjs` / `run-tests.ps1` / Gradle / `dist` 重建；`assert-verbatim-support` 与 `assert-total-semantics-wording` 会 spawn `dist/cli.js`（与正在重建 dist 的另一路**抢**），`assert-authoring-lint` 的真跑面**不含**本文件与 `community_knowledge/**`（面 = `WRITING-FOR-AGENTS.md` + `common_skill/**`），`assert-archive-pointers` / `assert-community-attribution` 虽扫 `community_knowledge/**` 但只判**在册档案在盘 / 必读面提及 / 指定文件的第三态措辞**，与本轮追加的正文无交集。⇒ 「9 道文档门 exit 0」沿用 **2026-11-12** 上一节的读数，**不是**本轮实测。
+   - **并发自保**：5 个目标 md 的进场 sha256 + 字节数逐个记录并在落笔前复核一致（`STATUS.md` `118,844/f770fe48…`、`交付底稿.md` `150,832/d0ff1792…`、`ingame-playtest-automation.md` `396,129/30f2f75f…`、`playtest-loops.md` `13,260/02ab9b53…`、`DELIVERY_LOG.md` `826,295/eddda411…`）；无一次漂移。
+
+5. **未做清单**
+   - **未改一行代码**：`.java` / `.ts` / `.mjs` / `.ps1` 零改动；**未重建 `dist`**；**未跑 `test-core.mjs` / `run-tests.ps1` / 任何 Gradle**；**未起任何游戏实例**（并发期另一路正在跑这些）。
+   - **未跑门**：见第 3 块「门」那一条（含为什么每道都不该在本轮跑）。
+   - **未补 `mcp-server/CHANGELOG.md`**：T29–T36 的代码批次（`[T35]` / `[T36]` 两轮改动）在 CHANGELOG 里无对应条目；本轮是纯文档回灌，按 `WRITING-FOR-AGENTS.md` §8 第 6 步「纯文档改动可免」不补。⚠ 但**归因**已写进两份 F 盘文档与编号 116，未凭空消失。
+   - **未复跑、故未取得读数**（逐条点名，不写成通过 ✗）：`test-core.mjs` **改后**的 `EXIT=0` / `失效引用 0`（盘上只有**改前红**的 `t33/test-core-after.log`）· 生成器「往返 125/125」「53/53 档 −0/+0」「core 18/18 = 428,524 B」· rift 1.13.2 与 forge 1.12.2 的**不回归** · **T36 落地校验的绿灯臂**（盘上两份 `t36/poison*-run.log` 都是**投毒负控**）· **B7 失焦分支**及其反例 · B4 的 `cheats` 两支。
+   - **未打包票**：`STATUS.md` / `交付底稿.md` 里凡「照信口径」的项（上述未复跑项）都**逐条标了**，没有一条被写成「已验」。
+
+6. **自我更正**
+   - **T22 计数**：任务书写「45 → 48」，盘上两个锚点是 **43 → 48**（`t22/run-tests-t22b.log` 2026-11-11 / `t35/run13.txt` 2026-11-12）；本轮按盘写 **43 → 48** 并点名「45 盘上找不到」，**不改写**任务书原话的留痕。
+   - **`qa.log` 行数**：`t32/report.md` 记「**528** 行 / `query_column` **54**」，本 agent 按 `[2026-11-12` 日期前缀**整日切分**复算得 **532 / 55**（差 4 与 1，切分口径不同）⇒ 两份文档都**照本 agent 实测写 532/55** 并同时保留报告原数，**不调平**。
+   - **`CHANGELOG.md` 行号**：任务书写 `:16`，盘上是 **:12 节标题（2.3.1，2026-11-04）+ :25 表格第 5 条**，按盘写。
+   - **坑 118 的 `slotCount=0` 那半**：盘上**没找到**同一窗口的原始回执（`slotCount:0` 只出现在空背包的**正常**读数里）⇒ 编号 118 里已把它标成「照信口径、未复核」，**不当已证**。
+
+---
+## 2026-11-18 · 工程沙箱内全自动模式（`MC_SKILL_AUTO_MODE=1`）（维护档）
+
+**第 0 块 · 结论**：已落地工程沙箱内全自动模式，仅认严格环境变量 `MC_SKILL_AUTO_MODE=1`（未设、非 `"1"` 或对话口头请求一律维持现行人在环），开启后在外部 `MC_SKILL_PROJECT_ROOT` 内免除工程写盘的 `MC_SKILL_ALLOW_WRITE=1` 与 `confirmed=true`，并在单独显式设置的 `MC_SKILL_PLAYTEST_ROOT` 内免除游玩自测确认门且解锁 `eula.txt` 同意与 `playtest_intent` 的 `kill`/`tnt`/`fill`；`mc_skill_update`、`download_official_mdk` 的 SHA256 pin、禁止写入 `MC_skill` 知识库仓库自身及 `MC_SKILL_PLAYTEST_ROOT` 绝不回落到 `MC_SKILL_PROJECT_ROOT` 等边界保持严格不变。`mcp-server` 完整 `npm test` 链（含新增 `test-auto-mode.mjs` 7 组回归）全部通过（exit 0）。
+
+1. **改了哪些文件**
+   - `mcp-server/src/utils/path.ts`、`mcp-server/src/utils/auto-mode.ts`（新）、`mcp-server/src/utils/project-sandbox.ts`：抽取 `nativeReal`/`isInsideReal`，建立单源开关 `isAutoModeEnabled()`、`isInsideKnowledgeRepoTree()`、`resolvePlaytestAuthRoot()` 与 `getAutoModeStatus()`；项目写盘在 `allowAutoMode` 下免除 `MC_SKILL_ALLOW_WRITE=1`，未设 `MC_SKILL_PROJECT_ROOT` 仍报 `PROJECT_ROOT_REQUIRED`，落入 `MC_skill` 仓库目录树报 `REFUSE_KNOWLEDGE_REPO`。
+   - `mcp-server/src/generators/write-helper.ts`、`mcp-server/src/porting/index.ts`、`mcp-server/src/platform-pack/write.ts`、`mcp-server/src/mdk/index.ts`、`mcp-server/src/loader-api/ingest.ts`：全自动下免除 `confirmed` 确认门（`activate_platform_pack` 在 `MC_SKILL_AUTO_MODE=1` 下不再仅凭 `projectPath` 绕过 `MC_SKILL_PROJECT_ROOT`；`download_official_mdk` 仍强制 SHA256 pin 不绕过 `allowUnpinned`；`mc_skill_update` 保持严格确认）。
+   - `mcp-server/src/playtest-evidence/index.ts`、`mcp-server/src/playtest-multi/index.ts`、`mcp-server/src/playtest-bridge/index.ts`、`mcp-server/src/playtest-intent/index.ts`：四模块统一通过 `resolvePlaytestAuthRoot()` 校验 `MC_SKILL_PLAYTEST_ROOT`；显式授权根下免除 `MC_SKILL_PLAYTEST_ALLOW=1` 与 `confirmed`，并解锁菜单内 `kill`/`tnt`/`fill`。
+   - `mcp-server/src/prompts/templates.ts`、`mcp-server/src/wave/register.ts`、`mcp-server/src/platform-pack/session.ts`、`mcp-server/src/tool-registry.ts`、`mcp-server/src/utils/actionable.ts`：`getWorkflowTemplate` / `registerPrompt` / `session` / `get_server_status` 动态联动披露 `autoMode` 状态与指引（保留静态 `WORKFLOW_TEMPLATES`）；同步刷新 `actionable.ts` A-27 复算口径（`369` 行 / `53` 文件、`392` 处 / `60` 文件）。
+   - `mcp-server/test-auto-mode.mjs`（新）、`mcp-server/package.json`、`mcp-server/CHANGELOG.md`：新增 7 组单测接入 `scripts.test`，补充更新日志。
+   - `AGENTS.md`、`README.md`、`README.en.md`、`mcp-server/README.md`、`DELIVERY_LOG.md`：增补规则、环境变量表（`process.env.*` 计数同步为 `38`）与本节底稿。
+
+2. **判据与反证**
+   - `test-auto-mode.mjs` 7 组正/反证：① 未设或 `"true"`/`"0"` 时维持 `WRITE_DISABLED`/`CONFIRMATION_REQUIRED`/`PLAYTEST_DISABLED`/`【人在环】`；② 开 `MC_SKILL_AUTO_MODE=1` 但缺 `MC_SKILL_PROJECT_ROOT` 仍 `PROJECT_ROOT_REQUIRED`（含 `activate_platform_pack`）；③ `MC_SKILL_PROJECT_ROOT` 指向 `MC_skill` 仓库报 `REFUSE_KNOWLEDGE_REPO`；④ 合法外部沙箱内 `generate_*`/`port_project`/`activate_platform_pack`/`ingest_loader_api` 免确认成功、沙箱外仍 `PATH_OUTSIDE_ALLOWLIST`；⑤ `mc_skill_update` 仍 `CONFIRMATION_REQUIRED`、未 pin `download_official_mdk` 仍 `MDK_NOT_PINNED`；⑥ 仅设 `MC_SKILL_PROJECT_ROOT` 时 playtest 4 工具仍 `AUTHORIZATION_REQUIRED`；⑦ 显式设 `MC_SKILL_PLAYTEST_ROOT` 时 playtest 4 工具免 `ALLOW`/`confirmed` 且 `playtest_intent` 解锁 `kill`（未入菜单仍 `INTENT_NOT_IN_MENU`、越界仍 `PATH_OUTSIDE_ALLOWLIST`），`getWorkflowTemplate` / `session` / `get_server_status` 返回全自动指引与状态。
+   - 文档与结构反证：`assert-workflow-hitl`（62 模板 / 41 条路径 + 9 类畸形投毒）、`assert-tool-name-refs`（89=89 工具零未钉红，153 变体活性测绿）、`test-core.mjs` `testDocsToolTablesMatchRegistry`（89 工具双向零差异 + 8 次投毒全命中）。
+
+3. **验证台账**
+   - `cd mcp-server && npm test` → **exit 0**（含 `assert-scripts-parse` 258 脚本、`assert-powershell` 64 `.ps1`、`assert-sync-normalizers` 10 fixture、`assert-java-spawn-cwd`、`npm run build`、`test-core.mjs`、`test-wave-bcd.mjs`、`test-path-guards.mjs` 5 族、`test-auto-mode.mjs` 7 cases、`test-cli.mjs`、`test-platform-pack.mjs`、`test-assistant-gaps.mjs`、`test-mcp.mjs`、`assert-workflow-hitl` `--selftest`+实跑、`assert-authoring-lint` 16 件、`assert-skill-mirrors` 61 档、`assert-test-harness` R-1..R-5、`test:mdk-npm-form` pass=12 fail=0；注：此前一次 `npm test` 在 `test-core.mjs` `testScaffoldWrappers` 清理临时目录遭遇 Windows 瞬时 `EBUSY`，复跑完整链条一次性全绿）。
+   - `$env:MC_SKILL_AUTO_MODE="1"; $env:MC_SKILL_PROJECT_ROOT="$env:TEMP"; node dist/cli.js get_server_status` → **exit 0**（输出 `autoMode.enabled: true`、`projectWriteArmed: true`、`playtestArmed: false`）。
+   - `node scripts/assert-tool-name-refs.mjs` 与 `node scripts/assert-iserror-anchor.mjs` → **exit 0**。
+
+5. **未做清单**
+   - 未在真实 Minecraft 客户端/服务端进程中联动 `eula=true` 或实机游戏内指令端到端运行（游玩边界以单测 + 桥/意图模块离线接口与错误码验证为准）。
+   - 未执行 `git add/commit/push`，工作区保留既有未提交更改与本轮成果。
+
+6. **自我更正**
+   - 初版 `templates.ts` 把 `title: t.title` 放在单独缩进行导致 `assert-workflow-hitl` 多计 1 行标题（63 vs 62）；改为单行返回后通过。
+   - 初版抽取 `resolvePlaytestAuthRoot()` 后 `actionable.ts` A-27 字面量行数由 375 降至 369 致 `test-wave-bcd.mjs` 翻红；实测复算同步为 `369` 行 / `53` 文件与 `392` 处 / `60` 文件后通过。
+   - 初版 `AGENTS.md` 新节含 `" / `download_official_mdk`"` 抢占了 `test-core.mjs`「AGENTS 漏一个工具」非全局 `replace`；改为顿号分隔后恢复零差异与 8/8 投毒命中。
+
+## 2026-11-12 · bandd_playtest 二合一 mod 回合灌档（能力面 + 发射闸三表 + 八条坑）（维护档）
+
+**第 0 块 · 结论**：把 bandd_playtest 二合一游玩自测 mod 的 T12–T27 轮（2026-11-10～11-11）改动与教训回灌进仓库文档面：`community_knowledge/authored/ingame-playtest-automation.md` 追加「能力面 + 发射闸三表 + 坑位 108–115」一节，`doc/playtest-loops.md` 追加一节「二合一 mod 形态的发射证据等级」，本文件追加本节。**代码面本轮未改**——本回合的 mod 生成源（core 18 类 + 适配层 53 档）已在仓里，本轮只做复核（表内字面量 vs 磁盘 −0/+0、三表一致性、发射产物）。另发现一条**既有红**（与本轮无关）：`node test-core.mjs` 因 `playtest-mod-adapters.ts` 里 5 处 `temp/` 引用而红，见第 3 块。
+
+1. **改了哪些文件**
+   - `community_knowledge/authored/ingame-playtest-automation.md:1174-1261`（追加 **88 行 / +15,471 B**）：新增 `### 二合一 mod 形态（bandd_playtest）：能力面 + 发射闸三表 + 八条坑（编号 108–115…）`，含能力面 13 条（逐条标证据等级）、发射闸三表、坑位 108–115。为什么：该文件的唯一落点职责（`WRITING-FOR-AGENTS.md` §6）就是「游玩自测口径、坑位与逐轮取证史」，编号接着既有 1–107 往后排。
+   - `doc/playtest-loops.md:57-66`（追加 **10 行 / +1,213 B**）：新增「二合一 mod 形态（playtest/core/** + playtest/mod/**）的发射证据等级」。为什么：本文件是两条 loop 的执行面落点，页首「档位权威 = PLAYTEST_VERIFIED_TIER」不含 mod 形态 ⇒ 不写会让 agent 把「文本对齐」当「真机验证过」。
+   - `DELIVERY_LOG.md`：追加本节（最新在上）。
+   - **未改**：`mcp-server/src/**`（含两个 mod 生成器表）· `data/**` · `F:\B AND D MOD\**`（只读）· `mcp-server/docs/handoff-playtest-next.md` · `doc/playtest-*.md` 其余件 · `mcp-server/CHANGELOG.md`。
+
+3. **验证台账**（as-of 2026-11-12；分母 = 表内 entry / 文件数，口径 = 逐文件 UTF-8 字节比对（磁盘去 BOM），产物 = 现 `mcp-server/dist`）
+   - **代码面复核**：`PLAYTEST_MOD_ADAPTERS` **53/53 档**相等、**0 mismatch / 0 missing**（**110 件**；表内字面量 **1,394,315 B** = 磁盘 **1,394,315 B**）；core **18/18** 相等（**428,524 B** = **428,524 B**）；`PLAYTEST_MOD_GENERATOR_READY`(53) 与适配层集合**逐一相等**；`PLAYTEST_MOD_VERIFIED_TIER` **4 档**且 ⊂ 两集合；发射冒烟 fabric 1.21.11 ⇒ 25 文件（mod 5 + core 18 + 2）、`emissionEvidence=text_aligned_only`，rift 1.13 与 modloader 1.6.2 ⇒ `real_machine_verified`。
+   - **门（改动后实跑，均 exit 0）**：`assert-authoring-lint`（目标 16 件 · J1 13 份 · J2 路径指针 30 枚全在盘 · J3 纯负向 0）· `assert-community-attribution`（R49 读数 44/44/44，地板 40/20/20）· `assert-archive-pointers`（在册档案 6 全在盘）· `assert-doc-absence-claims`（表内 7 条）· `assert-prose-name-roster`（扫 519 件 / 违规 36，新增 0）· `assert-verbatim-support` · `assert-total-semantics-wording`（配对 8/8）· `assert-tool-name-refs` · `assert-rule-ban-vs-example`。
+   - **`node mcp-server/test-core.mjs`（cwd=mcp-server）⇒ EXIT=1（红，非本轮引入）**：`testAssertionProvenance` 报 5 条「持久文件里存在指向临时目录的失效引用」—— `mcp-server/src/generators/playtest-mod-adapters.ts` 的 **:101 / :110 / :130 / :139 / :148**（fabric 1.21.1 / 1.21.10 / 1.21.3 / 1.21.4 / 1.21.8），引文是 `temp/port/artifacts/fabric-1.21.x-build-record.md` 与 `temp/port/tools/gen-adapter.mjs`。**判定与本轮无关**：① 该断言扫的是 `mcp-server/src/**` 等面，本轮只改 3 份文档（均不在其扫描面）；② `mcp-server/src/generators/playtest-mod-adapters.ts` 的 sha256 仍为 `8e2f8876…`、mtime 停在 2026-11-11 14:27（与本轮进场锚一致）；③ 磁盘源同样带这句（`F:\B AND D MOD\mod\fabric-1.21.{1,4}\…\FabricAdapter.java:21`），与「53 档文本 −0/+0」一致 ⇒ 是 T24–T27 大同步把磁盘旧注释原样搬回，抵掉了 `mcp-server/CHANGELOG.md` 2.3.1（2026-11-04，第 5 条）当年对**同 5 档**做的 `temp/` 改指。**修法待拍板**（要么改磁盘源再同步、要么改该门判据），本轮不动代码。
+
+5. **未做清单**
+   - **未另存 mod 源树进仓**：本 mod 的源在仓里以**生成器表**形式存在（`mcp-server/src/generators/playtest-mod-core.ts` / `playtest-mod-adapters.ts`）；仓里 `playtest/` 目录现只有 `VerifyProbe.class` 一件、无源树 ⇒ 是否另存源树**等用户拍板**。
+   - **未改 `mcp-server/src/**`**：三表 + 证据头 + 53 档字面量本轮已由复核证明在位；`test-core` 那条红属代码面取舍，**未擅自修**。
+   - **未补 `mcp-server/CHANGELOG.md` 批次条目**：2026-11-11 的代码批次（T24–T27）在 CHANGELOG 里无对应条目；本轮是纯文档回灌，按 `WRITING-FOR-AGENTS.md` §8 第 6 步「纯文档改动可免」不补。
+   - **未跑**：用户工程 Gradle · git 任何操作 · 上传 · `F:\B AND D MOD\mod\**` 写入 · `data/**` 改动 · `assert-playtest-driver-compiles`（原文即「未取得读数」，不属本轮面）。
+
+6. **自我更正**
+   - 无（本轮不动既有结论；坑位 113 内保留了原文对「`sent:false` 误记」的更正留痕）。
+
+## 2026-11-01 · 基岩客户端面半自动自测入库（维护档）
+
+**第 0 块 · 结论**：新增 `bedrock/playtest/client/`（驱动脚本 + QA 包 BP/RP + 说明，共 8 个新文件），把「URI 直进世界 → 世界脚本摆场景 → PrintWindow 截图 → 退出时落盘的 content log」这条客户端面半自动路线落进仓库。真机（Minecraft for Windows 1.26.6005.0）实测到：包被识别、脚本启动、展示场景生成并传送玩家、10 条自定义命令注册成功（`command channel=custom(10/10)`）、**玩家键入 `/qa:ping` 端到端跑通**（日志三行 + 聊天栏 `pong pos=-3.50,221.00,-1.50`）。另验 `/qa:pos` 也端到端绿；脚本自调用探针证明 `qa:look 0 90` / `qa:time 1000` 的命令定义与回调都正常。遗留：**玩家键入带参命令** `/qa:look 15 90` 两轮都没进回调（日志无 `cmd invoked name=qa:look`，聊天栏出现原版黄色错误「此世界未启用无敌模式。」），原因未坐实；鼠标注入被该客户端忽略（已实测）。
+
+1. **改了哪些文件**
+   - `bedrock/playtest/client/ui-drive.ps1`（新，动作 state/launch/show/minimize/focus/shot/screens/key/hold/type/chat|command/click/close）：`shot` 走 `PrintWindow(PW_RENDERFULLCONTENT)`、`close` 走 `CloseMainWindow`、`launch` 支持 `-Minimize`，这三条不调用 `SetForegroundWindow`；`key`/`hold`/`type`/`chat` 会先抢焦点并在失败时 `error=focus-failed`；`screens` 是整屏 `CopyFromScreen`（PrintWindow 会裁掉聊天输入行，排查键入内容时用它）。
+   - `bedrock/playtest/client/qa-pack/BP/{manifest.json, blocks/client_block.json, scripts/main.js}`（新）：世界脚本在 `system.beforeEvents.startup → customCommandRegistry.registerCommand` 注册 `/qa:*`（`cheatsRequired:false`），失败回退 `chatSend`；`playerSpawn` 铺 3×3 展示墙 + 金块/钻石块 + 传送；每 2 秒心跳；break/place 日志；脚本启动后 200 ticks 用 `runCommand("qa:ping")` 做一次自调用。
+   - `bedrock/playtest/client/qa-pack/RP/{manifest.json, textures/terrain_texture.json, textures/blocks/qa_block.png}`（新）：品红/青棋盘格，用来验 RP 在真客户端里的渲染。
+   - `bedrock/playtest/client/README.md`（新）：前置三件、装包四步、无焦点取证、命令表与判据、已知边界、排查。
+   - `bedrock/playtest/README.md`（改 2 处）：把「客户端渲染 / RP / GUI 不覆盖」改成指向 `client/README.md`（首段一句 + 已知边界一条）。
+   - `bedrock/AGENTS.md`（+2 行）：真机自测节补客户端面指针与三条实测边界。
+   - `DELIVERY_LOG.md`：追加本节。
+
+3. **验证台账**
+   - 真机（Minecraft for Windows 1.26.6005.0；`@minecraft/server` 2.10.0 被运行时提升到 2.11.0）：
+     - `%APPDATA%\Minecraft Bedrock\logs\ContentLog2026-11-01_16-45-41_1.txt`（2,400 B）：`boot script loaded` / `command channel=custom(10/10)` / `playerSpawn player=zx8429 at=-2.43,220.00,-3.05` / `showcase ready anchor=-3,220,-4 wall=3x3 at z=-7 ...` / `hb t=3..t=10`。
+     - `..._13-27-56_1.txt`（8,876 B）：`hb t=36 pos=0.50,220.00,3.50` → `hb t=37 pos=0.50,220.00,0.30`（按住 W 1.5 s 前进 3.2 格并停在墙的碰撞边界）⇒ 键盘注入可用。
+     - `..._16-39-49_1.txt`（843 B）：`chat channel=unavailable`（旧版脚本探测 `world.beforeEvents.chatSend` / `afterEvents.chatSend` 均不存在）。
+     - `..._16-55-51_1.txt` 与 `..._17-00-04_1.txt`（各 836 B）：只有 `boot script loaded` + `command channel=custom(10/10)`，无 `playerSpawn`、无心跳 ⇒ 最小化起动卡 splash、世界不 tick。
+     - 截图 `F:\MC_GAME\bedrock-qa\screens\client-42.png`：3×3 棋盘格墙 + 金块 + 钻石块，RP 纹理在真客户端渲染成功。
+     - 截图 `F:\MC_GAME\bedrock-qa\screens\r1-00-loaded.png` 与 `r1-01-mine.png`：同一机位按住左键 2.5 s（创造模式）后逐像素一致、方块未破 ⇒ 鼠标注入被忽略。
+   - **端到端绿臂**（可见窗口，`ContentLog2026-11-01_17-53-41_1.txt`）：
+     - `17:59:08 [CLIENT] cmd invoked name=qa:ping sourceType=Entity entity=minecraft:player`
+     - `17:59:08 [CLIENT] cmd channel=custom raw=ping`
+     - `17:59:08 [CLIENT] cmd ping ok`
+     - 截图 `F:\MC_GAME\bedrock-qa\screens\r4-03-after-enter.png` 聊天栏显示 `pong pos=-3.50,221.00,-1.50`。
+     - 同轮 `hb t=32..t=40` 全为 `pos=-2.50,221.00,-1.50 rot=0.00,-180.00`（未输入时静止，排除误触移动）。
+   - **未到回调的一条**（同轮）：键入 `/qa:look 15 90` 后日志无 `cmd invoked name=qa:look`；截图 `r4-04-look.png` 聊天栏是原版黄色错误「此世界未启用无敌模式。」，视角未转。
+   - **第二轮（18:13 会话，`ContentLog2026-11-01_18-13-09_1.txt`）**：单回车复现同一黄色错误；同轮 `/qa:pos` 端到端绿（`cmd invoked name=qa:pos sourceType=Entity entity=minecraft:player` / `cmd pos ok gm=Creative`，截图聊天栏 `pos=-3.50,221.00,-0.50 rot=0.00,-180.00 gm=Creative`）。
+   - **第三轮（18:23 会话，`ContentLog2026-11-01_18-23-06_1.txt`）脚本自调用探针**：`cmd invoked name=qa:ping sourceType=Server entity=none` / `... name=qa:look sourceType=Server entity=none` / `... name=qa:time sourceType=Server entity=none` 三条都进回调（`selftest command raw=... successCount=0`，0 是因为回调按设计拒绝非玩家源）。⇒ 命令定义与参数解析没问题，缺口只在「玩家键入带参命令」这一层。
+   - `node --check bedrock/playtest/client/qa-pack/BP/scripts/main.js` → OK。
+   - 4 个 JSON 全部 `JSON.parse` 通过；`qa_block.png` 177 B、签名 `89504e470d0a1a0a`。
+   - `node mcp-server/dist/cli.js validate_addon_manifest --manifestJson=@...`（BP 与 RP 各一次）→ `ok:true`、`errors:[]`。
+   - `node mcp-server/dist/cli.js validate_bp_json --kind=block --json=@...client_block.json` → `ok:true`、`errors:[]`（精简 schema，非全量官方 schema）。
+   - PowerShell `[Parser]::ParseFile` 对 `ui-drive.ps1` → `parse_errors=0`；`-Action state` 输出 `foreground_is_game=False`（确认不抢焦点）。
+   - 门：`assert-bedrock-script-api-pin` rc=0 · `assert-bedrock-genre-demote` rc=0 · `assert-bedrock-scriptapi-members` rc=0。
+
+5. **未做清单**
+   - **玩家键入带参命令**端到端未通：`/qa:look 15 90` 两轮都没进回调，聊天栏弹原版黄色错误「此世界未启用无敌模式。」；命令定义本身已由脚本自调用证明可用（见第 3 块）。剩余带参命令（tp / give / spawn / clear / time / gm / wall）的玩家键入路径同样未逐条实测。
+   - 脚本自调用 `runCommand("qa:ping")` 的探针仍未拿到绿读数：最小化轮次世界不 tick，可见窗口轮次又被前台输入抢先完成验证；探针保留在包里，尚未产出结论。
+   - 未写装包自动化脚本：装包仍是 README 的人工四步（复制 BP/RP + 写两份世界清单 + 世界内各放一份）。
+   - 未接 MCP 工具面（没有 `generate_playtest_client_driver`），也未并入 `doc/playtest-loops.md` 的 loop 清单。
+   - 只在 1.26.6005.0 / Windows 实测；其它版本与平台未验。
+   - 鼠标 / 触屏 / 手柄的真实手感仍不可自动化（客户端忽略注入鼠标；触摸注入 error 87 未解）。
+
+6. **自我更正**
+   - 本轮前半段按语料 `World.md` 的 `customCommand.ts` 示例写了 `world.beforeEvents.chatSend`，真机报 `TypeError: cannot read property 'subscribe' of undefined at main.js:137`；`WorldBeforeEvents.md` 成员表里也没有 chatSend。⇒ 该示例与 1.26.6005.0 的 stable 事件面不一致，改走自定义命令 API 并保留 chat 回退；README 的命令表由 `qa ping` 改为 `/qa:ping`。
+   - 「最小化会阻止加载（卡 64 MB）」与紧随其后的「最小化不阻止加载、只是慢」两条都作废。最终读数：4 次最小化运行里 2 次卡在 splash（不 tick）、1 次正常跑到 `playerSpawn`、1 次关得太早无法判定；以「最小化只能验包加载与命令注册」为准。
+   - `Object.keys(world.beforeEvents)` / `Object.keys(world.afterEvents)` 在该 build 都返回空串（事件挂在原型上）⇒ 删掉「枚举事件名当判据」的写法。
+   - README 原写「世界内截图没有 HUD、聊天文字不保证抓到」作废：本轮截图抓到了聊天栏（`pong pos=...` 与黄色错误行），只是快捷栏 / 血条没出现。
+
+## 2026-11-01 · 基岩 BDS 自测 harness 入库（维护档）
+
+**第 0 块 · 结论**：新增 `bedrock/playtest/`（可复跑 harness + QA 包 + 说明，共 5 个文件），并在 `bedrock/AGENTS.md` 加了指针；在官方 BDS 1.26.61.1 上跑通：QA 包 13 行全 PASS、scaffold 冒烟 PASS，6 条反证腿全部按预期变红（授权缺失 / 越出授权根 / 缺 entry 文件 / 同 UUID 冲突均 exit 2；包被忽略与脚本抛错 exit 1）。仓库改动未提交，BDS 二进制不入库（EULA 由使用者接受）。
+
+1. **改了哪些文件**
+   - `bedrock/playtest/run-bds-qa.mjs`（新，15,936 B）：装包 → 改测试配置 → 起 BDS → 抓控制台 → 写 `exit-code.txt` / `qa.log` / `state.json` / `console.txt` → 还原 `server.properties` 与 `world_behavior_packs.json`。支持 `--pack` / `--world` / `--done-token` / `--timeout-ms` / `--startup-timeout-ms` / `--port` / `--install-name`；启动超时与「起服后等标记」分开计时。
+   - `bedrock/playtest/qa-pack/manifest.json`（665 B）、`scripts/main.js`（3,150 B）、`blocks/qa_block.json`（511 B）：真机测试包源文件（`@minecraft/server` 2.10.0；方块读写、命令、动态属性、自定义方块）。
+   - `bedrock/playtest/README.md`（新，5,080 B）：前置（自备 BDS + EULA）、cmd.exe 用法、参数表、证据契约、fail-closed 边界、已知边界。
+   - `bedrock/AGENTS.md`（+6 行）：加「真机自测（BDS）」指针，指向 `bedrock/playtest/README.md`。
+   - 上一轮遗留仍未提交：`bedrock/scaffold/BP/scripts/main.js`（+5 行 `worldLoad` 日志）。
+   - `DELIVERY_LOG.md`：追加本节。
+
+2. **判据与反证**
+   - 绿臂（QA）：`evidence/repo-harness-qa-5/` → `exit-code.txt=0`、`state.json {done:true, errors:0, timedOut:false}`、`qa.log` 13 行（`worldLoad fired` / 3× `PASS` / `custom block` 2× / `dynamic property` / `DONE`）。
+   - 绿臂（scaffold）：`evidence/repo-harness-scaffold-2/` → exit 0、`qa.log` 恰 1 行 `[Scripting] [scaffold] world loaded`。
+   - 红臂（全部实跑，不是推演）：
+     - 缺 `MC_SKILL_PLAYTEST_ALLOW=1` → rc=2 `PLAYTEST_DISABLED`，未起服。
+     - `MC_SKILL_BDS_DIR=C:/Windows` → rc=2 `PATH_OUTSIDE_ALLOWLIST`。
+     - 包只有 manifest、无 `scripts/main.js` → rc=2 `SCRIPT_ENTRY_FILE_MISSING`，未起服。
+     - 同 UUID 的 `scaffold_bp` 已装在别的目录 → rc=2 `PACK_UUID_CONFLICT`。
+     - `evidence/repo-harness-red-1/`：BDS 忽略包 → rc=1，`qa.log` 抓 `Configured pack … was not found and was ignored`。
+     - `evidence/repo-harness-red-2/`：脚本在 `worldLoad` 抛错 → rc=1，`qa.log` 抓 `ERROR] [Scripting] [MC Skill Bad Pack] Error: QA_RED_ARM`。
+   - CLI 侧：`analyze_bedrock_log` 对绿臂控制台 → errors 0（49 行 / 42 INFO）；对 red-2 控制台 → errors 1（同一条 `QA_RED_ARM`）；`inspect_playtest_evidence`（`MC_SKILL_PLAYTEST_ALLOW=1` + `ROOT=F:/MC_GAME`）对 qa-5 → `exitCode 0`、`qa.done=1`、`qa.error=0`。
+
+3. **验证台账**
+   - `node bedrock/playtest/run-bds-qa.mjs --pack bedrock/playtest/qa-pack`（BDS 1.26.61.1）→ rc=0，`ok:true`、`done:true`、`errorCount:0`；console 写入改同步后复跑 qa-5 → console 63 行、`qa.log` 13 行、exit 0。
+   - `--pack bedrock/scaffold/BP --done-token "[scaffold] world loaded"` → rc=0。
+   - 三条 exit-2 反证（授权 / 越界 / 缺 entry）与两条 exit-1 反证（包被忽略 / 脚本抛错）→ rc 与错误码逐条对齐（见第 2 块）。
+   - `node --check bedrock/playtest/run-bds-qa.mjs`、`node --check bedrock/playtest/qa-pack/scripts/main.js` → 均 OK。
+   - 门：`assert-bedrock-script-api-pin` rc=0；`assert-bedrock-genre-demote` rc=0；`assert-archive-pointers` rc=0。
+   - 环境读数：BDS 进程启动到 `Server started` 实测 **2m18s**（signaling 等待）；因此默认 `--startup-timeout-ms=300000`。
+
+5. **未做清单**
+   - BDS 二进制未入库（EULA 与体积）；下载、解包、接受 EULA 由使用者完成。
+   - 客户端侧测试（RP 渲染 / GUI / 手感 / 客户端 content log）未做，本机未装客户端。
+   - 只验了 BDS **1.26.61.1 / Windows**；Preview 1.26.70.22 与其它版本未测。
+   - 未接入 MCP 工具面（没有 `generate_playtest_bedrock_driver`），也未写进 `doc/playtest-loops.md` 的 loop 清单；本轮只做到「仓库内可复跑脚本」。
+   - 未覆盖资源包外观；`qa-pack` 的自定义方块用原版 `stone` 图集键。
+   - `content-log-file-enabled=true` 仍不产出文件，证据取控制台（与 `bedrock/AGENTS.md` 既有结论一致）。
+
+6. **自我更正**
+   - 上一节 `2026-11-01 · 基岩脚手架复测与客户端通道探测（维护档）` §5 写的「BDS harness 入库：未做，等你拍板」状态已更新：本轮按你的指示入库。
+   - 本轮内两处自纠：① 首版 harness 把 `sawServerStarted` 写成 `sawServerStart`，`finish()` 抛 `ReferenceError`（`evidence/repo-harness-qa-1/` 只有 console，无三件）；② 首版用「进程启动 + 150s」的总计时器，实际起服 2m18s，导致 `repo-harness-qa-2` 提前 stop（`tickingarea` 后即停机）。两处修复后才得到 qa-3/qa-4 绿；随后把 console 写入从流改为同步追加（避免 `process.exit` 截断），最终由 qa-5 复验绿。
+   - `repo-harness-red-1` 原本想做「脚本抛错」臂，但被我写错的 module UUID（末段 10 位，应 12 位）变成「包被忽略」臂；修正 UUID 后的 `red-2` 才是脚本错误臂。两条都保留作红臂，但归因不同。
+
+## 2026-11-01 · 基岩脚手架复测与客户端通道探测（维护档）
+
+**第 0 块 · 结论**：上一轮「`bedrock/scaffold/BP` 缺 `scripts/main.js`」的结论作废——该文件自 `c8addfed` 起就已入库，真机报错来自我往 BDS 拷贝时只拷了 `manifest.json`。本轮给该脚本补了一行 `worldLoad` 日志（让无头 BDS 也能证明脚本通道在跑），整包复测绿：`exit-code 0`、`[scaffold] world loaded`、0 脚本错误。基岩客户端仍未装：本机 Store 源查不到 `Minecraft for Windows`（`9NBLGGH2JHXJ`），安装/登录只能由你本人完成。
+
+1. **改了哪些文件**
+   - `bedrock/scaffold/BP/scripts/main.js:3-5`：新增 `world.afterEvents.worldLoad` 订阅，打印 `[scaffold] world loaded`。为什么：原脚本只挂 `playerSpawn`，无头 BDS 永远不触发玩家事件 ⇒ 任何自动测试都无法区分「脚本跑起来了」和「包只被加载」。
+   - `DELIVERY_LOG.md`：追加本节（仓规落点）。
+   - 仓库其它零改动。F 盘 scratch（不入库）：`F:/MC_GAME/bedrock-qa/scaffold-run.mjs` 重写为完整取证（装包 → 起服 → 判 `[scaffold]`/缺主文件 → 写 `exit-code/qa.log/state.json` → 还原 `world_behavior_packs.json`）；`F:/MC_GAME/bedrock-qa/dist/mcskill_qa.mcpack`（1,757 B，MD5 `d969babf65e6dd7a4dce525806718ff2`，根含 `manifest.json`/`blocks/qa_block.json`/`scripts/main.js`）供客户端导入用，**未在客户端导入过**。
+
+2. **判据与反证**
+   - 红臂（旧、仍在盘）：`evidence/scaffold-2026-10-31T16-52-17-537Z/console.txt` 含 `Plugin [Example BP - 1.0.0] - does not contain main file [main.js].` ⇒ 证明「缺主文件的包会被 BDS 拒」，但它只对应 BDS 里那份只有 manifest 的副本。
+   - 绿臂（本轮）：`evidence/scaffold-2026-11-01T03-17-22-190Z/`。同一 BDS、同一 world，整包拷贝后：`Pack Stack - [00] Example BP (id: aaaaaaaa-…, version: 1.0.0) @ behavior_packs/scaffold_bp`；`[2026-11-01 11:18:34:314 INFO] [Scripting] [scaffold] world loaded`；`exit-code.txt=0`；`qa.log` 恰 1 行；`state.json` `verdict:PASS`、`scriptingError:null`。
+   - 判据的「能红」由上一轮红臂提供（同一条检测路径会因缺主文件置 1）。
+
+3. **验证台账**
+   - `node scaffold-run.mjs`（F 盘，BDS 1.26.61.1）→ `ok:true`、`sawWorldLoadMarker:true`、`scriptingError:null`，exit 0。
+   - `analyze_bedrock_log --logPath <绿臂 console>` → rc=0；37 行 / 30 INFO / `errors:[]` / `warnings:[]`；7 条 banner 行未解析。
+   - `validate_addon_manifest --manifestJson <scaffold manifest>` → `ok:true`、`errors:[]`（仅 Learn 对照 warning + docsStatus STALE）。
+   - `node mcp-server/scripts/assert-bedrock-script-api-pin.mjs` → rc=0（模板钉值 2.10.0 与模板声明一致；本改动不动 manifest）。
+   - 客户端通道：`Get-AppxPackage Microsoft.MinecraftUWP` 空；`winget list/install --id 9NBLGGH2JHXJ --source msstore` 均返回「找不到与输入条件匹配的程序包」（更新 msstore 源后重试同）；Storefront `products/9NBLGGH2JHXJ?market=GB` → `Title: Minecraft for Windows`、`Accessible:false`、SKU 列表空；`Microsoft.GamingApp`（Xbox）已装 2611.1001.9.0；区域 = 英国（GeoId 242）；磁盘 C 18.6 GB / F 218.7 GB 可用。
+
+5. **未做清单**
+   - 客户端安装：未做。CLI 通道取不到包；Store/Xbox 安装需你登录微软账号（并可能需已有授权）。装完若要落 F 盘，需在「设置 → 系统 → 存储 → 高级存储设置 → 新内容的保存位置」把「新应用」改到 F（系统设置，需你操作；默认落 C）。
+   - 客户端侧测试（RP 渲染、GUI、手感、客户端 content log）：未做，依赖上一条；本机也没有可用的客户端输入自动化通道。
+   - BDS harness 入库：未做，等你拍板。**不入库的后果**：仓库对基岩没有任何可复跑的自动测试入口——`generate_playtest_driver` 的覆盖表不含基岩，现有 playtest 面全是 Java / Paper 服务端；每次都要像这轮一样在 F 盘重建。若要入库，建议只提交脚本 + 文档（如 `bedrock/playtest/`），不提交 BDS 二进制（EULA 由使用者接受）。
+   - BDS Preview 1.26.70.22 未测。
+
+6. **自我更正**
+   - 上一节 `2026-11-01 · 基岩版 BDS 真机首测（主档）` 第 3 块「仓库缺陷（未修）」与第 4 块 ① 作废：`git ls-files` 显示 `bedrock/scaffold/BP/scripts/main.js` 已跟踪，`git show HEAD:…` 内容为 `playerSpawn` 订阅；缺文件的是 BDS 里的 `behavior_packs/scaffold_bp`（我此前只拷了 manifest）。该节第 2 块引用的红臂仍有效，但它证的是「缺主文件的包会被 BDS 拒」，不证仓库缺文件。
+   - 上一节第 3 块「`validate_addon_manifest` 不做 entry 文件存在性检查」仍成立（工具只吃 manifest 全文），但它是工具边界，不是仓库缺陷。
+
+## 2026-11-01 · 基岩版 BDS 真机首测（主档）
+
+**第 0 块 · 结论**：在 F 盘 `F:/MC_GAME/bedrock-bds/bedrock-server-1.26.61.1/` 跑起官方 BDS 1.26.61.1（Windows，zip MD5 与 Content-MD5 一致），用一个自建 QA 行为包真机验通：包加载、`world.afterEvents.worldLoad`、Script API 方块读写、命令 `setblock`/`testforblock`、动态属性、自定义方块 `mcskill:qa_block` 注册与放置全部 PASS，`exit-code.txt=0`、`qa.log` 全 PASS、无内容错误。同时发现仓库自带 `bedrock/scaffold/BP` 在真机上报错：manifest 声明 `entry: scripts/main.js`，但 scaffold 目录里没有该文件，BDS 打印 `[ERROR] [Scripting] Plugin [Example BP - 1.0.0] - does not contain main file [main.js].`（未改仓库，待你拍板）。本机未安装 Bedrock 客户端（`Get-AppxPackage Microsoft.MinecraftUWP` 为空）⇒ 客户端渲染/GUI/手感未测，本轮只覆盖服务端运行时。
+
+1. **改了哪些文件 / 给了什么**
+   - 仓库侧：**零改动**（只读 `bedrock/AGENTS.md`、`bedrock/.cursor/rules/00/05/07`、`data/bedrock_stable/.../server-properties.md`、F 盘 d.ts）。本文件追加本节是仓规指定落点。
+   - 下载物（按用户要求全放 F 盘 `MC_GAME`）：
+     - `F:/MC_GAME/bedrock-bds/bedrock-server-1.26.61.1.zip`：官方链接 `https://www.minecraft.net/bedrockdedicatedserver/bin-win/bedrock-server-1.26.61.1.zip`（由 `net-secondary.web.minecraft-services.net/api/v1.0/download/links` 取得）；大小 **88,760,649 B**，MD5 **e3a2e22b229e258ad07b22aeb3c959b5**，与响应头 `Content-MD5: 46LiKyKeJYrQeyKus8lZtQ==` 解出的十六进制一致（6 段并行 Range 下载后拼接、校验通过）。
+     - `F:/MC_GAME/bedrock-bds/bedrock-server-1.26.61.1/`：解包后的 BDS（`bedrock_server.exe` 232,647,536 B）。
+   - 测试实例 `F:/MC_GAME/bedrock-qa/`：
+     - `behavior_packs/mcskill_qa/manifest.json`：`format_version 2`、`min_engine_version [1,26,44]`、script 模块、依赖 `@minecraft/server 2.10.0`（与仓内 scaffold 默认值一致）。
+     - `behavior_packs/mcskill_qa/scripts/main.js`：`world.afterEvents.worldLoad` 里依次做：`tickingarea add`（否则无玩家时区块未加载/ticking，`setBlockType` 抛 `LocationInUnloadedChunkError`）、Script API 方块读写、命令 `setblock`/`testforblock`、动态属性、自定义方块放置与 `testforblock`；每步打 `[QA] PASS/FAIL`，末尾 `[QA] DONE`。
+     - `behavior_packs/mcskill_qa/blocks/qa_block.json`：`mcskill:qa_block`，`format_version 1.21.80`，按规则 05 成对给 `minecraft:geometry` + `minecraft:material_instances`。
+     - `run-bds-qa.mjs`：`init`（建世界）/`qa`（装包起服）两态；写 `server.properties`（`online-mode=false`、`allow-list=false`、`enable-lan-visibility=false`、端口 29132/29133、`content-log-file-enabled=false`）、把包同步进 BDS 的 `behavior_packs/`、写 `worlds/qa_world/world_behavior_packs.json`、抓控制台、看到 `[QA] DONE/FAIL` 或包缺失就 `stop`，最后按证据契约写 `exit-code.txt` / `qa.log` / `state.json`（另存 `bds-console-qa.txt`、`raw-qa.txt`）。
+     - `scaffold-run.mjs`：同一套抓取逻辑，但载入的是仓库 `bedrock/scaffold/BP`（只用于发现缺 `scripts/main.js` 的真机错误）。
+
+2. **怎么验（本轮实测证据）**
+   - **层级**：L3 自动化功能 + 服务端 L4 真机冒烟；**不是**玩家可见 L4/L5（无客户端、无玩家操作）。
+   - 证据落点（F 盘）：
+     - 最终绿轮：`F:/MC_GAME/bedrock-qa/evidence/qa-2026-10-31T16-49-45-869Z/`（`exit-code.txt`=0、`qa.log` 13 行全 PASS、`state.json`、`bds-console-qa.txt`、`raw-qa.txt`）。
+     - 留存副本：`evidence/pass-script-qa-2026-10-31T16-47-15-873Z/`（首轮 3 项）、`evidence/pass-custom-block-qa-2026-10-31T16-48-31-484Z/`（自定义方块轮）。
+     - 红臂（故意失败，留档）：`evidence/qa-2026-10-31T16-44-19-806Z/`（包没同步进 BDS ⇒ `Configured pack … was not found and was ignored`，exit 1）、`evidence/qa-2026-10-31T16-46-02-727Z/`（无 ticking area ⇒ `[QA] FAIL exception=LocationInUnloadedChunkError`，exit 1）、`evidence/scaffold-2026-10-31T16-52-17-537Z/console.txt`（仓库 scaffold 缺主文件，ERROR）。
+   - 绿轮原始读数（`evidence/qa-…16-49-45/bds-console-qa.txt`）：
+     - `Pack Stack - [00] MC Skill QA BP (id: 2b7b1a52-…, version: 1.0.0) @ behavior_packs/mcskill_qa`
+     - `[QA] worldLoad fired` → `tickingarea successCount=1` → `block_readback=minecraft:stone` / `PASS block roundtrip` → `cmd_setblock=1 cmd_testforblock=1` / `PASS command block check` → `custom_block_readback=mcskill:qa_block` / `PASS custom block roundtrip` → `cmd_testforblock_custom=1` / `PASS custom block command check` → `dynamic_property=v1` / `PASS dynamic property` → `[QA] DONE`。
+   - CLI 侧（当前仓库 `mcp-server/dist/cli.js`，`MC_SKILL_DATA` 指向仓内 `data`，缓存落 `F:/mc-skill-temp/cache-cli`）：
+     - `validate_addon_manifest --manifestJson <QA manifest>` → `ok:true`，`errors:[]`（仅一条「对照 Learn」warning + docsStatus STALE 提示）。
+     - `validate_bp_json --kind block --json <qa_block.json>` → `ok:true`，`errors:[]`。
+     - `analyze_bedrock_log --logPath <绿轮 console>` → 49 行、`levelCounts {INFO:42}`、`errors:[]`、`warnings:[]`、7 行 banner/`Quit correctly` 未解析。
+     - `analyze_bedrock_log --logPath <scaffold console>` → `{INFO:29, ERROR:1}`，`errors[]` 命中 `Plugin [Example BP - 1.0.0] - does not contain main file [main.js].`（反证：分析器能抓到真错误）。
+     - `inspect_playtest_evidence --evidenceDir <绿轮>`（`MC_SKILL_PLAYTEST_ALLOW=1`、`ROOT=F:/MC_GAME/bedrock-qa`）→ `ok:true`、`exitCode {state:present,value:0}`、`qa {state:present,done:1,error:0}`、`screenshots {state:absent}`、`calls {state:absent}`；对红臂 → `exitCode.value=1`、`failures.fromExitCode=1`。
+   - 证据纪律发现：把原始控制台同时写成 `raw-qa.log`（与 `qa.log` 同目录同后缀）时，`inspect_playtest_evidence` 会把两份都算进 `[QA]` 段 ⇒ 16:48 那轮 `qa.done=2`；改成 `raw-qa.txt` 后同一轮 `done=1`。**一个证据目录里只留一份含 `[QA]` 的 `.log`。**
+
+3. **未核实项与影响面**
+   - 本机**没有 Bedrock 客户端**（`Microsoft.MinecraftUWP` 未安装）⇒ 纹理/模型渲染、GUI、触屏/手柄手感、客户端 content log 全未测；本轮结论只到「服务端运行时 + Script API」。
+   - 只验了 BDS **1.26.61.1**（Windows）；Preview（1.26.70.22）与其它小版本未跑。
+   - 自定义方块只验了服务端注册/放置/命令识别；`minecraft:material_instances.texture` 用的是原版 `stone` 图集键，**未验带 RP 纹理的完整外观**。
+   - `bing`/`content-log-file-enabled=true`：本次 1.26.61.1 实测打印 `Content logging to disk is enabled. Writing log to: C:/Users/…/Minecraft Bedrock Server/logs/ContentLog…`，但该目录**为空** ⇒ 与仓内 `bedrock/AGENTS.md` 的「BDS 不产出内容日志文件」一致（本次为免 C 盘写盘已改为 false，改用控制台）。
+   - **仓库缺陷（未修）**：`bedrock/scaffold/BP/manifest.json` 声明 `entry: scripts/main.js`，但 `bedrock/scaffold/BP/` 下只有 manifest（`find` 实测），真机 BDS 报 `does not contain main file [main.js]`。`validate_addon_manifest` 只吃 manifest 全文，不做「entry 文件是否存在」检查 ⇒ 该缺陷不会被现有门拦住。
+   - CLI 计数口径：`inspect_playtest_evidence` 的 `qa.error` 统计的是 `[QA] ERROR` 类标记；本 harness 用 `[QA] FAIL`，所以失败轮的 `qa.error` 仍为 0（靠 `exit-code` 判红）。若要把 `[QA] FAIL` 也纳入计数属工具行为变更。
+   - 影响面：仅在 F 盘新增 BDS 与 QA 实例；仓库与用户工程零改动；BDS 端口绑在 29132/29133 且 `enable-lan-visibility=false`（不参与 LAN 发现）。
+
+4. **需要你拍板 + 风险与回退**
+   - ① **scaffold 缺主文件怎么修**：A) 给 `bedrock/scaffold/BP/scripts/main.js` 加一个最小可运行脚本（真机已验证同形脚本可跑）；B) 改 manifest 去掉 script 模块/entry（那 scaffold 就不再演示脚本）；C) 维持现状只在 scaffold 文档标注「需自建 scripts/main.js」。推荐 A；三项都属仓库受管面，需你点头后按维护档执行。
+   - ② **是否要把这套 BDS 真机 harness 收进仓库工具面**（如 `generate_playtest_bedrock_driver` 或脚本工具）：当前只落在 `F:/MC_GAME/bedrock-qa/`，入库属维护档变更，推荐先留 F 盘观察。
+   - ③ **是否需要客户端侧真机**：要装 Microsoft Store 版 Minecraft（需你的账号/登录），再由你按向导导入包；agent 不代装、不代登录。
+   - 回退：删掉 `F:/MC_GAME/bedrock-bds/` 与 `F:/MC_GAME/bedrock-qa/` 即完全回退；本轮未改系统设置、未改仓库、未提交。
+
+## 2026-10-31 · 用 CLI 真机验证 KubeJS 免疫脚本（主档）
+
+**第 0 块 · 结论**：在 F 盘生产实例（Forge 1.20.1-47.4.10 + KubeJS 2001.6.5-build.26 + Curios 5.11.0+1.20.1）真机跑通改正后的 KubeJS 脚本：装备 nether star 时 `/effect give @s minecraft:slowness` 被 DENY（聊天栏 `Unable to apply this effect…`，`ActiveEffects` 查无），卸下后同一命令成功施加——测到 L4 真机冒烟 + L5 场景双分支（含反向对照），exit-code 0、qa.log DONE、截图与日志同在 F 盘。CLI 侧：`inspect_playtest_evidence` 可读该证据并给三态正读数，两条授权门（未授权 / 越出授权根）实测都拒；但 CLI 不负责起游戏/跑 Gradle，且 `exit-code 0` 只表示「剧本步骤跑完」，不表示断言通过。测试产物全在 F 盘（`F:/MC_GAME/forge-1.20.1-prod`、`F:/mc-skill-temp`），仓库零改动。
+
+1. **改了哪些文件 / 给了什么**
+   - 仓库侧：**无改动**（本轮只读 `README`/`REPORT-FORMAT`/`mcp-server/src`，跑 `mcp-server/dist/cli.js`；本文件追加本节是仓规指定落点）。
+   - F 盘生产实例（测试载体，均在 `F:/MC_GAME/forge-1.20.1-prod`）：
+     - `mods/`：补齐 `kubejs-forge-2001.6.5-build.26.jar`、`rhino-forge-2001.2.3-build.10.jar`、`architectury-9.2.14-forge.jar`、`curios-forge-5.11.0+1.20.1.jar`。
+     - `kubejs/startup_scripts/curio_immunity_test.js`：改正后的答案脚本（v2，见下）。**放在 startup_scripts 是硬要求**：KubeJS 只在 startup 脚本注入 `ForgeEvents`（`BuiltinKubeJSForgePlugin#registerBindings` 的 `event.getType().isStartup()` 分支），且 `ForgeEvents.onEvent` 不可重载、必须重启游戏。
+     - `kubejs/server_scripts/charm_helper.js`：**仅测试辅助**（custom_command `equip_star` / `unequip_star`，用 `event.getEntity()` 调 Curios API），不属于答案。
+     - `config/curios-common.toml`：`slots = ["id=charm;size=1"]`（给测试角色一个 charm 槽）。Curios 槽位命令的槽类型校验表 `CurioArgumentType.slotIds` 在本实例首次进世界时为空（`/curios set charm` 报 `Unknown curio slot type charm`），config 建槽后 `/curios replace/clear` 才可用——**这是测试环境配置，不是答案的一部分**。
+     - `saves/playtest_shield/datapacks/curio_test/`：`pack.mcmeta`(pack_format 15) + `data/curios/tags/items/charm.json`（`{"replace":false,"values":["minecraft:nether_star"]}`），让 nether star 通过 charm 槽的 `curios:tag` 校验器。
+     - `launch-prod-qa.mjs`：生产启动器（合并 vanilla+Forge version JSON、按规则过滤库、离线参数、F 盘 assets/natives、`-DignoreList` 追加 `1.20.1.jar`、`-DlibraryDirectory`、`--launchTarget forgeclient`、日志落 `logs/qa-launch-*.log`）。
+     - `natives/`：从 `libraries/**/` 的 `*-natives-windows.jar` 解出并**摊平** DLL 到根目录（LWJGL 需要的 7 个 dll）。
+     - `evidence/shield-20261003/plan.txt`：driver 热载剧本（`respawn` → creative/peaceful → `/curios replace charm 0 @s with minecraft:nether_star` → `/effect give slowness` → `/data get ActiveEffects` → shot → `/curios clear @s charm` → 同一套反向复测）。
+   - 给的答案脚本（真机通过版核心段，`F:/MC_GAME/forge-1.20.1-prod/kubejs/startup_scripts/curio_immunity_test.js`）：
+     ```js
+     const $CuriosApi = Java.loadClass('top.theillusivec4.curios.api.CuriosApi')
+     const $ForgeRegistries = Java.loadClass('net.minecraftforge.registries.ForgeRegistries')
+     const $ResourceLocation = Java.loadClass('net.minecraft.resources.ResourceLocation')
+     const $EventResult = Java.loadClass('net.minecraftforge.eventbus.api.Event$Result')
+     const $Player = Java.loadClass('net.minecraft.world.entity.player.Player')
+     ForgeEvents.onEvent('net.minecraftforge.event.entity.living.MobEffectEvent$Applicable', event => {
+       const entity = event.getEntity()
+       if (!(entity instanceof $Player)) return
+       const star = $ForgeRegistries.ITEMS.getValue(new $ResourceLocation('minecraft:nether_star'))
+       const inv = $CuriosApi.getCuriosInventory(entity).resolve()
+       if (!inv.isPresent() || !inv.get().isEquipped(star)) return
+       const key = $ForgeRegistries.MOB_EFFECTS.getKey(event.getEffectInstance().getEffect())
+       if (key != null && key.equals(new $ResourceLocation('cataclysm:stun'))) event.setResult($EventResult.DENY)
+     })
+     ```
+     与本轮测试脚本的差异仅在目标效果（实测用 `minecraft:slowness`，因为实例未装 Cataclysm）与逐行取证日志。
+
+2. **怎么验（本轮实测证据）**
+   - **层级**：L4 真机冒烟 + L5 场景验收（「有 curio / 无 curio」双分支），未做 L6 服务端与多人、未做 L7 回归。
+   - **证据落点（全在 F 盘）**：
+     - `F:/MC_GAME/forge-1.20.1-prod/evidence/shield-20261003-pass/`：`exit-code.txt`=`0`、`qa.log`（`[QA] ROUND 4 START（steps=35）` … `[QA] respawn packet sent` … `[QA] DONE :: [round 4] PLAN 全部 35 步完成`）、`state.json`、`rounds.jsonl`（session 内 4 轮 ok:true）、`plan.txt`。
+     - `F:/MC_GAME/forge-1.20.1-prod/logs/qa-launch-pass.log`（本会话完整日志）、`logs/qa-launch-round2.log`、`logs/qa-launch-20261031-round1.log`（失败/无效轮留档）。
+     - 截图：`F:/MC_GAME/forge-1.20.1-prod/screenshots/2026-10-31_23.20.32.png`（有 curio：聊天栏红字 `Unable to apply this effect (target is either immune to effects, or has something stronger)` + `Found no elements matching ActiveEffects`）、`..._23.20.36.png`（无 curio：`Applied effect Slowness`，`ActiveEffects` 有数据）。
+   - **正读数（逐条本轮日志原文）**：
+     - 有 curio（23:20:29）：`[curio-test] lazy present=true` → `resolved present=true` → `isEquipped(nether_star)=true` → `effectKey=minecraft:slowness` → `[curio-test] DENY slowness for QA_Dev`；服务端聊天 `Unable to apply this effect…`；`data get … ActiveEffects` = `Found no elements matching ActiveEffects`。
+     - 无 curio（23:20:34）：`isEquipped(nether_star)=false` → 无 DENY；`Applied effect Slowness`；`ActiveEffects` 含 `minecraft:slowness`（Duration 569）。
+     - 旁证：`PlayerEvent$PlayerLoggedInEvent` 监听在 23:16:34 正常触发（对照臂，证明 `ForgeEvents.onEvent` 在这些档可用）；基类 `MobEffectEvent` 监听实测收到 `Applicable/Added/Remove/Expired` 四种子类事件（23:16:43/47/48、23:19:41），证实「挂在基类上的监听器会吃到子类事件」但基类没有 `@HasResult` 语义。
+   - **CLI 侧读数（本轮现跑，cwd=仓库根，`MC_SKILL_CACHE=F:/mc-skill-temp/cache-cli`）**：
+     - `node mcp-server/dist/cli.js inspect_playtest_evidence --evidenceDir F:/MC_GAME/forge-1.20.1-prod/evidence/shield-20261003-pass --screenshotsDir F:/MC_GAME/forge-1.20.1-prod/screenshots`（`MC_SKILL_PLAYTEST_ALLOW=1`、`MC_SKILL_PLAYTEST_ROOT=F:/MC_GAME/forge-1.20.1-prod`）→ `success:true`、`result.ok:true`、`exitCode.state=present value=0`、`qa.state=present done=1 error=0`、`screenshots.state=present count=53`。
+     - 反证臂①（不设 `MC_SKILL_PLAYTEST_ALLOW`）→ `ok:false code=PLAYTEST_DISABLED`；反证臂②（evidenceDir 指仓库内）→ `ok:false code=PATH_OUTSIDE_ALLOWLIST`（root 硬边界生效）。
+     - 反证臂③（授权根内一个只有 `plan.txt` 的空证据目录）→ `exitCode/stateJson/qa` 三件全 `absent`，`failures.fromExitCode=null` 并附「null ≠ 0」注记（fail-closed 三态生效）。
+   - **CLI 能力边界（本轮实测）**：① 不负责起游戏/跑 Gradle/拷 jar——真机由本仓外的 `launch-prod-qa.mjs` 起；② `exit-code 0` 语义是「剧本步骤跑完」，本剧本未写 `assert` 步，因此**语义判定（是否真免疫）必须另读 `latest.log` 聊天行**，CLI 的 `qa.done/error` 抓不到这类失败；③ `screenshots.count=53` 是**整个截图目录**的存量（含本轮之前旧图），不是本轮计数；④ F 盘那份仓库内 CLI 是 v1.0.4，根本没有 `inspect_playtest_evidence` / `generate_playtest_driver`（只有当前仓库 `mcp-server/dist/cli.js` 有）；⑤ `state.json` 的 `plan.steps=11` 是驱动内置 PLAN 长度，与本轮文件剧本 35 步不一致（`plan.done=35`），读证据时容易误判。
+   - **踩到的假否定（留在日志里，供后续对照）**：第 1 轮（23:16）测试时角色处于死亡屏（实体 `removed=KILLED`），`getCuriosInventory` 直接返回空 Optional ⇒ 脚本静默不 DENY，而 `/curios replace` 仍打印成功——**「命令回执成功」不等于「物品真装上」**；`respawn` 是 driver 的**独立动词**（写 `respawn`），写成 `cmd /respawn` 会当成普通命令报错（23:18:58 日志 `respawn<--[HERE]`）。
+
+3. **未核实项与影响面**
+   - `// TODO(未核实)`：实例**未安装 Cataclysm**，`cataclysm:stun` 本效果未真机验；本轮用 `minecraft:slowness` 验证同一条 `MobEffectEvent$Applicable + DENY` 通路。要复验原效果需装 Cataclysm 后把脚本里的 `TEST_EFFECT` 换成 `cataclysm:stun`。
+   - 版本面：只在 Forge **1.20.1-47.4.10** / KubeJS **2001.6.5-build.26** / Rhino **2001.2.3-build.10** / Curios **5.11.0+1.20.1** 上验证；其它 KubeJS 6 build / Curios 5.x 小版本未验。
+   - `javap` 事实（Forge 1.20.1 `forge-...-client.jar`）：`net.minecraft.world.entity.Entity` **没有** `isPlayer()` 方法；论坛原脚本里的 `player.isPlayer()` 在 1.20.1 不是可靠写法，本轮脚本改用 `entity instanceof Player`（真机通过）——但**未单独真机复现 `isPlayer()` 的报错**，只按字节码判「不存在」。
+   - Curios API 事实（`javap` 于 `curios-forge-5.11.0+1.20.1.jar`）：`ICuriosItemHandler.isEquipped(Item)` / `isEquipped(Predicate<ItemStack>)` 存在；`ICuriosHelper.findFirstCurio` 只有 `(LivingEntity, Item)` 与 `(LivingEntity, Predicate)` 两个重载，**没有 String 重载**——论坛原脚本的崩溃根因成立。
+   - 影响面：仅动 F 盘测试实例（mods / config / kubejs 脚本 / 存档 datapack / 启动器 / natives / 日志与截图）；用户自己的工程与本仓库受管面均未改；`config/curios-common.toml` 的 config 建槽与 `charm_helper.js` 是**测试脚手架**，别当成答案抄进用户工程。
+
+4. **需要你拍板 + 风险与回退**
+   - ① **是否保留 F 实例上的脚手架**（`curios-common.toml` 的 `id=charm;size=1`、`kubejs/server_scripts/charm_helper.js`、datapack `curio_test`）：保留便于复测；要回到干净实例则删除这三处并重启，回退只涉及这三个路径，不碰存档数据（玩家已拥有的 charm 槽来自 config，删配置后槽位会消失，物品内容不保证保留）。
+   - ② **是否要装 Cataclysm 复验原效果**：装后把脚本目标改成 `cataclysm:stun` 重跑同一剧本（预计 2–3 分钟）；不装则本轮结论只覆盖「同通路的效果免疫」。
+   - ③ **启动器是否留档**：`launch-prod-qa.mjs` 是可复用的离线启动器（含 `ignoreList` 追加 `1.20.1.jar` 这条实测必需项）；建议留在 F 实例，若你想收进仓库工具面我再按维护档走。
+   - 风险与回退：本轮所有改动可逆、无删档操作；游戏已用 `taskkill` 关停并确认 `All dimensions are saved`。未做 `stop` 收尾的那一轮（第 1 轮）没有 `exit-code.txt`，按 fail-closed 应读红——已作为反例留存，未混入通过轮。
+
+## 2026-10-31 · neoforge/26.2 scaffold 真跑 build 并回写 buildVerified（维护档）
+
+**第 0 块 · 结论**：`neoforge/26.2/scaffold` 真跑通了构建，`pack.meta.json` 的 `scaffold.buildVerified` 由 `false` 翻成 `true`，`AGENTS.md` 与本档三个镜像同步改准。四轮构建全部 BUILD SUCCESSFUL（含一轮 NFRT 全链零缓存重算、`recompile` 真编 7055 个 MC 源文件），jar 四轮同 sha。边界照实写：只覆盖 `:build`，未跑 runClient / runServer / gameTestServer。
+
+1. **改了哪些文件**（5 处 + 3 镜像 + 本文件）
+   - `neoforge/26.2/pack.meta.json:9` `gaps.scaffold`：由「本档 scaffold **未单独 build**」改为「只覆盖 `:build`（compileJava + processResources + jar + generateModMetadata），未跑 runClient / runServer / gameTestServer」——原句已不成立。
+   - `neoforge/26.2/pack.meta.json:17` `scaffold.provenance.build`：`null` → 实测串（四轮命令/时间/JDK 路径/GRADLE_USER_HOME/jar sha256/class major 69/mods.toml 展开值/边界）。**这一处是门判据**：`buildVerified=true` 时 `provenance.build` 为空会直接判红。
+   - `neoforge/26.2/pack.meta.json:19` `buildVerified`: `false` → `true`。
+   - `neoforge/26.2/pack.meta.json:21` `gaps[0]`：删掉「buildVerified=false…未跑 gradle build」（留着即自相矛盾，且命中 `test-core` 的矛盾靶），换成 **MDG 2.0.143 已知隐患已实测排除** 的记账（见第 3 块）。
+   - `neoforge/26.2/pack.meta.json:22` `gaps[1]`：把「结构与已验证的 26.3 模板同形」换成本轮实测的**逐件比对**结论（13/17 相同、3 件 wrapper 三件套按 `gradle-wrapper-task` 生成、归档独有 `.github/workflows/build.yml` 已剔除），并保留 archive sha256 事实。
+   - `neoforge/26.2/pack.meta.json:23` `gaps[2]`：改为「本档自带 wrapper 9.2.1 实测可跑（四轮全部用本档 gradlew，未换 9.8.1）」。原句只说「MDK 自带 wrapper 是 9.2.1；26.3 用的是 9.8.1」，未体现本档已实测。
+   - `neoforge/26.2/AGENTS.md:16` 「本机验证」行：由「**未单独 build**（…本档 scaffold 未跑）」改为实测结论 + 边界。**未写任何别的版本号**（`assert-scaffold-pin-claims` 扫 `neo_version=`，真值 = `scaffold/gradle.properties:17` 的 `26.2.0.59`；该行原样保留）。
+   - 3 个 AGENTS 镜像（`.cursor/agent/default.md`、`.claude/agents/default.md`、`.trae/agents/default.md`）：由 `neoforge/26.2/sync-skills.ps1` 生成，未手改；四份 sha256 前 16 位同为 `1B515C56…`、同 2415 B。
+   - 本文件：顶部追加本新节（仓规「只追加，不改写历史节」）。
+
+2. **判据与反证**：本轮**未动任何门脚本**，只按既存门判据回写。反证（会红的路径）已由门自身持有：`mcp-server/test-core.mjs:6698-6703` —— `buildVerified===true` 时 `provenance.build` 必须非空、`gaps` 不得含「未在本机跑通」、`gaps` 不得为空（三条件任一不满足即红）。故本轮回写**没有**放宽任何判据，只是把三条件都填实了。
+
+3. **验证台账**（全部本轮现跑，cwd = 仓库根，除注明）
+
+   **构建面**（零改动副本 `F:\MOD_TEST\neoforge262-scaffold*`，与仓内逐文件 sha256 比对 = 0 差异 / 16 件）：
+
+   | 轮次 | 命令 | 结果 |
+   |---|---|---|
+   | ① | `gradlew.bat build --console=plain` | **BUILD SUCCESSFUL in 2m 52s**（5/5 executed，`:compileJava` 真编） |
+   | ② | `gradlew clean build` | **BUILD SUCCESSFUL in 48s**（`:compileJava` FROM-CACHE） |
+   | ③ | `gradlew clean build --no-build-cache --rerun-tasks` | **BUILD SUCCESSFUL in 40s**（6/6 executed） |
+   | ④ | `gradlew clean build --no-build-cache -PneoForge.neoFormRuntime.enableCache=false` | **BUILD SUCCESSFUL in 3m 12s**（6/6 executed；NFRT **全链零缓存重算**：preProcessJar 5.71s / decompile 59.84s / patch 12.57s / applyNeoforgePatches 8.02s / transformSources 22.65s / **recompile 46.77s「Compiling 7055 source files」** / mergeWithSources 7.16s，无一 REUSE） |
+
+   - 环境：JDK 25 = `G:\jdk25\jdk-25.0.4.1+1`（Temurin 25.0.4.1+1）；Gradle wrapper **9.2.1**（本档自带）；`GRADLE_USER_HOME=F:\MOD_TEST`；MDG 2.0.143；`neo_version=26.2.0.59`（**钉值未改**）。
+   - 产物：`build/libs/examplemod-1.0.0.jar` 10066 B，sha256 `AF400BC8FBE3D71B78203762EE526B2A70769107F99709FF68A63E81E05527A6`（**四轮同 sha**）；13 条目（3 class + `META-INF/neoforge.mods.toml` + `assets/examplemod/lang/en_us.json`）。
+   - 字节码面（`javap -v`）：`Config.class` / `ExampleMod.class` / `ExampleModClient.class` 三者 **major version = 69**（Java 25），与 `build.gradle:39` 的 `JavaLanguageVersion.of(25)` 一致。
+   - 元数据面：展开后 `build/generated/sources/modMetadata/META-INF/neoforge.mods.toml` 记 `versionRange="[26.2.0.59,)"`（neoforge 依赖）与 `versionRange="[26.2]"`（minecraft 依赖）⇒ `generateModMetadata` 的属性展开真生效，不是空模板。
+   - 边界：只覆盖 `:build` 任务链（compileJava + processResources + jar + generateModMetadata）；**未跑** `runClient` / `runServer` / `gameTestServer` / `runData`，故「能进游戏」「注册真生效」均未验。
+
+   **出处面**（MDK pin ↔ 仓内 scaffold 逐件比对）：
+
+   - pin 归档 `MDK-26.2-ModDevGradle@d1c748fd` 本轮从 codeload 重下：64481 B，sha256 `5647144e0f5dbe5b70fc2f8b47b251efd2d9fb2222f8ab7620742cad890e6f2e` == `mcp-server/data/mdk-checksums.json:70` 的 pin，**两独立对象同 sha**。
+   - 归档 17 件 vs 仓内 scaffold 16 件：**13 件逐字节相同**（`build.gradle` / `gradle.properties` / `settings.gradle` / `gradle-wrapper.properties` / `src/**` 五件 / `.gitattributes` / `.gitignore` / `README.md` / `TEMPLATE_LICENSE.txt`）；**3 件不同 = wrapper 三件套**，仓内值命中 `mcp-server/data/wrapper-jars.json:651/653/655` 登记的 9.2.1 值（jar `423cb469…`/45633 B、gradlew `fb68debc…`/8618 B、gradlew.bat `fedad02c…`/2896 B），非漂移；归档独有 1 件 = `.github/workflows/build.yml`（剔除，与 26.3 同口径）。
+
+   **门面**（`node mcp-server/scripts/*.mjs`，除非注明）：
+
+   | 门 | rc | 关键读数 |
+   |---|---|---|
+   | `test-core`（cwd=`mcp-server`） | **0** | `core regression tests passed` |
+   | `assert-skill-mirrors` | **0** | 扫档=61 / 镜像目标=12992 / **AGENTS 漂移 0 档** |
+   | `assert-pack-meta-coverage` | **0** | 62 档全覆盖 · ready=57 draft=5 · 计数声明复核 10 条 |
+   | `assert-scaffold-pin-claims` | **0** | 46 档 / 1403 文件 / 93 处钉值声明与 scaffold 现算一致 |
+   | `assert-doc-absence-claims` | **0** | 表内 7 条：互斥 0 / 改准 5 / 引用 2 / 未判定 0 |
+   | `assert-scaffold-wrappers` | **1**（既存，与本轮无关） | 2 条：`neoforge/26.2/scaffold/gradlew` 与 `neoforge/26.3/…` 的 **git 模式 100644**（应 100755）。修法 `git update-index --chmod=+x` **动 git 索引 ⇒ 归用户**，agent 不代做 |
+
+   **`test-core` 的 cwd 敏感（本轮新发现，非本轮改动引起）**：从仓库根跑 `node mcp-server/test-core.mjs` → **rc=1**，断在 `test-core.mjs:2048`「仓库内缓存根必须被拒: {"dir":"…\\桌面\\upstream-cache","rejected":null}」；从 `mcp-server/` 跑 → **rc=0**。成因是该测试用 `join(process.cwd(), "..")` 构造「仓库内根」并断言被拒（`mcp-server/src/upstream/cache.ts:38-46` 用 `resolveRepoRoot()` 判），只有 cwd=`mcp-server` 时两者才落在同一个仓库。**读本文件的人请注意：本条不是 `neoforge/26.2` 回写导致的红**，是既存的调用姿势依赖。
+
+4. **数据侧变更**：`neoforge/26.2/pack.meta.json` 的 `gaps` 文本侧改动（3 条），**未写**「processed N 篇」「全文实扫 = N 篇」一类会被 `assert-pack-meta-coverage` 复算的数字句。全仓 `pack.meta.json` 的 `scaffold.buildVerified` 分布：回写前 **true 45 / false 8 / 无该字段 9**（62 档），回写后 **true 46 / false 7 / 无该字段 9**；false 七档余 `fabric/26.1.2`、`neoforge/1.20.1`、`neoforge/26.1`、`liteloader/1.8.9`、`liteloader/1.10.2`、`modloader/1.2.5`、`modloader/1.5.2`。口径 = 逐档读 `<platform>/<ver>/pack.meta.json` 的 `scaffold.buildVerified`；as-of 2026-10-31。
+
+5. **未做清单**
+   - **未跑** `runClient` / `runServer` / `gameTestServer` / `runData` ⇒ 「能启动游戏」「注册/配置在运行时真生效」「datagen 真出文件」均**未验**，不得读成已验。
+   - **未修** `assert-scaffold-wrappers` 的 2 条既存红（`gradlew` git 模式 100644）：改它要 `git update-index`，**动 git 索引归用户**。
+   - **未修** `test-core` 的 cwd 敏感（见第 3 块）：属既存缺陷，改它要动门的构造方式，超出「跑构建验证」的授权面。
+   - **未改** `assert-scaffold-rules-conflict` 的 12 条既存红（全来自 `fabric/26.2` 与 `forge/1.16.5`，与本档无关）。
+   - **未改** 三处邻接事实漂移（只报不改，需另开任务）：① `mcp-server/data/mdk-checksums.json:74/:89` 写「26.2 只含 00 工程条」，实测 26.2 有 11 条 `00–10`；② `neoforge/knowledge/common/glossary.md:46` 的「1.20.4 钉 2.0.143，其余 8 份钉 2.0.144」已过期（26.2 也钉 2.0.143、26.3 钉 2.0.148）；③ `doc/platform-coverage-neoforge.md:23` 只写 MDK 真值 `neo_version=26.2.0.93` 而未标「本仓 pin 的是 `d1c748fd`@2026-08-12 = `26.2.0.59`」，易被误读成仓内 scaffold 是 .93。
+   - **未提交**：按仓规 `git add/commit/push` 归用户。
+   - 另：本轮 `maven.neoforged.net` 全端点不可达（4 次重试 + 2 备用端点，rc=28/timeout；同期 repo1.maven.org=200、codeload=301 ⇒ 目标站点侧问题），故 `AGENTS.md:12`「26.2.0.93 是 26.2 线最新」这半句**本轮未能独立复验**，按未核实记账；.93 构件存在本身有本地 sources jar 佐证。
+
+6. **自我更正**
+   - 更正 `DELIVERY_LOG.md` 上一节（`## 2026-10-31 · README 系与相关文档的版本支持补齐到 26.2 / 26.3（维护档）`，原 `:51`）：「`neoforge/26.2` 的 `scaffold.buildVerified=false` 如实留在文档…数据未动」——该句的 `buildVerified=false` 已随本节回写变为 **true**，且数据本轮已动。按仓规不改写历史节，故只在此点名更正。
+   - 更正 `neoforge/26.2/AGENTS.md` 与 `pack.meta.json` 原先的自陈「本档 scaffold 未单独 build」：本档**已实测构建通过**，该自陈作废。
+   - 更正本轮中途一个判断：我起初按 ② ③ 两轮的 `--rerun-tasks` 准备直接判「NFRT 真重算过」，读日志发现那两轮 `recompile` 仍为 `REUSE Used cache of recompile` ⇒ 不足以证伪 MDG 版本雷，于是补跑第 ④ 轮（`-PneoForge.neoFormRuntime.enableCache=false`）才拿到「7055 个源文件真编译」的证据。**前三轮的绿不能替代第 ④ 轮**。
+
 ## 2026-10-31 · README 系与相关文档的版本支持补齐到 26.2 / 26.3（维护档）
 
 **第 0 块 · 结论**：把 `fabric/26.2`、`neoforge/26.2`、`neoforge/26.3` 三个新档和 Rift 双档写进了 README 系与相关文档：平台行、支持版本表、26.2/26.3 说明、Fabric loader 摘要计数、人类读本的档数与 FAQ、`CHANGELOG.md` 版本索引、`AGENTS.md` 的 Rift 判定步骤。顺带更正了上一版一句事实错误（Fabric 26.2 其实有文档语料）。验证：`test-cli` / `test-core` / `assert-doc-absence-claims` / `assert-authoring-lint` 全绿。

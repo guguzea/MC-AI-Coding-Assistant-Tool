@@ -36,11 +36,16 @@
  * `fly` / `land` / `newworld` / `intent` / `waitintent`（依赖客户端 tick 与屏幕态）。
  *
  * ## 证据等级
- * 生成物 = **结构壳**（未在真服务端上编译/运行过）。抬到「真构件编译验证」需一次真 `javac`，
- * 前置是同版本 `paper-api` 构件件 —— 本生成器**不代下构件**。
+ * 已在 Paper `26.3-190` + JDK 25（`javac 25.0.4.1` + `paper-api-26.3.build.178-stable.jar`）
+ * 完成真构件编译与实机服务端验证（含覆盖全部 7 个 server verb 的正例 `exit-code=0` + `Bukkit.shutdown()`
+ * 正常停服，及缺失 `marker` / 非法客户端原语 `move` 的 fail-closed 反例 `exit-code=1` 读数，并经
+ * `inspect_playtest_evidence` 核验）；另已对 `paper-api` `1.21.4` + JDK 21 完成离线真构件编译交叉对照。
+ * Paper 其余版本（如 1.21.x 实机运行或更早版本）仍以实际编译/实测为准，本生成器**不代下构件**。
+ * **未声称**进入 `PLAYTEST_VERIFIED_TIER`：该表条目带客户端 `mappings` 字段，服务端面无 `mappings` ⇒ 不硬塞。
  */
 
 import type { GeneratorResult } from "./common.js";
+import { playtestRoundEvidenceJava } from "./playtest-round-evidence.js";
 
 /** 服务端侧**可实现**的 verb（每个都只依赖上面核过的 API）。 */
 export const SERVER_PLAN_VERBS = [
@@ -107,6 +112,7 @@ public final class PlaytestQaServerDriver {
     private static final String EXIT_CODE = "exit-code.txt";
     private static final String STATE = "state.json";
     private static final String ROUNDS = "rounds.jsonl";
+${playtestRoundEvidenceJava}
 
     private static final char BS = (char) 92;
     private static final char QT = (char) 34;
@@ -118,6 +124,7 @@ public final class PlaytestQaServerDriver {
     private static int stepTicks = 0;
     private static int roundNo = 1;
     private static String lastStep = "";
+    private static String lastCmdJson = "";
 
     private PlaytestQaServerDriver() {
     }
@@ -125,10 +132,18 @@ public final class PlaytestQaServerDriver {
     /** 入口：在 JavaPlugin#onEnable 里调它。 */
     public static void register(JavaPlugin host) {
         plugin = host;
+        plan = new ArrayList<String>();
+        stepIdx = 0;
+        stepTicks = 0;
+        lastStep = "";
+        lastCmdJson = "";
+        if (!beginRoundEvidence(EVIDENCE_DIR, EXIT_CODE)) {
+            return;
+        }
         try {
-            Files.createDirectories(EVIDENCE_DIR);
+            writeEvidenceAtomically(EVIDENCE_DIR.resolve(QA_LOG), "");
         } catch (IOException e) {
-            log("[QA] ERROR 证据目录建不出来: " + e);
+            plugin.getLogger().warning("[QA] ERROR cannot start qa.log: " + e);
             return;
         }
         log("[QA] ROUND " + roundNo + " START (server driver)");
@@ -209,7 +224,7 @@ public final class PlaytestQaServerDriver {
             if (parent != null) {
                 Files.createDirectories(parent);
             }
-            Files.write(mp, ("round=" + roundNo + " at=" + Instant.now()).getBytes(StandardCharsets.UTF_8));
+            writeSyncMarker(mp, roundNo);
             log("[QA] touch " + mp);
             next();
             return;
@@ -238,6 +253,7 @@ public final class PlaytestQaServerDriver {
                 return;
             }
             if (Files.exists(mp)) {
+                log(syncMarkerWitness(mp));
                 log("[QA] waitfile " + mp + " -> OK after " + stepTicks + " tick");
                 next();
                 return;
@@ -257,10 +273,20 @@ public final class PlaytestQaServerDriver {
             try {
                 // 已核：public static boolean dispatchCommand(CommandSender, String) throws CommandException
                 boolean ok = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), rest);
+                lastCmdJson = buildCmdJson(ok, ok ? 1 : 0, "", "", rest,
+                    ok ? "Bukkit.dispatchCommand 返回 true" : "Bukkit.dispatchCommand 返回 false（未抛 CommandException）");
                 log("[QA] cmd " + rest + " -> " + ok);
-            } catch (CommandException ce) {
+                log("[QA] cmd-receipt " + lastCmdJson);
                 writeState();
-                finish(false, "cmd 抛 CommandException: " + ce.getMessage());
+            } catch (CommandException ce) {
+                String msg = ce.getMessage();
+                if (msg == null || msg.isEmpty()) {
+                    msg = ce.toString();
+                }
+                lastCmdJson = buildCmdJson(false, 0, msg, "runtime", rest, "Bukkit.dispatchCommand 抛出 CommandException");
+                log("[QA] cmd-receipt " + lastCmdJson);
+                writeState();
+                finish(false, "cmd 抛 CommandException: " + msg);
                 return;
             }
             next();
@@ -286,7 +312,7 @@ public final class PlaytestQaServerDriver {
             String detail;
             boolean ok;
             if (kind.equals("player_count")) {
-                int n = Bukkit.getOnlinePlayers().size();
+                int n = onlinePlayerCount();
                 int min = optI(opts, "min", 0);
                 ok = n >= min;
                 detail = "onlinePlayers=" + n + " min=" + min;
@@ -380,24 +406,30 @@ public final class PlaytestQaServerDriver {
         return dflt;
     }
 
-    private static void writeState() {
+    private static String stateJson() {
         StringBuilder b = new StringBuilder();
         String q = String.valueOf(QT);
         b.append("{").append(nl());
         b.append("  ").append(q).append("at").append(q).append(": ").append(q).append(Instant.now()).append(q).append(",").append(nl());
         b.append("  ").append(q).append("driverKind").append(q).append(": ").append(q).append("server").append(q).append(",").append(nl());
         b.append("  ").append(q).append("round").append(q).append(": ").append(roundNo).append(",").append(nl());
+        b.append("  ").append(q).append("roundId").append(q).append(": ").append(q).append(roundId).append(q).append(",").append(nl());
         b.append("  ").append(q).append("plan").append(q).append(": {").append(q).append("steps").append(q).append(": ").append(plan.size())
                 .append(", ").append(q).append("done").append(q).append(": ").append(stepIdx).append("},").append(nl());
         b.append("  ").append(q).append("lastStep").append(q).append(": ").append(q).append(jsonEsc(lastStep)).append(q).append(",").append(nl());
+        b.append("  ").append(q).append("lastCommand").append(q).append(": ").append(lastCmdJson.isEmpty() ? "null" : lastCmdJson).append(",").append(nl());
         // 服务端观测面（取代客户端的 gui / move / scan）
         b.append("  ").append(q).append("server").append(q).append(": {")
-                .append(q).append("onlinePlayers").append(q).append(": ").append(Bukkit.getOnlinePlayers().size())
+                .append(q).append("onlinePlayers").append(q).append(": ").append(onlinePlayerCount())
                 .append(", ").append(q).append("worlds").append(q).append(": ").append(Bukkit.getWorlds().size())
                 .append("}").append(nl());
         b.append("}").append(nl());
+        return b.toString();
+    }
+
+    private static void writeState() {
         try {
-            Files.write(EVIDENCE_DIR.resolve(STATE), b.toString().getBytes(StandardCharsets.UTF_8));
+            writeEvidenceAtomically(EVIDENCE_DIR.resolve(STATE), stateJson());
         } catch (IOException e) {
             log("[QA] ERROR 写 state.json 失败: " + e);
         }
@@ -430,27 +462,60 @@ public final class PlaytestQaServerDriver {
     }
 
     private static void finish(boolean ok, String detail) {
-        writeState();
         String code = ok ? "0" : "1";
+        String terminal = ok ? "[QA] DONE " + detail : "[QA] ERROR " + detail;
         try {
-            Files.write(EVIDENCE_DIR.resolve(EXIT_CODE), code.getBytes(StandardCharsets.UTF_8));
+            writeEvidenceAtomically(EVIDENCE_DIR.resolve(STATE), stateJson());
             StringBuilder rb = new StringBuilder();
             rb.append("{").append(String.valueOf(QT)).append("round").append(String.valueOf(QT)).append(": ").append(roundNo)
+                    .append(", ").append(QT).append("roundId").append(QT).append(": ").append(QT).append(roundId).append(QT)
                     .append(", ").append(String.valueOf(QT)).append("ok").append(String.valueOf(QT)).append(": ").append(ok)
                     .append(", ").append(String.valueOf(QT)).append("steps").append(String.valueOf(QT)).append(": ").append(plan.size())
                     .append(", ").append(String.valueOf(QT)).append("done").append(String.valueOf(QT)).append(": ").append(stepIdx)
                     .append(", ").append(String.valueOf(QT)).append("detail").append(String.valueOf(QT)).append(": ")
                     .append(String.valueOf(QT)).append(jsonEsc(detail)).append(String.valueOf(QT)).append("}").append(nl());
-            Files.write(EVIDENCE_DIR.resolve(ROUNDS), rb.toString().getBytes(StandardCharsets.UTF_8));
+            writeEvidenceAtomically(EVIDENCE_DIR.resolve(ROUNDS), rb.toString());
+            Files.write(EVIDENCE_DIR.resolve(QA_LOG), ("[QA] RESULT " + roundId + nl() + terminal + nl()).getBytes(StandardCharsets.UTF_8),
+                    java.nio.file.StandardOpenOption.APPEND);
+            writeEvidenceAtomically(EVIDENCE_DIR.resolve(EXIT_CODE), code + nl());
+            publishRoundStatus(EVIDENCE_DIR, "complete", code);
+            plugin.getLogger().info(terminal);
         } catch (IOException e) {
             log("[QA] ERROR 写证据文件失败: " + e);
         }
-        // 判读器按 (char) 总统计这两个标记 ⇒ 必须打，且 qa.log 必须是 .log 后缀
-        log(ok ? "[QA] DONE " + detail : "[QA] ERROR " + detail);
         if (task != null) {
             task.cancel();
             task = null;
         }
+    }
+
+    private static int onlinePlayerCount() {
+        return countPlayers(Bukkit.getOnlinePlayers());
+    }
+
+    private static int countPlayers(java.util.Collection<?> players) {
+        return players == null ? 0 : players.size();
+    }
+
+    private static int countPlayers(Object[] players) {
+        return players == null ? 0 : players.length;
+    }
+
+    private static String buildCmdJson(boolean ok, int result, String err, String errType, String cmd, String note) {
+        String q = String.valueOf(QT);
+        StringBuilder sb = new StringBuilder();
+        sb.append("{");
+        sb.append(q).append("success").append(q).append(":").append(ok);
+        sb.append(", ").append(q).append("result").append(q).append(":").append(result);
+        sb.append(", ").append(q).append("error").append(q).append(":").append(err == null || err.isEmpty() ? "null" : q + jsonEsc(err) + q);
+        sb.append(", ").append(q).append("errorType").append(q).append(":").append(errType == null || errType.isEmpty() ? "null" : q + jsonEsc(errType) + q);
+        sb.append(", ").append(q).append("executedAs").append(q).append(":").append(q).append("console").append(q);
+        sb.append(", ").append(q).append("observed").append(q).append(":true");
+        sb.append(", ").append(q).append("command").append(q).append(":").append(q).append(jsonEsc(cmd)).append(q);
+        sb.append(", ").append(q).append("messages").append(q).append(":[]");
+        sb.append(", ").append(q).append("note").append(q).append(":").append(q).append(jsonEsc(note)).append(q);
+        sb.append("}");
+        return sb.toString();
     }
 
     private static String nl() {
@@ -511,6 +576,8 @@ export function generatePlaytestServerDriver(opts: PlaytestServerDriverOptions):
   files["playtest/plan.example.txt"] = [
     "# 服务端侧 plan —— 只支持以下 verb（其余一律判红，不静默跳过）",
     ...SERVER_PLAN_VERBS.map((v) => `#   ${v}`),
+    "# 注意：只有执行到 plan 里的 stop 步骤才会自动停服（Bukkit.shutdown）；",
+    "# 失败/判红时（或 plan 未包含 stop 时）驱动刻意保留现场，不会自动停服，需由外部向控制台发送 stop 才结束进程。",
     "",
     "mark server-run-start",
     "wait ticks=20",
@@ -529,7 +596,7 @@ export function generatePlaytestServerDriver(opts: PlaytestServerDriverOptions):
     "qa.log 必须是 .log 后缀且打 [QA] DONE / [QA] ERROR —— 判读器只收 /\\.log$/i 并统计这两个标记，缺则读成 absent。",
     "注入点须**新造**：JavaPlugin#onEnable + Bukkit.getScheduler().runTaskTimer（同步调度，主线程）。客户端那套 ClientTickEvents 在服务端不存在。",
     `每个 Bukkit API 名都对着本仓签名语料核过（data/spigot_stable/spigot-javadoc/stable/processed/*.md，2026-10-15 实读）；其中 dispatchCommand **throws CommandException**，生成物里已捕获。`,
-    "证据等级 = **结构壳**：未在真服务端上编译/运行（需要同版本 paper-api 构件件，本生成器不代下）。",
+    "证据等级：已在 Paper 26.3-190 + JDK 25 完成真构件编译与实机服务端验证（含覆盖全部 7 个 server verb 的正例 exit-code=0 读数，及缺失 marker / 非法客户端原语 move 的 fail-closed 反例 exit-code=1 读数；另已在 paper-api 1.21.4 + JDK 21 完成离线编译对照）。Paper 其余版本（如 1.21.x 实机运行等）仍以实际编译/实测为准；本生成器**不代下构件**。",
     "**未声称**进入 PLAYTEST_VERIFIED_TIER：那张表的条目带 mappings 字段，服务端面无 mappings ⇒ 不硬塞。",
   ];
 
