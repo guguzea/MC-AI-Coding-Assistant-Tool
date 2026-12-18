@@ -55,7 +55,7 @@ A complete toolkit that lets AI coding assistants (Cursor, Claude Code, and othe
 
 **Tool not visible / do not want to reload the host** — it can still be used without configuring MCP; just let AI use the CLI tool directly.
 
-**Want to install manually / need to fix a broken installation**: The only manual is [AUTO_SETUP.md](./AUTO_SETUP.md) (Step 0-pre verify old paths → Step 0 identify host → Step 2 compile → Step 4 generate configuration by host → Step 5 reload and accept); service name `MC-AI-Coding-Assistant-Tool` (stdio, **89** tools). Another installation method (install the npm package into any project and retrieve platform data separately): see [`mcp-server/README.md`](./mcp-server/README.md) "npm installation".
+**Want to install manually / need to fix a broken installation**: The only manual is [AUTO_SETUP.md](./AUTO_SETUP.md) (Step 0-pre verify old paths → Step 0 identify host → Step 2 compile → Step 4 generate configuration by host → Step 5 reload and accept); service name `MC-AI-Coding-Assistant-Tool` (stdio, **90** tools). Another installation method (install the npm package into any project and retrieve platform data separately): see [`mcp-server/README.md`](./mcp-server/README.md) "npm installation".
 
 > **For the Agent**: When the user says "help me install / how do I install / installation fails", follow the three steps above; **the configuration format is subject to `AUTO_SETUP.md`; before writing to disk, you must first provide the checklist + diff and wait for user confirmation.** Skill installation (Step 6) is unrelated to MCP; reloading MCP will not make an entry appear in the Skill panel. Skill is a dynamic context insertion mechanism.
 ## What it is: AI does the work, you make the calls
@@ -422,7 +422,7 @@ Three layers (details in the MCP tool sections **§7 / §7.5** below):
 
 ## Notes on using the MCP tools
 
-The local MCP service is named `MC-AI-Coding-Assistant-Tool` (**89** tools). Configure it with an **absolute path** and point `MC_SKILL_DATA` at this repo's `data/`. Requires **Node.js >= 22.5** (the Yarn mappings use the built-in `node:sqlite`; **22.5–22.12 and 23.0–23.3 need `--experimental-sqlite` in NODE_OPTIONS or the launch arguments, 22.13+ / 23.4+ do not**). The repo / Release **does not** include `node_modules`, so you must run `npm ci && npm run build` yourself (running `npm run build:yarn-sqlite` afterwards is recommended).
+The local MCP service is named `MC-AI-Coding-Assistant-Tool` (**90** tools). Configure it with an **absolute path** and point `MC_SKILL_DATA` at this repo's `data/`. Requires **Node.js >= 22.5** (the Yarn mappings use the built-in `node:sqlite`; **22.5–22.12 and 23.0–23.3 need `--experimental-sqlite` in NODE_OPTIONS or the launch arguments, 22.13+ / 23.4+ do not**). Neither the source checkout nor the release ZIP includes `node_modules`. For source checkouts, run `npm ci && npm run build` (optionally followed by `npm run build:yarn-sqlite`). For the prebuilt server ZIP, run `npm ci --omit=dev` in the unpacked `mcp-server/` directory and use the supplied `dist/`.
 
 **Tests**: `cd mcp-server && npm test` (build + all unit suites: core / scripts / data audit / Wave BCD / localize / update / CLI / decompile / deep mixin / MCP protocol). CI semantics: the job env of all four workflows under `.github/workflows/` sets `MC_SKILL_SKIP_DOWNLOAD=1` uniformly, so download-based tools fail honestly in CI instead of silently hitting the network (that variable may only be relied on after `node test-decompile.mjs` passes inside `mcp-server`). The CLI also has two separate gates: `npm run test:cli:quick` (`mcp-server/scripts/assert-cli-quick.mjs`, fast tier, wired into the default gate chain) and `npm run test:cli:full` (`mcp-server/scripts/assert-cli-full.mjs`, full tier — the authoritative list is taken at run time: entry contract probes + real calls + per-item waiver reasons, **not run by default**).
 
@@ -433,7 +433,7 @@ After installing (or on a fresh clone), run the four checks below; **go no furth
 ```bash
 cd mcp-server && npm ci && npm run build     # dist/ is not committed, you must build it
 node dist/cli.js --version                    # should print a version (matching `version` in `mcp-server/package.json`)
-node dist/cli.js list-tools --names-only      # should return 89 tool names
+node dist/cli.js list-tools --names-only      # should return 90 tool names
 node dist/cli.js activate_platform_pack --action=list   # should return the platform/versions built on this machine
 node dist/cli.js diagnose_data_paths          # each platform should be found; empty / not_found = MC_SKILL_DATA is wrong
 ```

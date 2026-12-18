@@ -318,14 +318,19 @@ section("cache");
   });
 
   await atest("acquireCacheLock: second acquire on same key is busy, release frees", async () => {
-    const release = await acquireCacheLock(tmpRoot, "test-key", 2000);
-    await assert.rejects(
-      () => acquireCacheLock(tmpRoot, "test-key", 50),
-      (err) => err && err.code === "CACHE_LOCK_BUSY",
-      "expected CACHE_LOCK_BUSY",
-    );
-    release();
-    const release2 = await acquireCacheLock(tmpRoot, "test-key", 2000);
+    // The argument is the stale-owner age, not a maximum wait for the caller.
+    const staleAfterMs = 30_000;
+    const release = await acquireCacheLock(tmpRoot, "test-key", staleAfterMs);
+    try {
+      await assert.rejects(
+        () => acquireCacheLock(tmpRoot, "test-key", staleAfterMs),
+        (err) => err && err.code === "CACHE_LOCK_BUSY",
+        "expected CACHE_LOCK_BUSY",
+      );
+    } finally {
+      release();
+    }
+    const release2 = await acquireCacheLock(tmpRoot, "test-key", staleAfterMs);
     release2();
   });
 
