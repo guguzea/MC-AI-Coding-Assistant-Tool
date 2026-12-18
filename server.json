@@ -3,7 +3,7 @@
   "name": "io.github.guguzea/mc-ai-coding-assistant-tool",
   "title": "MC AI Coding Assistant Tool",
   "description": "Minecraft mod-dev MCP: setup, codegen, docs, API, crash triage, playtest. Forge/Fabric/Neo/Paper.",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "websiteUrl": "https://github.com/guguzea/MC-AI-Coding-Assistant-Tool#readme",
   "repository": {
     "url": "https://github.com/guguzea/MC-AI-Coding-Assistant-Tool",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "mc-ai-coding-assistant-tool",
-      "version": "2.3.1",
+      "version": "2.3.2",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
@@ -25,7 +25,7 @@
   "_meta": {
     "io.modelcontextprotocol.registry/publisher-provided": {
       "tool": "mc-skill",
-      "version": "2.3.1",
+      "version": "2.3.2",
       "dataDistribution": {
         "summary": "npm 包随包发布 MCP 侧 7 项小数据（mdk-checksums.json / bedrock-script-api-pin.json / wrapper-jars.json / lib-api-summaries/ / lib-coords/ / lib-manifests/ / loader-api-summaries/）；约 2.31 GiB 平台语料不在包内，走 GitHub Release。",
         "dataLocation": "GitHub Release zip",
