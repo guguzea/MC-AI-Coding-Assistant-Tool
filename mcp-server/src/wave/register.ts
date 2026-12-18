@@ -22,6 +22,7 @@ import {
 } from "../generators/index.js";
 import { maybeWriteGeneratorResult } from "../generators/write-helper.js";
 import { generatePlaytestDriver } from "../generators/playtest-driver.js";
+import { renderLegacyGui125Pilot } from "../generators/playtest-legacy-gui125.js";
 import { compilePlaytestSteps } from "../playtest-steps/index.js";
 import { getGuiCoverage } from "../playtest-steps/gui-coverage.js";
 import { getLiveCoverage } from "../playtest-live/coverage.js";
@@ -192,6 +193,14 @@ export const getWorkflowTemplateSchema = z.object({
 // ── 游玩自测（playtest）工具面：schema + 描述常量（registerTool 与 waveToolSchemas 共用同串）──
 export const generatePlaytestDriverSchema = z.object({
   liveCoverageOnly: z.boolean().optional().describe("List exact near-live movement and local-frame coverage separately; never launches a client."),
+  legacyGuiPilot: z.object({
+    roundId: z.string().regex(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/),
+    slot: z.number().int().min(0).max(255),
+    itemId: z.number().int().min(1).max(32767),
+    damage: z.number().int().min(0).max(32767),
+    slotDelta: z.number().int().min(-64).max(-1),
+    inventoryDelta: z.number().int().min(1).max(64),
+  }).strict().optional().describe("仅 ModLoader 1.2.5 独立编译验证的数字 ID+damage GUI 试点，只生成文本，不是已支持的普通 Playtest"),
   guiCoverageOnly: z.boolean().optional().describe("只读列出 Java 客户端 GUI 业务断言的准确版本覆盖，不运行"),
   liveSessionId: z.string().optional().describe("Dedicated local near-live client session UUID. Check liveCoverageOnly for exact source/compiled/observed capabilities, and start the isolated JVM explicitly."),
   platform: z
@@ -1166,6 +1175,26 @@ export function registerWaveExtensions(
       inputSchema: generatePlaytestDriverSchema,
     },
     async (a): Promise<CallToolResult> => {
+      if (a.legacyGuiPilot) {
+        const p = a.legacyGuiPilot;
+        if (a.platform !== "modloader" || a.version !== "1.2.5"
+          || (a.driverMode !== undefined && a.driverMode !== "external_bridge")
+          || a.preflightOnly || a.guiCoverageOnly || a.liveCoverageOnly || a.liveSessionId !== undefined
+          || a.plan !== undefined || !!a.enterWorld || a.watchPlan === true || a.write
+          || p.slotDelta + p.inventoryDelta !== 0) {
+          return { ...jsonResult({ok: false, code: "LEGACY_GUI_PILOT_UNSUPPORTED",
+            message: "Use the standalone, source-only ModLoader 1.2.5 pilot: no write, plan, world auto-entry, near-live or matrix request; expect balanced slot/inventory deltas.",
+          }), isError: true };
+        }
+        const files = Object.fromEntries(Object.entries(renderLegacyGui125Pilot(p)).map(
+          ([key, contents]) => ["playtest/legacy-gui-pilot/" + key, contents],
+        ));
+        files["playtest/legacy-gui-pilot/contract.json"] = JSON.stringify({
+          schema: "mc-skill/legacy-gui-pilot@1", target: "modloader/1.2.5", ...p,
+          identity: "numeric_item_id_and_damage", mode: "standalone", runtimeVerification: "not_run",
+        }, null, 2) + "\n";
+        return jsonResult({ok: true, pilot: true, runtimeVerification: "not_run", files});
+      }
       if (a.liveCoverageOnly) {
         const coverage = getLiveCoverage();
         const summary={

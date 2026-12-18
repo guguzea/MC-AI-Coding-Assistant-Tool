@@ -1,10 +1,11 @@
 import { renderRiftLive113 } from "./playtest-live-rift113.js";
 
-export type ForgeEarlyTarget = "1.13.2" | "1.14.4" | "1.15.2";
+export type ForgeEarlyTarget = "1.13.2" | "1.14.4" | "1.15.2" | "1.16.5";
 export const EARLY_FORGE_SOURCE: Readonly<Record<ForgeEarlyTarget,{mod:string; loader:number; tickEvent:string}>> = {
   "1.13.2": {mod:"25.0.223",loader:25,tickEvent:"net.minecraftforge.fml.common.gameevent.TickEvent"},
   "1.14.4": {mod:"28.2.26",loader:28,tickEvent:"net.minecraftforge.event.TickEvent"},
   "1.15.2": {mod:"31.2.50",loader:31,tickEvent:"net.minecraftforge.event.TickEvent"},
+  "1.16.5": {mod:"36.2.34",loader:36,tickEvent:"net.minecraftforge.event.TickEvent"},
 };
 export function forgeEarlyLiveWorld(sessionId: string) {
   return {schema:"mc-skill/forge-java8-private-world@1",sessionId,world:"mc-skill-live-"+sessionId};
@@ -33,14 +34,14 @@ export function renderEarlyForgeLive(shared: string,target: ForgeEarlyTarget): s
     "else if(other.func_197983_b(key) || other.matchesKey(code,scan) || other.matchesKey(-1,scan)) return false;",
     "else {\n          InputMappings.Input physical=other.getKey();\n          if(physical==null || (physical.getType()==InputMappings.Type.KEYSYM && physical.getKeyCode()==code) ||\n              (physical.getType()==InputMappings.Type.SCANCODE && physical.getKeyCode()==scan)) return false;\n        }");
   replace("      return next.isKeyDown();","      if(!next.isKeyDown()) { release(); return false; }\n      return true;");
-  replace("// All three names are independently resolved to KeyBinding's native instance pressed:Z in exact Rift 1.13.",
+  replace("// The names are independently resolved to the target KeyBinding native instance pressed:Z.",
     "// Named, SRG and raw i aliases cross-checked against this exact Forge client and the official classfile.");
-  if(target==="1.15.2") {
+  if(target==="1.15.2" || target==="1.16.5") {
     // Forge 1.15.2 official mappings changed the client API and added a true per-binding setter.
     const bindStart=java.indexOf("    private static MethodHandle bindExactPressed()");
     const bindEnd=java.indexOf("    private boolean ownedWorld(",bindStart);
     const setter=java.indexOf("    private static void setPressedExact(");
-    if(bindStart<0 || bindEnd<=bindStart || setter<=bindEnd || !java.trimEnd().endsWith("}\n  }\n}")) throw new Error("Missing Forge 1.15.2 ABI update seams");
+    if(bindStart<0 || bindEnd<=bindStart || setter<=bindEnd || !java.trimEnd().endsWith("}\n  }\n}")) throw new Error("Missing early Forge Mojang-mapped ABI update seams");
     java=java.slice(0,bindStart)+java.slice(bindEnd,setter)+"  }\n}\n";
     replace("    private static final MethodHandle SET=bindExactPressed();\n","");
     replace("SET==null || !client.isCallingFromMinecraftThread()", "!client.isSameThread()");
@@ -54,7 +55,12 @@ export function renderEarlyForgeLive(shared: string,target: ForgeEarlyTarget): s
     replace("server.getPublic()", "server.isPublished()");
     replace("server.getMinecraftVersion()", "server.getServerVersion()");
     replace("server.getDataDirectory()", "server.getServerDirectory()");
-    replace("server.getFolderName()", "server.getLevelIdName()");
+    if(target==="1.15.2") replace("server.getFolderName()", "server.getLevelIdName()");
+    else {
+      replace("return ownsWorldPath(root,server.getFolderName(),session);",`Path active=server.getWorldPath(net.minecraft.world.storage.FolderName.ROOT).toRealPath();
+        String name="mc-skill-live-"+session;
+        return root.resolve("saves").resolve(name).equals(active) && ownsWorldPath(root,name,session);`);
+    }
     replace("connection.getNetworkManager()==null || !connection.getNetworkManager().isLocalChannel()",
       "connection.getConnection()==null || !connection.getConnection().isMemoryConnection()");
     replace("client.mainWindow.getHandle()", "client.getWindow().getWindow()");
