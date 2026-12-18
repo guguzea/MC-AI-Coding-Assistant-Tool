@@ -1,9 +1,12 @@
 import { injectGuiTransfer } from "./playtest-gui-transfer.js";
 import { renderPlaytestLiveJava, renderPlaytestLiveFrameMixin } from "./playtest-live-client.js";
 import { getLiveClientProfile } from "./playtest-live-profiles.js";
+import { modLoaderLiveWorld, renderModLoaderLiveEntry } from "./playtest-live-modloader125.js";
+import { yarn1165FrameWorld } from "./playtest-live-fabric1165.js";
 import { rift113LiveWorld } from "./playtest-live-rift113.js";
 import { EARLY_FORGE_SOURCE, forgeEarlyLiveWorld } from "./playtest-live-forge-early.js";
-import { renderYarnGlFrameReadback } from "./playtest-live-yarn-gl-frame.js";
+import { renderGlFrameReadback } from "./playtest-live-gl-frame.js";
+import { earlyForgeGlTarget, legacyFrameWorld1122, renderLegacyGlReadback } from "./playtest-live-legacy-gl-frame.js";
 import { renderLegacyForge1122Entry, renderLegacyLite1122Entry } from "./playtest-live-legacy1122.js";
 import { renderFabricCompatibleLiveEntry, renderFabricLiveFrameMixin26, renderForgeLiveEntry1201, renderNeoLiveEntry12111 } from "./playtest-live-neo12111.js";
 /**
@@ -4113,10 +4116,25 @@ export function generatePlaytestDriver(input: PlaytestDriverInput): GeneratorRes
   }
   const modId = sanitizeId(input.modId?.trim() || "") || "examplemod";
   const pkg = `com.example.${javaIdent(modId)}`;
+  if (liveSessionId && liveNativeProfile?.gameApi==="modloader-obf" && liveNativeProfile.modloaderTarget) {
+    const owner=modLoaderLiveWorld(liveSessionId,liveNativeProfile.modloaderTarget);
+    const {java:code,entryClass}=renderModLoaderLiveEntry(liveSessionId,liveNativeProfile.modloaderTarget);
+    return {code,files:{
+      ["playtest/"+entryClass+".java"]:code,
+      "playtest/PlaytestLive.java":renderPlaytestLiveJava("mcskill.live125",liveNativeProfile),
+      "playtest/mc-skill-live-owner.json":JSON.stringify(owner,null,2)+"\n",
+      "playtest/live-session.json":JSON.stringify({schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,
+        nativeAdapter:liveNativeProfile.adapterFamily,transport:"isolated-game-dir-mailbox",observation:"structured",
+        registration:"Java 8, genuine Minecraft "+version+" ModLoader and LWJGL 2, with Gson on the isolated classpath. Compile these two default-package Java sources and install the resulting classes only in the disposable client.",
+        ownership:{worldFolder:owner.world,markerFile:"mc-skill-live-owner.json",markerArtifact:"playtest/mc-skill-live-owner.json",instructions:"Create only this exact new local world under the isolated saves folder. Put the marker in that new world only."},
+        frameObservation:{supported:false,reason:"This legacy LWJGL2 client has no verified private framebuffer adapter."},runtimeVerification:"not_run"},null,2)+"\n",
+    },errors,warnings:[...warnings,"ModLoader "+version+" movement source only; requires real verification on a new disposable world. No frame or GUI mutation is enabled by this driver."]};
+  }
   if (liveSessionId && liveNativeProfile?.gameApi==="mcp-forge-early" && liveNativeProfile.earlyForge) {
     if (!/^[a-z][a-z0-9_]{1,63}$/.test(modId))
       return {code:null,errors:["LIVE_UNSUPPORTED: exact early Forge needs a dedicated lowercase modId with 2-64 alphanumeric/underscore characters."],warnings};
     const exact=EARLY_FORGE_SOURCE[liveNativeProfile.earlyForge], packageName=pkg+".playtest";
+    const frame=liveNativeProfile.framebuffer==="legacy-gl-pbo";
     const entry=`package ${packageName};
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
@@ -4136,13 +4154,17 @@ public final class PlaytestQaDriver {
             try { PlaytestLive.tick(client,SESSION,ROUND); }
             catch (RuntimeException failed) { PlaytestLive.stop(); }
         }
+        ${frame?`@SubscribeEvent public static void frame(TickEvent.RenderTickEvent event) {
+            if(event.phase==TickEvent.Phase.END && SESSION.equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_SESSION")))
+                PlaytestLive.renderOptInFrame(Minecraft.getInstance());
+        }`:""}
     }
 }
 `;
     const owner=forgeEarlyLiveWorld(liveSessionId);
     const registration="Dedicated client mod only. Add the generated @Mod entry and exact dependency metadata; use Java 8. Do not install on a server or reuse another mod's ID.";
     const ownership={worldFolder:owner.world,markerFile:"mc-skill-live-owner.json",markerArtifact:"playtest/mc-skill-live-owner.json",instructions:"Create only a fresh disposable local world under saves with the exact folder name. Put the generated owner marker in that new world only."};
-    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,forgeVersion:exact.mod,transport:"isolated-game-dir-mailbox",observation:"structured",registration,ownership,frameObservation:{supported:false,reason:"No exact framebuffer bridge for this early Forge renderer."},runtimeVerification:"not_run"};
+    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,forgeVersion:exact.mod,transport:"isolated-game-dir-mailbox",observation:"structured",registration,ownership,frameObservation:frame?{supported:true,optIn:"MC_SKILL_PLAYTEST_LIVE_FRAME=1",mimeType:"image/jpeg",host:"local-only",perRequest:true,backend:"legacy-opengl-private-pbo",requires:"OpenGL 3.2 in the dedicated game context and the exact owned test world"}:{supported:false,reason:"No exact framebuffer bridge for this early Forge renderer."},runtimeVerification:"not_run"};
     const toml=`modLoader="javafml"
 loaderVersion="[${exact.loader},${exact.loader+1})"
 license="UNLICENSED"
@@ -4163,20 +4185,23 @@ versionRange="[${version}]"
 ordering="NONE"
 side="CLIENT"
 `;
-    return {code:entry,files:{
+    const files:Record<string,string>={
       "playtest/PlaytestQaDriver.java":entry,
       "playtest/PlaytestLive.java":renderPlaytestLiveJava(packageName,liveNativeProfile),
       "playtest/META-INF/mods.toml":toml,
       "playtest/mc-skill-live-owner.json":JSON.stringify(owner,null,2)+"\n",
       "playtest/live-session.json":JSON.stringify(meta,null,2)+"\n",
-    },errors,warnings:[...warnings,"Forge "+version+" control source only: packaged client runtime and frames have not been verified. Requires a disposable owned world and unshared default WASD."]};
+    };
+    if(frame)files["playtest/GameGlFrameReadback.java"]=renderLegacyGlReadback(packageName,earlyForgeGlTarget(liveNativeProfile.earlyForge));
+    return {code:entry,files,errors,warnings:[...warnings,"Forge "+version+" source only: packaged client runtime and actual preview have not been verified. Requires a disposable owned world and unshared default WASD."]};
   }
   if (liveSessionId && liveNativeProfile?.gameApi==="mcp-rift113") {
     const packageName=pkg+".playtest", listener=packageName+".PlaytestQaDriver";
     const entry=`package ${packageName};
 import net.minecraft.client.Minecraft;
 import org.dimdev.rift.listener.client.ClientTickable;
-public final class PlaytestQaDriver implements ClientTickable {
+import org.dimdev.rift.listener.client.OverlayRenderer;
+public final class PlaytestQaDriver implements ClientTickable, OverlayRenderer {
     private static final String ROUND=java.util.UUID.randomUUID().toString();
     private static final String SESSION=${JSON.stringify(liveSessionId)};
     public PlaytestQaDriver(){}
@@ -4187,19 +4212,23 @@ public final class PlaytestQaDriver implements ClientTickable {
         try { PlaytestLive.tick(client,SESSION,ROUND); }
         catch (RuntimeException failed) { PlaytestLive.stop(); }
     }
+    @Override public void renderOverlay() {
+        if(SESSION.equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_SESSION"))) PlaytestLive.renderOptInFrame(Minecraft.getInstance());
+    }
 }
 `;
-    const owner=rift113LiveWorld(liveSessionId);
-    const registration="Add "+listener+" to your dedicated client JAR's riftmod.json listeners (see generated sample); use the exact Rift 1.13 loader and Java 8.";
+    const owner=rift113LiveWorld(liveSessionId,liveNativeProfile.riftTarget);
+    const registration="Add "+listener+" to your dedicated client JAR's riftmod.json listeners (see generated sample); use Rift 1.0.4-106, Minecraft "+version+" and Java 8.";
     const ownership={worldFolder:owner.world,markerFile:"mc-skill-live-owner.json",markerArtifact:"playtest/mc-skill-live-owner.json",instructions:"Create a new disposable local world in this sandbox with the exact world folder. Put the generated owner marker in just that new world folder under saves; never mark an existing player world."};
-    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,transport:"isolated-game-dir-mailbox",observation:"structured",registration,ownership,frameObservation:{supported:false,reason:"No exact Rift 1.13 framebuffer bridge is provided."},runtimeVerification:"not_run"};
+    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,transport:"isolated-game-dir-mailbox",observation:"structured",registration,ownership,frameObservation:{supported:true,optIn:"MC_SKILL_PLAYTEST_LIVE_FRAME=1",mimeType:"image/jpeg",host:"local-only",perRequest:true,backend:"legacy-opengl-private-pbo",requires:"OpenGL 3.2 in the dedicated game context; Rift HUD overlay rendered"},runtimeVerification:"not_run"};
     return {code:entry,files:{
       "playtest/PlaytestQaDriver.java":entry,
       "playtest/PlaytestLive.java":renderPlaytestLiveJava(packageName,liveNativeProfile),
       "playtest/riftmod.json":JSON.stringify({id:"mcskill_playtest_"+modId,name:"MC Skill near-live test",listeners:[listener]},null,2)+"\n",
+      "playtest/GameGlFrameReadback.java":renderLegacyGlReadback(packageName,"rift113"),
       "playtest/mc-skill-live-owner.json":JSON.stringify(owner,null,2)+"\n",
       "playtest/live-session.json":JSON.stringify(meta,null,2)+"\n",
-    },errors,warnings:[...warnings,"Rift 1.13 exact control source only; game launch and re-obfuscated mod discovery are not verified. Only default, unshared WASD bindings in the owned disposable world are eligible."]};
+    },errors,warnings:[...warnings,"Rift "+version+" exact control/preview source only; game launch and re-obfuscated mod discovery are not verified. Only default, unshared WASD bindings in the owned disposable world are eligible."]};
   }
   if (liveSessionId && liveNativeProfile?.gameApi==="mcp-legacy1122") {
     const forge=platform==="forge";
@@ -4207,31 +4236,48 @@ public final class PlaytestQaDriver implements ClientTickable {
       return {code:null,errors:["LIVE_UNSUPPORTED: provide the dedicated Forge mod ID (2-64 lowercase alphanumeric/underscore, starting with a letter)."],warnings};
     const className=forge ? "ForgeLiveClient1122" : "LiteModPlaytestLive1122";
     const packageName=pkg+".playtest";
-    const code=forge ? renderLegacyForge1122Entry(packageName,liveSessionId,modId) : renderLegacyLite1122Entry(packageName,liveSessionId);
+    const frame=liveNativeProfile.framebuffer==="legacy-gl-pbo";
+    const code=forge ? renderLegacyForge1122Entry(packageName,liveSessionId,modId,frame) : renderLegacyLite1122Entry(packageName,liveSessionId,frame);
     const native=renderPlaytestLiveJava(packageName,liveNativeProfile);
     const registration=forge
       ? "Include the client-only event subscriber in the dedicated @Mod JAR with matching modId; do not install on a server."
       : "Package the emitted LiteMod class in the dedicated .litemod with compatible legacy metadata; discovery was not runtime-tested.";
-    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,transport:"isolated-game-dir-mailbox",observation:"structured",registration,frameObservation:{supported:false,reason:"No asynchronous frame bridge is provided for this legacy renderer."},runtimeVerification:"not_run"};
-    return {code,files:{["playtest/"+className+".java"]:code,"playtest/PlaytestLive.java":native,"playtest/live-session.json":JSON.stringify(meta,null,2)+"\n"},errors,warnings:[...warnings,platform+" 1.12.2 source only: no evidence of actual client runtime or LiteLoader packaging."]};
+    const owner=legacyFrameWorld1122(liveSessionId);
+    const ownership=frame?{worldFolder:owner.world,markerFile:"mc-skill-live-owner.json",markerArtifact:"playtest/mc-skill-live-owner.json",instructions:"Preview only: create the exact newly named disposable world under saves and place the marker in that world only, before starting the dedicated session."}:undefined;
+    const frameObservation=frame?{supported:true,optIn:"MC_SKILL_PLAYTEST_LIVE_FRAME=1",mimeType:"image/jpeg",host:"local-only",perRequest:true,backend:"legacy-opengl-private-pbo",requires:"OpenGL 3.2 in the dedicated game context and an owned disposable test world"}:{supported:false,reason:"No asynchronous frame bridge is provided for this legacy renderer."};
+    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,transport:"isolated-game-dir-mailbox",observation:"structured",registration,ownership,frameObservation,runtimeVerification:"not_run"};
+    const files:Record<string,string>={["playtest/"+className+".java"]:code,"playtest/PlaytestLive.java":native,"playtest/live-session.json":JSON.stringify(meta,null,2)+"\n"};
+    if(frame){
+      files["playtest/GameGlFrameReadback.java"]=renderLegacyGlReadback(packageName,"lwjgl1122");
+      files["playtest/mc-skill-live-owner.json"]=JSON.stringify(owner,null,2)+"\n";
+    }
+    return {code,files,errors,warnings:[...warnings,platform+" 1.12.2 source only: no evidence of actual client runtime or LiteLoader packaging."]};
   }
   if (liveSessionId && liveNativeProfile && (liveNativeProfile.gameApi!=="yarn" || liveNativeProfile.framebuffer==="none" || liveNativeProfile.framebuffer==="yarn-gl-pbo")) {
     const frame=liveNativeProfile.framebuffer!=="none";
-    const yarnGlPbo=liveNativeProfile.framebuffer==="yarn-gl-pbo";
+    const legacyYarnPbo=liveNativeProfile.gameApi==="yarn-legacy1165"&&liveNativeProfile.framebuffer==="legacy-gl-pbo";
+    const yarnGlPbo=liveNativeProfile.framebuffer==="yarn-gl-pbo"||legacyYarnPbo;
+    const mojmapGlPbo=liveNativeProfile.framebuffer==="mojmap-gl-pbo";
     const fabric=liveNativeProfile.gameApi==="mojmap-fabric26" || liveNativeProfile.gameApi==="yarn" || liveNativeProfile.gameApi==="yarn-legacy1165" || liveNativeProfile.gameApi==="yarn-legacy1144";
     const packageName=pkg+".playtest";
     const entry=fabric ? renderFabricCompatibleLiveEntry(packageName,liveSessionId) :
       liveNativeProfile.gameApi==="mojmap-neo12111" ? renderNeoLiveEntry12111(packageName,liveSessionId,frame,liveNativeProfile.neoEndPhase) :
-      renderForgeLiveEntry1201(packageName,liveSessionId,liveNativeProfile.forgePost);
+      renderForgeLiveEntry1201(packageName,liveSessionId,liveNativeProfile.forgePost,frame);
     const native=renderPlaytestLiveJava(pkg+".playtest",liveNativeProfile);
-    const registration=fabric ? "Set PlaytestQaDriver as the client-only entrypoint."+(frame ? " Register its frame mixin client-only." : "") : "Call PlaytestQaDriver.register() from the dedicated client-only entrypoint.";
-    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,transport:"isolated-game-dir-mailbox",observation:"structured",registration,frameObservation:frame?{supported:true,optIn:"MC_SKILL_PLAYTEST_LIVE_FRAME=1",mimeType:"image/jpeg",host:"local-only",perRequest:true,...(yarnGlPbo?{backend:"opengl-private-pbo",requires:"OpenGL 3.2 in the game window"}:{})}:{supported:false,reason:"No current asynchronous framebuffer bridge for this renderer."},runtimeVerification:"not_run"};
+    const registration=fabric ? "Set PlaytestQaDriver as the client-only entrypoint."+(frame ? " Register its frame mixin client-only." : "")+
+      (platform==="fabric" && version==="1.14.4" ? " The lifecycle API needs Fabric Loader >=0.4.0; the declared 0.3.7.111 cannot install it. Loader 0.10.5+build.213 was compiled as a historical fallback but has not been launched." : "") :
+      "Call PlaytestQaDriver.register() from the dedicated client-only entrypoint.";
+    const owner=legacyYarnPbo?yarn1165FrameWorld(liveSessionId):undefined;
+    const ownership=owner?{scope:"preview_only",worldFolder:owner.world,markerFile:"mc-skill-live-owner.json",markerArtifact:"playtest/mc-skill-live-owner.json",instructions:"For preview in addition to control, mark only the exact new disposable world and use a verified OpenGL 3.2-capable game context."}:undefined;
+    const meta={schema:"mc-skill/playtest-live@1",sessionId:liveSessionId,platform,version,nativeAdapter:liveNativeProfile.adapterFamily,transport:"isolated-game-dir-mailbox",observation:"structured",registration,ownership,frameObservation:frame?{supported:true,optIn:"MC_SKILL_PLAYTEST_LIVE_FRAME=1",mimeType:"image/jpeg",host:"local-only",perRequest:true,...(yarnGlPbo||mojmapGlPbo?{backend:"opengl-private-pbo",requires:"OpenGL 3.2 in the game window"}:{})}:{supported:false,reason:"No current asynchronous framebuffer bridge for this renderer."},runtimeVerification:"not_run"};
     const files:Record<string,string>={"playtest/PlaytestQaDriver.java":entry,"playtest/PlaytestLive.java":native,"playtest/live-session.json":JSON.stringify(meta,null,2)+"\n"};
+    if(legacyYarnPbo) files["playtest/GameGlFrameReadback.java"]=renderLegacyGlReadback(packageName,"yarn1165");
+    else if(yarnGlPbo||mojmapGlPbo) files["playtest/GameGlFrameReadback.java"]=renderGlFrameReadback(packageName,mojmapGlPbo);
+    if(owner) files["playtest/mc-skill-live-owner.json"]=JSON.stringify(owner,null,2)+"\n";
     if (fabric && frame) {
       files["playtest/mixin/PlaytestLiveFrameMixin.java"]=yarnGlPbo ? renderPlaytestLiveFrameMixin(packageName,true) : renderFabricLiveFrameMixin26(packageName,liveNativeProfile.mojmapRevision);
-      if(yarnGlPbo) files["playtest/YarnGlFrameReadback.java"]=renderYarnGlFrameReadback(packageName);
       files["playtest/PlaytestLive-required-mixins.json"]=JSON.stringify({
-        required:true,package:packageName+".mixin",compatibilityLevel:yarnGlPbo?(liveNativeProfile.pboJava===17?"JAVA_17":"JAVA_21"):"JAVA_25",client:["PlaytestLiveFrameMixin"],injectors:{defaultRequire:1},
+        required:true,package:packageName+".mixin",compatibilityLevel:yarnGlPbo?("JAVA_"+(liveNativeProfile.pboJava??21)):"JAVA_25",client:["PlaytestLiveFrameMixin"],injectors:{defaultRequire:1},
       },null,2)+"\n";
     }
     return {code:entry,files,errors,warnings:[...warnings,platform+" "+version+" client-only registration is an exact source adapter, not a runtime test."]};
@@ -7107,7 +7153,7 @@ ${CMD_RECEIPT_REAL}
         schema: "mc-skill/playtest-live@1", sessionId: liveSessionId, platform, version,
         transport: "isolated-game-dir-mailbox", observation: "structured",
         nativeAdapter: liveNativeProfile.adapterFamily,
-        frameObservation: liveNativeProfile.framebuffer === "none" ? { supported: false, reason: "No native frame adapter for this exact client." } : { optIn: "MC_SKILL_PLAYTEST_LIVE_FRAME=1", mimeType: "image/jpeg", host: "local-only", perRequest: true },
+        frameObservation: liveNativeProfile.framebuffer === "none" ? { supported: false, reason: "No native frame adapter for this exact client." } : { supported: true, optIn: "MC_SKILL_PLAYTEST_LIVE_FRAME=1", mimeType: "image/jpeg", host: "local-only", perRequest: true },
         runtimeVerification: "not_run",
       }, null, 2) + "\n";
       warnings.push("Live mode is opt-in and emits structured observations; an exact supported render hook can provide local, per-request JPEG frames. No video or desktop capture.");

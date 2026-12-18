@@ -34,7 +34,7 @@ class ReplayQuiltPbo {
   static class MinecraftClient { Framebuffer fb=new Framebuffer();Framebuffer getFramebuffer(){return fb;} }
   static class GameView { final MinecraftClient client=new MinecraftClient(); }
   static final GameView heldView=new GameView();
-  static class YarnGlFrameReadback {
+  static class GameGlFrameReadback {
     static int starts,polls,cancels;
     static int mode;
     static boolean available(MinecraftClient c){return enabled;}
@@ -95,25 +95,25 @@ class ReplayQuiltPbo {
     FrameLane.job=null;FrameLane.pbo=null;FrameLane.lastRequest=0;
     enabled=true;lease=true;wall=100_000;mono+=4_000_000_000L;
     engine.round="r1"; wrongDuringPoll=false;work=null;workerOutput=0;
-    YarnGlFrameReadback.starts=0;YarnGlFrameReadback.polls=0;YarnGlFrameReadback.cancels=0;YarnGlFrameReadback.mode=0;
+    GameGlFrameReadback.starts=0;GameGlFrameReadback.polls=0;GameGlFrameReadback.cancels=0;GameGlFrameReadback.mode=0;
   }
   public static void main(String[] args)throws Exception{
     var root=Paths.get(args[0]);var client=heldView.client;
-    reset(root,1);issue();FrameLane.render(client);check(YarnGlFrameReadback.starts==1&&FrameLane.lastRequest==mono,"did not queue once");
-    issue();FrameLane.render(client);check(YarnGlFrameReadback.starts==1&&work==null,"queued again while pending");
-    YarnGlFrameReadback.mode=1;FrameLane.render(client);check(work!=null&&workerOutput==0,"worker was not separated");
+    reset(root,1);issue();FrameLane.render(client);check(GameGlFrameReadback.starts==1&&FrameLane.lastRequest==mono,"did not queue once");
+    issue();FrameLane.render(client);check(GameGlFrameReadback.starts==1&&work==null,"queued again while pending");
+    GameGlFrameReadback.mode=1;FrameLane.render(client);check(work!=null&&workerOutput==0,"worker was not separated");
     work.run();check(workerOutput==1,"worker did not see valid bounded buffer");
     reset(root,2);issue();FrameLane.render(client);enabled=false;FrameLane.render(client);
-    check(YarnGlFrameReadback.polls==0&&YarnGlFrameReadback.cancels==1&&FrameLane.job.done&&work==null,"stop/focus left an active readback");
+    check(GameGlFrameReadback.polls==0&&GameGlFrameReadback.cancels==1&&FrameLane.job.done&&work==null,"stop/focus left an active readback");
     reset(root,3);issue();FrameLane.render(client);engine.round="r2";FrameLane.render(client);
-    check(YarnGlFrameReadback.polls==0&&YarnGlFrameReadback.cancels==1&&work==null,"old round polled a private slot");
+    check(GameGlFrameReadback.polls==0&&GameGlFrameReadback.cancels==1&&work==null,"old round polled a private slot");
     reset(root,4);issue();FrameLane.render(client);wall+=2000;FrameLane.render(client);
-    check(YarnGlFrameReadback.polls==0&&YarnGlFrameReadback.cancels==1&&work==null,"expired PBO polled");
-    reset(root,5);issue();FrameLane.render(client);YarnGlFrameReadback.mode=1;wrongDuringPoll=true;FrameLane.render(client);
-    check(YarnGlFrameReadback.polls==1&&FrameLane.job.done&&work==null,"lost lease after copy went to encoder");
-    reset(root,6);issue();YarnGlFrameReadback.mode=3;FrameLane.render(client);
+    check(GameGlFrameReadback.polls==0&&GameGlFrameReadback.cancels==1&&work==null,"expired PBO polled");
+    reset(root,5);issue();FrameLane.render(client);GameGlFrameReadback.mode=1;wrongDuringPoll=true;FrameLane.render(client);
+    check(GameGlFrameReadback.polls==1&&FrameLane.job.done&&work==null,"lost lease after copy went to encoder");
+    reset(root,6);issue();GameGlFrameReadback.mode=3;FrameLane.render(client);
     check(FrameLane.lastRequest==0&&FrameLane.job==null,"failed GPU submission spent cadence");
-    issue();YarnGlFrameReadback.mode=0;FrameLane.render(client);check(YarnGlFrameReadback.starts==1,"next valid request suppressed");
+    issue();GameGlFrameReadback.mode=0;FrameLane.render(client);check(GameGlFrameReadback.starts==1,"next valid request suppressed");
     System.out.println("actual generated PBO render policy replayed with no graphics or game");
   }
 }
@@ -126,7 +126,7 @@ test("generated Quilt PBO lane refuses stale/foreign/stopped slots and encodes o
     const profile=getLiveClientProfile("quilt","1.21.4","temporary_client_tick_driver");
     assert.equal(profile.framebuffer,"yarn-gl-pbo");
     const src=renderPlaytestLiveJava("example",profile);
-    const from=src.indexOf("    static YarnGlFrameReadback.Slot pbo;");
+    const from=src.indexOf("    static GameGlFrameReadback.Slot pbo;");
     const to=src.indexOf("    static void warmEncoder()",from);
     assert.ok(from>=0&&to>from);
     const glue=src.slice(from,to).replaceAll("System.nanoTime()", "Clock.nanoTime()")

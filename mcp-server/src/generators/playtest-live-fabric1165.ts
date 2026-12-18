@@ -1,6 +1,10 @@
 import { renderLegacyLive1122 } from "./playtest-live-legacy1122.js";
 
-/** Reuses validated Java8 wire unchanged, supplying only Yarn 1.16.5's exact client ABI. */
+export function yarn1165FrameWorld(sessionId:string) {
+  return {schema:"mc-skill/yarn1165-private-frame-world@1",sessionId,world:"mc-skill-live-"+sessionId};
+}
+
+/** Reuses the Java 8 control wire and requires an explicit new world marker for preview. */
 export function renderFabricLive1165(baseControlSource: string): string {
   let source = renderLegacyLive1122(baseControlSource);
   const exactImports = [
@@ -54,6 +58,26 @@ export function renderFabricLive1165(baseControlSource: string): string {
         firstWorld=client.world; firstPlayer=client.player; firstServer=server; firstWindow=window;
       }
       return firstWorld==client.world && firstPlayer==client.player && firstServer==server && firstWindow==window;
+    }
+    boolean ownedPreviewWorld() {
+      try {
+        String session=System.getenv("MC_SKILL_PLAYTEST_LIVE_SESSION");
+        String location=System.getenv("MC_SKILL_PLAYTEST_LIVE_SANDBOX");
+        if(session==null || location==null || !session.matches("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")) return false;
+        Path root=Paths.get(location);
+        String name="mc-skill-live-"+session;
+        Path saves=root.resolve("saves"), world=saves.resolve(name);
+        IntegratedServer server=client.getServer();
+        if(!root.isAbsolute() || !root.equals(root.toRealPath()) ||
+            !root.equals(client.runDirectory.toPath().toRealPath()) || server==null || server!=firstServer || server.isRemote() ||
+            !Files.isDirectory(saves,NOFOLLOW_LINKS) || !saves.equals(saves.toRealPath()) ||
+            !Files.isDirectory(world,NOFOLLOW_LINKS) || !world.equals(world.toRealPath()) ||
+            !world.equals(server.getSavePath(net.minecraft.util.WorldSavePath.ROOT).toRealPath())) return false;
+        Map<String,String> marker=read(world.resolve("mc-skill-live-owner.json"));
+        return marker!=null && required(marker,"schema","sessionId","world") &&
+          "mc-skill/yarn1165-private-frame-world@1".equals(marker.get("schema")) &&
+          session.equals(marker.get("sessionId")) && name.equals(marker.get("world"));
+      }catch(IOException|RuntimeException unverified){return false;}
     }
     public double yaw() { return client.player.yaw; }
     public Position position() { return new Position(client.player.getX(),client.player.getY(),client.player.getZ()); }

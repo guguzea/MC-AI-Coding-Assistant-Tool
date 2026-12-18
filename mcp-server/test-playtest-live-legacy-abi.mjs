@@ -116,6 +116,7 @@ for(const target of exactCases) test("exact "+target.platform+" "+target.version
     assert.equal(watch.code,"LIVE_OBSERVATION");
     assert.match(readdirSync(mb).find(f=>f.startsWith("lease.v2.")),/^lease[.]v2[.]/);
     const sources=["PlaytestLive.java","PlaytestQaDriver.java","VerifyLegacyLive.java"];
+    if(get("GameGlFrameReadback.java")) sources.push("GameGlFrameReadback.java");
     for(const f of sources) writeFileSync(join(tmp,f),f.startsWith("Verify")?"package "+packageName+";\n"+PROBE:get(f));
     const descriptor=join(tmp,"owner.json");writeFileSync(descriptor,marker);
     const qaProps=["-Djava.security.manager=allow","-javaagent:"+agent];

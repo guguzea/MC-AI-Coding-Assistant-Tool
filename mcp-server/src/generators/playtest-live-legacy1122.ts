@@ -44,7 +44,7 @@ function checkIdentifiers(pkg: string, session: string): void {
       !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(session))
     throw new Error("Invalid generated scope");
 }
-export function renderLegacyForge1122Entry(pkg: string, session: string, modId: string): string {
+export function renderLegacyForge1122Entry(pkg: string, session: string, modId: string, frame=false): string {
   checkIdentifiers(pkg,session);
   if (!/^[a-z][a-z0-9_]{1,63}$/.test(modId)) throw new Error("Invalid Forge mod ID");
   return `package ${pkg};
@@ -60,18 +60,21 @@ public final class ForgeLiveClient1122 {
         if (e.phase==TickEvent.Phase.END)
             PlaytestLive.tick(Minecraft.getMinecraft(),"${session}", ROUND);
     }
+    ${frame?`@SubscribeEvent public static void frame(TickEvent.RenderTickEvent e) {
+        if(e.phase==TickEvent.Phase.END) PlaytestLive.renderOptInFrame(Minecraft.getMinecraft());
+    }`:""}
 }
 `;
 }
 
 /** Source for the actual .litemod discovery class, not a claim that packaging is installed. */
-export function renderLegacyLite1122Entry(pkg: string, session: string): string {
+export function renderLegacyLite1122Entry(pkg: string, session: string, frame=false): string {
   checkIdentifiers(pkg,session);
   return `package ${pkg};
 import com.mumfrey.liteloader.Tickable;
-import java.io.File;
+${frame?"import com.mumfrey.liteloader.FrameBufferListener;\nimport net.minecraft.client.shader.Framebuffer;\n":""}import java.io.File;
 import net.minecraft.client.Minecraft;
-public final class LiteModPlaytestLive1122 implements Tickable {
+public final class LiteModPlaytestLive1122 implements Tickable${frame?", FrameBufferListener":""} {
     private static final String ROUND=java.util.UUID.randomUUID().toString();
     @Override public String getName(){return "MC Skill Playtest Live QA";}
     @Override public String getVersion(){return "1.0";}
@@ -82,6 +85,12 @@ public final class LiteModPlaytestLive1122 implements Tickable {
         if ((clock && inGame) || revoke)
             PlaytestLive.tick(mc,"${session}", ROUND);
     }
+    ${frame?`@Override public void preRenderFBO(Framebuffer source) {
+        Minecraft mc=Minecraft.getMinecraft();
+        if(mc!=null && !mc.skipRenderWorld && source==mc.getFramebuffer()) PlaytestLive.renderOptInFrame(mc);
+    }
+    @Override public void onRenderFBO(Framebuffer source,int width,int height){}
+    @Override public void postRenderFBO(Framebuffer source){}`:""}
 }
 `;
 }

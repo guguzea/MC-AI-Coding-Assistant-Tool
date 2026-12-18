@@ -1,12 +1,16 @@
 import { renderLegacyLive1122 } from "./playtest-live-legacy1122.js";
 
-export function rift113LiveWorld(sessionId: string) {
+export type RiftLiveTarget = "1.13" | "1.13.2";
+function riftWorldSchema(target: RiftLiveTarget): string {
+  return target === "1.13.2" ? "mc-skill/rift1132-private-world@1" : "mc-skill/rift113-private-world@1";
+}
+export function rift113LiveWorld(sessionId: string, target: RiftLiveTarget = "1.13") {
   const world="mc-skill-live-"+sessionId;
-  return {schema:"mc-skill/rift113-private-world@1",sessionId,world};
+  return {schema:riftWorldSchema(target),sessionId,world};
 }
 
-/** Exact Rift 1.13 native client tick (Minecraft 1.13 MCP), Java 8, control only. */
-export function renderRiftLive113(shared: string): string {
+/** Exact Rift-native client tick and opt-in frame path with a target-specific private-world marker. */
+export function renderRiftLive113(shared: string, target: RiftLiveTarget = "1.13"): string {
   const legacy=renderLegacyLive1122(shared);
   const pos=legacy.indexOf("  static final class GameView implements View {");
   if(pos<0 || legacy.indexOf("  static final class GameView implements View {",pos+1)>=0) throw new Error("Missing exact Rift live adapter anchor");
@@ -28,7 +32,7 @@ export function renderRiftLive113(shared: string): string {
     GameView(Minecraft client) { this.client=client; }
 
     private static MethodHandle bindExactPressed() {
-      // All three names are independently resolved to KeyBinding's native instance pressed:Z in exact Rift 1.13.
+      // The names are independently resolved to the target KeyBinding native instance pressed:Z.
       try {
         Field field=null;
         for (String name:new String[]{"pressed","field_74513_e","i"}) {
@@ -69,7 +73,7 @@ export function renderRiftLive113(shared: string): string {
             !Files.isDirectory(world,NOFOLLOW_LINKS) || !world.equals(world.toRealPath())) return false;
         Map<String,String> marker=read(world.resolve("mc-skill-live-owner.json"));
         return marker!=null && required(marker,"schema","sessionId","world") &&
-          "mc-skill/rift113-private-world@1".equals(marker.get("schema")) &&
+          ${JSON.stringify(riftWorldSchema(target))}.equals(marker.get("schema")) &&
           session.equals(marker.get("sessionId")) && name.equals(marker.get("world"));
       } catch(IOException|RuntimeException unverified) { return false; }
     }
@@ -81,7 +85,7 @@ export function renderRiftLive113(shared: string): string {
         !client.isGameFocused() || client.mainWindow==null || client.gameSettings==null) return false;
       IntegratedServer server=client.getIntegratedServer();
       net.minecraft.client.network.NetHandlerPlayClient connection=client.getConnection();
-      if(server==null || server.getPublic() || !"1.13".equals(server.getMinecraftVersion()) ||
+      if(server==null || server.getPublic() || !${JSON.stringify(target)}.equals(server.getMinecraftVersion()) ||
         connection==null || connection.getNetworkManager()==null || !connection.getNetworkManager().isLocalChannel()) return false;
       long window=client.mainWindow.getHandle();
       if(window==0 || GLFW.glfwGetWindowAttrib(window,GLFW.GLFW_FOCUSED)!=GLFW.GLFW_TRUE ||
@@ -155,7 +159,7 @@ export function renderRiftLive113(shared: string): string {
     private static void setPressedExact(KeyBinding key,boolean state) {
       try { SET.invokeExact(key,state); }
       catch(Error error) { throw error; }
-      catch(Throwable failed) { throw new IllegalStateException("Rift 1.13 instance binding unavailable",failed); }
+      catch(Throwable failed) { throw new IllegalStateException("Rift "+${JSON.stringify(target)}+" instance binding unavailable",failed); }
     }
   }
 }

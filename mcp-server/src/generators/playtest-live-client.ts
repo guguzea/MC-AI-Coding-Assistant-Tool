@@ -1,22 +1,28 @@
 import { DEFAULT_LIVE_PROFILE, type LiveNativeProfile } from "./playtest-live-profiles.js";
 import { renderFabricLive1144 } from "./playtest-live-fabric1144.js";
 import { renderFabricLive1165 } from "./playtest-live-fabric1165.js";
+import { renderModLoaderLive } from "./playtest-live-modloader125.js";
 import { renderLegacyLive1122 } from "./playtest-live-legacy1122.js";
 import { renderRiftLive113 } from "./playtest-live-rift113.js";
 import { renderEarlyForgeLive } from "./playtest-live-forge-early.js";
-import { useYarnGlFrameReadback } from "./playtest-live-yarn-gl-frame.js";
+import { useGlFrameReadback } from "./playtest-live-gl-frame.js";
+import { earlyForgeGlTarget, installLegacyGlLane } from "./playtest-live-legacy-gl-frame.js";
 import { useLegacyLiveWireParser } from "./playtest-live-flat-wire.js";
 import { remapNeoLive12111 } from "./playtest-live-neo12111.js";
 
 export function renderPlaytestLiveJava(packageName: string, profile: LiveNativeProfile = DEFAULT_LIVE_PROFILE): string {
+  if (profile.gameApi==="modloader-obf" && profile.modloaderTarget) return renderModLoaderLive(renderPlaytestLiveJava(packageName,{...profile,gameApi:"mojmap-forge1201",framebuffer:"none"}),profile.modloaderTarget);
   if (profile.gameApi==="mcp-forge-early" && profile.earlyForge) {
-    return renderEarlyForgeLive(renderPlaytestLiveJava(packageName,{...profile,gameApi:"mojmap-forge1201"}),profile.earlyForge);
+    const control=renderEarlyForgeLive(renderPlaytestLiveJava(packageName,{...profile,gameApi:"mojmap-forge1201",framebuffer:"none"}),profile.earlyForge);
+    return profile.framebuffer==="legacy-gl-pbo" ? installLegacyGlLane(control,renderPlaytestLiveJava(packageName),earlyForgeGlTarget(profile.earlyForge)) : control;
   }
   if (profile.gameApi==="mcp-legacy1122" || profile.gameApi==="yarn-legacy1165" || profile.gameApi==="yarn-legacy1144" || profile.gameApi==="mcp-rift113") {
-    const shared=renderPlaytestLiveJava(packageName,{...profile,gameApi:"mojmap-forge1201"});
-    return profile.gameApi==="mcp-legacy1122" ? renderLegacyLive1122(shared) :
-      profile.gameApi==="mcp-rift113" ? renderRiftLive113(shared) :
+    const shared=renderPlaytestLiveJava(packageName,{...profile,gameApi:"mojmap-forge1201",framebuffer:"none"});
+    const control=profile.gameApi==="mcp-legacy1122" ? renderLegacyLive1122(shared) :
+      profile.gameApi==="mcp-rift113" ? renderRiftLive113(shared,profile.riftTarget) :
       profile.gameApi==="yarn-legacy1144" ? renderFabricLive1144(shared) : renderFabricLive1165(shared);
+    return profile.framebuffer==="legacy-gl-pbo" ? installLegacyGlLane(control,renderPlaytestLiveJava(packageName),
+      profile.gameApi==="mcp-rift113"?"rift113":profile.gameApi==="yarn-legacy1165"?"yarn1165":"lwjgl1122") : control;
   }
   let source = `package ${packageName};
 
@@ -798,7 +804,7 @@ public final class PlaytestLive {
     source=source.replace("import net.minecraft.client.gl.Framebuffer;\n","").replace("import net.minecraft.client.gl.SimpleFramebuffer;\n","").replace("import com.mojang.blaze3d.systems.RenderSystem;\n","")
       .replace("import com.mojang.blaze3d.pipeline.RenderTarget;\n","").replace("import com.mojang.blaze3d.pipeline.TextureTarget;\n","");
   }
-  return profile.framebuffer==="yarn-gl-pbo" ? useYarnGlFrameReadback(source) : source;
+  return profile.framebuffer==="yarn-gl-pbo" || profile.framebuffer==="mojmap-gl-pbo" ? useGlFrameReadback(source,mojmap) : source;
 }
 
 export function renderPlaytestLiveFrameMixin(packageName: string, yarnGlPbo=false): string {
