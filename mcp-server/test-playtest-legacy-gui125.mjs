@@ -56,6 +56,14 @@ test("actual CLI/MCP emit isolated opt-in pilot; existing GUI matrix stays nonpa
     const reply = await client.callTool({name,arguments:args});
     assert.equal(Boolean(reply.isError),false);
     assert.deepEqual(JSON.parse(reply.content.find(x=>x.type==="text").text),out);
+    for(const mixed of [{write:true},{liveCoverageOnly:true},{liveSessionId:roundId}]) {
+      const rejected=await client.callTool({name,arguments:{...args,...mixed}});
+      assert.equal(rejected.isError,true);
+      const body=JSON.parse(rejected.content.find(x=>x.type==="text").text);
+      assert.equal(body.ok,false);
+      assert.equal(body.code,"LEGACY_GUI_PILOT_UNSUPPORTED");
+      assert.equal(body.files,undefined);
+    }
   } finally { await transport.close(); }
 });
 
