@@ -1,5 +1,5 @@
-export function renderYarnGlFrameReadback(packageName: string): string {
-  return String.raw`package ${packageName};
+export function renderGlFrameReadback(packageName: string, mojmap=false): string {
+  const java=String.raw`package ${packageName};
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -18,12 +18,12 @@ import static org.lwjgl.opengl.GL30.*;
 import static org.lwjgl.opengl.GL32.*;
 
 /**
- * Exact enabled pre-renderer-rewrite Yarn GL readback. Invoke ONLY on the game's render thread.
+ * Exact enabled pre-renderer-rewrite Java Minecraft GL readback. Invoke ONLY on the game's render thread.
  * Caller owns opt-in, round identity, scope checks, time budget and worker encoding.
  * This provider never reads a desktop or a full-size pixel buffer and does not wait for a fence.
  */
-public final class YarnGlFrameReadback {
-  private YarnGlFrameReadback() {}
+public final class GameGlFrameReadback {
+  private GameGlFrameReadback() {}
   // One operation per game GL context at a time. Game render thread owns these fields.
   private static Slot active;
   public static final class Slot {
@@ -90,6 +90,7 @@ public final class YarnGlFrameReadback {
       if(glCheckFramebufferStatus(GL_READ_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE ||
          glGetInteger(GL_READ_BUFFER)!=GL_COLOR_ATTACHMENT0 ||
          glGetFramebufferAttachmentParameteri(GL_READ_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE)!=GL_TEXTURE ||
+         glGetFramebufferAttachmentParameteri(GL_READ_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME)!=source.getColorAttachment() ||
          glGetFramebufferAttachmentParameteri(GL_READ_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE)!=GL_UNSIGNED_NORMALIZED ||
          glGetFramebufferAttachmentParameteri(GL_READ_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING)!=GL_LINEAR)return null;
       if(scissor)GlStateManager._disableScissorTest();
@@ -197,30 +198,45 @@ public final class YarnGlFrameReadback {
 }
 
 `;
+  return mojmap ? java
+    .replaceAll("net.minecraft.client.MinecraftClient","net.minecraft.client.Minecraft")
+    .replaceAll("net.minecraft.client.gl.Framebuffer","com.mojang.blaze3d.pipeline.RenderTarget")
+    .replaceAll("MinecraftClient","Minecraft").replace("Framebuffer source=","RenderTarget source=")
+    .replaceAll("client.world","client.level").replaceAll("client.currentScreen","client.screen")
+    .replaceAll("client.isWindowFocused()","client.isWindowActive()")
+    .replaceAll("client.getWindow().getHandle()","client.getWindow().getWindow()")
+    .replaceAll("client.getFramebuffer()","client.getMainRenderTarget()")
+    .replaceAll("source.fbo","source.frameBufferId")
+    .replaceAll("source.viewportWidth","source.viewWidth").replaceAll("source.viewportHeight","source.viewHeight")
+    .replaceAll("source.textureWidth","source.width").replaceAll("source.textureHeight","source.height")
+    .replaceAll("source.getColorAttachment()","source.getColorTextureId()")
+    : java;
 }
 
-/** Concrete OpenGL/PBO backend only for exact validated Yarn GL profiles. No synchronous screenshot fallback. */
-export function useYarnGlFrameReadback(source: string): string {
-  const begin=source.indexOf("    static void render(MinecraftClient client) {");
+/** Exact typed capture pipeline; the pixels always come from the selected game framebuffer. */
+export function useGlFrameReadback(source: string, mojmap=false): string {
+  const client=mojmap?"Minecraft":"MinecraftClient";
+  const begin=source.indexOf("    static void render("+client+" client) {");
   const end=source.indexOf("    static void warmEncoder() {",begin);
   if(begin<0 || end<=begin) throw new Error("Missing exact Yarn GL frame seam");
   const before=source.slice(0,begin).replace("import net.minecraft.client.gl.SimpleFramebuffer;\n","")
-    .replace("import com.mojang.blaze3d.systems.RenderSystem;\n","");
+    .replace("import com.mojang.blaze3d.systems.RenderSystem;\n","")
+    .replace("import com.mojang.blaze3d.pipeline.TextureTarget;\n","");
   const callback=source.slice(end);
-  const glue=before+String.raw`    static YarnGlFrameReadback.Slot pbo;
+  const lane=String.raw`    static GameGlFrameReadback.Slot pbo;
     static void releaseReadback() {
       var slot=pbo;
       if (slot==null) return;
       pbo=null;
-      try { YarnGlFrameReadback.cancel(slot); }
+      try { GameGlFrameReadback.cancel(slot); }
       finally { if (job!=null) job.done=true; } // This slot has not handed off to the encoder.
     }
     static void render(MinecraftClient client) {
       if (!OPTED || mailbox==null) return;
       Job unsubmitted=null;
       try {
-        YarnGlFrameReadback.reclaimRevoked();
-        seenRender=YarnGlFrameReadback.available(client);
+        GameGlFrameReadback.reclaimRevoked();
+        seenRender=GameGlFrameReadback.available(client);
         long now=System.currentTimeMillis();
         if (!ready() || heldView.client!=client) { invalidate(); releaseReadback(); return; }
         if (publishedAt>0 && (!fresh(now,publishedAt)||!fresh(now,publishedRequestedAt))) clearPublished();
@@ -231,7 +247,7 @@ export function useYarnGlFrameReadback(source: string): string {
               || !withinFrameBudget(pending) || !mailboxAllows(mailbox)) {
             invalidate();releaseReadback();return;
           }
-          var pixels=YarnGlFrameReadback.poll(pbo);
+          var pixels=GameGlFrameReadback.poll(pbo);
           if (pixels==null) {
             if (!pbo.pending()) { invalidate();releaseReadback(); }
             return;
@@ -268,7 +284,7 @@ export function useYarnGlFrameReadback(source: string): string {
         long started=System.currentTimeMillis();
         if (!fresh(started,request.requestedAt)) return;
         var pending=new Job(request,engine,started,mailbox,frameSeq+1);
-        var next=YarnGlFrameReadback.tryStart(client,width,height);
+        var next=GameGlFrameReadback.tryStart(client,width,height);
         if (next==null) {trace(pending,"pbo_gpu_rejected");return;}
         pbo=next; job=pending;
         lastRequest=System.nanoTime(); // only an actual GPU slot consumes cadence.
@@ -282,8 +298,12 @@ export function useYarnGlFrameReadback(source: string): string {
         trace("pbo_error_"+failed.getClass().getSimpleName());
       }
     }
-`+callback;
+`;
+  const captured=mojmap?lane.replaceAll("MinecraftClient","Minecraft")
+    .replaceAll("client.getFramebuffer()","client.getMainRenderTarget()")
+    .replaceAll("framebuffer.viewportWidth","framebuffer.viewWidth").replaceAll("framebuffer.viewportHeight","framebuffer.viewHeight"):lane;
+  const glue=before+captured+callback;
   // Even after stop, the renderer may run once more to release its private resource; ready() is still false.
-  if(!glue.includes("renderOptInFrame(MinecraftClient client) { FrameLane.render(client); }")) throw new Error("Missing exact stopped-render seam");
+  if(!glue.includes("renderOptInFrame("+client+" client) { FrameLane.render(client); }")) throw new Error("Missing exact stopped-render seam");
   return glue;
 }

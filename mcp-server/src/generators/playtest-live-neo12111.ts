@@ -171,12 +171,12 @@ export function remapNeoLive12111(yarn: string, revision?: "26.2"|"26.3"): strin
 
 export function renderNeoLiveEntry12111(packageName: string, sessionId: string, frame=true, endPhase=false): string {
   const tick = endPhase ? "TickEvent.ClientTickEvent" : "ClientTickEvent.Post";
-  if (endPhase && frame) throw new Error("The Phase.END adapter has no native frame hook");
+  const renderKind=endPhase ? "TickEvent.RenderTickEvent" : "RenderFrameEvent.Post";
   return `package ${packageName};
 
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.${endPhase?"event.TickEvent":"client.event.ClientTickEvent"};
-${frame?"import net.neoforged.neoforge.client.event.RenderFrameEvent;\n":""}import net.neoforged.neoforge.common.NeoForge;
+${frame&&!endPhase?"import net.neoforged.neoforge.client.event.RenderFrameEvent;\n":""}import net.neoforged.neoforge.common.NeoForge;
 
 public final class PlaytestQaDriver {
   private static final String SESSION = ${JSON.stringify(sessionId)};
@@ -195,7 +195,8 @@ public final class PlaytestQaDriver {
     try { PlaytestLive.tick(Minecraft.getInstance(),SESSION,ROUND); }
     catch (RuntimeException stopped) { PlaytestLive.stop(); }
   }
-  ${frame?`private static void renderFrame(RenderFrameEvent.Post event) {
+  ${frame?`private static void renderFrame(${renderKind} event) {
+    ${endPhase?"if (event.phase != TickEvent.Phase.END) return;":""}
     try { PlaytestLive.renderOptInFrame(Minecraft.getInstance()); }
     catch (RuntimeException stopped) { PlaytestLive.stop(); }
   }`:""}
@@ -204,8 +205,9 @@ public final class PlaytestQaDriver {
 }
 
 /** Older Forge dispatches Phase.END; Forge 49.2.0 uses the explicit Post subclass. */
-export function renderForgeLiveEntry1201(packageName: string, sessionId: string, post=false): string {
+export function renderForgeLiveEntry1201(packageName: string, sessionId: string, post=false, frame=false): string {
   const kind=post ? "TickEvent.ClientTickEvent.Post" : "TickEvent.ClientTickEvent";
+  const renderKind=post ? "TickEvent.RenderTickEvent.Post" : "TickEvent.RenderTickEvent";
   return `package ${packageName};
 
 import net.minecraft.client.Minecraft;
@@ -221,6 +223,7 @@ public final class PlaytestQaDriver {
   public static void register() {
     if (registered || !SESSION.equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_SESSION"))) return;
     MinecraftForge.EVENT_BUS.addListener(PlaytestQaDriver::clientTick);
+    ${frame?"MinecraftForge.EVENT_BUS.addListener(PlaytestQaDriver::renderFrame);":""}
     registered=true;
   }
   private static void clientTick(${kind} event) {
@@ -228,6 +231,11 @@ public final class PlaytestQaDriver {
     try { PlaytestLive.tick(Minecraft.getInstance(),SESSION,ROUND); }
     catch (RuntimeException stopped) { PlaytestLive.stop(); }
   }
+  ${frame?`private static void renderFrame(${renderKind} event) {
+    ${post?"":"if (event.phase != TickEvent.Phase.END) return;"}
+    try { PlaytestLive.renderOptInFrame(Minecraft.getInstance()); }
+    catch (RuntimeException stopped) { PlaytestLive.stop(); }
+  }`:""}
 }
 `;
 }
