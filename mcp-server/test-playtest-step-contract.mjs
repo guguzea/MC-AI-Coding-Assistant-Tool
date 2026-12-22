@@ -1,7 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
+import { mkdtempSync, realpathSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -142,5 +144,72 @@ test("Playtest step contracts through Node CLI and MCP stdio", {timeout:120_000}
     assert.equal(lookupResult.action.code,"VERSION_REQUIRED");
   } finally {
     await transport.close();
+  }
+});
+
+test("script stop publishes one terminal round and never resumes watching", {timeout:60_000}, t=>{
+  // Replay the exact emitted switch arm and terminal publisher, without a client, a window or OS input.
+  const java=process.env.MC_SKILL_TEST_JAVA || "java";
+  const ver=spawnSync(java,["-version"],{encoding:"utf8",windowsHide:true,timeout:5000});
+  const major=Number(/version "(\d+)/.exec((ver.stderr||"")+(ver.stdout||""))?.[1]);
+  if(ver.status!==0 || !(major>=17))return t.skip("requires local Java 17+ for source-file replay");
+  const root=realpathSync.native(tmpdir()),dir=mkdtempSync(join(root,"mc-skill-plan-stop-"));
+  try {
+    for(const watchPlan of [false,true]){
+      const j=cli({...base,watchPlan,plan:["mark before","stop"]},true).files["playtest/PlaytestQaDriver.java"];
+      const method=name=>{
+        const start=j.search(new RegExp("    private static (?:void|String) "+name+"\\("));
+        const end=j.indexOf("\n    }",start);
+        assert.ok(start>=0 && end>start,"missing generated method "+name);return j.slice(start,end+6);
+      };
+      const stop=j.slice(j.indexOf('                case "stop":'),j.indexOf('                case "intent":'));
+      assert.match(stop,/case "stop":/);
+      const assertion=j.slice(j.indexOf('                case "assert":'),j.indexOf('                case "waitfor":'));
+      const failBody=method("failIntent").match(/if \(!activeIntentFromMailbox\) \{[\s\S]*?return;\s*\}/)?.[0];
+      assert.ok(failBody);
+      // Guard the preceding assertion's independent, terminal failure path as well.
+      assert.match(j,/if \(!av\.ok\) \{\s*writeState\(client, player\);\s*failIntent\(client, player, "assert_failed", [^;]+;\s*return;/);
+      assert.match(j,/if \(name\.equals\("stop"\)\) \{\s*finish\(true, "intent stop/);
+      writeFileSync(join(dir,"Replay.java"),`import java.nio.file.*; import java.nio.charset.StandardCharsets; import java.io.*;
+class Replay {
+  static String EVIDENCE_DIR,EXIT_CODE_FILE="exit-code.txt",roundId="r",activeIntent="",INTENT_LOG="";
+  static StringBuilder QA=new StringBuilder(); static String[] plan,savedPlan; static Object mc=new Object();
+  static int roundNo=1,stepIdx,savedStepIdx,intentsThisRound,stepTicks,ticks;
+  static java.util.Set<String> held=new java.util.HashSet<>(java.util.List.of("forward","attack","use"));
+  static boolean WATCH_PLAN=${watchPlan},done,registered=true,roundActive=true;
+  static void log(String s){QA.append(s).append("\\n");} static Object client0Screen(){return null;}
+  static void clientSetScreenNull(){throw new AssertionError();} static void press(Object c,String k,boolean down){
+    if(down)throw new AssertionError("stop pressed a key"); held.remove(k);
+  }
+  static String stateJson(){return "{}";} static void next(){stepIdx++;stepTicks=0;}
+  ${["nl","jsonEsc","releaseAll","writeEvidenceAtomically","publishRoundStatus","finish"].map(method).join("\n")}
+  static class Verdict {boolean ok=false;String detail="fixture assertion fails";}
+  static Verdict condEval(Object p,String k,String o){return new Verdict();} static void writeState(Object c,Object p){}
+  static void failIntent(Object c,Object p,String kind,String detail){boolean activeIntentFromMailbox=false;${failBody}throw new AssertionError();}
+  static void runStep(){Object client=mc,player=null;String rest="moved";switch(plan[stepIdx]){${assertion}${stop} default: throw new AssertionError();}}
+  public static void main(String[] args)throws Exception{
+    EVIDENCE_DIR=args[0];plan=args[1].equals("last")?new String[]{"mark before","stop"}:new String[]{"mark before","stop","assert remaining"};
+    boolean priorFailure=args[1].equals("assertion"); if(priorFailure)plan=new String[]{"assert","stop"};
+    stepIdx=priorFailure?0:1;Files.createDirectories(Path.of(EVIDENCE_DIR));publishRoundStatus(Path.of(EVIDENCE_DIR),"running",null);
+    runStep();
+    if(!Files.exists(Path.of(EVIDENCE_DIR,EXIT_CODE_FILE)))throw new AssertionError("script stop left the round running without an exit code");
+    if(roundActive||!held.isEmpty())throw new AssertionError("terminal cleanup incomplete");
+    if(!priorFailure && (!done||!registered))throw new AssertionError("explicit stop did not seal driver");
+    if(priorFailure && done==WATCH_PLAN)throw new AssertionError("ordinary failing round changed watch semantics");
+  }
+}`);
+      for(const [mode,ok,n,progress] of [["last",true,2,2],["early",false,3,2],["assertion",false,2,0]]){
+        const out=join(dir,String(watchPlan)+"-"+mode);
+        const r=spawnSync(java,["-Djava.awt.headless=true","Replay.java",out,mode],{cwd:dir,encoding:"utf8",timeout:12_000,windowsHide:true});
+        assert.equal(r.error,undefined);assert.equal(r.status,0,r.stderr+r.stdout);
+        assert.deepEqual(JSON.parse(readFileSync(join(out,"round-status.json"),"utf8")),{roundId:"r",phase:"complete",exitCode:ok?0:1});
+        const rows=readFileSync(join(out,"rounds.jsonl"),"utf8").trim().split(/\r?\n/).map(JSON.parse);
+        assert.equal(rows.length,1);assert.equal(rows[0].ok,ok);assert.equal(rows[0].steps,n);assert.equal(rows[0].done,progress);
+      }
+    }
+  }finally{
+    const checked=realpathSync.native(dir);
+    assert.equal(dirname(checked),root);assert.match(basename(checked),/^mc-skill-plan-stop-[a-zA-Z0-9]+$/);
+    rmSync(checked,{recursive:true,force:true});
   }
 });

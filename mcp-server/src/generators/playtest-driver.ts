@@ -5788,9 +5788,11 @@ ${CMD_RECEIPT_REAL}
                 }
                 case "stop":
                     log("[QA] stop requested —— 驱动器停止接新轮（游戏进程不关，由人/编排决定何时关）");
-                    roundActive = false;
-                    done = true;
-                    break;
+                    done = true; // Permanent even in watch mode; a script stop is not an intent stop.
+                    next(); // Only the stop itself has run, not the remaining steps.
+                    finish(stepIdx == plan.length, stepIdx == plan.length
+                        ? "计划末尾 stop，驱动器已收工" : "stop 提前结束，后续步骤未执行");
+                    return;
                 case "intent": {
                     String nm = rest;
                     String opts = "";
@@ -6853,7 +6855,7 @@ ${CMD_RECEIPT_REAL}
         stepIdx = 0;
         stepTicks = 0;
         ticks = 0; // 轮末复位预算计数（空闲期不计入下一轮）
-        if (!WATCH_PLAN) {
+        if (!WATCH_PLAN && !done) {
             done = true;
             registered = false;
         }
