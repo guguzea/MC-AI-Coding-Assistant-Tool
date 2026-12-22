@@ -19,7 +19,11 @@ export function renderLegacyLive125(shared:string):string {
   if(!head.includes("client.F.toPath()") || head.includes("client.gameDir.toPath()")) throw new Error("Missing native game directory seam");
   const frameEntry=head.indexOf("  public static void renderOptInFrame(");
   if(frameEntry<0) throw new Error("Expected native preview entrypoint");
-  return head.slice(0,frameEntry)+`  static void revokeFromRenderer(Minecraft client) {
+  return head.slice(0,frameEntry)+`  // Creating the mailbox/engine is not admission: safe() binds gameThread only after verifying the owned world.
+  static boolean waitingForOwnedWorld() {
+    return !disabled && (engine==null || (!engine.armed && !engine.stopped && heldView!=null && heldView.gameThread==null));
+  }
+  static void revokeFromRenderer(Minecraft client) {
     if(engine==null) return;
     if(!disabled) {
       stop(); // Drop input before publication or GL cleanup.
@@ -135,14 +139,20 @@ public final class mod_mcskill_live125 extends BaseMod {
     ModLoader.setInGUIHook(this,true,false);
   }
   @Override public boolean onTickInGUI(float partialTick,Minecraft mc,vp screen) {
-    if(PlaytestLive.engine==null) return true;
+    if(PlaytestLive.waitingForOwnedWorld()) return true;
+    // A null screen is not a menu. Never keep an admitted hook on an unsafe or different client.
+    if(screen==null && mc!=null && !PlaytestLive.disabled && PlaytestLive.heldView!=null &&
+        PlaytestLive.heldView.client==mc && PlaytestLive.heldView.gameThread==Thread.currentThread()) {
+      try { if(PlaytestLive.heldView.safe()) return true; }
+      catch(RuntimeException unsafe) { /* Revoke below. */ }
+    }
     PlaytestLive.revokeFromRenderer(mc);
     return false;
   }
   @Override public boolean onTickInGame(float partialTick,Minecraft mc) {
     if(!SESSION.equals(System.getenv("MC_SKILL_PLAYTEST_LIVE_SESSION"))) { PlaytestLive.stop(); return false; }
     if(mc==null || mc.f==null) {
-      if(PlaytestLive.engine!=null) { PlaytestLive.revokeFromRenderer(mc); return false; }
+      if(!PlaytestLive.waitingForOwnedWorld()) { PlaytestLive.revokeFromRenderer(mc); return false; }
       return true;
     }
     try {
@@ -155,7 +165,7 @@ public final class mod_mcskill_live125 extends BaseMod {
     finally {
       // Exact ModLoader EntityRendererProxy has already called the original renderer.
       // Drain/cancel before returning false (the loader removes this callback afterwards).
-      PlaytestLive.renderOptInFrame(mc);
+      if(!PlaytestLive.waitingForOwnedWorld()) PlaytestLive.renderOptInFrame(mc);
     }
   }
 }

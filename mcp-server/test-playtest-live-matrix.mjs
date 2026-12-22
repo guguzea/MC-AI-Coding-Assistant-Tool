@@ -264,7 +264,12 @@ test("exact source profiles differ without pretending to frame-test or enabling 
     assert.doesNotMatch(helper,/glFinish|glReadPixels[^\n]+ByteBuffer|Display.update|Robot/);
     assert.match(client,/if\(now!=lastTick\).*PlaytestLive.tick/);
     assert.match(client,/ModLoader\.setInGUIHook\(this,true,false\)/);
+    // All three adapters inherit the same callbacks: pre-ownership is not revocation.
+    assert.match(state,/if\(!sameOwnedWorld\(\)\) return false;[\s\S]*?gameThread=Thread\.currentThread\(\)/);
+    assert.match(client,/onTickInGUI[^}]*if\(PlaytestLive\.waitingForOwnedWorld\(\)\) return true;/);
+    assert.match(client,/screen==null[^}]+heldView\.gameThread==Thread\.currentThread\(\)[^}]+heldView\.safe\(\)\) return true;/);
     assert.match(client,/onTickInGUI[\s\S]*PlaytestLive.revokeFromRenderer\(mc\)/);
+    assert.match(client,/if\(!PlaytestLive\.waitingForOwnedWorld\(\)\) \{ PlaytestLive\.revokeFromRenderer\(mc\); return false; \}/);
     assert.match(state,/static void revokeFromRenderer[\s\S]*markRevoked\(box,engine\)/);
     assert.match(client,/finally \{[\s\S]*PlaytestLive.renderOptInFrame\(mc\)/);
     assert.match(state,/pending.cancelled[\s\S]*withinFrameBudget\(pending\)[\s\S]*mailboxAllows\(mailbox\)/);
