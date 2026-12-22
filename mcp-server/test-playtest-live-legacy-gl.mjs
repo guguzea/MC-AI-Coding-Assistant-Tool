@@ -165,3 +165,56 @@ for(const c of cases) test("exact legacy GL "+c.platform+" "+c.version+" emits J
     rmSync(checked,{recursive:true,force:true});
   }
 });
+
+// No Minecraft client, Display, or GL context is constructed. Exercise the actual generated
+// callbacks: false unregisters the hook in ModLoader, it does not just skip one tick.
+test("exact ModLoader 1.2.5 waits for its owned world and still revokes on exit", {timeout:90_000}, t=>{
+  const local=process.env.MC_SKILL_TEST_MODLOADER125_CLASSPATH;
+  if(!local){t.skip("requires the exact local 1.2.5 ModLoader classpath; never downloads");return;}
+  const explicit=process.env.MC_SKILL_TEST_LEGACY_JAVAC17;
+  const javac=explicit || pickJavac(21,{list:findJavacs()})?.path;
+  const guard=explicit?process.env.MC_SKILL_TEST_LEGACY_GUARD17:process.env.MC_SKILL_TEST_LEGACY_GUARD;
+  assert.ok(javac && guard,"provide the matching local offline Java toolchain and guard");
+  const cp=local.split(delimiter).map(p=>realpathSync.native(p)).join(delimiter);
+  const sandbox=realpathSync.native(tmpdir()),temp=realpathSync.native(mkdtempSync(join(sandbox,"mc-skill-legacy-gl-")));
+  try{
+    const session=randomUUID(),env={...process.env,MC_SKILL_SKIP_DOWNLOAD:"1",MC_SKILL_SKIP_DATA_DOWNLOAD:"1",
+      MC_SKILL_CACHE:join(temp,"cache"),MC_SKILL_PLAYTEST_LIVE_SESSION:session,MC_SKILL_PLAYTEST_LIVE_FRAME:"0"};
+    const generated=JSON.parse(run(process.execPath,[join(here,"dist","cli.js"),"generate_playtest_driver","--platform=modloader",
+      "--version=1.2.5","--driverMode=temporary_client_tick_driver","--liveSessionId="+session],here,env).stdout).result.files;
+    const names=["PlaytestLive.java","GameGlFrameReadback.java","mod_mcskill_live125.java"];
+    for(const name of names)writeFileSync(join(temp,name),generated["playtest/"+name]);
+    writeFileSync(join(temp,"CheckCallbacks.java"),`public final class CheckCallbacks {
+  static void check(boolean ok,String why){if(!ok)throw new AssertionError(why);}
+  public static void main(String[] args){
+    mod_mcskill_live125 hook=new mod_mcskill_live125(); vp menu=new vp();
+    for(int exit=0;exit<3;exit++){
+      PlaytestLive.disabled=false; PlaytestLive.engine=new PlaytestLive.Engine(args[0],"round");
+      PlaytestLive.heldView=new PlaytestLive.GameView(null);
+      check(hook.onTickInGUI(0,null,menu),"startup menu unregistered the hook before ownership");
+      check(hook.onTickInGame(0,null),"startup with no world unregistered the hook");
+      check(!PlaytestLive.disabled && !PlaytestLive.engine.armed && PlaytestLive.heldView.owned==null,"startup gained authority");
+      // Fixture represents the state *after* the generated GameView.safe() bound its owner.
+      PlaytestLive.heldView.gameThread=Thread.currentThread(); PlaytestLive.engine.armed=true;
+      afu key=new afu("test-owned-key",17); key.e=true; PlaytestLive.heldView.owned=key;
+      boolean keep=exit==0?hook.onTickInGUI(0,null,menu):exit==1?hook.onTickInGame(0,null):hook.onTickInGUI(0,null,null);
+      check(!keep && PlaytestLive.disabled && !key.e && PlaytestLive.heldView.owned==null,"lost world/menu failed to revoke");
+    }
+    check(!hook.onTickInGUI(0,null,menu),"terminal state rearmed");
+    PlaytestLive.disabled=false; PlaytestLive.engine=new PlaytestLive.Engine(args[0],"pending");
+    PlaytestLive.heldView=new PlaytestLive.GameView(null); PlaytestLive.stop();
+    check(!hook.onTickInGame(0,null) && !hook.onTickInGUI(0,null,menu),"STOP during startup rearmed callbacks");
+  }
+}`);
+    const ga=["-Djava.security.manager=allow","-javaagent:"+realpathSync.native(guard)];
+    const built=run(javac,[...ga.map(x=>"-J"+x),"-proc:none","--release","8","-cp",cp,"-d",temp,...names,"CheckCallbacks.java"],temp,env);
+    assert.match(built.stderr,/PLAYTEST_OFFLINE_JAVA_GUARD_ACTIVE/);
+    const java=join(dirname(javac),process.platform==="win32"?"java.exe":"java");
+    const got=run(java,[...ga,"-Djava.awt.headless=true","-cp",temp+delimiter+cp,"CheckCallbacks",session],temp,env);
+    assert.match(got.stderr,/PLAYTEST_OFFLINE_JAVA_GUARD_ACTIVE/);
+  }finally{
+    const checked=realpathSync.native(temp);
+    assert.equal(checked,temp);assert.equal(dirname(checked),sandbox);assert.match(basename(checked),/^mc-skill-legacy-gl-[a-zA-Z0-9]+$/);
+    rmSync(checked,{recursive:true,force:true});
+  }
+});
