@@ -25,6 +25,8 @@ CLI：`node mcp-server/dist/cli.js mc_skill_update --action=check|apply [--scope
 
 更新 tooling 后请 **重启 Cursor / MCP**（响应含 `restartRequired` / state `pendingRestart`）。
 
+**tooling 更新（更新工具兼容性更新）**：tooling 更新先 `git fetch --tags <remote>`，再用 `git reset --hard <tag>` 把当前分支对齐到 Release tag（不依赖快进合并），随后执行 `npm ci && npm run build`。因此本地未推送提交会被重置（旧提交仍可从 `git reflog` 找回）；脏工作区可传 `allowDirty=true` + `stashDirty=true`，更新器会先 stash、更新后 pop。
+
 ## Data zip 预期布局
 
 解压目标 = `MC_SKILL_DATA`。zip **根目录即数据包内容**：

@@ -60,11 +60,14 @@ const DETECT_OUTPUT_SCHEMA = {
  */
 const sessionTopics = new WeakMap();
 
-function topicsOf(agent) {
-  const session = agent && agent.session;
+function topicsOfSession(session) {
   if (session === void 0 || session === null) return [];
   const got = sessionTopics.get(session);
   return Array.isArray(got) ? got : [];
+}
+
+function topicsOf(agent) {
+  return topicsOfSession(agent && agent.session);
 }
 
 function addTopics(agent, tokens) {
@@ -117,13 +120,17 @@ export async function apply(ctx, config = {}) {
     ctx.logger.warn("mc-skill: 文档检索不可用（" + docsPrepared.reason + "）—— /mc-skill doc 会报错，其余功能不受影响。");
   }
 
-  const cwdOf = (agent) => {
+  // DSH 0.4 的 workingDirectory.get(session) 签名未变；会话对象从 agent.session 或 context.session 取。
+  const cwdOfSession = (session) => {
+    if (session === void 0 || session === null) return undefined;
     try {
-      return ctx.workingDirectory.get(agent.session);
+      const cwd = ctx.workingDirectory.get(session);
+      return typeof cwd === "string" ? cwd : undefined;
     } catch {
       return undefined;
     }
   };
+  const cwdOf = (agent) => cwdOfSession(agent && agent.session);
 
   // ── (a) skill provider：按 cwd 定档 ───────────────────────────────────────
   ctx.skills.registerProvider(() => createProvider({ logger: ctx.logger }));
@@ -134,12 +141,17 @@ export async function apply(ctx, config = {}) {
     order: SECTION_ORDER,
     interpolate: false,
     text: (context) => {
-      const agent = context && context.agent;
-      if (agent === undefined || agent === null || !isReady()) return "";
-      const cwd = cwdOf(agent);
+      // 0.2/0.3 的 context 带 agent；0.4 的 AssembleContext 正式字段是 session/scope/signal，
+      // agent 由 dsh-agent 以模块扩展附上（assembleContextFor 仍会带，但类型上可选）。
+      // 统一先取会话对象（context.session 优先，缺了退回 context.agent.session）再取 cwd。
+      const session = context
+        ? (context.session ?? (context.agent && context.agent.session))
+        : undefined;
+      if (session === undefined || session === null || !isReady()) return "";
+      const cwd = cwdOfSession(session);
       if (typeof cwd !== "string" || cwd.length === 0) return "";
       try {
-        return buildRulesText(cwd, topicsOf(agent));
+        return buildRulesText(cwd, topicsOfSession(session));
       } catch (error) {
         ctx.logger.warn("mc-skill: 规则注入失败，本步不注入：" + (error && error.message ? error.message : String(error)));
         return "";

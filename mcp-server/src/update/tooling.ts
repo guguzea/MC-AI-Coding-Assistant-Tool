@@ -278,10 +278,10 @@ export async function applyToolingUpdate(opts: ToolingApplyOpts): Promise<Toolin
   if (!match.ok) return { ok: false, steps, action: match.action };
   const remote = match.remote;
   steps.push(`git fetch --tags ${remote}`);
-  steps.push(`git merge --ff-only ${opts.tag}`);
+  steps.push(`git reset --hard ${opts.tag}`);
 
   // tag 来自 GitHub release.tag_name 或用户输入；拒绝 `-` 开头与非法字符，防被 git 当选项
-  if (!/^v?\d[\w.\-]*$/.test(opts.tag)) {
+  if (!/^[vV]?\d[\w.\-]*$/.test(opts.tag)) {
     return {
       ok: false,
       steps,
@@ -354,7 +354,9 @@ export async function applyToolingUpdate(opts: ToolingApplyOpts): Promise<Toolin
       stashed = true;
     }
     try {
-      await run(["merge", "--ff-only", opts.tag]);
+      // 更新工具兼容性更新：tooling 更新统一用 fetch --tags + reset --hard <tag> 对齐到 Release tag，
+      // 不再依赖快进合并（远端 tag 历史变化时也能直接更新；本地未推送提交会被重置，旧提交仍可从 reflog 找回）。
+      await run(["reset", "--hard", opts.tag]);
       merged = true;
     } catch (err) {
       return {
@@ -362,11 +364,11 @@ export async function applyToolingUpdate(opts: ToolingApplyOpts): Promise<Toolin
         steps,
         remote,
         action: actionable(
-          "GIT_NOT_FF",
-          `无法快进合并到 ${opts.tag}: ${(err as Error).message}`,
+          "TOOLING_UPDATE_FAILED",
+          `无法将仓库更新到 ${opts.tag}: ${(err as Error).message}`,
           [
-            "手动处理分歧历史后重试",
-            stashed ? "本地改动在 stash 中，可用 git stash pop 恢复" : "检查本地提交是否分叉",
+            stashed ? "本地改动在 stash 中，可用 git stash pop 恢复" : "检查仓库状态后重试",
+            `或手动执行 git fetch --tags && git reset --hard ${opts.tag}`,
           ],
           ["mc_skill_update"],
         ),
@@ -383,7 +385,7 @@ export async function applyToolingUpdate(opts: ToolingApplyOpts): Promise<Toolin
           restartRequired: true,
           action: actionable(
             "GIT_STASH_POP_CONFLICT",
-            `merge 成功但 stash pop 冲突: ${(err as Error).message}`,
+            `更新成功但 stash pop 冲突: ${(err as Error).message}`,
             ["手动解决冲突", "stash 仍保留，勿 drop"],
             ["mc_skill_update"],
           ),

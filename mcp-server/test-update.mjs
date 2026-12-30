@@ -1093,6 +1093,103 @@ async function testApplyLockAtomicAndOwner() {
   }
 }
 
+
+// ── 更新工具兼容性更新回归门：tooling 更新用 fetch --tags + reset --hard <tag> 对齐 Release tag ──
+/**
+ * 回归对象：mc_skill_update 的 tooling 更新改为 fetch --tags + reset --hard <tag>（不再用 merge --ff-only）：
+ *   · 正常路径按 fetch → reset 顺序执行，不调用 merge；
+ *   · reset 失败必须 ok:false + TOOLING_UPDATE_FAILED，不得假成功；
+ *   · 脏工作区 allowDirty+stashDirty 时按 stash → reset → pop 顺序执行。
+ */
+async function testToolingUpdateCompatReset() {
+  const toolingMod = await import(pathToFileURL(join(DIST, "update/tooling.js")).href);
+  const sandbox = mkdtempSync(join(tmpdir(), "mc-upd-compat-"));
+  const repoDir = join(sandbox, "repo");
+  mkdirSync(join(repoDir, "mcp-server"), { recursive: true });
+  writeFileSync(join(repoDir, "mcp-server", "package.json"), JSON.stringify({ version: "2.3.2" }));
+  const git = (args) => spawnSync("git", ["-C", repoDir, ...args], { encoding: "utf8", windowsHide: true });
+  git(["init", "-q"]);
+  git(["config", "user.email", "t@example.com"]);
+  git(["config", "user.name", "t"]);
+  git(["add", "."]);
+  git(["commit", "-q", "-m", "init"]);
+  git(["remote", "add", "origin", "https://github.com/guguzea/MC-AI-Coding-Assistant-Tool.git"]);
+  assert.equal(git(["remote", "get-url", "origin"]).status, 0, "夹具 git 仓库/remote 未建好");
+
+  const prev = {
+    aw: process.env.MC_SKILL_ALLOW_WRITE,
+    pr: process.env.MC_SKILL_PROJECT_ROOT,
+    cache: process.env.MC_SKILL_CACHE,
+    remote: process.env.MC_SKILL_UPDATE_REMOTE,
+  };
+  process.env.MC_SKILL_ALLOW_WRITE = "1";
+  process.env.MC_SKILL_PROJECT_ROOT = sandbox;
+  process.env.MC_SKILL_CACHE = join(sandbox, "cache");
+  process.env.MC_SKILL_UPDATE_REMOTE = "origin";
+  try {
+    const runCase = async ({ resetThrows, dirty }) => {
+      const calls = [];
+      const runGit = (args) => {
+        calls.push(args.join(" "));
+        const [cmd] = args;
+        if (cmd === "reset" && resetThrows) throw new Error("fatal: unable to reset");
+        return "";
+      };
+      const dirtyFile = join(repoDir, "dirty.txt");
+      if (dirty) writeFileSync(dirtyFile, "x");
+      try {
+        const res = await toolingMod.applyToolingUpdate({
+          tag: "V9.9.9",
+          dryRun: false,
+          repoRoot: repoDir,
+          skipBuild: true,
+          runGit,
+          ...(dirty ? { allowDirty: true, stashDirty: true } : {}),
+        });
+        return { res, calls };
+      } finally {
+        if (dirty) rmSync(dirtyFile, { force: true });
+      }
+    };
+
+    // ① 正常路径：fetch → reset，不调用 merge
+    {
+      const { res, calls } = await runCase({ resetThrows: false, dirty: false });
+      assert.equal(res.ok, true, `正常路径应成功：${JSON.stringify(res).slice(0, 300)}`);
+      assert.deepEqual(calls, ["fetch --tags origin", "reset --hard V9.9.9"], `应按 fetch → reset 执行且不调用 merge：${calls.join(" | ")}`);
+      assert.ok(res.steps.includes("git reset --hard V9.9.9"), "steps 应记录 reset");
+    }
+
+    // ② reset 失败：ok:false，不得假成功
+    {
+      const { res } = await runCase({ resetThrows: true, dirty: false });
+      assert.equal(res.ok, false, `reset 失败必须 ok:false：${JSON.stringify(res).slice(0, 300)}`);
+      assert.equal(res.action?.code, "TOOLING_UPDATE_FAILED", JSON.stringify(res.action).slice(0, 300));
+    }
+
+    // ③ 脏工作区：stash → reset → pop 顺序
+    {
+      const { res, calls } = await runCase({ resetThrows: false, dirty: true });
+      assert.equal(res.ok, true, `脏工作区 stashed 路径应成功：${JSON.stringify(res).slice(0, 300)}`);
+      const iStash = calls.indexOf("stash push -u -m mc-skill-update");
+      const iReset = calls.indexOf("reset --hard V9.9.9");
+      const iPop = calls.indexOf("stash pop");
+      assert.ok(iStash >= 0 && iReset > iStash && iPop > iReset, `stash → reset → pop 顺序不对：${calls.join(" | ")}`);
+    }
+  } finally {
+    if (prev.aw === undefined) delete process.env.MC_SKILL_ALLOW_WRITE;
+    else process.env.MC_SKILL_ALLOW_WRITE = prev.aw;
+    if (prev.pr === undefined) delete process.env.MC_SKILL_PROJECT_ROOT;
+    else process.env.MC_SKILL_PROJECT_ROOT = prev.pr;
+    if (prev.cache === undefined) delete process.env.MC_SKILL_CACHE;
+    else process.env.MC_SKILL_CACHE = prev.cache;
+    if (prev.remote === undefined) delete process.env.MC_SKILL_UPDATE_REMOTE;
+    else process.env.MC_SKILL_UPDATE_REMOTE = prev.remote;
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+}
+
+
 async function main() {
   testSemver();
   testZipLayout();
@@ -1124,6 +1221,7 @@ async function main() {
   await testWriteUpdateStateFailure();
   await testUpdateStateSingleSource();
   await testInvalidActionSkipsNetwork();
+  await testToolingUpdateCompatReset(); // 更新工具兼容性更新：fetch --tags + reset --hard
   console.log("test-update: ok");
 }
 

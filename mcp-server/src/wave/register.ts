@@ -507,7 +507,7 @@ export const mcSkillUpdateSchema = z.object({
   dryRun: z.boolean().optional().describe("仅 apply：默认 true"),
   confirmed: z.boolean().optional().describe("apply 且 dryRun=false 时必须 true"),
   allowDirty: z.boolean().optional(),
-  stashDirty: z.boolean().optional().describe("allowDirty 时可选先 stash 再 merge 再 pop"),
+  stashDirty: z.boolean().optional().describe("allowDirty 时可选先 stash 再更新再 pop"),
   channel: z.enum(["stable", "latest", "tag"]).optional().describe("默认 stable"),
   tagName: z.string().optional(),
   includePrerelease: z.boolean().optional().describe("true 时等价 channel=latest"),

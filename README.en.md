@@ -1315,7 +1315,7 @@ The troubleshooting data lives in the dedicated tables below; this section is an
 - **Remove rules / Skills written into a user project**: `activate_platform_pack action=deactivate` (rewrites back per the write manifest); run the `action=write` `dryRun` preview first to see `planned` / `willDelete`.
 - **Remove a playtest driver**: delete the driver files plus the `PlaytestQaDriver.register();` call line in the target project per the generated `playtest/REVERT.md`; `git status` should show zero hits (the driver is **never** committed).
 - **Remove the CLI / MCP install**: `npm uninstall -g mc-ai-coding-assistant-tool` (the package name; the bins are `mc-skill` / `mc-skill-scripts`, and you can also just delete the bin symlinks); the repo's `mcp-server/` and `data/` can simply be deleted (both live inside the repo and do not touch the user's mod project).
-- **Roll back a self-update**: `mc_skill_update` only does git `ff-only` merges, so roll back with `git reset --hard <previous commit>` (tooling) or restore the previous data zip; uncommitted changes block the update (optionally `allowDirty` / `stashDirty`).
+- **Roll back a self-update**: `mc_skill_update` updates tooling with `git fetch --tags` + `git reset --hard <tag>` (no merge), so roll back with `git reset --hard <previous commit>` (tooling) or restore the previous data zip; uncommitted changes block the update (optionally `allowDirty` / `stashDirty`).
 - **Cache and temp artifacts**: decompilation / MDK / semantic-model artifacts live in `$MC_SKILL_CACHE` (default `%APPDATA%/mc-skill-cache`); deleting it affects neither the repo nor the user project.
 
 ## Phase milestones

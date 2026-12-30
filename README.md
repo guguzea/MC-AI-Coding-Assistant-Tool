@@ -1475,7 +1475,7 @@ node mcp-server/dist/cli.js get_community_doc_summary --id authored/lib-curios
 - **撤除写进用户工程的规则 / Skill**：`activate_platform_pack action=deactivate`（按写入清单撤写）；先跑 `action=write` 的 `dryRun` 预览看 `planned` / `willDelete`。
 - **撤除游玩自测驱动**：按 `generate_playtest_driver` 生成的 `playtest/REVERT.md` 删驱动文件 + 被测工程里的 `PlaytestQaDriver.register();` 调用行；`git status` 自查应零命中（驱动**绝不**提交）。
 - **撤除 CLI / MCP 安装**：`npm uninstall -g mc-ai-coding-assistant-tool`（包名；bin 名是 `mc-skill` / `mc-skill-scripts`，也可直接删对应 bin 链接）；仓库 `mcp-server/` 与 `data/` 可直接删（都在仓库内，不影响用户模组工程）。
-- **回退自更新**：`mc_skill_update` 只做 git `ff-only` 合并，回退用 `git reset --hard <上一个 commit>`（tooling）或换回上一版 data zip；更新前有未提交改动会被拒（可选 `allowDirty` / `stashDirty`）。
+- **回退自更新**：`mc_skill_update` 的 tooling 更新用 `git fetch --tags` + `git reset --hard <tag>` 对齐到 Release tag（不做合并），回退用 `git reset --hard <上一个 commit>`（tooling）或换回上一版 data zip；更新前有未提交改动会被拒（可选 `allowDirty` / `stashDirty`）。
 - **缓存与临时产物**：反编译 / MDK / 语义模型产物在 `$MC_SKILL_CACHE`（默认 `%APPDATA%/mc-skill-cache`）；删它不影响仓库与用户工程。
 
 ## 阶段里程碑
