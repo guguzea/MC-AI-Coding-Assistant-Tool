@@ -160,10 +160,57 @@ jobs:
 
           (cd release && zip -r -q "../${SERVER_ZIP}" mcp-server)
           (cd release/staging-data && zip -r -q "../../${DATA_ZIP}" .)
-          # Checksums must use bare filenames: softprops/action-gh-release uploads
-          # release/data-manifest.json as data-manifest.json (directory stripped).
+
+          # 分平台 / 知识树 zip：按顶层目录原样打包（归档内保留同名顶层目录），命名与手动发版一致。
+          DIR_ZIPS=(bedrock common_skill community_knowledge fabric forge knowledge liteloader modloader neoforge paper quilt rift)
+          for d in "${DIR_ZIPS[@]}"; do
+            zip -r -q "${d}.zip" "${d}"
+          done
+
+          # 整包（含 data/ 与 mcp-server/dist）与骨干包（不含 data/ 的小包，同 V2.1/V2.2 base 口径）。
+          # 从仓库的父目录打包，归档内保留 MC-AI-Coding-Assistant-Tool/ 顶层目录；临时输出到父目录再搬回，避免打进自身。
+          PARENT_DIR="$(dirname "${GITHUB_WORKSPACE}")"
+          REPO_DIR_NAME="$(basename "${GITHUB_WORKSPACE}")"
+          FULL_ZIP="MC-AI-Coding-Assistant-Tool.zip"
+          BASE_7Z="MC-AI-Coding-Assistant-Tool-base.7z"
+          (cd "${PARENT_DIR}" && zip -r -q "${FULL_ZIP}" "${REPO_DIR_NAME}" \
+            -x "${REPO_DIR_NAME}/.git/*" \
+               "${REPO_DIR_NAME}/mcp-server/node_modules/*" \
+               "${REPO_DIR_NAME}/temp/*" \
+               "${REPO_DIR_NAME}/release/*" \
+               "${REPO_DIR_NAME}/${SERVER_ZIP}" \
+               "${REPO_DIR_NAME}/${DATA_ZIP}" \
+               "${REPO_DIR_NAME}/bedrock.zip" \
+               "${REPO_DIR_NAME}/common_skill.zip" \
+               "${REPO_DIR_NAME}/community_knowledge.zip" \
+               "${REPO_DIR_NAME}/fabric.zip" \
+               "${REPO_DIR_NAME}/forge.zip" \
+               "${REPO_DIR_NAME}/knowledge.zip" \
+               "${REPO_DIR_NAME}/liteloader.zip" \
+               "${REPO_DIR_NAME}/modloader.zip" \
+               "${REPO_DIR_NAME}/neoforge.zip" \
+               "${REPO_DIR_NAME}/paper.zip" \
+               "${REPO_DIR_NAME}/quilt.zip" \
+               "${REPO_DIR_NAME}/rift.zip")
+          mv "${PARENT_DIR}/${FULL_ZIP}" "${GITHUB_WORKSPACE}/${FULL_ZIP}"
+          command -v 7z >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq p7zip-full; }
+          (cd "${PARENT_DIR}" && 7z a -t7z -mx=7 -mmt=on "${BASE_7Z}" "${REPO_DIR_NAME}" \
+            -xr!"${REPO_DIR_NAME}/data/*" \
+            -xr!"${REPO_DIR_NAME}/.git/*" \
+            -xr!"${REPO_DIR_NAME}/mcp-server/node_modules/*" \
+            -xr!"${REPO_DIR_NAME}/temp/*" \
+            -xr!"${REPO_DIR_NAME}/release/*" \
+            -xr!"${REPO_DIR_NAME}/*.zip" \
+            -xr!"${REPO_DIR_NAME}/*.7z" > /dev/null)
+          mv "${PARENT_DIR}/${BASE_7Z}" "${GITHUB_WORKSPACE}/${BASE_7Z}"
+
+          # Checksums cover every uploaded asset, with bare filenames (as uploaded).
+          # release/data-manifest.json is uploaded as data-manifest.json (directory stripped).
           {
-            sha256sum "${SERVER_ZIP}" "${DATA_ZIP}"
+            sha256sum "${SERVER_ZIP}" "${DATA_ZIP}" \
+              bedrock.zip common_skill.zip community_knowledge.zip fabric.zip forge.zip \
+              knowledge.zip liteloader.zip modloader.zip neoforge.zip paper.zip quilt.zip rift.zip \
+              "${FULL_ZIP}" "${BASE_7Z}"
             (cd release && sha256sum data-manifest.json)
           } > "SHA256SUMS-${TAG_NAME}.txt"
           echo "SERVER_ZIP=${SERVER_ZIP}" >> "$GITHUB_ENV"
@@ -188,6 +235,20 @@ jobs:
             ${{ env.DATA_ZIP }}
             ${{ env.SUMS }}
             release/data-manifest.json
+            bedrock.zip
+            common_skill.zip
+            community_knowledge.zip
+            fabric.zip
+            forge.zip
+            knowledge.zip
+            liteloader.zip
+            modloader.zip
+            neoforge.zip
+            paper.zip
+            quilt.zip
+            rift.zip
+            MC-AI-Coding-Assistant-Tool.zip
+            MC-AI-Coding-Assistant-Tool-base.7z
           generate_release_notes: true
           # append_body：保留发版前手写在 Release 正文里的更新介绍，只把下面的安装说明追加到其后（不再整体覆盖正文）。
           append_body: true
