@@ -189,6 +189,8 @@ jobs:
             ${{ env.SUMS }}
             release/data-manifest.json
           generate_release_notes: true
+          # append_body：保留发版前手写在 Release 正文里的更新介绍，只把下面的安装说明追加到其后（不再整体覆盖正文）。
+          append_body: true
           body: |
             ## Install
 
